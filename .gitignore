@@ -1,0 +1,12 @@
+# Local screenshots and recordings
+*.mp4
+*.webm
+*.png
+!미리보기.png
+
+# Local tooling
+node_modules/
+.env
+.env.*
+Thumbs.db
+.DS_Store

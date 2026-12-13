@@ -1,0 +1,517 @@
+// Small, foot-anchored wildlife sprites. All coordinates are in game pixels.
+(() => {
+  'use strict';
+
+  const sizes = { deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
+
+  // Compile each hand-drawn layer once, batching horizontal spans by ink.
+  function sprite(palette, rows) {
+    const layers = new Map();
+    rows.forEach((row, y) => {
+      for (let i = 0, end; i < row.length; i = end) {
+        end = i + 1;
+        while (row[end] === row[i]) end++;
+        if (row[i] === '.') continue;
+        const color = palette[row[i]];
+        if (!layers.has(color)) layers.set(color, []);
+        layers.get(color).push(i, y, end - i);
+      }
+    });
+    return (ctx, left, top) => {
+      for (const [ink, spans] of layers) {
+        ctx.fillStyle = ink;
+        for (let i = 0; i < spans.length; i += 3)
+          ctx.fillRect(left + spans[i], top + spans[i + 1], spans[i + 2], 1);
+      }
+    };
+  }
+
+  function line(ctx, color, x1, y1, x2, y2, w = 1) {
+    ctx.fillStyle = color;
+    const n = Math.max(1, Math.abs(x2 - x1), Math.abs(y2 - y1));
+    for (let i = 0; i <= n; i++) {
+      ctx.fillRect(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), w, 1);
+    }
+  }
+
+  const d = {
+    k: '#281f23', a: '#52302b', b: '#784133', c: '#9e5032', r: '#bb6539',
+    o: '#d98949', t: '#e9a961', m: '#d3a276', s: '#f8d496', w: '#fff1c9',
+    u: '#8e6549', h: '#563e31'
+  };
+  const stag = sprite(d, [
+    '...bottttooorrcccrr',
+    '..rotttooooorrrrrrro',
+    '.rotsoosooosorrsorrr',
+    'motosoorosoorrrroorr',
+    'ssooorrrrrcrrrcrrrcc',
+    'msrorrscrrrrscrrsccb',
+    'bcrrcrrcccccccccccbb',
+    'bcrcccccbccbcbbcccb.',
+    '.bcbbbbmssmssmbcbb..',
+    '..bbbaabhhhhhbaab...',
+    '...ab..........a....'
+  ]);
+  const rack = sprite(d, [
+    '.....s........',
+    '.s...m.....s..',
+    '.m...m..s..m..',
+    '.mu..h..m..ms.',
+    '..ms.m..u..m..',
+    's..msu..u.sm..',
+    'u...smu.usm...',
+    '.mm..sm.uh....',
+    '..hmmmmsu.....',
+    '.....humm.....',
+    '.......hu.....'
+  ]);
+  const stagHead = sprite(d, [
+    '...to.......o',
+    '...rmt...ootc',
+    '....bmoottob.',
+    '.....botooo..',
+    '.....rotckrr.',
+    '....rotrcbrtk',
+    '...rotrccsswk',
+    '..cotrcbswm..',
+    '.cotrrbms....',
+    'rotorccws....',
+    'rorrrcsw.....',
+    'rrrccbw......',
+    'rcccbm.......',
+    'cccbb........',
+    'bbaa.........'
+  ]);
+  const grazingStag = sprite(d, [
+    'orrbo.....s.....',
+    'orroooo...m...s.',
+    'rrccrott..u..sm.',
+    'rcbbcrrot.msmm..',
+    'ccbmcctootms...s',
+    'cb.smbrtoomu..sm',
+    'b..wsmrrrmsmmmu.',
+    '....wsrcrot..mu.',
+    '.....wmcrooto.sm',
+    '......mckrt.....',
+    '......bbrcc.....',
+    '.......msro.....',
+    '.......mwrr.....',
+    '........skk.....'
+  ]);
+  const tail = sprite(d, [
+    'ob..',
+    'otb.',
+    '.swc',
+    '..wm'
+  ]);
+
+  // Hoof displacement and lift over one stride. Far legs trail the near pair.
+  const step = [[-2, 0], [-2, 1], [-1, 2], [1, 2], [2, 1], [2, 0], [1, 0], [0, 0], [-1, 0]];
+
+  function hoof(ctx, p, x, y, phase, back, far, run, short) {
+    const [pace, up] = phase < 0 ? [0, 0] : step[phase % step.length];
+    const footX = x + pace * (run && !short ? 2 : 1) + (back ? -1 : 0);
+    const footY = -1 - up * (run && !short ? 2 : 1);
+    const jointX = Math.round((x + footX) / 2) + (back ? -1 : 1);
+    const jointY = Math.round((y + footY) / 2);
+    line(ctx, far ? p.a : p.b, x - 1, y, jointX - 1, jointY, 2);
+    if (!far) line(ctx, p.c, x, y, jointX, jointY - 1);
+    line(ctx, far ? p.k : p.a, jointX, jointY, footX, footY);
+    ctx.fillStyle = p.k;
+    ctx.fillRect(footX, footY, 2, 1);
+  }
+
+  function deer(ctx, state, t) {
+    const run = state === 'run', moving = run || state === 'walk';
+    const f = Math.floor(t * (run ? 26 : 13));
+    const y = moving ? ((f % 9 === 2 || f % 9 === 6) ? -1 : 0) : 0;
+    const nod = !moving && Math.sin(t * 2.6) > 0.72 ? 1 : 0;
+    hoof(ctx, d, -7, -11 + y, moving ? f + 4 : -1, true, true, run);
+    hoof(ctx, d, 2, -11 + y, moving ? f + 1 : -1, false, true, run);
+    tail(ctx, -15, y - (Math.sin(t * 4) > 0.78 || run ? 21 : 20));
+    stag(ctx, -12, -19 + y);
+    if (state === 'graze') {
+      grazingStag(ctx, 3, -15 + nod);
+    } else {
+      rack(ctx, 0, -34 + y + nod);
+      stagHead(ctx, 2, -27 + y + nod);
+    }
+    hoof(ctx, d, -10, -12 + y, moving ? f : -1, true, false, run);
+    hoof(ctx, d, 5, -12 + y, moving ? f + 5 : -1, false, false, run);
+  }
+
+  const b = {
+    k: '#241e25', a: '#39282b', b: '#513436', c: '#784b3f', r: '#945b45',
+    t: '#b47d58', m: '#c58971', h: '#65413d', w: '#fae3b6', s: '#e7a45e'
+  };
+  const boarBack = sprite(b, [
+    '.........r..r....',
+    '.....rtrttrrttrr.',
+    '...rtttrrrrcrrrtc',
+    '..rtrrrcccchcrrrc',
+    '.rrccrhhchbbhcrcc',
+    'crccchhhhbbbbchcb',
+    'cchhchbhbbabbchhb',
+    'hhbhbbhbbababbbba',
+    'bbbbhbbbaaaabbaaa',
+    '.bbbbaaaaaaaabaa.',
+    '..abaaakkkaaaba..',
+    '...aa.......aa...'
+  ]);
+  const boarFace = sprite(b, [
+    '....h..c...',
+    '.rrcaccb...',
+    '.ctbrrtc...',
+    'crcbhcrrc..',
+    'chabbcrrc..',
+    'hbbbbkscrc.',
+    'hbbbakbcctm',
+    'bbabbbbwcmk',
+    'baabbbwwcmk',
+    '.aaahmmhhb.',
+    '...aaakk...'
+  ]);
+
+  function boar(ctx, state, t) {
+    const run = state === 'run', moving = run || state === 'walk';
+    const f = Math.floor(t * (run ? 28 : 16));
+    const y = moving && (f % 9 === 2 || f % 9 === 6) ? -1 : 0;
+    const snuffle = Math.sin(t * 4.2) > 0.65 ? 1 : 0;
+    const nod = state === 'graze' ? 2 + snuffle : moving ? 0 : snuffle;
+    hoof(ctx, b, -4, -6 + y, moving ? f + 5 : -1, true, true, run, true);
+    hoof(ctx, b, 3, -6 + y, moving ? f : -1, false, true, run, true);
+    line(ctx, b.b, -9, -10 + y, -11, -12 + y);
+    line(ctx, b.a, -12, -12 + y, -12, -10 + y - snuffle);
+    boarBack(ctx, -10, -16 + y);
+    boarFace(ctx, 1, -14 + y + nod);
+    hoof(ctx, b, -8, -7 + y, moving ? f : -1, true, false, run, true);
+    hoof(ctx, b, 6, -6 + y, moving ? f + 4 : -1, false, false, run, true);
+  }
+
+  const r = {
+    k: '#2c2225', a: '#69504b', b: '#89716b', c: '#af9690', m: '#cf9085',
+    g: '#dfc5a8', w: '#f6e6c7', s: '#fff7db', t: '#f2b49f'
+  };
+  const rabbitBody = sprite(r, [
+    '...wwww...',
+    '..wswwgwg.',
+    '.wsswggwwg',
+    'swgwgggwwc',
+    'ssggwgcgc.',
+    'wgccggcb..',
+    '.bbbgcagc.'
+  ]);
+  const ears = sprite(r, [
+    'g..w.',
+    'wg.wg',
+    'gtgwm',
+    '.gmwm',
+    '..ggc'
+  ]);
+  const rabbitHead = sprite(r, [
+    '.wwwg.',
+    'wswwwg',
+    'gggkwg',
+    'ggwwst',
+    '.cgww.'
+  ]);
+  const lowEars = sprite(r, [
+    'wgg....',
+    '.gmtwg.',
+    '...gcwg',
+    '...gggc'
+  ]);
+
+  function rabbit(ctx, state, t) {
+    const moving = state === 'run' || state === 'walk';
+    const f = Math.floor(t * (state === 'run' ? 24 : 13)) % 8;
+    const y = moving ? [0, -1, -2, -3, -3, -2, -1, 0][f] : 0;
+    const nod = moving ? 0 : state === 'graze' ? 3 : Math.sin(t * 4.6) > 0.6 ? 1 : 0;
+    const lean = state === 'graze' || (moving && y < -1);
+    if (moving) {
+      line(ctx, r.b, -3, -2 + y, f < 4 ? -7 : -2, -1 + y);
+      line(ctx, r.g, 2, -2 + y, f < 4 ? 1 : 5, -1 + y);
+    }
+    rabbitBody(ctx, -6, -7 + y);
+    if (lean || Math.sin(t * 2) > 0.94) lowEars(ctx, -4, -11 + y + nod);
+    else ears(ctx, -2, -13 + y + nod);
+    rabbitHead(ctx, 0, -9 + y + nod);
+  }
+
+  const c = {
+    k: '#191b20', a: '#2c272c', b: '#464045', p: '#60535f', d: '#706374',
+    g: '#8e8588', s: '#a9a5a4', w: '#d1cdc0', h: '#ede8d0', m: '#a59c78',
+    r: '#a32e3b', t: '#d5534b', y: '#f2bb69'
+  };
+  const craneBody = sprite(c, [
+    '.........swwws.',
+    '.......swwwwssg',
+    '.....gswwsssggg',
+    '....gsssgssggdd',
+    '...abbgggggdpb.',
+    '..akaaabbdbba..',
+    '.kkakkakkbb....',
+    'akkkaak........',
+    'ka.k...........'
+  ]);
+  const craneHead = sprite(c, [
+    '.rt....',
+    'wrrb...',
+    'wakabbk',
+    'dka....',
+    'da.....'
+  ]);
+
+  const wingUp = sprite(c, [
+    'kk.ka....',
+    'akkkaa...',
+    '.aabbak..',
+    '.bgbbaa..',
+    '..ggggbb.',
+    '...ssggg.',
+    '....sssgg',
+    '....swwsg',
+    '.....wwss',
+    '.....swws'
+  ]);
+  const wingDown = sprite(c, [
+    '.....wwws',
+    '....swwss',
+    '...wwwssg',
+    '..swwssgg',
+    '.sssgggg.',
+    '.ggggdbb.',
+    '.bbabaka.',
+    'akakkak..',
+    'kka.ka...',
+    'ka..k....'
+  ]);
+  const craneFlight = sprite(c, [
+    '.....wwwwwss.....',
+    '..aaswwwwwwsssssg',
+    'akbbgssggsdddbbba',
+    'akaaabbbdb.......'
+  ]);
+
+  function crane(ctx, state, t) {
+    if (state === 'fly') {
+      const f = Math.floor(t * 9) % 6;
+      const y = -14 + [1, 0, -1, -2, -1, 0][f];
+      line(ctx, c.k, -4, y + 2, -16, y + 4);
+      line(ctx, c.b, -5, y + 2, -14, y + 5);
+      if (f <= 1) wingUp(ctx, -11, y - 8);
+      if (f === 3 || f === 4) wingDown(ctx, -11, y + 1);
+      craneFlight(ctx, -8, y);
+      line(ctx, c.d, 8, y + 1, 11, y);
+      line(ctx, c.a, 8, y + 2, 11, y + 1);
+      craneHead(ctx, 10, y - 3);
+      if (f <= 1) wingUp(ctx, -8, y - 9);
+      if (f === 3 || f === 4) wingDown(ctx, -8, y + 1);
+      return;
+    }
+    const moving = state === 'run' || state === 'walk';
+    const f = Math.floor(t * (state === 'run' ? 22 : 11)) % 9;
+    const y = moving && f % 4 === 2 ? -1 : 0;
+    const nod = Math.sin(t * 2.6) > 0.8 ? 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      const [x, up] = moving ? step[(f + 4 * i) % 9] : i ? [1, 0] : [-1, 0];
+      const ink = i ? c.k : c.b;
+      line(ctx, ink, i, -12 + y, x, -6 - up);
+      line(ctx, ink, x, -6 - up, x + i, -1 - up);
+      line(ctx, ink, x + i, -1 - up, x + i + 1, -1 - up);
+    }
+    if (state === 'graze') {
+      line(ctx, c.p, 3, -15, 8, -12, 2);
+      line(ctx, c.p, 8, -12, 8, -6 + nod, 2);
+      line(ctx, c.k, 9, -12, 9, -6 + nod);
+      craneHead(ctx, 7, -7 + nod);
+    } else {
+      const lean = moving ? 1 : 0;
+      line(ctx, c.d, 3, -16 + y, 3 + lean, -25 + y + nod, 2);
+      line(ctx, c.a, 4, -16 + y, 4 + lean, -25 + y + nod);
+      craneHead(ctx, 3 + lean, -29 + y + nod);
+    }
+    craneBody(ctx, -10, -18 + y);
+  }
+
+  // Fallen poses use the same palette and body layers as the walking animals.
+  // The knees, neck and ears settle at different times, then stay completely still.
+  const lowStagHead = sprite(d, [
+    '...otb.....o.',
+    '...btoottrrc.',
+    '....rtoooo...',
+    '..cortooor...',
+    '.cortckkrot..',
+    'crrrccbbcrtok',
+    'crccbbmmsswwk',
+    'bbbbaahmmww..',
+    '.aaa.........'
+  ]);
+  const lowBoarHead = sprite(b, [
+    '..hh...c.....',
+    '.ctccrrc.....',
+    'crccbbrrc....',
+    'cchhccrrrc...',
+    'hhbakkbccc...',
+    'bbbbabbbccrm.',
+    'abbbbbbwwwcmk',
+    'aabbbbbwwmmmk',
+    '..aaaahhbbba.'
+  ]);
+  const lowRabbitHead = sprite(r, [
+    '..wwww..',
+    '.wswwwg.',
+    'wwgkkwst',
+    'ggggwwg.',
+    '.ccggc..'
+  ]);
+  const flatEars = sprite(r, [
+    'ggwwwwgg..',
+    '.cggggwww.',
+    '...ggmmmtg',
+    '.....ccggg'
+  ]);
+  const lowCraneHead = sprite(c, [
+    '.wrtb.....',
+    'dsrrab....',
+    'paakkabbbk',
+    '.aaa......'
+  ]);
+  const foldedWing = sprite(c, [
+    '..........hhwws.',
+    '.......wwwwwwwws',
+    '.....wwwwwsssssg',
+    '...wsswsssssgggd',
+    '..sggsggggggdpsg',
+    '..baabbbdbbdgwws',
+    '.kakkakkbbpgssg.',
+    'kkkaakabbpgggd..',
+    '......aabbbba...'
+  ]);
+  const mix = (a, b, t) => Math.round(a + (b - a) * t);
+  function ease(t, start, end) {
+    const u = Math.max(0, Math.min(1, (t - start) / (end - start)));
+    return u * u * (3 - 2 * u);
+  }
+  function foldedLeg(ctx, p, x, hip, bend, short, far, back) {
+    const reach = short ? 5 : 9, dir = back ? -1 : 1;
+    const kneeX = x + dir * mix(1, reach * 0.55, Math.sqrt(bend));
+    const kneeY = mix(short ? -4 : -6, far ? -3 : -2, bend);
+    const footX = x + dir * mix(0, reach, bend);
+    const footY = far ? -2 : -1;
+    line(ctx, far ? p.a : p.b, x - 1, hip, kneeX - 1, kneeY, 2);
+    if (!far) line(ctx, p.c, x, hip, kneeX, kneeY - 1);
+    line(ctx, far ? p.k : p.a, kneeX, kneeY, footX, footY);
+    line(ctx, p.k, footX, footY, footX + dir, footY);
+  }
+  function fallenDeer(ctx, t, state) {
+    const back = ease(t, .23, .65), front = ease(t, .05, .51);
+    const drop = mix(0, 8, (back + front) / 2) - (t > .66 && t < .74 ? 1 : 0);
+    const turn = ease(t, .16, .8);
+    foldedLeg(ctx, d, -6, -11 + drop, back, false, true, true);
+    foldedLeg(ctx, d, 2, -11 + drop, front, false, true, false);
+    tail(ctx, -15, -20 + drop + mix(0, 3, back));
+    if (back > .85) {
+      line(ctx, d.h, -8, -2, 3, -2);
+      line(ctx, d.a, -7, -1, 1, -1);
+    }
+    stag(ctx, -12, -19 + drop);
+    if (state === 'graze' && t < .27) {
+      grazingStag(ctx, 3, -15 + Math.min(drop, 1));
+    } else {
+      const grazing = state === 'graze';
+      const headX = grazing ? 7 : mix(2, 8, turn);
+      const headY = grazing ? -9 : mix(-27, -9, turn) - (t > .8 && t < .87 ? 1 : 0);
+      const sx = 4, sy = -15 + drop, ex = headX + 4, ey = headY + 5;
+      for (let i = 0; i < 6; i++) {
+        line(ctx, [d.o, d.r, d.r, d.c, d.b, d.m][i], sx - 2 + i, sy + i - 2, ex - 2 + i, ey + i - 2, 2);
+      }
+      rack(ctx, headX - 2 + mix(0, 2, turn), headY - 7);
+      if (turn < .25 && !grazing) stagHead(ctx, headX, headY);
+      else lowStagHead(ctx, headX, headY);
+    }
+    foldedLeg(ctx, d, -9, -12 + drop, back, false, false, true);
+    foldedLeg(ctx, d, 5, -12 + drop, front, false, false, false);
+  }
+  function fallenBoar(ctx, t, state) {
+    const back = ease(t, .15, .55), front = ease(t, .03, .4);
+    const drop = mix(0, 4, (front + back) / 2) - (t > .54 && t < .65 ? 1 : 0);
+    const turn = ease(t, .11, .72);
+    foldedLeg(ctx, b, -4, -6 + drop, back, true, true, true);
+    foldedLeg(ctx, b, 3, -6 + drop, front, true, true, false);
+    const tailY = -12 + drop + mix(0, 6, back);
+    line(ctx, b.b, -9, -10 + drop, -12, tailY);
+    line(ctx, b.a, -12, tailY, -13, tailY + 1);
+    boarBack(ctx, -10, -16 + drop);
+    if (turn < .19) boarFace(ctx, 1, (state === 'graze' ? -12 : -14) + drop);
+    else lowBoarHead(ctx, mix(1, 3, turn), mix(state === 'graze' ? -11 : -12, -9, turn));
+    foldedLeg(ctx, b, -8, -7 + drop, back, true, false, true);
+    foldedLeg(ctx, b, 6, -7 + drop, front, true, false, false);
+  }
+  function fallenRabbit(ctx, t, state) {
+    const fall = ease(t, .04, .51), fold = ease(t, .12, .75);
+    const hop = t > .04 && t < .27 ? -1 : 0;
+    const headY = mix(state === 'graze' ? -6 : -9, -5, fall) + hop;
+    const headX = mix(0, 1, fall);
+    rabbitBody(ctx, -6, -7 + hop);
+    line(ctx, r.c, -4, -2 + hop, mix(-4, -9, fall), -1 + hop, 2);
+    line(ctx, r.g, -4, -3 + hop, mix(-4, -8, fall), -2 + hop, 2);
+    line(ctx, r.b, 0, -1 + hop, mix(1, 5, fall), -1 + hop);
+    if (fold > .56) flatEars(ctx, -6, headY - 2);
+    else if (fold > .1 || state === 'graze') lowEars(ctx, -4, headY - 2);
+    else ears(ctx, -2, headY - 4);
+    if (t < .17) rabbitHead(ctx, headX, headY);
+    else lowRabbitHead(ctx, headX, headY);
+  }
+  function fallenCrane(ctx, t, state) {
+    const flying = state === 'fly', grazing = state === 'graze';
+    const leg = ease(t, .03, .59), fold = ease(t, .19, .86);
+    const drop = mix(0, 9, leg);
+    const bodyY = flying ? mix(-16, -9, leg) : -18 + drop;
+    for (let i = 0; i < 2; i++) {
+      const kneeX = mix(flying ? -9 : i, -5 + i, leg);
+      const kneeY = mix(flying ? -11 : -6, -2, leg);
+      const tipX = mix(flying ? -15 : i, -12 + i * 3, leg);
+      const tipY = mix(flying ? -10 : -1, -1 - i, leg);
+      const ink = i ? c.k : c.b;
+      line(ctx, ink, i, bodyY + 6, kneeX, kneeY);
+      line(ctx, ink, kneeX, kneeY, tipX, tipY);
+      line(ctx, ink, tipX, tipY, tipX - 2, tipY);
+    }
+    const headX = mix(flying ? 10 : grazing ? 7 : 3, 9, fold);
+    const headY = mix(flying ? -16 : grazing ? -7 : -29, -4, fold);
+    const bendX = mix(flying ? 8 : grazing ? 8 : 3, 6, fold);
+    const bendY = mix(flying ? -13 : grazing ? -12 : -21, -3, (leg + fold) / 2);
+    for (let j = 0; j < 2; j++) {
+      const ink = j ? c.a : c.d;
+      line(ctx, ink, 3 + j, bodyY + 3, bendX + j, bendY + j, 2);
+      line(ctx, ink, bendX + j, bendY + j, headX + j, headY + 2 + j, 2);
+    }
+    if (fold > .57) lowCraneHead(ctx, headX, headY);
+    else craneHead(ctx, headX, headY);
+    if (leg < .54) {
+      craneBody(ctx, -10, bodyY);
+      if (t > .07 || flying) wingUp(ctx, -9, bodyY - 5);
+    } else {
+      foldedWing(ctx, -10, bodyY);
+      if (t < .63) wingDown(ctx, -11, bodyY - 1);
+    }
+  }
+  const fallPose = { deer: fallenDeer, boar: fallenBoar, rabbit: fallenRabbit, crane: fallenCrane };
+  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle') {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (facing < 0) ctx.scale(-1, 1);
+    fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState);
+    ctx.restore();
+  }
+  const drawAnimal = { deer, boar, rabbit, crane };
+  function draw(ctx, kind, x, y, facing, state, t, phase = 0) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (facing < 0) ctx.scale(-1, 1);
+    drawAnimal[kind](ctx, state, t + phase);
+    ctx.restore();
+  }
+  window.Wildlife = { draw, drawFallen, sizes };
+})();

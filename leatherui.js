@@ -1,0 +1,199 @@
+// In-game leather inventory, trader, and the timed work interface.
+(() => {
+  'use strict';
+  const {min,max,sin,cos,ceil,round:R,PI}=Math;
+  const gradeColor={S:'#ffda63',A:'#9ce8c2',B:'#a3d7fa',C:'#d7b8a4'};
+  const results={perfect:['완벽!', '#ffdf6c'],good:['성공','#99efbc'],damage:['가죽 손상','#ff8568']};
+  const bronze='#d8b584',cream='#fff2ce',gold='#ffd15c',brown='#271c1b';
+  const positions={
+    merchant:[795,16,146,42],settle:[364,479,232,42],
+    closeShop:[693,85,37,35],all:[508,411,213,40],backPage:[241,413,34,34],forwardPage:[353,413,34,34]
+  };
+  for(let i=0;i<4;i++)positions['sell'+i]=[648,201+i*47,68,32];
+  const iconPack={
+    coin:['...aaabaa...','..bdeeeecb..','.bdeccbbcca.','bdecbbaccbba','beccadaacbba','beccadaacbba','bdccadaacbba','bdccadaacbba','abccbaaccbaa','.abcccccbba.','..abbbbaaa..','...aaaaaa...'],
+    bag:['...skkkks.....','...acdbas.....','....abass.....','..arrrrrrsa...','..bbbbaabsac..','.brccaabbsaca.','.rccccbbassaa.','rcccccbbasssaa','rcccdbbbbaassa','bccdeecbaaasss','abccddbaaaasss','.abbbbaaaasss.','..asssssssss..'],
+    hide:['..u........u..','.uruu....uurv.','urrrruuuurrruv','.urrrrrrrruuv.','..urrrrrruuv..','...urrurruv...','...urrurruv...','...urruuuuv...','..urrruuuuvv..','.urrruuuuvvuv.','urrruuuuvvvuuv','.uruuvvvvvvuv.','..uv......vv..'],
+    cross:['ww.....ww','www...www','.wwwww.w.','..wwwww..','...www...','..wwwww..','.www.www.','www...www','ww.....ww'],
+    marker:['....kkk....','..kadddak..','.kdeeeeedk.','kdddddddddk','.kbcccccbk.','..kbcccbk..','...kbcbk...','....kbk....','.....k.....']
+  };
+  function create(g,s,d){
+    const {rect,word,plate,icon,key,cut,button,hot}=d;
+    function visible(id){
+      const n=s.wallet.items.length;
+      if(id==='merchant')return !s.shop&&!s.work;
+      if(id==='settle')return (s.fieldDone||s.evening&&!s.home)&&!s.work&&!s.shop;
+      if(!s.shop)return false;
+      if(id==='closeShop')return true;
+      if(id==='all')return n>0;
+      if(id==='backPage')return s.page>0;
+      if(id==='forwardPage')return (s.page+1)*4<n;
+      if(id.startsWith('sell'))return s.page*4+Number(id.slice(-1))<n;
+      return false;
+    }
+    function purse(){
+      const [x,y]=positions.merchant;
+      plate(...positions.merchant,hot('merchant'));
+      icon('bag',x+22,y+21,2);
+      word(String(s.wallet.items.length),x+46,y+21,18,gold);
+      rect(x+63,y+9,1,24,'#735034');
+      key(x+73,y+22,'B');word('상인',x+116,y+21);
+    }
+    function ranks(item,x,y){
+      const v=Pelts.grade(item.damage),color=gradeColor[v];
+      cut(x-14,y-14,28,28,color,3);cut(x-12,y-12,24,24,'#382c27',3);
+      word(v,x,y,22,color);
+    }
+    function shop(){
+      rect(0,0,960,540,'#1813189f');
+      plate(214,65,532,408);
+      cut(232,83,69,68,'#1f1c18');
+      window.drawMerchant(g,266,117,2);
+      word('습지 상인',319,102,24,gold,'left');
+      word(s.receipt||'가죽의 등급이 높을수록 값을 더 쳐드려요.',319,136,16,s.receipt?gold:cream,'left');
+      icon('coin',545,101,2);
+      word(s.wallet.gold.toLocaleString('en-US')+' G',673,102,20,gold,'right');
+      plate(...positions.closeShop,hot('closeShop'));icon('cross',711,102,1.5);
+      rect(238,159,484,1,'#8b5e39');
+      const bag=s.wallet.items;
+      word('가죽 주머니  '+bag.length+'장',248,179,16,bronze,'left');
+      word('등급',419,179,16,bronze);word('손상률',494,179,16,bronze);word('매입가',591,179,16,bronze);
+      if(!bag.length){
+        cut(240,201,480,178,'#261d19');
+        icon('hide',480,251,4);
+        word('주머니가 비어 있습니다',480,305,20);
+        word('쓰러진 동물 옆에서 E를 눌러 가죽을 얻으세요.',480,342,16,bronze);
+      }
+      for(let i=0;i<4;i++){
+        const item=bag[4*s.page+i];if(!item)break;
+        const y=217+i*47;
+        cut(240,y-20,480,41,i%2?'#2a201a':'#433126');
+        icon('hide',262,y,2);
+        word(s.species[item.kind].name+' 가죽',284,y,16,cream,'left');
+        ranks(item,419,y);
+        word(item.damage+'%',494,y,16,item.damage>50?'#fc9573':cream);
+        word(Pelts.price(item)+' G',619,y,18,gold,'right');
+        button('sell'+i,'판매');
+      }
+      rect(238,394,484,1,'#795437');
+      if(bag.length){
+        if(visible('backPage'))button('backPage','<');
+        if(visible('forwardPage'))button('forwardPage','>');
+        word((s.page+1)+' / '+ceil(bag.length/4),314,430,16);
+        const total=bag.reduce((sum,item)=>sum+Pelts.price(item),0);
+        button('all','모두 판매  '+total+' G',true);
+      }else word('S  ×2      A  ×1.5      B  ×1      C  ×0.5',480,430,16,gold);
+    }
+    function field(){
+      const p={x:s.hero.x-s.cam.x,y:s.hero.y-s.cam.y};
+      if(s.fieldDone||s.evening){
+        if(visible('settle'))button('settle',s.home?'하루 마치기   Enter':s.returning?'야영지로 이동 중':'야영지 복귀   R',true);
+        let info=s.fieldDone?'목표 달성  ·  '+(s.bodies.length?'미수거 '+s.bodies.length+'마리':'수거 완료'):'해가 지고 있습니다';
+        if(s.cold&&!s.home)info='추위로 체력이 줄어듭니다';
+        else if(s.evening&&s.home)info=s.fieldDone?'야영지 도착  ·  목표 달성':'야영지 안은 안전합니다';
+        else if(s.fieldDone&&s.evening)info='목표 달성  ·  일몰 전 복귀하세요';
+        const yy=visible('settle')?455:496;
+        cut(333,yy-16,294,31,'#241912ec',4);
+        word(info,480,yy,16,s.cold&&!s.home?'#ff9574':cream);
+      }
+      const active=s.approach||s.bodyHover||s.near;
+      for(let b of s.bodies){
+        if(b.fall<1)continue;
+        const x=(b.x-s.cam.x)*2, y=(b.y-s.cam.y)*2+12;
+        if(x<0||x>960||y<15||y>562)continue;
+        if(b===active&&!s.hover){
+          const label=s.approach?'이동 중':s.near===b?'E  무두질':'클릭  무두질';
+          const w=s.approach?74:s.near===b?94:112;
+          const xx=max(w*.5+6,min(954-w*.5,x));
+          const yy=y>(s.fieldDone||s.evening?418:497)?y-66:y+11;
+          cut(xx-w/2,yy-13,w,26,'#211a16ef',3);
+          word(label,xx,yy,16,gold);
+        }else icon('marker',x,y-50+R(2*sin(s.now*3+b.x)),1.5);
+      }
+      if(s.focus>.02&&!s.fieldDone){
+        const x=max(52,min(908,p.x*2)),y=p.y*2-(p.y<74?-28:74);
+        cut(x-43,y-14,86,30,'#1e1d1cda',4);
+        word('숨 참기',x,y-2,16,'#fff3cd');
+        rect(x-33,y+9,66,3,'#786b58');rect(x-33,y+9,s.focus*66,3,'#ffe098');
+      }
+      if(s.reward){
+        const item=s.reward,grade=Pelts.grade(item.damage);
+        const y=(s.fieldDone||s.evening)?393:466;
+        g.save();g.globalAlpha=min(1,item.life*3);
+        plate(299,y-24,362,49);
+        icon('hide',326,y,2);ranks(item,356,y);
+        word(s.species[item.kind].name+' 가죽',380,y,16,gradeColor[grade],'left');
+        word('손상 '+item.damage+'%',513,y,16);
+        icon('coin',578,y,1.5);word(Pelts.price(item)+' G',639,y,16,gold,'right');g.restore();
+      }else if(s.hintTime>0&&!s.fieldDone&&!s.evening&&!s.near&&!s.approach){
+        g.font='16px Neo,monospace';
+        const w=g.measureText(s.alert).width+40;
+        cut(480-w/2,449,w,32,'#211a16e0',4);word(s.alert,480,465);
+      }
+    }
+    function arc(r,from,to,w,color){
+      g.beginPath();g.strokeStyle=color;g.lineWidth=w;
+      g.arc(0,0,r,PI*(2*from-.5),PI*(2*to-.5));g.stroke();
+    }
+    function clock(w,c,result){
+      const x=480+183*w.side, y=240;
+      g.save();g.translate(x,y);
+      const glow=g.createRadialGradient(0,0,18,0,0,151);
+      glow.addColorStop(0,'#20191acd');glow.addColorStop(.62,'#231b19c9');glow.addColorStop(1,'#1c141400');
+      rect(-156,-156,312,312,glow);
+      arc(88,0,1,7,'#170e0bd9');arc(88,0,1,2.2,'#fff7df');
+      for(let k=0;k<60;k++){
+        const major=k%5===0;
+        rect((major?77:80)*sin(2*PI*k/60)-1,-(major?77:80)*cos(2*PI*k/60)-1,2,2,major?'#fff1ca':'#c7b28d7d');
+      }
+      arc(88,c.center-c.zone,c.center+c.zone,19,'#21140f');
+      arc(88,c.center-c.zone,c.center+c.zone,15,'#fff7dd');
+      arc(88,c.center-c.zone+.004,c.center+c.zone-.004,11,'#d89236');
+      arc(88,c.center-c.perfect,c.center+c.perfect,20,'#ffffed');
+      g.save();g.rotate(c.pos*PI*2);
+      g.shadowColor='#ee3217';g.shadowBlur=12;
+      g.beginPath();g.moveTo(-4,-109);g.lineTo(4,-109);g.lineTo(2,-81);g.lineTo(0,-53);g.lineTo(-3,-81);g.closePath();
+      g.fillStyle='#ff4025';g.fill();rect(-1,-107,2,23,'#ff9372');g.restore();
+      const color=result?results[result][1]:cream;
+      cut(-25,-24,50,48,color,5);cut(-22,-21,44,42,'#362520',4);
+      word('E',0,1,32,color);
+      if(result)word(results[result][0],0,45,20,color);
+      g.restore();
+    }
+    function work(){
+      const w=s.work;
+      const fade=min(1,w.t*3,(11.4-w.t)*4);
+      g.save();g.globalAlpha=max(0,fade);
+      const last=w.feedback;
+      if(w.active)clock(w,w.active);
+      else if(last&&w.t-last.when<.55)clock(w,last.check,last.result);
+      else if(w.t<10&&w.checks.some(c=>!c.result)){
+        const x=480+w.side*183;
+        cut(x-78,219,156,40,'#231917cf',4);word('타이밍 대기 중',x,239,16,cream);
+      }
+      plate(278,397,404,96);
+      icon('hide',304,421,2);
+      const done=w.t>=10;
+      word(s.species[w.body.kind].name+' 가죽 '+(done?'보관 중':'무두질'),325,421,16,cream,'left');
+      word('손상 '+R(w.damage)+'%',660,421,16,w.damage?'#ffa378':gold,'right');
+      for(let j=0;j<w.checks.length;j++){
+        const c=w.checks[j],x=508+(j-(w.checks.length-1)/2)*16;
+        const col=c.result?results[c.result][1]:c===w.active?'#fffeeb':'#716455';
+        for(let i=-5;i<=5;i++)rect(x-5+Math.abs(i),421+i,11-2*Math.abs(i),1,col);
+      }
+      cut(299,441,362,15,'#181210',2);rect(302,444,356,9,'#564435');
+      const width=356*min(1,w.t/10);
+      rect(302,444,width,9,'#d99536');rect(302,444,width,5,done?'#b8ec99':'#ffe184');
+      for(let i=1;i<10;i++)rect(302+35.6*i,444,1,9,'#291e1959');
+      const grade=Pelts.grade(R(w.damage));
+      if(done)word(grade+'등급  ·  주머니에 담는 중',480,473,16,gradeColor[grade]);
+      else{
+        word('금색에서 E  ·  흰색 중앙은 완벽',300,473,16,cream,'left');
+        word(w.t.toFixed(1)+' / 10초',661,473,16,gold,'right');
+      }
+      g.restore();
+    }
+    return {purse,shop,field,work,visible};
+  }
+  window.LeatherUI={positions,iconPack,create};
+})();

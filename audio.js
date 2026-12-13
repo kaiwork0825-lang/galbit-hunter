@@ -1,0 +1,428 @@
+// All sounds are synthesized locally. The game calls unlock from a user gesture.
+(() => {
+  'use strict';
+
+  let ctx, volume, noise, suspendTimer, marshTimer, engine, engineClip;
+  let birds, evening, hearth, night = 0, nearFire = 0;
+  let muted = false, active = null, unavailable = false;
+  const random = (a, b) => a + Math.random() * (b - a);
+
+  function channel(pan, bus = volume) {
+    if (!pan || !ctx.createStereoPanner) return bus;
+    const node = ctx.createStereoPanner();
+    node.pan.value = Math.max(-1, Math.min(1, pan));
+    node.connect(bus);
+    return node;
+  }
+
+  function envelope(out, at, duration, peak, attack) {
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(peak, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.00001, at + duration);
+    gain.connect(out);
+    return gain;
+  }
+
+  function tone(out, at, duration, from, to, peak, type = 'sine', attack = 0.004) {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, at);
+    osc.frequency.exponentialRampToValueAtTime(to, at + duration * 0.55);
+    osc.connect(envelope(out, at, duration, peak, attack));
+    osc.start(at);
+    osc.stop(at + duration);
+  }
+
+  function rustle(out, at, duration, from, to, peak, attack = 0.008) {
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    source.buffer = noise;
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + duration * 0.65);
+    filter.Q.value = 0.85;
+    source.connect(filter);
+    filter.connect(envelope(out, at, duration, peak, attack));
+    source.start(at, random(0, noise.duration - duration), duration);
+  }
+
+  function chime(out, at, freq, peak, duration = 0.58) {
+    tone(out, at, duration, freq * 1.005, freq, peak, 'triangle', 0.006);
+    tone(out, at, duration * 0.45, freq * 2, freq * 2, peak * 0.25);
+    tone(out, at + 0.145, duration, freq, freq, peak * 0.14);
+  }
+
+  // Slow independent gain changes across the stereo field keep the reeds moving.
+  function breeze(pan, hz, level, speed, bus = volume) {
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gust = ctx.createOscillator();
+    const depth = ctx.createGain();
+    const gain = ctx.createGain();
+    source.buffer = noise;
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.frequency.value = hz;
+    filter.Q.value = 0.8;
+    gain.gain.value = level;
+    gust.frequency.value = speed;
+    depth.gain.value = level * 0.54;
+    gust.connect(depth);
+    depth.connect(gain.gain);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(channel(pan, bus));
+    gust.start();
+    source.start(0, random(0, noise.duration));
+  }
+
+  // Independently looping insect and ember patterns avoid scheduling sound nodes per frame.
+  function ambienceLoop(bus, pan, seconds, embers) {
+    const rate = 24000;
+    const samples = ctx.createBuffer(1, Math.round(seconds * rate), rate);
+    const data = samples.getChannelData(0);
+    const pitch = random(2370, 3250);
+    for (let t = random(0.08, 0.38); t < seconds - 0.5; t += embers ? random(0.08, 0.7) : random(0.7, 1.82)) {
+      const count = embers ? 1 : Math.floor(random(3, 6));
+      const peak = embers ? random(0.018, 0.065) : random(0.002, 0.006);
+      const f = pitch * random(0.97, 1.03);
+      for (let j = 0; j < count; j++) {
+        const start = Math.floor((t + j * 0.076) * rate);
+        const length = Math.floor(rate * (embers ? random(0.008, 0.042) : 0.051));
+        let filtered = 0;
+        for (let i = 0; i < length; i++) {
+          const x = i / length;
+          if (embers) {
+            filtered = 0.68 * filtered + 0.32 * random(-1, 1);
+            data[start+i] += peak * filtered * (1 - x) ** 4;
+          } else {
+            const phase = 2 * Math.PI * f * i / rate * (0.98 + 0.022 * x);
+            data[start+i] += peak * Math.sin(phase) * Math.sin(x * Math.PI) ** 2;
+          }
+        }
+      }
+    }
+    const loop = ctx.createBufferSource();
+    loop.buffer = samples;
+    loop.loop = true;
+    loop.connect(channel(pan, bus));
+    loop.start();
+  }
+
+  function setNight(darkness, warmth = 0) {
+    const nextNight = Math.round(Math.max(0, Math.min(1, darkness)) * 100) / 100;
+    const nextFire = Math.round(Math.max(0, Math.min(1, warmth)) * 100) / 100;
+    if (nextNight === night && nextFire === nearFire) return;
+    night = nextNight;
+    nearFire = nextFire;
+    if (!ctx || !evening || !active) return;
+    mixSky();
+  }
+
+  function mixSky() {
+    const at = ctx.currentTime;
+    birds.gain.setTargetAtTime(1 - night, at, 0.35);
+    evening.gain.setTargetAtTime(night, at, 0.35);
+    hearth.gain.setTargetAtTime(nearFire, at, 0.15);
+  }
+
+  function afterDark() {
+    const out = channel(random(-0.83, 0.83), evening);
+    const now = ctx.currentTime;
+    if (Math.random() < 0.42) {
+      const pitch = random(337, 390);
+      [0, 0.35, 0.93].forEach((offset, i) => {
+        const f = pitch * [1.06, 1, 0.84][i], at = now + offset;
+        const duration = [0.32, 0.56, 0.94][i];
+        tone(out, at, duration, f, f * 0.92, 0.032, 'sine', 0.09);
+        tone(out, at + 0.018, duration * 0.8, f * 2, f * 1.84, 0.005, 'sine', 0.06);
+        tone(out, at + 0.24, duration + 0.28, f, f * 0.94, 0.006, 'sine', 0.15);
+      });
+    } else {
+      rustle(out, now, 1.4, 470, 135, 0.087, 0.38);
+      rustle(out, now + 0.32, 0.68, 1800, 690, 0.032, 0.11);
+    }
+  }
+
+  function marsh() {
+    if (!active) return;
+    if (night > 0.12 && Math.random() < night) {
+      afterDark();
+      marshTimer = setTimeout(marsh, random(3700, 7200));
+      return;
+    }
+    const out = channel(random(-0.9, 0.9), birds);
+    const now = ctx.currentTime;
+    const choice = Math.random();
+    if (choice < 0.44) {
+      const f = random(1650, 2460);
+      const n = Math.floor(random(2, 5));
+      for (let i = 0; i < n; i++) {
+        const t = now + i * 0.175;
+        const pitch = f * random(0.94, 1.07);
+        const level = random(0.014, 0.029);
+        tone(out, t, 0.16, pitch, pitch * (i === n - 1 ? 0.8 : 1.24), level, 'sine', 0.038);
+        tone(out, t + 0.009, 0.115, pitch * 2, pitch * 2.35, level * 0.13, 'sine', 0.02);
+      }
+    } else if (choice < 0.85) {
+      rustle(out, now, 0.72, 1300, 640, 0.05, 0.12);
+      for (let i = 0; i < 5; i++) {
+        const f = random(320, 840);
+        tone(out, now + random(0, 0.48), 0.077, f, f * 1.7, random(0.008, 0.024));
+      }
+    } else {
+      const notes = Math.random() < 0.5 ? [294, 440, 659] : [554, 440, 330];
+      notes.forEach((f, i) => chime(out, now + i * 0.47, f, 0.023, 1.75));
+    }
+    marshTimer = setTimeout(marsh, random(2900, 6700));
+  }
+
+  function sync() {
+    if (!ctx || ctx.state === 'closed') return;
+    const audible = !muted && !document.hidden;
+    if (audible && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (audible === active) return;
+    active = audible;
+    clearTimeout(marshTimer);
+    clearTimeout(suspendTimer);
+    volume.gain.setTargetAtTime(active ? 0.8 : 0, ctx.currentTime, 0.012);
+    if (active) {
+      mixSky();
+      marshTimer = setTimeout(marsh, random(1500, 3800));
+    } else {
+      suspendTimer = setTimeout(() => {
+        if (!active && ctx.state === 'running') ctx.suspend().catch(() => {});
+      }, 100);
+    }
+  }
+
+  function unlock() {
+    if (unavailable) return;
+    if (!ctx) {
+      try {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        ctx = new Context();
+        volume = ctx.createGain();
+        volume.gain.value = 0;
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -6;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 10;
+        volume.connect(limiter);
+        limiter.connect(ctx.destination);
+        noise = ctx.createBuffer(1, 6 * 24000, 24000);
+        const samples = noise.getChannelData(0);
+        let seed = 917;
+        for (let i = 0; i < samples.length; i++) {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          samples[i] = seed / 2147483648 - 1;
+        }
+        breeze(-0.55, 275, 0.065, 0.077);
+        breeze(0.65, 760, 0.032, 0.119);
+        breeze(-0.16, 2900, 0.01, 0.183);
+        birds = ctx.createGain();
+        evening = ctx.createGain();
+        hearth = ctx.createGain();
+        birds.gain.value = 1 - night;
+        evening.gain.value = night;
+        hearth.gain.value = nearFire;
+        for (const bus of [birds, evening, hearth]) bus.connect(volume);
+        breeze(0.05, 126, 0.108, 0.059, evening);
+        ambienceLoop(evening, -0.7, 7.1, false);
+        ambienceLoop(evening, 0.56, 9.7, false);
+        breeze(0.16, 510, 0.041, 0.75, hearth);
+        ambienceLoop(hearth, 0.18, 8.7, true);
+        document.addEventListener('visibilitychange', sync);
+      } catch {
+        unavailable = true;
+        if (ctx) ctx.close().catch(() => {});
+        ctx = null;
+        return;
+      }
+    }
+    sync();
+  }
+
+  function mute(value) {
+    muted = Boolean(value);
+    sync();
+  }
+
+  // A single short buffer keeps the slowing engine pulses and tire texture in sync.
+  function engineSound() {
+    const rate = 24000;
+    const buffer = ctx.createBuffer(1, 1.75 * rate, rate);
+    const data = buffer.getChannelData(0);
+    let phase = 0, gravel = 0, motor = 0, crunch = 0;
+    for (let i = 0; i < data.length; i++) {
+      const t = i / rate, speed = Math.max(0, 1 - (t / 1.55) ** 1.55);
+      const fade = Math.min(1, t / 0.2, (1.75 - t) / 0.23);
+      phase += 2 * Math.PI * (42 + 38 * speed + 1.3 * Math.sin(17 * t)) / rate;
+      const grit = random(-1, 1);
+      motor += (grit - motor) * 0.068;
+      gravel += (grit - gravel) * 0.44;
+      if (Math.random() < 0.004 * speed) crunch = random(0.07, 0.21);
+      crunch *= 0.988;
+      const rumble = 0.068 * Math.sin(phase) + 0.044 * Math.sin(2 * phase + 0.45) +
+        0.024 * Math.sin(3 * phase) + motor * 0.16;
+      const pulse = 0.78 + 0.17 * Math.sin(phase / 4) + 0.05 * Math.sin(phase / 2);
+      const tread = (gravel - motor) * (0.058 + crunch) * Math.sqrt(speed);
+      data[i] = fade * (rumble * pulse + tread);
+    }
+    return buffer;
+  }
+
+  function drive(elapsed = 1.75) {
+    if (engine) {
+      engine.stop();
+      engine = null;
+    }
+    if (elapsed >= 1.75 || !active || !ctx || ctx.state === 'closed') return;
+    engineClip ??= engineSound();
+    engine = ctx.createBufferSource();
+    engine.buffer = engineClip;
+    engine.connect(channel(-.25));
+    engine.start(ctx.currentTime, elapsed);
+  }
+
+  function play(name, pan = 0) {
+    if (!active || !ctx || ctx.state === 'closed') return;
+    const out = channel(pan);
+    const t = ctx.currentTime;
+    switch (name) {
+      case 'doorOpen':
+        rustle(out, t, 0.085, 2600, 900, 0.19, 0.002);
+        tone(out, t, 0.12, 706, 550, 0.065, 'triangle');
+        tone(out, t + 0.055, 0.23, 185, 103, 0.13, 'triangle');
+        rustle(out, t + 0.053, 0.22, 1190, 290, 0.21);
+        tone(out, t + 0.085, 0.29, 372, 517, 0.031, 'triangle', 0.08);
+        break;
+      case 'doorClose':
+        rustle(out, t, 0.13, 490, 780, 0.12, 0.06);
+        tone(out, t + 0.052, 0.34, 127, 64, 0.23, 'triangle');
+        rustle(out, t + 0.05, 0.28, 680, 130, 0.38, 0.003);
+        rustle(out, t + 0.077, 0.135, 3200, 1240, 0.14, 0.002);
+        tone(out, t + 0.079, 0.18, 442, 329, 0.05);
+        break;
+      case 'dusk':
+        [659, 494, 440].forEach((f, i) => chime(out, t + i * 0.28, f, 0.093, 1.05));
+        break;
+      case 'danger':
+        rustle(out, t, 1.04, 680, 140, 0.155, 0.15);
+        tone(out, t, 1.24, 220, 164, 0.135, 'triangle', 0.085);
+        tone(out, t + 0.28, 1.35, 164, 110, 0.145, 'triangle', 0.08);
+        chime(out, t + 0.44, 311, 0.088, 1.42);
+        break;
+      case 'cold':
+        rustle(out, t, 0.43, 2240, 660, 0.111, 0.08);
+        tone(out, t, 0.29, 137, 71, 0.12, 'sine', 0.015);
+        tone(out, t + 0.17, 0.31, 111, 65, 0.085, 'sine', 0.012);
+        break;
+      case 'home':
+        [392, 494, 587, 784].forEach((f, i) => chime(out, t + i * 0.135, f, 0.102, 1.12));
+        break;
+      case 'step':
+        rustle(out, t, 0.12, random(600, 1150), 310, 0.14);
+        tone(out, t, 0.086, random(103, 137), 62, 0.063);
+        break;
+      case 'splash':
+        rustle(out, t, 0.29, 920, 3200, 0.15, 0.021);
+        for (let i = 0; i < 4; i++) {
+          const f = random(220, 590);
+          tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
+        }
+        break;
+      case 'cast':
+        rustle(out, t, 0.215, 3300, 420, 0.38);
+        tone(out, t, 0.14, 540, 96, 0.18, 'triangle');
+        tone(out, t + 0.022, 0.159, 173, 64, 0.17);
+        break;
+      case 'hit':
+        rustle(out, t, 0.13, 1850, 285, 0.41, 0.002);
+        tone(out, t, 0.22, 164, 46, 0.32, 'triangle');
+        tone(out, t + 0.012, 0.1, 920, 580, 0.08, 'square');
+        break;
+      case 'miss':
+        rustle(out, t, 0.22, 1100, 330, 0.15);
+        tone(out, t, 0.18, 280, 115, 0.076, 'triangle');
+        break;
+      case 'catch':
+        [587, 740, 880].forEach((f, i) => chime(out, t + i * 0.078, f, 0.13));
+        break;
+      case 'fall':
+        rustle(out, t, 0.25, 1150, 310, 0.28, 0.021);
+        tone(out, t + 0.027, 0.25, 112, 47, 0.18);
+        rustle(out, t + 0.09, 0.31, 2350, 580, 0.12, 0.03);
+        break;
+      case 'focus':
+        rustle(out, t, 0.55, 340, 1050, 0.19, 0.29);
+        rustle(out, t + 0.04, 0.49, 750, 2680, 0.083, 0.26);
+        break;
+      case 'scrape': {
+        const f = random(660, 930);
+        rustle(out, t, 0.29, f, f * 2.4, 0.135, 0.082);
+        rustle(out, t + 0.08, 0.18, 440, 270, 0.095, 0.02);
+        tone(out, t + 0.094, 0.125, f * 0.22, 98, 0.024, 'triangle');
+        break;
+      }
+      case 'check':
+        // Two crisp taps leave room for the player's timing response.
+        tone(out, t, 0.145, 770, 740, 0.13, 'triangle');
+        tone(out, t + 0.105, 0.23, 1150, 1109, 0.16, 'triangle');
+        tone(out, t + 0.105, 0.13, 2218, 2218, 0.04);
+        break;
+      case 'good':
+        chime(out, t, 880, 0.135, 0.43);
+        break;
+      case 'perfect':
+        chime(out, t, 880, 0.12, 0.44);
+        chime(out, t + 0.067, 1319, 0.12, 0.58);
+        break;
+      case 'damage':
+        rustle(out, t, 0.16, 2100, 695, 0.18);
+        tone(out, t, 0.17, 311, 247, 0.14, 'triangle');
+        tone(out, t + 0.105, 0.32, 196, 139, 0.13, 'triangle');
+        break;
+      case 'bag':
+        rustle(out, t, 0.26, 450, 1620, 0.21, 0.075);
+        rustle(out, t + 0.11, 0.24, 1150, 340, 0.17);
+        tone(out, t + 0.115, 0.13, 182, 80, 0.115);
+        chime(out, t + 0.185, 587, 0.088, 0.34);
+        break;
+      case 'sell':
+        [988, 1319, 1760].forEach((f, i) => {
+          const at = t + i * 0.078;
+          chime(out, at, f, 0.105, i === 2 ? 0.72 : 0.35);
+          tone(out, at, 0.125, f * 2.63, f * 2.62, 0.023);
+        });
+        break;
+      case 'alert':
+        tone(out, t, 0.115, 660, 810, 0.105, 'triangle');
+        tone(out, t + 0.1, 0.19, 988, 988, 0.104, 'triangle');
+        break;
+      case 'start':
+      case 'win':
+      case 'lose': {
+        const notes = name === 'start' ? [294, 440, 587]
+          : name === 'win' ? [294, 370, 440, 587, 880, 1175]
+          : [494, 440, 370, 294];
+        const interval = name === 'lose' ? 0.235 : 0.117;
+        notes.forEach((f, i) => chime(out, t + i * interval, f, 0.14, i === notes.length - 1 ? 1.4 : 0.77));
+        break;
+      }
+      case 'click':
+        tone(out, t, 0.075, 660, 880, 0.125, 'triangle');
+        break;
+      case 'dash':
+        rustle(out, t, 0.32, 1750, 195, 0.33, 0.045);
+        tone(out, t, 0.2, 230, 55, 0.095);
+        break;
+      case 'tick':
+        tone(out, t, 0.072, 1175, 1030, 0.087, 'triangle');
+        break;
+    }
+  }
+
+  window.MarshAudio = { unlock, mute, play, setNight, drive };
+})();
