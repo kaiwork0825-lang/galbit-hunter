@@ -121,23 +121,97 @@
     ctx.fillRect(footX, footY, 2, 1);
   }
 
-  function deer(ctx, state, t) {
-    const run = state === 'run', moving = run || state === 'walk';
+  // The buck flags its tail and arrests one step before holding very still.
+  const flag = sprite(d, [
+    'ow...',
+    'osw..',
+    '.oww.',
+    '.rsw.',
+    '..rsw',
+    '...ro'
+  ]);
+  const listeningStag = sprite(d, [
+    '....ootto..',
+    '...rottocr.',
+    '...otckrrro',
+    '..rtrcbrrwk',
+    '..orccsswwk',
+    '.orcbswm...',
+    '.rrbms.....',
+    'ccbsw......'
+  ]);
+  const turningStag = sprite(d, [
+    '...to.....o',
+    '...rmt.ottc',
+    '....bottoo.',
+    '..rrootorr.',
+    '.otrrckrro.',
+    'otrccbbcroo',
+    'rrccsmmswok',
+    'ccbm...wwkk'
+  ]);
+  const tiltedRack = sprite(d, [
+    '........s....',
+    '....s...m...s',
+    '....m..m...sm',
+    '.s..mum...sm.',
+    '.m..um...mm.s',
+    '..msm..umm.su',
+    '...mu.um..sm.',
+    '...musummmm..',
+    '...mumhhh....',
+    '..hmu........'
+  ]);
+  const neck = [d.o, d.r, d.r, d.c, d.b, d.s];
+  function listenDeer(ctx, age, grazing, y) {
+    const lift = ease(age, 0, grazing ? .34 : .22);
+    const sweep = age > .81 && age < 1.24 ? 1 : 0;
+    const x = mix(grazing ? 6 : 4, 3, lift) + sweep;
+    const h = mix(grazing ? -10 : -25, -28, lift) + y;
+    if (grazing && age < .062) {
+      grazingStag(ctx, 3, -15);
+      return;
+    }
+    // A row of warm and pale fur connects the turning jaw to the shoulder.
+    for (let i = 0; i < neck.length; i++) {
+      line(ctx, neck[i], 1 + i, -18 + y + i, x + Math.round(i * .83), h + 3 + Math.round(i * .5), i === 5 ? 1 : 2);
+    }
+    if (grazing && lift < .62) {
+      tiltedRack(ctx, x + 2, h - 7);
+      turningStag(ctx, x, h);
+    } else {
+      const flick = age < .14 || (age > .39 && age < .54) || (age > 1.54 && age < 1.67);
+      rack(ctx, x - 4, h - 8);
+      line(ctx, d.b, x + 3, h + 2, x - (flick ? 3 : 1), h + (flick ? 1 : -2), 2);
+      line(ctx, d.o, x + 3, h + 1, x - (flick ? 3 : 1), h + (flick ? 0 : -3), 2);
+      line(ctx, d.t, x + 3, h, x - (flick ? 3 : 1), h - (flick ? 1 : 4));
+      line(ctx, d.m, x + 6, h, x + 9, h - 3, 2);
+      line(ctx, d.o, x + 6, h + 1, x + 9, h - 2, 2);
+      listeningStag(ctx, x, h);
+    }
+  }
+
+  function deer(ctx, state, t, age, grazing) {
+    const run = state === 'run', moving = run || state === 'walk', alert = state === 'alert';
     const f = Math.floor(t * (run ? 26 : 13));
-    const y = moving ? ((f % 9 === 2 || f % 9 === 6) ? -1 : 0) : 0;
+    const y = moving ? ((f % 9 === 2 || f % 9 === 6) ? -1 : 0) : alert && age > .1 && age < .3 ? -1 : 0;
     const nod = !moving && Math.sin(t * 2.6) > 0.72 ? 1 : 0;
     hoof(ctx, d, -7, -11 + y, moving ? f + 4 : -1, true, true, run);
     hoof(ctx, d, 2, -11 + y, moving ? f + 1 : -1, false, true, run);
-    tail(ctx, -15, y - (Math.sin(t * 4) > 0.78 || run ? 21 : 20));
+    if (alert && age > .08) flag(ctx, -16, y - (age < .58 ? 23 : 22));
+    else tail(ctx, -15, y - (Math.sin(t * 4) > 0.78 || run ? 21 : 20));
     stag(ctx, -12, -19 + y);
-    if (state === 'graze') {
+    if (alert) {
+      listenDeer(ctx, age, grazing, y);
+    } else if (state === 'graze') {
       grazingStag(ctx, 3, -15 + nod);
     } else {
       rack(ctx, 0, -34 + y + nod);
       stagHead(ctx, 2, -27 + y + nod);
     }
     hoof(ctx, d, -10, -12 + y, moving ? f : -1, true, false, run);
-    hoof(ctx, d, 5, -12 + y, moving ? f + 5 : -1, false, false, run);
+    const arrest = alert && age > .08 && age < .58 ? Math.floor((age - .08) * 12) + 1 : -1;
+    hoof(ctx, d, 5, -12 + y, moving ? f + 5 : arrest, false, false, run);
   }
 
   const b = {
@@ -172,10 +246,22 @@
     '...aaakk...'
   ]);
 
-  function boar(ctx, state, t) {
-    const run = state === 'run', moving = run || state === 'walk';
+  const sniff = sprite(b, [
+    '...crrrc....',
+    '.rrbhcrtc...',
+    '.ctbhcrrc...',
+    'crcbhcrrccmm',
+    'chabbkscccmk',
+    'hbbbbabcwcmk',
+    'hbbbabbwwmh.',
+    'bbaabbwhhb..',
+    'baabbbabb...',
+    '.aaahaa.....'
+  ]);
+  function boar(ctx, state, t, age, grazing) {
+    const run = state === 'run', moving = run || state === 'walk', alert = state === 'alert';
     const f = Math.floor(t * (run ? 28 : 16));
-    const y = moving && (f % 9 === 2 || f % 9 === 6) ? -1 : 0;
+    const y = (moving && (f % 9 === 2 || f % 9 === 6)) || (alert && age > .08 && age < .24) ? -1 : 0;
     const snuffle = Math.sin(t * 4.2) > 0.65 ? 1 : 0;
     const nod = state === 'graze' ? 2 + snuffle : moving ? 0 : snuffle;
     hoof(ctx, b, -4, -6 + y, moving ? f + 5 : -1, true, true, run, true);
@@ -183,7 +269,23 @@
     line(ctx, b.b, -9, -10 + y, -11, -12 + y);
     line(ctx, b.a, -12, -12 + y, -12, -10 + y - snuffle);
     boarBack(ctx, -10, -16 + y);
-    boarFace(ctx, 1, -14 + y + nod);
+    if (alert) {
+      const lift = ease(age, 0, .25);
+      const testAir = (age > .36 && age < .52) || (age > 1.13 && age < 1.33);
+      const h = mix(grazing ? -12 : -14, -15, lift) + y - (testAir ? 1 : 0);
+      if (lift < .44) boarFace(ctx, 1, h);
+      else {
+        // Ears hinge separately from the snout. Guard hairs rise on the nape.
+        const back = age > .28 && age < .42 || age > 1 && age < 1.12;
+        for (let i = -4; i < 2; i += 2)
+          line(ctx, b.r, i, -15 + y, i - 1, -16 + y - (i === 0 ? 1 : 0));
+        line(ctx, b.b, 4, h + 2, back ? 0 : 2, h - (back ? 0 : 3), 3);
+        line(ctx, b.t, 4, h + 1, back ? 0 : 2, h - (back ? 1 : 3));
+        line(ctx, b.r, 5, h + 1, back ? 1 : 3, h - (back ? 0 : 2));
+        line(ctx, b.h, 7, h + 1, 8, h - 2, 2);
+        sniff(ctx, 1, h);
+      }
+    } else boarFace(ctx, 1, -14 + y + nod);
     hoof(ctx, b, -8, -7 + y, moving ? f : -1, true, false, run, true);
     hoof(ctx, b, 6, -6 + y, moving ? f + 4 : -1, false, false, run, true);
   }
@@ -222,7 +324,38 @@
     '...gggc'
   ]);
 
-  function rabbit(ctx, state, t) {
+  const uprightRabbit = sprite(r, [
+    '.....gwg..',
+    '....gwssg.',
+    '...wgwssg.',
+    '..wsgwwgc.',
+    '.wsswggwg.',
+    '.wgwggcc..',
+    'ssggwgcg..',
+    'wgccggcb..',
+    '.bbbgcagc.'
+  ]);
+  function listenRabbit(ctx, age, grazing) {
+    const rise = ease(age, 0, .23);
+    const x = rise > .56 ? -1 : 0;
+    const y = mix(grazing ? -6 : -9, -11, rise) - (age > .16 && age < .29 ? 1 : 0);
+    if (rise < .44) rabbitBody(ctx, -6, -7);
+    else uprightRabbit(ctx, -6, -9);
+    if (rise < .18 && grazing) lowEars(ctx, -4, y - 2);
+    else {
+      const left = age < .27 || (age > .59 && age < .74) || (age > 1.6 && age < 1.75);
+      const right = (age > .35 && age < .51) || (age > 1 && age < 1.18);
+      const h = mix(3, 5, rise);
+      // Two pale ears turn toward the sound in succession.
+      line(ctx, r.g, x + 1, y + 1, x - (left ? 2 : 0), y - h, 2);
+      line(ctx, r.m, x + 2, y, x + (left ? -1 : 1), y - h + 1);
+      line(ctx, r.w, x + 3, y, x + (right ? 5 : 3), y - h, 2);
+      line(ctx, r.t, x + 4, y, x + (right ? 6 : 4), y - h + 1);
+    }
+    rabbitHead(ctx, x, y);
+  }
+  function rabbit(ctx, state, t, age, grazing) {
+    if (state === 'alert') return listenRabbit(ctx, age, grazing);
     const moving = state === 'run' || state === 'walk';
     const f = Math.floor(t * (state === 'run' ? 24 : 13)) % 8;
     const y = moving ? [0, -1, -2, -3, -3, -2, -1, 0][f] : 0;
@@ -293,7 +426,7 @@
     'akaaabbbdb.......'
   ]);
 
-  function crane(ctx, state, t) {
+  function crane(ctx, state, t, age, grazing) {
     if (state === 'fly') {
       const f = Math.floor(t * 9) % 6;
       const y = -14 + [1, 0, -1, -2, -1, 0][f];
@@ -309,9 +442,9 @@
       if (f === 3 || f === 4) wingDown(ctx, -8, y + 1);
       return;
     }
-    const moving = state === 'run' || state === 'walk';
+    const moving = state === 'run' || state === 'walk', alert = state === 'alert';
     const f = Math.floor(t * (state === 'run' ? 22 : 11)) % 9;
-    const y = moving && f % 4 === 2 ? -1 : 0;
+    const y = (moving && f % 4 === 2) || (alert && age > .24 && age < .59) ? -1 : 0;
     const nod = Math.sin(t * 2.6) > 0.8 ? 1 : 0;
     for (let i = 0; i < 2; i++) {
       const [x, up] = moving ? step[(f + 4 * i) % 9] : i ? [1, 0] : [-1, 0];
@@ -320,7 +453,22 @@
       line(ctx, ink, x, -6 - up, x + i, -1 - up);
       line(ctx, ink, x + i, -1 - up, x + i + 1, -1 - up);
     }
-    if (state === 'graze') {
+    if (alert) {
+      // The bend in the long neck unfolds after the head has started rising.
+      const rise = ease(age, 0, grazing ? .43 : .29);
+      const bend = ease(age, .09, grazing ? .47 : .33);
+      const bx = mix(grazing ? 8 : 4, 2, bend);
+      const by = mix(grazing ? -12 : -21, -23, rise) + y;
+      const reach = grazing ? Math.round(4 * Math.sin(Math.PI * rise)) : 0;
+      const hx = mix(grazing ? 7 : 3, 3, bend) + reach + (age > .79 && age < 1.38 ? 1 : 0);
+      const hy = mix(grazing ? -7 : -29, -32, rise) + y;
+      for (let i = 0; i < 2; i++) {
+        const ink = i ? c.a : c.d;
+        line(ctx, ink, 3 + i, -16 + y, bx + i, by, 2 - i);
+        line(ctx, ink, bx + i, by, hx + i, hy + 4, 2 - i);
+      }
+      craneHead(ctx, hx, hy);
+    } else if (state === 'graze') {
       line(ctx, c.p, 3, -15, 8, -12, 2);
       line(ctx, c.p, 8, -12, 8, -6 + nod, 2);
       line(ctx, c.k, 9, -12, 9, -6 + nod);
@@ -506,11 +654,11 @@
     ctx.restore();
   }
   const drawAnimal = { deer, boar, rabbit, crane };
-  function draw(ctx, kind, x, y, facing, state, t, phase = 0) {
+  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle') {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
-    drawAnimal[kind](ctx, state, t + phase);
+    drawAnimal[kind](ctx, state, t + phase, warnAge, warnFrom === 'graze');
     ctx.restore();
   }
   window.Wildlife = { draw, drawFallen, sizes };

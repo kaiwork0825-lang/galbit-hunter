@@ -38,7 +38,9 @@
     }
   }
   const soil=new Float32Array(W*H);
-  const shore=(x,y)=>soil[bound(R(y),0,H-1)*W+bound(R(x),0,W-1)];
+  const oldShore=(x,y)=>soil[bound(R(y),0,H-1)*W+bound(R(x),0,W-1)];
+  let ready=false;
+  const shore=(x,y)=>!ready||Land.isWetland(x,y)?oldShore(x,y):Terrain.shore(x,y);
   const wet=(x,y)=>shore(x,y)<0;
   const pools=[[-16,142,109,58],[30,188,80,47],[-14,239,65,54],[79,155,46,28],
     [476,83,108,53],[416,61,67,33],[488,127,52,39],[385,91,37,27],
@@ -552,8 +554,17 @@
   mask.putImageData(pixels,0,0);
   // Interleave actors with trees by foot position. Merge overlapping
   // branches first so a dense grove never stacks opacity over the hunter.
-  function depth(ctx,t,camera,actors,draw,visibility,hunter){
-    const {x:left,y:top}=camera,holes=[];
+  let lastTrees,sorted;
+  function visibleWoods(){
+    if(lastTrees!==Land.cache.trees){
+      lastTrees=Land.cache.trees;
+      sorted=[...woods,...lastTrees].sort((a,b)=>a.root-b.root);
+    }
+    return sorted;
+  }
+  function depth(ctx,t,camera,actors,draw,visibility,hunter,holes=[]){
+    const woods=visibleWoods();
+    const {x:left,y:top}=camera;
     const right=left+VW,bottom=top+VH;
     let x0=right,y0=bottom,x1=left,y1=top,i=0;
     foliage.setTransform(1,0,0,1,-left,-top);
@@ -594,7 +605,7 @@
       foliage.clearRect(x0,y0,w,h);
       x0=right;y0=bottom;x1=left;y1=top;
     }
-    const foot=a=>a.flight?H+50:a.y;
+    const foot=a=>a.flight?Land.south+50:a.y;
     actors.sort((a,b)=>foot(a)-foot(b));
     for(const a of actors){
       while(i<woods.length&&woods[i].root<=foot(a)){
@@ -611,8 +622,8 @@
       if(opening)holes.push(opening);
     }
     while(i<woods.length)branch(woods[i++]);
-    if(left<65||right>W-65||bottom>H-65){
-      foliage.drawImage(front,left,top,VW,VH,left,top,VW,VH);
+    if((left<65||right>W-65||bottom>H-65)&&left<W+72&&right>-72&&bottom>-72){
+      foliage.drawImage(front,0,0);
       for(const part of edgeCrowns)branch(part);
       x0=left;y0=top;x1=right;y1=bottom;
     }
@@ -724,7 +735,8 @@
   }
   function paint(ctx,t,camera={x:0,y:0},sun=0){
     const left=camera.x,top=camera.y,right=left+VW,bottom=top+VH;
-    g=ctx;g.drawImage(base,left,top,VW,VH,left,top,VW,VH);
+    g=ctx;Land.ground(g,t,camera,base);
+    if(left>W+14||right<-14||bottom<-14)return;
     for(let [x,y,p,w] of sparkles){
       if(x<left-14||x>right+4||y<top-1||y>bottom+1)continue;
       const l=S(x*1.7+t*.97+p)*.55+K(y+t*2)*.45;
@@ -743,6 +755,7 @@
     g=ctx;
     const left=camera.x,top=camera.y;
     g.drawImage(shade,left,top);
+    Land.air(g,t,camera);
     airborne(t,left,top);
     fallingLeaves(t,left,top,hero);
   }
@@ -762,5 +775,6 @@
     const x=rnd(0,W),y=rnd(0,H);
     if(shore(x,y)<-11)ponds.push([x,y,rand()*12]);
   }
-  window.Marsh={paint,depth,canopy,wet,shore,trees};
+  window.Marsh={paint,depth,canopy,wet,shore,oldShore,trees,visibleWoods};
+  ready=true;
 })();

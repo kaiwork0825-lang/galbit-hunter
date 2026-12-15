@@ -4,6 +4,8 @@
 
   let ctx, volume, noise, suspendTimer, marshTimer, engine, engineClip;
   let birds, evening, hearth, night = 0, nearFire = 0;
+  let outdoors, air, forest, spray, current, lake, pulse;
+  let terrainAt = 0, menu = false, habitat = 'marsh', water = 0, bankPan = 0;
   let muted = false, active = null, unavailable = false;
   const random = (a, b) => a + Math.random() * (b - a);
 
@@ -54,7 +56,7 @@
   }
 
   // Slow independent gain changes across the stereo field keep the reeds moving.
-  function breeze(pan, hz, level, speed, bus = volume) {
+  function breeze(pan, hz, level, speed, bus = outdoors, swing = 0.54) {
     const source = ctx.createBufferSource();
     const filter = ctx.createBiquadFilter();
     const gust = ctx.createOscillator();
@@ -67,7 +69,7 @@
     filter.Q.value = 0.8;
     gain.gain.value = level;
     gust.frequency.value = speed;
-    depth.gain.value = level * 0.54;
+    depth.gain.value = level * swing;
     gust.connect(depth);
     depth.connect(gain.gain);
     source.connect(filter);
@@ -75,6 +77,109 @@
     gain.connect(channel(pan, bus));
     gust.start();
     source.start(0, random(0, noise.duration));
+  }
+
+  // One continuous double beat. The quiet tail returns to zero between beats.
+  function heartbeat() {
+    const rate = 12000;
+    const sample = ctx.createBuffer(1, Math.round(rate * 1.09), rate);
+    const data = sample.getChannelData(0);
+    for (const [start, length, pitch, level] of [[0, .19, 86, .082], [.245, .14, 96, .049]]) {
+      for (let i = 0; i < length * rate; i++) {
+        const t = i / rate, u = t / length;
+        const phase = 2 * Math.PI * pitch * t * (1 - .3 * u);
+        const env = Math.min(1, t / .016) * (1 - u) ** 3;
+        data[Math.round(start * rate) + i] = level * env * (Math.sin(phase) + .2 * Math.sin(2 * phase));
+      }
+    }
+    pulse = ctx.createGain();
+    pulse.gain.value = 0;
+    pulse.connect(volume);
+    const beat = ctx.createBufferSource();
+    beat.buffer = sample;
+    beat.loop = true;
+    beat.connect(pulse);
+    beat.start();
+  }
+
+  // Keep one bank of filtered noise sources alive, independent of the
+  // lifetime of visible chunks. Each water layer pans as a stereo pair.
+  function landscape() {
+    outdoors = ctx.createGain();
+    air = ctx.createBiquadFilter();
+    air.type = 'lowpass';
+    air.frequency.value = Math.min(15500, ctx.sampleRate * .48);
+    air.Q.value = -3;
+    outdoors.connect(air);
+    air.connect(volume);
+    function layer(directional) {
+      const bus = ctx.createGain();
+      bus.gain.value = 0;
+      const pan = directional && ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+      bus.connect(pan || outdoors);
+      if (pan) pan.connect(outdoors);
+      return {bus, pan};
+    }
+    forest = layer(false);
+    spray = layer(true);
+    current = layer(true);
+    lake = layer(true);
+    breeze(-.62, 890, .032, .084, forest.bus, .83);
+    breeze(.73, 2650, .015, .142, forest.bus, .81);
+    breeze(-.39, 195, .134, .061, spray.bus, .13);
+    breeze(.37, 790, .081, .094, spray.bus, .18);
+    breeze(-.04, 2410, .034, .17, spray.bus, .19);
+    breeze(-.36, 520, .053, .42, current.bus, .38);
+    breeze(.31, 1650, .029, .71, current.bus, .47);
+    breeze(-.48, 430, .054, .205, lake.bus, .94);
+    breeze(.52, 1190, .018, .217, lake.bus, .93);
+    heartbeat();
+  }
+
+  const previous = new WeakMap();
+  function ease(param, target, seconds) {
+    if (previous.get(param) === target) return;
+    previous.set(param, target);
+    param.setTargetAtTime(target, ctx.currentTime, seconds);
+  }
+  const unit = n => Math.max(0, Math.min(1, n));
+  function fade(layer, level, pan) {
+    ease(layer.bus.gain, Math.round(level * 100) / 100, .31);
+    if (layer.pan && level > 0) ease(layer.pan.pan, Math.round(pan * 100) / 100, .21);
+  }
+
+  function setEnvironment(s) {
+    if (!ctx || !active || !s.hero) return;
+    menu = s.paused || s.shop || (s.mode !== 'play' && s.mode !== 'ready');
+    const focus = menu ? 0 : Math.round(unit(s.focus || 0) * 40) / 40;
+    // Only the outdoor sounds recede. Footfalls, menus and action cues stay clear.
+    ease(outdoors.gain, menu ? .32 : 1 - focus * .66, .13);
+    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);
+    ease(pulse.gain, focus * focus, .075);
+    if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;
+    terrainAt = ctx.currentTime + .12;
+    const {x, y} = s.hero;
+    habitat = Terrain.region(x, y);
+    const trees = habitat === 'pine' || habitat === 'maple';
+    fade(forest, trees ? 1 : habitat === 'falls' ? .45 : 0);
+
+    let wash = 0, pan = 0;
+    for (const f of Terrain.falls) {
+      const dx = f.x - x, dy = f.y + f.h * .7 - y;
+      const distance = Math.hypot(dx, dy);
+      const strength = unit((355 - distance) / 285);
+      if (strength <= wash) continue;
+      wash = strength;
+      pan = .8 * dx / Math.hypot(distance, 94);
+    }
+    fade(spray, wash * wash * (3 - 2 * wash), pan);
+    // Probe either side of the listener. Two equally near banks sound centered.
+    const d = Terrain.shore(x, y);
+    bankPan = .68 * Math.tanh((Terrain.shore(x - 21, y) - Terrain.shore(x + 21, y)) / 32);
+    water = unit(1 - Math.max(0, d) / 88) ** 1.4 * (1 - .77 * wash);
+    const still = habitat === 'lake' || habitat === 'marsh';
+    fade(lake, still ? water * (habitat === 'marsh' ? .43 : 1) : 0, bankPan);
+    fade(current, still ? 0 : water, bankPan);
   }
 
   // Independently looping insect and ember patterns avoid scheduling sound nodes per frame.
@@ -147,15 +252,27 @@
 
   function marsh() {
     if (!active) return;
+    if (menu) {
+      marshTimer = setTimeout(marsh, 2500);
+      return;
+    }
     if (night > 0.12 && Math.random() < night) {
       afterDark();
       marshTimer = setTimeout(marsh, random(3700, 7200));
       return;
     }
-    const out = channel(random(-0.9, 0.9), birds);
+    const forestCall = habitat === 'pine' || habitat === 'maple';
+    const ripple = habitat !== 'marsh' && water > .3 && Math.random() < .54;
+    const out = channel(ripple ? bankPan : random(-0.9, 0.9), birds);
     const now = ctx.currentTime;
     const choice = Math.random();
-    if (choice < 0.44) {
+    if (forestCall && !ripple && choice > .61) {
+      // A low, distant two-note dove call between the higher birds.
+      const f = random(410, 490);
+      tone(out, now, .55, f, f * 1.09, .014, 'sine', .13);
+      tone(out, now + .37, .86, f * .97, f * .79, .019, 'sine', .12);
+      rustle(out, now + .69, 1.36, 2200, 920, .026, .29);
+    } else if (!ripple && choice < .44) {
       const f = random(1650, 2460);
       const n = Math.floor(random(2, 5));
       for (let i = 0; i < n; i++) {
@@ -165,17 +282,20 @@
         tone(out, t, 0.16, pitch, pitch * (i === n - 1 ? 0.8 : 1.24), level, 'sine', 0.038);
         tone(out, t + 0.009, 0.115, pitch * 2, pitch * 2.35, level * 0.13, 'sine', 0.02);
       }
-    } else if (choice < 0.85) {
+    } else if (ripple || (habitat === 'marsh' && choice < .85)) {
       rustle(out, now, 0.72, 1300, 640, 0.05, 0.12);
       for (let i = 0; i < 5; i++) {
         const f = random(320, 840);
         tone(out, now + random(0, 0.48), 0.077, f, f * 1.7, random(0.008, 0.024));
       }
+    } else if (habitat !== 'marsh') {
+      rustle(out, now, 1.45, 1450, 680, .036, .36);
+      rustle(out, now + .43, .83, 2650, 1330, .014, .19);
     } else {
       const notes = Math.random() < 0.5 ? [294, 440, 659] : [554, 440, 330];
       notes.forEach((f, i) => chime(out, now + i * 0.47, f, 0.023, 1.75));
     }
-    marshTimer = setTimeout(marsh, random(2900, 6700));
+    marshTimer = setTimeout(marsh, habitat === 'marsh' ? random(2900, 6700) : random(4800, 9100));
   }
 
   function sync() {
@@ -218,6 +338,7 @@
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
           samples[i] = seed / 2147483648 - 1;
         }
+        landscape();
         breeze(-0.55, 275, 0.065, 0.077);
         breeze(0.65, 760, 0.032, 0.119);
         breeze(-0.16, 2900, 0.01, 0.183);
@@ -227,7 +348,7 @@
         birds.gain.value = 1 - night;
         evening.gain.value = night;
         hearth.gain.value = nearFire;
-        for (const bus of [birds, evening, hearth]) bus.connect(volume);
+        for (const bus of [birds, evening, hearth]) bus.connect(outdoors);
         breeze(0.05, 126, 0.108, 0.059, evening);
         ambienceLoop(evening, -0.7, 7.1, false);
         ambienceLoop(evening, 0.56, 9.7, false);
@@ -397,9 +518,24 @@
           tone(out, at, 0.125, f * 2.63, f * 2.62, 0.023);
         });
         break;
+      case 'leaves':
+        rustle(out,t,.42,1150,2700,.11,.073);
+        rustle(out,t+.27,.39,2600,920,.074,.057);
+        break;
       case 'alert':
-        tone(out, t, 0.115, 660, 810, 0.105, 'triangle');
-        tone(out, t + 0.1, 0.19, 988, 988, 0.104, 'triangle');
+        rustle(out,t,.20,2600,880,.12,.019);
+        rustle(out,t+.10,.22,730,1720,.09,.034);
+        tone(out,t+.04,.32,343,291,.033,'sine',.036);
+        break;
+      case 'scatter':
+        for(let i=0;i<5;i++){
+          const at=t+.14*i,level=.18-.025*i;
+          rustle(out,at,.17,1760,620,level,.009);
+          tone(out,at,.11,124,67,level*.52);
+        }
+        break;
+      case 'wings':
+        for(let i=0;i<4;i++)rustle(out,t+.22*i,.21,1980,340,.26-i*.045,.054);
         break;
       case 'start':
       case 'win':
@@ -424,5 +560,5 @@
     }
   }
 
-  window.MarshAudio = { unlock, mute, play, setNight, drive };
+  window.MarshAudio = { unlock, mute, play, setNight, setEnvironment, drive };
 })();

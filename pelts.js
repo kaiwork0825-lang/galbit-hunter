@@ -48,7 +48,7 @@
     }
     function down(a){
       const corpse={
-        kind:a.kind,face:a.face,x:max(20,min(940,a.x)),y:max(46,min(510,a.y)),
+        kind:a.kind,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
         state:a.state,altitude:a.flight,fall:0,span:.78+a.flight*.008
       };
       s.bodies.push(corpse);

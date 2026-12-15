@@ -278,5 +278,90 @@
     }
     g.restore();
   }
-  window.Hunter={draw,drawWork};
+  // Looking almost straight down, with the brim tilted toward the print.
+  const peering=rows([
+    '....bffb.......',
+    '..dfhlhfe......',
+    '.dhhhfffed.....',
+    '.fhfffffeed....',
+    'bfeffffffed....',
+    'cedddceeeffe...',
+    'bcbbbbbcdeffh..',
+    'cbkkkbmmnceffh.',
+    '.bbkkbnopncefh.',
+    '..yybbnopxmeffh',
+    '...zyynooo..dhh',
+    '......bmm......'
+  ]);
+  const tippedPack=rows([
+    '....vvv..',
+    '...vsssv.',
+    '..vsvvvsb',
+    '.vsvrrrvb',
+    '.rsrnrrsb',
+    'qrsrrrrb.',
+    'qrrsrrb..',
+    'qrrrrb...',
+    '.qqqb....'
+  ]);
+  const profile=turn.slice(0,10);
+  function inspect(g,player,t,progress=0) {
+    if(progress<=.04||progress>=.96)return draw(g,player,t);
+    const {round:R,abs,min,max,sin}=Math;
+    function ease(a,b) {
+      const v=max(0,min(1,(progress-a)/(b-a)));
+      return v*v*(3-2*v);
+    }
+    const low=ease(.04,.36)-ease(.68,.96);
+    const lean=ease(.1,.43)-ease(.62,.89);
+    const reach=ease(.15,.45)-ease(.57,.79);
+    const brush=ease(.42,.61);
+    const start=player.sneak?3:0;
+    const hip=-8+R(start+(4-start)*low);
+    const shoulder=1+R(5*lean),sy=hip-5+R(lean);
+    const hx=R(7*lean),hy=-26+R(start+(6-start)*low+lean);
+    g.save();g.translate(R(player.x),R(player.y));g.scale(player.face,1);
+    const put=(x,y,w,h,c)=>{g.fillStyle=inks[c]||c;g.fillRect(R(x),R(y),w,h)};
+    const stamp=(image,x,y)=>image.forEach((row,j)=>row.forEach((c,i)=>{if(c)put(x+i,y+j,1,1,c)}));
+    function stroke(x,y,u,v,w,c) {
+      const n=max(1,abs(u-x),abs(v-y)),r=w>>1;
+      for(let i=0;i<=n;i++)put(x+(u-x)*i/n-r,y+(v-y)*i/n-r,w,w,c);
+    }
+    // One knee rests on the ground. The far hand braces on the other knee.
+    const heel=-3-R(5*low),knee=3+R(2*low);
+    stroke(heel,-3,-2,-3,4,'a');
+    stroke(-2,hip,-2,-3,4,'b');
+    if(low>.62){put(-4,-3,5,2,'b');put(-3,-1,4,1,'a')}
+    put(heel-2,-3,4,1,'m');put(heel-2,-2,5,2,'x');
+    stroke(0,hip,knee,-6,4,'c');
+    put(knee-1,-7,3,2,'m');put(knee-2,-5,4,4,'a');
+    put(knee-2,-4,4,1,'m');put(knee-2,-2,5,2,'x');
+    stroke(shoulder+1,sy,knee+1,-7,3,'b');
+    stroke(shoulder+1,sy,knee+1,-8,2,'d');
+    put(knee+1,-7,2,1,'n');
+    stroke(0,hip-2,shoulder,sy-2,7,'d');
+    put(-4,hip-1,8,2,'b');put(-4,hip-1,7,1,'a');
+    const flap=R(sin(t*7));
+    stroke(hx-1,hy+10,-8,hip-8+flap,2,'y');
+    put(-10,hip-9+flap,4,1,'z');
+    stamp(tippedPack,-8+R(lean),hip-11);
+    put(hx-5,hy+9,8,3,'y');put(hx-4,hy+9,7,1,'z');
+    if(lean>.68)stamp(peering,hx-7,hy);
+    else if(lean>.14)stamp(bowed,hx-7,hy);
+    else stamp(profile,hx-8,hy);
+
+    // Part the grass once with two fingertips, then pause before standing.
+    const wrist=R(6+(4+2*brush)*reach);
+    const wy=R((hip-2)*(1-reach)-2*reach);
+    const elbow=R((shoulder+wrist)*.5-1),ey=R((sy+wy)*.5+1);
+    stroke(shoulder-2,sy,elbow,ey,5,'b');
+    stroke(shoulder-2,sy-1,elbow,ey-1,4,'e');
+    stroke(shoulder-2,sy-1,elbow,ey-1,2,'h');
+    stroke(elbow,ey,wrist,wy,3,'b');
+    stroke(elbow,ey-1,wrist,wy-1,2,'f');
+    put(wrist-1,wy-1,3,2,'a');put(wrist,wy-1,2,1,'n');
+    put(wrist+1,wy,2,1,'o');put(wrist+2,wy+1,1,1,'p');
+    g.restore();
+  }
+  window.Hunter={draw,drawWork,inspect};
 })();

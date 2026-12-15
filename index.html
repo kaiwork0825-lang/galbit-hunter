@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#231f1a">
 <title>갈빛 사냥꾼 · 황금 습지</title>
-<meta name="description" content="지프에서 내려 가을 습지를 탐험하고 해가 지기 전에 야영지로 돌아오세요. 브라우저에서 바로 즐기는 픽셀 아트 사냥 게임입니다.">
+<meta name="description" content="가을 습지와 숲, 강과 폭포를 거닐며 동물의 흔적을 따라가세요. 해가 지기 전 야영지로 돌아오는 사흘간의 픽셀 아트 사냥 게임입니다.">
 <meta property="og:title" content="갈빛 사냥꾼 · 황금 습지">
 <meta property="og:description" content="가을 습지에서 보내는 사흘. 해가 지기 전에 야영지로 돌아오세요.">
 <meta property="og:type" content="website">
@@ -26,9 +26,11 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 </head>
 <body>
 <main id="stage" aria-label="갈빛 사냥꾼">
-<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, 왼쪽 클릭으로 사냥, C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, Shift 숨 참기, E 무두질과 타이밍 맞추기, B 상인, Space 구르기, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
+<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, Q로 흔적 관찰, E나 흔적 클릭으로 추적, V로 1인칭 관찰, Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 오른쪽 클릭으로 이동하거나 1인칭 종료. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, 목표 달성 후 야영지에서 B로 가죽 거래, Space 구르기, R 야영지 복귀, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
 <button id="menu" hidden aria-label="일시정지와 설정 Esc"></button>
-<button id="merchant" hidden aria-label="상인과 가죽 주머니 B"></button>
+<button id="observe" hidden aria-label="주변 흔적 관찰" aria-pressed="false"></button>
+<button id="campTrade" hidden aria-label="목표 달성 후 야영지에서 가죽 거래 B"></button>
+<button id="endDay" hidden aria-label="하루 마치기 Enter"></button>
 <button id="settle" hidden aria-label="야영지로 복귀"></button>
 <button id="closeShop" hidden aria-label="상점 닫기"></button>
 <button id="all" hidden aria-label="가죽 모두 팔기"></button>
@@ -45,7 +47,10 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 <button id="restart" hidden aria-label="첫날부터 다시 시작"></button>
 <div id="notice" aria-live="polite"></div>
 </main>
+<script src="world.js"></script>
 <script src="marsh.js"></script>
+<script src="terrain.js"></script>
+<script src="woodland.js"></script>
 <script src="daylight.js"></script>
 <script src="camp.js"></script>
 <script src="wildlife.js"></script>
@@ -56,6 +61,9 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 <script src="pelts.js"></script>
 <script src="merchant.js"></script>
 <script src="leatherui.js"></script>
+<script src="roaming.js"></script>
+<script src="trails.js"></script>
+<script src="lens.js"></script>
 <script src="hud.js"></script>
 <script src="game.js"></script>
 </body>

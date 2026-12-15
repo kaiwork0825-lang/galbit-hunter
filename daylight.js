@@ -71,7 +71,7 @@
     if(sun.strength<.01)return;
     // One filled path prevents overlapping penumbras from darkening the clearing.
     const trees=new Path2D();
-    for(const [x,y,h,w] of Marsh.trees){
+    for(const [x,y,h,w] of [...Marsh.trees,...Land.cache.shadows]){
       if(x<c.x-110||x>c.x+590||y<c.y-85||y>c.y+280)continue;
       const H=min(80,h*.79);
       for(let j=0;j<H;j+=1.6){
@@ -161,8 +161,8 @@
       g.globalAlpha=night;g.drawImage(nightMask,0,0);
       g.globalAlpha=night*.64;
       for(let i=0;i<30;i++){
-        const u=R((i*177+17*sin(t*.41+i))%960)-s.cam.x;
-        const v=R((i*293+9*cos(t*.73-i))%540)-s.cam.y;
+        const u=R(((i*177+17*sin(t*.41+i)-s.cam.x)%960+960)%960);
+        const v=R(((i*293+9*cos(t*.73-i)-s.cam.y)%540+540)%540);
         if(u<0||u>480||v<0||v>270||sin(t*2.3+i*47)<-.1)continue;
         glow(g,u,v,5,'#d9f66563','#f7e25b00');g.fillStyle='#fffdba';g.fillRect(u,v,1,1);
       }
