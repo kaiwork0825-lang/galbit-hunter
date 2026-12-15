@@ -223,12 +223,129 @@
     g.restore();
     dust(t);
   }
-  function shadow(path,t,sun){
-    const {x,y}=route(t);
+  // Field views of the same jeep. Tyre treads follow distance travelled.
+  function endView(c,inside,lights,open,bob){
+    const front=c.hy>0;
+    cut(-19,-14,39,17,'#32291e58',4);
+    cut(-14,-9,29,10,'#25191c88',3);
+    for(const j of [-1,1]){
+      const x=j*13-4;
+      cut(x,-19,9,20,k,2);
+      p(x+1,-12,7,10,tire);
+      for(let i=0;i<4;i++){
+        const y=-12+i*3+Math.floor(c.spin*5)%3;
+        p(x+1,y,3,1,rubber);p(x+4,y-1,4,1,glint);
+      }
+    }
+    ctx.save();ctx.translate(0,bob);
+    cut(-16,-39,33,34,k,3);cut(-15,-38,31,25,pine,2);
+    p(-16,-27,33,15,sage);p(-15,-26,31,11,green);
+    cut(-15,-36,31,14,deep,2);p(-13,-35,27,11,glass);
+    p(-13,-35,27,2,'#405657');p(-13,-27,27,3,'#3d534b');
+    for(let i=0;i<6;i++){
+      p(-6-i,-34+i,4,1,'#78988d');p(12-i,-34+i,2,1,sky);
+    }
+    const side=front?1:-1;
+    if(inside){
+      ctx.save();ctx.beginPath();ctx.rect(-13,-35,27,12);ctx.clip();
+      ctx.translate(side*7,-12);ctx.scale(.81,.81);
+      Hunter.draw(ctx,{x:0,y:0,face:side,down:front,up:!front,unarmed:true,cast:0,roll:0},0);
+      ctx.restore();
+      if(front){p(4,-25,7,1,k);p(3,-24,2,2,k);p(9,-24,2,2,k)}
+    }
+    p(-1,-35,2,12,deep);p(0,-35,1,11,sage);
+    p(-15,-37,31,2,dark);p(-14,-37,29,1,sun);
+    for(const i of [-1,1]){
+      cut(i*18-2,-28,5,6,k);p(i*18-1,-27,3,3,front?dark:sky);p(i*18-1,-27,3,1,pale);
+      cut(i*14-5,-18,11,9,k,2);
+      p(i*14-4,-17,9,3,green);p(i*14-4,-17,9,1,sun);
+      p(i*14-4,-14,9,3,dark);
+    }
+    if(open>.15){
+      const w=R(12*open),left=front?15:-15-w;
+      cut(left,-24,w+1,13,k);p(left+1,-23,w-1,9,green);
+      p(left,-23,w,1,sun);p(left+1,-21,w-1,1,sage);p(left+1,-15,w-1,2,dark);
+      p(left+(front?w-4:1),-20,3,1,metal);
+    }
+    // Luggage bars, oilskin bedroll and leather straps.
+    cut(-16,-43,33,7,k,2);p(-14,-42,29,4,sage);p(-14,-42,25,1,sun);
+    cut(-14,-49,18,8,nut,2);cut(-13,-48,16,6,hide);
+    p(-12,-48,14,2,brass);p(-10,-48,9,1,honey);
+    cut(5,-47,9,6,nut);p(6,-46,7,3,hide);p(6,-46,7,1,honey);
+    for(const i of [-10,0,8]){p(i,-48,2,7,nut);p(i,-46,2,1,pale)}
+    p(-15,-42,31,2,k);p(-13,-42,17,1,steel);p(5,-42,8,1,metal);
+    if(front){
+      cut(-14,-23,29,16,k,2);p(-13,-22,27,13,dark);p(-13,-22,27,5,green);
+      p(-13,-22,27,2,sage);p(-11,-22,19,1,sun);p(-13,-17,27,1,sun);
+      for(let i=-6;i<=6;i+=2){p(i,-15,1,6,deep);p(i,-15,1,1,sage)}
+      for(const j of [-1,1]){
+        const x=j*10;
+        cut(x-3,-16,7,7,k,2);cut(x-2,-15,5,5,brass,1);
+        cut(x-2,-15,5,4,lights?'#fff8b7':steel);p(x-1,-15,3,2,'#fffbd6');
+        p(x-1,-10,3,1,'#ff9c37');
+      }
+    }else{
+      p(-14,-23,29,13,dark);p(-14,-22,29,7,green);p(-13,-22,27,1,sage);
+      for(const j of [-1,1]){
+        const x=j*12;
+        cut(x-2,-17,5,7,k);p(x-1,-16,3,5,'#a43220');
+        p(x-1,-16,3,2,lights?'#ff9d46':'#f07542');
+        p(x-1,-12,3,1,pale);
+      }
+      ctx.save();ctx.translate(-2,-11);ctx.scale(1.25,1.25);wheel(0,0);ctx.restore();
+      cut(6,-23,5,10,k);p(7,-22,3,8,hide);p(7,-21,3,1,brass);
+    }
+    cut(-17,-10,35,5,k,1);p(-16,-9,33,2,metal);p(-14,-9,27,1,steel);
+    p(-5,-9,11,4,k);p(-4,-9,9,3,'#e7ce82');p(-2,-8,5,1,dark);
+    for(const j of [-11,11]){p(j,-9,3,5,k);p(j+1,-8,1,3,rubber)}
+    ctx.restore();
+  }
+  function vehicle(g,c,t,night=0){
+    const bob=R(min(1,c.speed/85)*(.75*sin(c.spin*3)+.42*sin(c.spin*5)));
+    const ride=c.ride,amt=ride?(ride.enter?ride.t:1-ride.t):+c.driving;
+    const open=ride?tween(amt,0,.25)-tween(amt,.7,.96):0;
+    const inside=amt>.68,lit=(c.driving||amt>.8)&&night>.08;
+    const vertical=abs(c.hy)>.82;
+    ctx=g;
+    g.save();g.translate(R(c.x),R(c.y));
+    if(vertical)endView(c,inside,lit,open,bob);
+    else{
+      g.save();g.scale(c.hx>=0?1:-1,1);
+      cut(-36,-7,79,11,'#392e2351',3);cut(-29,-6,63,9,'#30251e60',3);
+      p(-22,0,10,2,'#25191c80');p(17,0,10,2,'#25191c80');
+      chassis();g.translate(0,bob);cabin();
+      if(inside){
+        g.save();g.beginPath();g.rect(-8,-30,17,20);g.clip();
+        driver(0,0,-3,false);p(2,-19,5,2,brass);p(5,-21,2,3,honey);p(6,-21,2,2,'#ffd18c');
+        g.restore();
+      }
+      hood(lit);door(open);
+      g.translate(0,-bob);wheel(-19,c.spin);wheel(20,c.spin);
+      g.restore();
+    }
+    if(ride&&!inside){
+      const u=tween(amt,0,.46),v=tween(amt,.42,.7);
+      const ex=vertical?(c.hy>0?24:-24):0;
+      const xx=(ride.x-c.x)*(1-u)+ex*u*(1-v*.72);
+      const yy=(ride.y-c.y)*(1-u)+(vertical?5:11)*u-18*v-4*sin(v*PI);
+      cut(R(xx)-7,R(yy)+1,15,3,'#36292066');
+      g.save();g.globalAlpha*=min(1,(.69-amt)*11);
+      Hunter.draw(g,{x:xx,y:yy,unarmed:true,up:amt>.42,down:!ride.enter,
+        face:xx>ex?-1:1,stepOff:v,stride:u*PI*3,moving:amt<.45,roll:0,cast:0},t);
+      g.restore();
+    }
+    g.restore();
+  }
+  function shadow(path,t,sun,car){
+    const {x,y}=car||route(t);
+    if(car&&abs(car.hy)>.82){
+      for(let i=0;i<43;i++)path.rect(R(x-16+sun.dx*i),R(y+sun.dy*i),33,2);
+      return;
+    }
     for(let z=0;z<36;z++){
       const left=z<28?-33:-26,right=z<19?36:z<31?16:9;
       path.rect(R(x+left+z*sun.dx),R(y+z*sun.dy),right-left,2);
     }
   }
-  window.Arrival={duration,cues,park,spawn,camera,tracks,draw,shadow};
+  window.Arrival={duration,cues,park,spawn,camera,tracks,draw,vehicle,shadow};
 })();

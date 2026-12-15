@@ -41,7 +41,7 @@
   const oldShore=(x,y)=>soil[bound(R(y),0,H-1)*W+bound(R(x),0,W-1)];
   let ready=false;
   const shore=(x,y)=>!ready||Land.isWetland(x,y)?oldShore(x,y):Terrain.shore(x,y);
-  const wet=(x,y)=>shore(x,y)<0;
+  const wet=(x,y)=>shore(x,y)<0&&(!ready||!Crossings.at(x,y));
   const pools=[[-16,142,109,58],[30,188,80,47],[-14,239,65,54],[79,155,46,28],
     [476,83,108,53],[416,61,67,33],[488,127,52,39],[385,91,37,27],
     // The two bays of the eastern lake.
@@ -492,7 +492,7 @@
   function breeze(x,y,t){
     const a=t*1.54-x*.031-y*.024;
     const b=t*.82-x*.014+y*.019;
-    return .33+.41*S(a)+.25*S(b)+.16*S(2.12*a-b*.37)+.8*max(0,K(b*.71+a*.26))**4;
+    return Weather.gust*(.77+.52*S(a*.75))+.33+.41*S(a)+.25*S(b)+.16*S(2.12*a-b*.37)+.8*max(0,K(b*.71+a*.26))**4;
   }
   function groundWind(t,left,top,right,bottom){
     for(const [x,y,k,col] of blades){

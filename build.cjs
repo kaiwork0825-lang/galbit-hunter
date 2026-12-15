@@ -5,5 +5,5 @@ const read = (name,format="utf8") => fs.readFileSync(path.join(__dirname,name),f
 const game = read("index.html")
   .replace('fonts/neodgm.woff2','data:font/woff2;base64,'+read('fonts/neodgm.woff2','base64'))
   .replace('</head>',()=>'<script type="text/plain" id="font-license">\n'+read('fonts/LICENSE.txt')+'\n</script>\n</head>')
-  .replace(/<script src="([a-z]+\.js)"><\/script>/g,(_,name)=>'<script>\n'+read(name)+'\n</script>');
+  .replace(/<script src="([a-z]+\.js)(?:\?v=[\d.]+)?"><\/script>/g,(_,name)=>'<script>\n'+read(name)+'\n</script>');
 fs.writeFileSync(path.join(__dirname,'갈빛 사냥꾼.html'),game);

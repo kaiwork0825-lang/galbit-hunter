@@ -61,7 +61,7 @@
         const y=217+i*47;
         cut(240,y-20,480,41,i%2?'#2a201a':'#433126');
         icon('hide',262,y,2);
-        word(s.species[item.kind].name+' 가죽',284,y,16,cream,'left');
+        word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',284,y,16,cream,'left');
         ranks(item,419,y);
         word(item.damage+'%',494,y,16,item.damage>50?'#fc9573':cream);
         word(Pelts.price(item)+' G',619,y,18,gold,'right');
@@ -91,11 +91,12 @@
       }else if(s.evening){
         if(visible('settle'))button('settle',s.returning?'야영지로 이동 중':'야영지 복귀   R',true);
         let info='해가 지고 있습니다';
-        if(s.cold&&!s.home)info='추위로 체력이 줄어듭니다';
+        if(s.journey.shelter)info='모닥불 곁에서 체온을 회복합니다';
+        else if(s.cold&&!s.home)info='추위로 체력이 줄어듭니다';
         else if(s.home)info='야영지 안은 안전합니다';
         const yy=visible('settle')?455:496;
         cut(333,yy-16,294,31,'#241912ec',4);
-        word(info,480,yy,16,s.cold&&!s.home?'#ff9574':cream);
+        word(info,480,yy,16,s.cold&&!s.home&&!s.journey.shelter?'#ff9574':cream);
       }
       const active=s.approach||s.bodyHover||s.near;
       for(let b of s.bodies){
@@ -123,7 +124,7 @@
         g.save();g.globalAlpha=min(1,item.life*3);
         plate(299,y-24,362,49);
         icon('hide',326,y,2);ranks(item,356,y);
-        word(s.species[item.kind].name+' 가죽',380,y,16,gradeColor[grade],'left');
+        word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',380,y,16,gradeColor[grade],'left');
         word('손상 '+item.damage+'%',513,y,16);
         icon('coin',578,y,1.5);word(Pelts.price(item)+' G',639,y,16,gold,'right');g.restore();
       }else if(s.hintTime>0&&!s.fieldDone&&!s.evening&&!s.near&&!s.approach){

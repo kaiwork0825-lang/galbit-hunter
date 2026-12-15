@@ -355,7 +355,7 @@
     // Pockets of dense woodland alternate with long open sight lines.
     scatter(40,34,42,33,(x,y,n)=>{
       const d=shore(x,y);
-      if(d<4||reserve(x,y)||reserve(x,y-49)||distance(x,y)<14)return;
+      if(d<4||reserve(x,y)||reserve(x,y-49)||distance(x,y)<14||Journey.clearing(x,y)||Crossings.at(x,y,6))return;
       const place=region(x,y),{int,next}=random(n);
       const density={pine:.51,maple:.39,meadow:.075,falls:.33,lake:.18,river:.19,marsh:.15}[place]||.12;
       const grove=sin(x*.022+sin(y*.021))*.31+cos(y*.042+x*.009)*.21+sin(y*.011-x*.015)*.36;
@@ -432,7 +432,7 @@
       if(x0>=r||right<=l||y0>=v||bottom<=u)return;
       const wind=(x,y)=>{
         const a=t*1.54-x*.031-y*.024,b=t*.82-x*.014+y*.019;
-        return .33+.41*sin(a)+.25*sin(b)+.16*sin(2.12*a-b*.37)+.8*max(0,cos(b*.71+a*.26))**4;
+        return Weather.gust*(.77+.52*sin(a*.75))+.33+.41*sin(a)+.25*sin(b)+.16*sin(2.12*a-b*.37)+.8*max(0,cos(b*.71+a*.26))**4;
       };
       for(const [x,y,c,k] of grass){
         if(x<l||x>r||y<u||y>v)continue;

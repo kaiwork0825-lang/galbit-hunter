@@ -3,6 +3,7 @@
   'use strict';
 
   let ctx, volume, noise, suspendTimer, marshTimer, engine, engineClip;
+  let motor, throttle, showers, gale, damp=0;
   let birds, evening, hearth, night = 0, nearFire = 0;
   let outdoors, air, forest, spray, current, lake, pulse;
   let terrainAt = 0, menu = false, habitat = 'marsh', water = 0, bankPan = 0;
@@ -104,6 +105,22 @@
 
   // Keep one bank of filtered noise sources alive, independent of the
   // lifetime of visible chunks. Each water layer pans as a stereo pair.
+  function rainBed(bus,pan){
+    const hz=24000,seconds=pan>0?5.53:6.21;
+    const clip=ctx.createBuffer(1,Math.floor(hz*seconds),hz),v=clip.getChannelData(0);
+    // Many small transients with different decays; the two banks loop independently.
+    for(let i=0;i<960;i++){
+      const at=Math.floor(random(0,v.length-1024)),dur=random(.009,.041);
+      const height=random(.012,.057),pitch=random(680,4700);
+      for(let j=0;j<dur*hz;j++){
+        const k=j/(dur*hz),env=height*(1-k)**4;
+        v[at+j]+=env*(.73*random(-1,1)+.27*Math.sin(6.283*pitch*j/hz*(1-.18*k)));
+      }
+    }
+    const loop=ctx.createBufferSource();
+    loop.buffer=clip;loop.loop=true;loop.connect(channel(pan,bus));loop.start();
+  }
+
   function landscape() {
     outdoors = ctx.createGain();
     air = ctx.createBiquadFilter();
@@ -133,6 +150,15 @@
     breeze(.31, 1650, .029, .71, current.bus, .47);
     breeze(-.48, 430, .054, .205, lake.bus, .94);
     breeze(.52, 1190, .018, .217, lake.bus, .93);
+    showers=layer(false);gale=layer(false);
+    rainBed(showers.bus,-.77);rainBed(showers.bus,.77);
+    breeze(-.61,1840,.086,.113,showers.bus,.16);
+    breeze(.43,4900,.051,.191,showers.bus,.23);
+    breeze(.21,725,.062,.263,showers.bus,.26);
+    breeze(-.65,213,.19,.212,gale.bus,.63);
+    breeze(.6,450,.084,.153,gale.bus,.35);
+    breeze(.27,1187,.044,.642,gale.bus,.49);
+    rollingEngine();
     heartbeat();
   }
 
@@ -150,7 +176,11 @@
 
   function setEnvironment(s) {
     if (!ctx || !active || !s.hero) return;
-    menu = s.paused || s.shop || (s.mode !== 'play' && s.mode !== 'ready');
+    menu = s.paused || s.shop || s.atlas?.opened || s.journey.panel || (s.mode !== 'play' && s.mode !== 'ready');
+    const car = s.journey.car;
+    const rev = Math.round(unit(car.speed / 155)*28)/28;
+    ease(motor.playbackRate, 1 + rev * 1.05, .18);
+    ease(throttle.gain, !menu && car.driving && !car.ride ? .56 + rev * .4 : 0, .11);
     const focus = menu ? 0 : Math.round(unit(s.focus || 0) * 40) / 40;
     // Only the outdoor sounds recede. Footfalls, menus and action cues stay clear.
     ease(outdoors.gain, menu ? .32 : 1 - focus * .66, .13);
@@ -158,6 +188,11 @@
     ease(pulse.gain, focus * focus, .075);
     if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;
     terrainAt = ctx.currentTime + .12;
+    const weather=s.weather;
+    fade(showers,weather.rain);
+    fade(gale,weather.wind+.25*weather.snow);
+    const wet=Math.round(unit(weather.rain+weather.snow)*20)/20;
+    if(wet!==damp){damp=wet;mixSky()}
     const {x, y} = s.hero;
     habitat = Terrain.region(x, y);
     const trees = habitat === 'pine' || habitat === 'maple';
@@ -227,7 +262,7 @@
 
   function mixSky() {
     const at = ctx.currentTime;
-    birds.gain.setTargetAtTime(1 - night, at, 0.35);
+    birds.gain.setTargetAtTime((1-night)*(1-.88*damp), at, 0.35);
     evening.gain.setTargetAtTime(night, at, 0.35);
     hearth.gain.setTargetAtTime(nearFire, at, 0.15);
   }
@@ -371,6 +406,24 @@
   }
 
   // A single short buffer keeps the slowing engine pulses and tire texture in sync.
+  // A loop of whole motor cycles avoids clicks on long journeys.
+  function rollingEngine() {
+    const rate = 24000, clip = ctx.createBuffer(1, rate * 2, rate);
+    const data = clip.getChannelData(0);
+    let rumble = 0;
+    for (let i=0; i<data.length; i++) {
+      const t = i/rate, a = Math.PI * 2 * 44 * t + .1*Math.sin(t*Math.PI*13);
+      const pulse = .76 + .17*Math.sin(a/4) + .07*Math.cos(a/2);
+      rumble += (random(-1,1)-rumble)*.059;
+      data[i] = (.077*Math.sin(a) + .048*Math.sin(2*a+.8) + .024*Math.sin(3*a)
+        + .014*Math.sin(5*a) + rumble*.085*Math.min(1,t*16,(2-t)*16))*pulse;
+    }
+    motor = ctx.createBufferSource();
+    motor.buffer=clip;motor.loop=true;
+    throttle=ctx.createGain();throttle.gain.value=0;
+    motor.connect(throttle);throttle.connect(outdoors);motor.start();
+  }
+
   function engineSound() {
     const rate = 24000;
     const buffer = ctx.createBuffer(1, 1.75 * rate, rate);
@@ -412,6 +465,15 @@
     const out = channel(pan);
     const t = ctx.currentTime;
     switch (name) {
+      case 'thunder':
+        rustle(out,t,3.45,158,48,.21,.24);
+        rustle(out,t+.64,3.2,232,67,.145,.12);
+        tone(out,t+.21,2.36,74,39,.05,'sine',.18);
+        break;
+      case 'fire':
+        rustle(out, t, .87, 440, 2640, .113, .05);
+        for(let i=0;i<9;i++) rustle(out, t+random(.08,1.22), .07, 2400, 800, .119, .003);
+        break;
       case 'doorOpen':
         rustle(out, t, 0.085, 2600, 900, 0.19, 0.002);
         tone(out, t, 0.12, 706, 550, 0.065, 'triangle');
@@ -454,22 +516,30 @@
           tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
         }
         break;
-      case 'cast':
-        rustle(out, t, 0.215, 3300, 420, 0.38);
-        tone(out, t, 0.14, 540, 96, 0.18, 'triangle');
-        tone(out, t + 0.022, 0.159, 173, 64, 0.17);
+      case 'page':
+        rustle(out,t,.21,1420,3500,.13,.035);
+        rustle(out,t+.10,.14,2250,755,.088,.023);break;
+      case 'identify':
+        chime(out,t,554,.075,.48);chime(out,t+.16,831,.055,.72);break;
+      case 'report':
+        // A short, dry transient and a much softer, diffuse woodland echo.
+        rustle(out,t,.12,4400,860,.76,.001);
+        rustle(out,t+.003,.41,1190,190,.75,.002);
+        tone(out,t+.004,.225,195,48,.31,'triangle',.002);
+        tone(out,t+.016,.34,103,46,.25,'sine',.006);
+        rustle(out,t+.023,.82,400,105,.43,.018);
+        rustle(channel(-.58),t+.145,.82,950,255,.22,.016);
+        rustle(channel(.57),t+.254,1.05,550,154,.21,.024);
+        rustle(channel(-.2),t+.38,1.35,383,106,.12,.04);
         break;
-      case 'hit':
-        rustle(out, t, 0.13, 1850, 285, 0.41, 0.002);
-        tone(out, t, 0.22, 164, 46, 0.32, 'triangle');
-        tone(out, t + 0.012, 0.1, 920, 580, 0.08, 'square');
+      case 'impact':
+        rustle(out,t,.21,1260,540,.31,.005);
+        tone(out,t,.18,168,61,.17,'triangle',.003);
+        rustle(out,t+.026,.25,2950,1800,.095,.017);
         break;
       case 'miss':
         rustle(out, t, 0.22, 1100, 330, 0.15);
         tone(out, t, 0.18, 280, 115, 0.076, 'triangle');
-        break;
-      case 'catch':
-        [587, 740, 880].forEach((f, i) => chime(out, t + i * 0.078, f, 0.13));
         break;
       case 'fall':
         rustle(out, t, 0.25, 1150, 310, 0.28, 0.021);

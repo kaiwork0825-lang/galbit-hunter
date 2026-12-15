@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#231f1a">
 <title>갈빛 사냥꾼 · 황금 습지</title>
-<meta name="description" content="가을 습지와 숲, 강과 폭포를 거닐며 동물의 흔적을 따라가세요. 해가 지기 전 야영지로 돌아오는 사흘간의 픽셀 아트 사냥 게임입니다.">
+<meta name="description" content="별등이, 은갈기, 달꼬리의 흔적을 찾아 떠나는 픽셀 아트 사냥 게임. 지도에 숲길을 기록하고 지프와 야영지로 먼 곳까지 탐험하세요.">
 <meta property="og:title" content="갈빛 사냥꾼 · 황금 습지">
-<meta property="og:description" content="가을 습지에서 보내는 사흘. 해가 지기 전에 야영지로 돌아오세요.">
+<meta property="og:description" content="세 개체의 흔적을 좇아 황금 습지와 안개 폭포, 붉은 단풍골을 탐험하세요.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://kaiwork0825-lang.github.io/galbit-hunter/%EB%AF%B8%EB%A6%AC%EB%B3%B4%EA%B8%B0.png">
 <meta property="og:image:alt" content="가을 숲속 연못 옆에 지프를 세워 둔 사냥꾼">
@@ -21,12 +21,16 @@ body{display:grid;place-items:center;user-select:none;-webkit-user-select:none;t
 canvas{width:100%;height:100%;display:block;cursor:none;touch-action:none}
 button{position:absolute;margin:0;padding:0;cursor:pointer;background:transparent;border:none;-webkit-tap-highlight-color:transparent;outline:0}
 button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
+#mapnote{position:absolute;left:70.85%;top:35.9%;width:22.9%;height:21%;box-sizing:border-box;padding:1%;resize:none;outline:1px solid #825937;border:3px double #a1794a;background:#f4dfa8;color:#432d1a;font:1.56cqw/1.4 Neo,monospace;user-select:text;-webkit-user-select:text;touch-action:auto}
+#stage{container-type:inline-size}
 #notice{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 </style>
 </head>
 <body>
 <main id="stage" aria-label="갈빛 사냥꾼">
-<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, Q로 흔적 관찰, E나 흔적 클릭으로 추적, V로 1인칭 관찰, Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 오른쪽 클릭으로 이동하거나 1인칭 종료. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, 목표 달성 후 야영지에서 B로 가죽 거래, Space 구르기, R 야영지 복귀, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
+<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, M으로 탐험 지도와 의뢰 수첩, J로 지프 운전 및 야영, Q로 흔적 관찰, E나 흔적 클릭으로 추적, V로 1인칭 관찰, Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 오른쪽 클릭으로 이동하거나 1인칭 종료. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, 목표 달성 후 야영지에서 B로 가죽 거래, Space 구르기, R 야영지 복귀, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
+<textarea id="mapnote" aria-label="지도 표식 메모" hidden maxlength="45" placeholder="장소에 대한 메모를 남기세요"></textarea>
+<button id="atlas" hidden aria-label="탐험 지도와 의뢰 수첩 M"></button>
 <button id="menu" hidden aria-label="일시정지와 설정 Esc"></button>
 <button id="observe" hidden aria-label="주변 흔적 관찰" aria-pressed="false"></button>
 <button id="campTrade" hidden aria-label="목표 달성 후 야영지에서 가죽 거래 B"></button>
@@ -47,24 +51,31 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 <button id="restart" hidden aria-label="첫날부터 다시 시작"></button>
 <div id="notice" aria-live="polite"></div>
 </main>
-<script src="world.js"></script>
-<script src="marsh.js"></script>
-<script src="terrain.js"></script>
-<script src="woodland.js"></script>
-<script src="daylight.js"></script>
-<script src="camp.js"></script>
-<script src="wildlife.js"></script>
-<script src="hunter.js"></script>
-<script src="jeep.js"></script>
-<script src="flock.js"></script>
-<script src="audio.js"></script>
-<script src="pelts.js"></script>
-<script src="merchant.js"></script>
-<script src="leatherui.js"></script>
-<script src="roaming.js"></script>
-<script src="trails.js"></script>
-<script src="lens.js"></script>
-<script src="hud.js"></script>
-<script src="game.js"></script>
+<script src="world.js?v=7.1"></script>
+<script src="crossings.js?v=7.1"></script>
+<script src="marsh.js?v=7.1"></script>
+<script src="terrain.js?v=7.1"></script>
+<script src="woodland.js?v=7.1"></script>
+<script src="weather.js?v=7.1"></script>
+<script src="daylight.js?v=7.1"></script>
+<script src="camp.js?v=7.1"></script>
+<script src="wildlife.js?v=7.1"></script>
+<script src="hunter.js?v=7.1"></script>
+<script src="jeep.js?v=7.1"></script>
+<script src="flock.js?v=7.1"></script>
+<script src="audio.js?v=7.1"></script>
+<script src="pelts.js?v=7.1"></script>
+<script src="merchant.js?v=7.1"></script>
+<script src="leatherui.js?v=7.1"></script>
+<script src="quests.js?v=7.1"></script>
+<script src="atlas.js?v=7.1"></script>
+<script src="journey.js?v=7.1"></script>
+<script src="journeyui.js?v=7.1"></script>
+<script src="roaming.js?v=7.1"></script>
+<script src="trails.js?v=7.1"></script>
+<script src="lens.js?v=7.1"></script>
+<script src="expedition.js?v=7.1"></script>
+<script src="hud.js?v=7.1"></script>
+<script src="game.js?v=7.1"></script>
 </body>
 </html>

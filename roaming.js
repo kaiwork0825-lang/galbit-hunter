@@ -6,6 +6,7 @@
   const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
   const inBounds=(x,y)=>x>=-1404&&x<=2364&&y>=-1566&&y<=505;
   const habits={
+    fox:   {walk:12.5,range:166,stride:15,linger:10},
     deer:  {walk:10.4,range:230,stride:16,linger:11},
     boar:  {walk:8.2, range:174,stride:14,linger:16},
     rabbit:{walk:13,  range:102,stride:12,linger:7},
@@ -13,8 +14,8 @@
   };
   const residents={
     meadow:['rabbit','rabbit','deer','deer','deer','boar'],
-    pine:['boar','deer','boar','rabbit','deer'],
-    maple:['deer','boar','rabbit','boar','deer'],
+    pine:['boar','deer','fox','boar','rabbit','deer'],
+    maple:['deer','boar','rabbit','fox','deer'],
     marsh:['rabbit','deer','boar','rabbit'],
     river:['deer','rabbit','boar'],
     falls:['deer','boar','deer'],
@@ -27,9 +28,12 @@
     const animals=[],traces=[],owners=new Map(),bins=new Map();
     const shore=(x,y)=>Marsh.shore(x,y);
     const allowed=(x,y)=>inBounds(x,y)&&!Terrain.reserve(x,y)&&
-      hypot(x-s.camp.x,y-s.camp.y)>40&&hypot(x-178,y-477)>40;
+      hypot(x-s.camp.x,y-s.camp.y)>40&&hypot(x-178,y-477)>40&&
+      !s.journey.camps.some(o=>abs(o.x-x)<48&&abs(o.y-y)<23);
     const good=(a,x,y)=>{
       if(!allowed(x,y))return false;
+      const c=s.journey.car;
+      if(abs(c.x-x)<40&&abs(c.y-y)<30&&hypot(c.x-x,c.y-y)<distance(a,c))return false;
       const d=shore(x,y);
       return a.kind==='crane'?d>=-25&&d<=9:d>=.6;
     };
@@ -79,10 +83,11 @@
       }
       traces.length=write;
     }
-    function leave(a,x,y,dx,dy,time,type){
+    function leave(a,x,y,dx,dy,time,type,sign){
       // Repeated passes over a run should renew old prints rather than
       // burying the ground under many identical marks.
       const old=near(x,y,8,a.id);
+      if(old?.sign!=null)return;
       if(old)old.covered=true;
       const wet=shore(x,y)<0;
       // Deep water washes out a trail. Store the last print before a
@@ -98,13 +103,15 @@
         else type='print';
       }
       const bin=key(cell(x),cell(y));
-      const b={id:a.id,kind:a.kind,type,x,y,dx,dy,time,life:wet?142:194,
+      const b={id:a.id,kind:a.kind,coat:a.coat,type,x,y,dx,dy,time,sign,
+        life:sign!=null?Infinity:(wet?142:194)*(1-.24*(s.weather?.rain||0)),
         into:crossing&&(shore(x+dx*19,y+dy*19)<0||shore(x+dx*32,y+dy*32)<0),
         out:crossing&&shore(x-dx*19,y-dy*19)<0,
         running:a.state==='run',wet,seq:++a.seq,bin};
       traces.push(b);
       if(!bins.has(bin))bins.set(bin,new Set());
       bins.get(bin).add(b);
+      return b;
     }
     // Space the prints by distance, interpolating along the actual segment.
     // Off-camera updates and fine-grained updates give matching results.
@@ -200,7 +207,8 @@
     function travel(a){
       const h=habits[a.kind],night=s.sun?.night||0;
       const task=['forage','drink','forage','rest'][a.leg++%4];
-      const far=!a.detour&&distance(a,a.home)>h.range;
+      const marked=s.quest.targetId===a.id;
+      const far=distance(a,a.home)>(marked?h.range*.68:h.range)&&(!a.detour||marked);
       let best=null;
       for(let n=0;n<14;n++){
         const r=range(.3,.92)*h.range;
@@ -209,7 +217,7 @@
         if(!good(a,x,y))continue;
         const d=shore(x,y),home=hypot(x-a.home.x,y-a.home.y);
         const score=(task==='drink'?abs(d-3):task==='rest'?home*.7:0)
-          +max(0,home-h.range*.82)*2+random()*42;
+          +max(0,home-h.range*(marked?.60:.82))*(marked?4:2)+random()*42;
         if((best&&score>=best.score)||!clear(a,x,y)||occupied(a,x,y))continue;
         best={x,y,score};
       }
@@ -249,7 +257,9 @@
         const angle=away+((n%2?1:-1)*n*.101)+range(-.14,.14);
         const r=flying?range(122,270):run*range(.62,1.17);
         const x=a.x+cos(angle)*r,y=a.y+sin(angle)*r;
-        const score=r+cos(angle-away)*101;
+        const jeep=s.journey.car;
+        const lateral=jeep.driving?min(85,abs((x-jeep.x)*jeep.hy-(y-jeep.y)*jeep.hx)):0;
+        const score=r+cos(angle-away)*101+lateral*1.35;
         if((best&&best.score>=score)||!good(a,x,y)||(!flying&&!clear(a,x,y))||occupied(a,x,y))continue;
         best={x,y,score};
       }
@@ -276,9 +286,13 @@
       const close=metre*a.meta.space;
       const fast=p.roll>0;
       const wet=p.moving&&d<radius*1.8&&shore(p.x,p.y)<0;
-      const noise=fast?1.38:!p.moving?0:(p.sneak?.5:1)*(wet?1.16:1);
+      const mask=1-s.weather.rain*.14-s.weather.wind*.08-s.weather.snow*.07;
+      const noise=fast?1.38:!p.moving?0:(p.sneak?.5:1)*(wet?1.16:1)*mask;
       const audible=d<radius*noise;
       const unsafe=d<=close;
+      if(d<130&&s.journey.shelter&&!a.direct&&!a.calm&&d<106){
+        alert(a,p.x,p.y,true);return true;
+      }
       if(a.warning>0){
         a.warnAge+=dt;
         if(a.direct){
@@ -380,7 +394,10 @@
     // The first morning's trail goes over the stepping stones north of
     // the parked jeep. Walk each segment before dawn so inspection finds
     // evidence of a real individual with the same stride and heading.
-    const deer=add('deer',158,202);
+    const q=s.quest;
+    const chosen=add(q.kind,q.habitat.x,q.habitat.y);
+    chosen.coat=q.coat;q.targetId=chosen.id;
+    const deer=s.day===1?chosen:add('deer',158,202);
     const wader=add('crane',350,412);
     const hare=add('rabbit',142,333);
     const crossing=add('deer',408,310);
@@ -388,10 +405,18 @@
       ['deer',622,284],['boar',724,74],['rabbit',794,397],['crane',847,160]]){
       if(good({kind},x,y))add(kind,x,y);
     }
+    const fixed=animals.length;
     populate();
+    for(const [kind,coat] of [['rabbit','soot'],['crane','silk']]){
+      const candidates=animals.slice(fixed).filter(a=>a.kind===kind);
+      if(candidates.length)candidates[floor(random()*candidates.length)].coat=coat;
+    }
     for(let i=0;i<96;i++){
       now=(i-95)*.5;
-      for(let j=4;j<animals.length;j++)advance(animals[j],.5,false);
+      for(let j=0;j<animals.length;j++){
+        const a=animals[j];
+        if(a!==chosen&&a!==deer&&a!==wader&&a!==hare&&a!==crossing)advance(a,.5,false);
+      }
     }
     function dawn(a,route,pause,activity,end=-3){
       const start=a.home;
@@ -399,7 +424,14 @@
       let time=end;
       for(let i=1;i<path.length;i++)time-=hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1])/a.pace;
       a.x=route[0][0];a.y=route[0][1];a.untilPrint=0;
-      for(const [x,y] of path.slice(1)){
+      for(let i=0;i<path.length-1;i++){
+        const [x,y]=path[i+1];
+        const sign=a===chosen?q.sites.findIndex(site=>site.step===i):-1;
+        if(sign>=0){
+          const len=hypot(x-a.x,y-a.y)||1;
+          const type=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']][s.day-1][sign];
+          q.sites[sign].evidence=leave(a,a.x,a.y,(x-a.x)/len,(y-a.y)/len,time,type,sign);
+        }
         const duration=hypot(x-a.x,y-a.y)/a.pace;
         now=time+=duration;
         a.face=x<a.x?-1:1;
@@ -407,12 +439,58 @@
       }
       halt(a,activity,pause);
     }
-    dawn(deer,[[239,447],[257,428],[258,389],[230,370],[206,348],[179,309],[168,270],[142,235]],19,'forage');
+    dawn(chosen,q.route.slice(0,-1),20,'forage');
+    if(deer!==chosen)dawn(deer,[[239,447],[257,428],[258,389],[230,370],[206,348],[179,309],[168,270],[142,235]],19,'forage');
     dawn(wader,[[385,409],[367,415]],8,'drink');
     dawn(hare,[[132,356],[145,350]],6,'forage');
     dawn(crossing,[[147,310],[188,342],[244,336],[330,303]],10,'rest',-76);
     now=0;tidy();
-    return {animals,traces,step,spook,near,visible,age,get now(){return now}};
+    // Save each animal once. Trail references use its local step number so
+    // inspected marks and those underfoot still share identity after a reload.
+    function snapshot(){
+      const snap=b=>[b.id,b.seq,b.type,b.x,b.y,b.dx,b.dy,b.time,b.sign,b.life,
+        (+b.into)|(+b.out<<1)|(+b.running<<2)|(+b.wet<<3)];
+      const residents=animals.filter(a=>a.alive).map(({meta,...a})=>a);
+      return {now,seed,residents,prints:traces.filter(active).map(snap)};
+    }
+    function restore(state){
+      const valid=o=>Number.isFinite(o?.x)&&Number.isFinite(o.y)&&inBounds(o.x,o.y);
+      if(!Number.isFinite(state.now)||!Array.isArray(state.residents)||!Array.isArray(state.prints))return false;
+      if(!state.residents.every(a=>valid(a)&&a.kind===owners.get(a.id)?.kind&&a.coat===owners.get(a.id).coat&&
+        a.alive&&valid(a.home)&&(!a.goal||valid(a.goal))))return false;
+      if(!q.done&&!state.residents.some(a=>a.id===q.targetId))return false;
+      now=state.now;seed=state.seed;tidyAt=now+1;
+      animals.length=0;
+      for(const a of owners.values())a.alive=false;
+      for(const data of state.residents){
+        const a=owners.get(data.id);
+        Object.assign(a,data,{meta:s.species[data.kind]});animals.push(a);
+      }
+      bins.clear();traces.length=0;
+      const byStep=new Map();
+      for(const [id,seq,type,x,y,dx,dy,time,sign,life,flags] of state.prints){
+        const a=owners.get(id);
+        if(!a?.alive||!valid({x,y})||!['print','branch','grass','feather','bark','fur','soil'].includes(type))continue;
+        if(sign!=null&&(!q.sites[sign]||id!==q.targetId))return false;
+        const bin=key(cell(x),cell(y));
+        const b={id,seq,type,x,y,dx,dy,time,bin,sign:sign??undefined,kind:a.kind,coat:a.coat,
+          life:sign==null?life:Infinity,into:!!(flags&1),out:!!(flags&2),running:!!(flags&4),wet:!!(flags&8)};
+        if(!bins.has(bin))bins.set(bin,new Set());
+        bins.get(bin).add(b);traces.push(b);
+        byStep.set(id+'-'+seq,b);
+        if(sign!=null)q.sites[sign].evidence=b;
+      }
+      if(!q.done&&q.sites.some(o=>!traces.includes(o.evidence)))return false;
+      for(const [key,list] of s.followed){
+        if(!Array.isArray(list))return false;
+        if(!key.startsWith(s.day+'-'))continue;
+        for(let i=0;i<list.length;i++){
+          const b=list[i];list[i]=byStep.get(b.id+'-'+b.seq)||b;
+        }
+      }
+      return true;
+    }
+    return {animals,traces,step,spook,near,visible,age,snapshot,restore,get now(){return now}};
   }
   window.Roaming={create,metres};
 })();

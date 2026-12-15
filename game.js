@@ -24,6 +24,7 @@
     set(key,v){try{localStorage.setItem('goldmarsh.'+key,String(v))}catch{}}
   };
   const species={
+    fox:{name:'여우',points:190,center:8,notice:18,space:3.6,speed:68},
     deer:{name:'사슴',points:150,center:14,notice:17,space:4,speed:57},
     rabbit:{name:'토끼',points:100,center:6,notice:13,space:3,speed:66},
     boar:{name:'멧돼지',points:120,center:9,notice:15,space:3.5,speed:44},
@@ -43,7 +44,18 @@
   sound.mute(scene.muted);
   let hero, animals, particles, missiles, rings, roaming, sparks, walkTo, inputClock=0, stageAge=0, freeze=0, rightHeld=false;
   let ui, ctrlTap=0, stealthLock=false;
+  const atlas=scene.atlas=Atlas.create(scene);
+  scene.onDiscover=c=>{hint(c.name+" 발견  ·  지도에 기록했습니다.",3.2);fx("page",c.x)};
   const pelts=Pelts.create(scene,fx,report,hint);
+  const journey=scene.journey=Journey.create(scene,{fx,hint,report,pelts,
+    enter(){clearInput();begin();hero.moving=false;ui.sync()},
+    resume(){clearInput();ui.sync()},
+    dawn(){
+      stageAge=0;scene.phase=0;scene.evening=scene.cold=false;
+      scene.warmth=1;scene.hurt=0;scene.sun=Daylight.path(0);Weather.reset(scene);ui.sync();
+    }
+  });
+  const car=journey.car;
   const held=(k)=>keys.has(k+'Left')||keys.has(k+'Right');
   const sneaking=()=>stealthLock||keys.has('KeyC')||held('Control');
   // Browser-reserved Ctrl+W may bypass the page's keydown handler.
@@ -71,20 +83,23 @@
     clearInput();
     Object.assign(cam,{x:0,y:H-VH,rawX:0,rawY:H-VH});
     pointer.x=pointer.sx+cam.x;pointer.y=pointer.sy+cam.y;
-    if(day===1)Object.assign(scene,{score:0,total:0,totals:{deer:0,boar:0,rabbit:0,crane:0},record:false,followed:new Map()});
+    scene.resuming=false;scene.saveRequested=false;
+    if(day===1||!scene.totals)Object.assign(scene,{score:0,total:0,totals:{deer:0,boar:0,rabbit:0,crane:0,fox:0},record:false,followed:new Map()});
     stageAge=0;inputClock=0;freeze=0;scene.range=range;
     hero={...Arrival.spawn,viewY:164,face:1,up:true,down:false,cast:0,cool:0,moving:false,stride:0,roll:0,rest:0,sneak:false,step:0,dx:1,dy:0};
     particles=[];missiles=[];rings=[];sparks=[];
     Object.assign(scene,{day,mode:'ready',paused:false,dayLength:18*60,sun:Daylight.path(0),
-      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quota:[3,4,5][day-1],quotaMet:false,caught:0,
+      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day),caught:0,
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
     scene.arriving=true;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
     scene.tracking=false;scene.lens=null;scene.track=null;scene.region=Land.location(hero.x,hero.y);
     scene.placeTime=0;scene.regionWait=0;scene.observation=0;
+    journey.reset();Weather.reset(scene);
     roaming=Roaming.create(scene,makeAnimal,{burst,ripple,fx});
     scene.roaming=roaming;animals=scene.marks=roaming.animals;
+    atlas.reset();
     report(day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
     sound.drive(0);
     ui?.sync();
@@ -92,14 +107,23 @@
   function disembark(){
     sound.drive();
     scene.intro=Arrival.duration;scene.arriving=false;scene.placeTime=3.8;
-    report(scene.day+'일차, 목표 '+scene.quota+'마리. 이동하거나 사냥하면 시작합니다.');
+    scene.quest.card=7;
+    report(scene.day+'일차 의뢰, '+scene.quest.name+'. Q로 관찰하고 E로 흔적을 조사하세요.');
     updateAim();ui.sync();
   }
   function begin(){
     if(scene.mode==='ready'){scene.mode='play';ui.sync()}
   }
+  function toggleMap(){
+    if(!playMode()||scene.shop||scene.paused||scene.work||scene.arriving||scene.lens?.shot||journey.panel||journey.busy)return;
+    const close=atlas.opened;
+    clearInput();if(close)atlas.close();else atlas.open();
+    sound.play('page');report(close?'지도를 접었습니다.':'탐험 지도와 의뢰 수첩');ui.sync();
+  }
   function pause(value) {
     if(!playMode()||scene.shop)return;
+    if(!value)scene.resuming=false;
+    if(value)Expedition.save(scene);
     scene.paused=value;scene.fullscreenError='';clearInput();ui.sync();
     if(scene.arriving)sound.drive(value?undefined:scene.intro);
     report(value?'일시정지':'계속하기');
@@ -130,29 +154,44 @@
   function shop(value) {
     if(scene.work||scene.paused||!playMode())return;
     if(value&&!scene.fieldDone){
-      hint(scene.quotaMet?'야영지에 돌아가면 거래할 수 있습니다.':'오늘의 목표를 채우고 야영지에서 거래하세요.',2.5);
+      hint(scene.quest.done?'야영지에 돌아가면 거래할 수 있습니다.':'오늘의 목표를 채우고 야영지에서 거래하세요.',2.5);
       return;
     }
-    scene.shop=value;scene.receipt='';scene.page=0;
+    const brought=value?pelts.collect():0;
+    scene.shop=value;scene.receipt=brought?'보관한 가죽 '+brought+'장을 함께 가져왔습니다.':'';scene.page=0;
     clearInput();ui.sync();report(value?'야영지 거래':'야영지로 돌아왔습니다.');
   }
   function sell(index){pelts.trade(index);ui.sync()}
   ui=MarshUI(main,scene,{
-    observe:toggleTracking,campTrade:()=>shop(true),closeShop:()=>shop(false),settle:proceed,endDay:proceed,
+    atlas:toggleMap,observe:toggleTracking,campTrade:()=>shop(true),closeShop:()=>shop(false),settle:proceed,endDay:proceed,
     backPage:()=>{scene.page--;ui.sync()},forwardPage:()=>{scene.page++;ui.sync()},
     ...Object.fromEntries([0,1,2,3].map(i=>['sell'+i,()=>sell(scene.page*Pelts.pageSize+i)])),
     all:()=>sell(-1),
     sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
-    next:proceed,restart:()=>prepare(1)
+    next:proceed,restart:()=>{Expedition.clear();prepare(1)}
   });
-  prepare(1);
+  const restoreGame=()=>{
+    const snapshot=Expedition.read();
+    if(!snapshot){prepare(1);return}
+    try{
+      prepare(snapshot.day+Number(snapshot.next));
+      if(Expedition.restore(scene,snapshot)){
+        stageAge=scene.phase;
+        if(!snapshot.next){sound.drive();report(scene.day+'일차  ·  '+scene.quest.name+' 의뢰를 이어갑니다.')}
+        ui.sync();return;
+      }
+    }catch{}
+    // Discard only the incompatible expedition, never the map or the wallet.
+    Expedition.clear();prepare(1);
+  };
+  restoreGame();
+  window.addEventListener('pagehide',()=>Expedition.save(scene));
   function remember(){
     if(scene.score<=scene.best)return;
     scene.record=true;scene.best=scene.score;storage.set('best',scene.best);
   }
   function endHunt(){
-    if(scene.quotaMet)return;
-    scene.quotaMet=true;scene.fieldDone=scene.home;
+    scene.fieldDone=scene.home;
     hint('목표 달성  ·  더 탐험하거나 R로 야영지에 돌아가세요',4.5);
     ui.sync();report('목표 달성. 해가 지기 전에 야영지로 돌아오세요.');
   }
@@ -160,12 +199,14 @@
     const win=scene.warmth>0&&scene.home&&scene.fieldDone;
     scene.mode=win?(scene.day===3?'win':'next'):'lost';
     scene.bonus=win&&!scene.cold?300:0;
+    if(win)pelts.reward(scene.quest.reward);
     scene.score+=scene.bonus;
-    remember();clearInput();ui.sync();
+    remember();clearInput();Expedition.save(scene);ui.sync();
     fx(win?'win':'lose');report((win?'야영지 복귀':'추위로 쓰러졌습니다')+' · '+scene.score+'점');
   }
   function returnHome(){
-    if(!playMode()||scene.shop||scene.paused||scene.work)return;
+    if(!playMode()||scene.shop||scene.paused||scene.work||journey.busy||journey.panel)return;
+    if(car.driving){hint('J로 내린 뒤 R을 눌러 본부로 복귀하세요.',2.6);return}
     if(scene.home){hint('야영지 안에 있습니다.');return}
     clearInput();begin();scene.returning=true;
     walkTo=Land.route(hero,{x:camp.x,y:camp.y+10});
@@ -177,7 +218,7 @@
     // Lead the walking direction so a wary animal remains visible at the
     // top or bottom of the field. Hold the composition when we stop.
     if(hero.moving){
-      const lead=hero.travelY<0?154-48*hero.travelY:154-66*hero.travelY;
+      const lead=car.driving?139-33*hero.travelY:hero.travelY<0?154-48*hero.travelY:154-66*hero.travelY;
       hero.viewY+=(lead-hero.viewY)*(1-Math.exp(-1.65*dt));
     }
     cam.rawY+=(clamp(hero.y-hero.viewY,Y,H-VH)-cam.rawY)*k;
@@ -187,6 +228,7 @@
   function daytime(dt){
     const phase=stageAge/scene.dayLength;
     scene.sun=Daylight.path(phase);
+    Weather.step(scene,dt);
     const location=Land.location(hero.x,hero.y);
     if(location===scene.region)scene.regionWait=0;
     else if((scene.regionWait+=dt)>1.2){
@@ -200,17 +242,17 @@
       scene.cold=true;fx(scene.home?'home':'danger');ui.sync();
       report(scene.home?'야영지의 불가에서 안전합니다.':'밤이 되었습니다. 추위에 주의하세요.');
     }
-    const near=dist(hero,camp)<=38;
+    const near=dist(hero,camp)<=38&&!journey.mounted;
     if(scene.home!==near){
-      scene.home=near;scene.fieldDone=near&&scene.quotaMet;ui.sync();
+      scene.home=near;scene.fieldDone=near&&scene.quest.done;ui.sync();
       if(near&&(scene.evening||scene.fieldDone||scene.returning)){
         fx('home');report('야영지 도착');
       }
     }
     scene.hurt=max(0,scene.hurt-dt*1.6);
     const previous=ceil(scene.warmth*5);
-    if(near)scene.warmth=min(1,scene.warmth+dt*.2);
-    else if(scene.cold)scene.warmth=max(0,scene.warmth-dt/100);
+    if(near||journey.shelter)scene.warmth=min(1,scene.warmth+dt*.2);
+    else if(scene.cold)scene.warmth=max(0,scene.warmth-dt*(car.driving?.55:1)/100);
     if(ceil(scene.warmth*5)<previous){scene.hurt=1;fx('cold')}
     if(!scene.warmth)finish();
   }
@@ -248,9 +290,10 @@
     if(!scene.lens||scene.lens.released||hero.cool>0||scene.fieldDone)return;
     const animal=Lens.aim(scene);
     if(!animal)return;
+    if(Quests.locked(scene,animal)){hint('조사하지 않은 의뢰 단서가 남아 있습니다.',2);return}
     const band=bandFor(animal);
     if(!band.chance){hint('사정거리 밖입니다.',1.35);return}
-    shoot(animal,band);
+    Lens.release(scene,animal);shoot(animal,band);
     scene.lens.released=true;
   }
   function updateAim(){
@@ -259,7 +302,7 @@
       scene.band=scene.hover?bandFor(scene.hover):null;scene.bodyHover=null;
       return;
     }
-    const over=pointer.inside&&!pointer.touch&&!scene.work;
+    const over=pointer.inside&&!pointer.touch&&!scene.work&&!journey.mounted;
     scene.hover=over&&!scene.fieldDone?underCursor(pointer.x,pointer.y):null;
     scene.band=scene.hover?bandFor(scene.hover):null;
     scene.bodyHover=over&&!scene.hover?pelts.select(pointer.x,pointer.y,false):null;
@@ -300,7 +343,7 @@
     missiles.push({x,y,sx:x,sy:y,tx:to.x,ty:to.y,age:0,hit:hit?animal:null,
       duration:.065+min(span,range)/1140,dx,dy,stealth:p.sneak});
     p.cast=.21;p.cool=.47;
-    fx('cast',p.x);
+    fx('report',p.x);
   }
   function approach(b){
     if(!b){hint('쓰러진 동물 가까이에서 E를 누르세요');return}
@@ -386,18 +429,20 @@
     }
   }
   function capture(a,stealth){
-    a.alive=false;pelts.down(a);
+    scene.saveRequested=true;
+    a.alive=false;atlas.observe(a,3);const body=pelts.down(a);Lens.contact(scene,body);
     const pt=aim(a);
     burst(pt.x,pt.y,10,'score');
     sparks.push({x:pt.x,y:pt.y,age:0});
-    fx('catch',pt.x);freeze=.042;
+    fx('impact',pt.x);freeze=.042;
     const points=a.meta.points+Trails.bonus(scene,a)+(stealth?40:0);
     if(scene.track?.id===a.id){scene.track=scene.trace=null;scene.tracking=false}
     scene.score+=points;scene.caught++;scene.total++;scene.totals[a.kind]++;remember();
     scene.labels.push({x:pt.x,y:pt.y-6,str:'+'+points,life:1.05,stealth});
-    report(a.meta.name+' '+points+'점. '+scene.caught+' / '+scene.quota);
-    roaming.spook(a.x,a.y,stealth?22:60);
-    if(scene.caught>=scene.quota)endHunt();
+    report(Quests.title(scene,a)+' '+points+'점. '+Quests.status(scene.quest));
+    roaming.spook(hero.x,hero.y,245);
+    if(Quests.finish(scene,a))endHunt();
+    else if(!scene.quest.done)hint('일반 사냥  ·  '+scene.quest.name+' 의뢰는 진행 중입니다.',2.8);
   }
   function tickEffects(dt){
     for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=104*dt;p.life-=dt}
@@ -406,7 +451,7 @@
     scene.labels=scene.labels.filter(a=>{a.y-=dt*18;return (a.life-=dt)>0});
   }
   function update(real){
-    if(scene.paused||scene.shop||!playMode())return;
+    if(scene.paused||scene.shop||atlas.opened||journey.panel||!playMode())return;
     if(scene.arriving){
       const before=scene.intro;
       scene.intro+=real;scene.now+=real;
@@ -417,11 +462,11 @@
       return;
     }
     if(freeze>0){freeze-=real;return}
-    const wantFocus=held('Shift')&&!scene.work&&!scene.fieldDone&&!hero.roll;
+    const wantFocus=!journey.mounted&&!journey.busy&&held('Shift')&&!scene.lens?.shot&&!scene.work&&!scene.fieldDone&&!hero.roll;
     scene.focus=clamp(scene.focus+(wantFocus?real/1.15:-real/.68),0,1);
     const dt=real*(1-.72*smooth(scene.focus));
     scene.now+=dt;
-    scene.hintTime-=real;scene.placeTime-=real;
+    scene.hintTime-=real;scene.placeTime-=real;scene.quest.card-=real;scene.quest.readTime-=real;
     if(scene.reward&&(scene.reward.life-=real)<=0)scene.reward=null;
     if(scene.mode==='ready'){hero.sneak=sneaking();updateAim();return}
     tickEffects(dt);pelts.step(dt);
@@ -429,14 +474,22 @@
       if(pelts.workStep(real)){clearInput();ui.sync()}
       return;
     }
-    stageAge+=real;scene.phase=stageAge;
-    if(scene.lens){
-      scene.lens.age+=real;
-      if(scene.lens.released&&hero.cool<.28)closeLens();
+    if(journey.busy){
+      journey.step(real);roaming.step(dt);follow(real);atlas.step(dt);
+      if(!journey.busy)daytime(0);
+      return;
     }
-    playerStep(real);
-    Trails.step(scene,real,fx);
-    follow(real);daytime(real);
+    journey.step(real);
+    const checkpoint=F(stageAge/30);
+    stageAge+=real;scene.phase=stageAge;
+    if(checkpoint!==F(stageAge/30))scene.saveRequested=true;
+    if(scene.lens&&Lens.advance(scene,real))closeLens();
+    if(car.driving)journey.travel(real,...moveDir());
+    else{
+      playerStep(real);
+      Trails.step(scene,real,fx);
+    }
+    follow(real);daytime(real);atlas.step(real);
     if(!playMode())return;
     workIfReady();
     if(scene.work)return;
@@ -450,9 +503,9 @@
         const struck=m.hit;
         if(struck)capture(struck,m.stealth);
         else{
-          fx('miss',m.x);const wet=Marsh.wet(m.x,m.y);
+          Lens.contact(scene,null,m);fx('miss',m.x);const wet=Marsh.wet(m.x,m.y);
           burst(m.x,m.y,6,wet?'water':'dust');if(wet)ripple(m.x,m.y);
-          roaming.spook(m.x,m.y,47);
+          roaming.spook(hero.x,hero.y,245);
           if(scene.focus<.7)hint('먼 거리에서는 Shift를 길게 눌러 숨을 참으세요',2.1);
         }
       }
@@ -470,7 +523,9 @@
   }
   function drawActor(a,t){
     const self=a===hero,x=R(a.x),y=R(a.y),wet=Marsh.wet(x,y),fly=a.flight||0,w=self?10:Wildlife.sizes[a.kind][0]/2;
-    const draw=()=>self?(scene.reading?Hunter.inspect(g,a,t,scene.reading.progress):Hunter.draw(g,a,t)):Wildlife.draw(g,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom);
+    const kneeling=self&&journey.rest&&!journey.rest.sleep;
+    const draw=()=>self?(kneeling?Hunter.inspect(g,a,t,clamp((journey.rest.t-.69)/1.85,0,1)):
+      scene.reading?Hunter.inspect(g,a,t,scene.reading.progress):Hunter.draw(g,a,t)):Wildlife.draw(g,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat);
     if(wet&&!fly){
       g.save();g.translate(0,y*1.6);g.scale(1,-.6);g.globalAlpha=.19;draw();g.restore();
       box(x-w*.84,y,R(w*1.72),1,'#f9f8ddbf');
@@ -499,12 +554,14 @@
     if(working)g.globalAlpha=clamp((10.45-scene.work.t)/.45,0,1);
     else if(scene.work)g.globalAlpha=.45;
     oval(b.x+1,b.y,Wildlife.sizes[b.kind][0]*.57,2,'#2a241c56');
-    Wildlife.drawFallen(g,b.kind,b.x,y,b.face,b.fall,b.state);
+    Wildlife.drawFallen(g,b.kind,b.x,y,b.face,b.fall,b.state,b.coat);
     if(Marsh.wet(b.x,b.y))box(b.x-6,b.y+1,13,1,'#f3f6de97');
     g.restore();
   }
   function opening(a){
     if(a===hero)return {x:a.x,y:a.y-11,rx:30,ry:42,amount:.97};
+    if(a===car)return {x:a.x,y:a.y-19,rx:55,ry:45,amount:journey.mounted?.96:.71};
+    if(a.field)return {x:a.x,y:a.y-9,rx:44,ry:32,amount:.65};
     if(a===Arrival.park||a===camp||a.flight)return;
     const [w,h]=Wildlife.sizes[a.kind];
     const fallen=a.fall!==undefined;
@@ -518,6 +575,12 @@
       const width=VW/view.zoom,height=VH/view.zoom;
       const left=clamp(view.x-cam.x-width/2,0,VW-width);
       main.drawImage(field,left,VH-height,width,height,0,0,1920,1080);
+    }else if(journey.rest){
+      const {o,t,sleep}=journey.rest;
+      const z=1+(sleep?1.36:.68)*smooth(clamp(min(t/.9,((sleep?5.36:2.6)-t)/.7),0,1));
+      const w=480/z,h=270/z;
+      const left=clamp(o.x-cam.x-w/2,0,480-w),top=clamp(o.y-cam.y-h*.57,0,270-h);
+      main.drawImage(field,left,top,w,h,0,0,1920,1080);
     }else if(!w){
       main.drawImage(field,0,0,1920,1080);
     }else{
@@ -535,11 +598,14 @@
   }
   function paint(){
     const t=scene.now;
-    sound.setNight(scene.sun.night,clamp(1-dist(hero,camp)/115,0,1));
+    sound.setNight(scene.sun.night,journey.warmth);
     sound.setEnvironment(scene);
     g.save();g.translate(-cam.x,-cam.y);
     Marsh.paint(g,t,cam,scene.sun.p);
-    Daylight.shade(g,scene,scene.arriving?animals:[hero,...animals]);
+    Weather.ground(g,scene);
+    Crossings.draw(g,cam);
+    journey.ground(g);
+    Daylight.shade(g,scene,scene.arriving||journey.mounted||journey.rest?animals:[hero,...animals]);
     if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-8)Arrival.tracks(g,scene.intro);
     const gaps=scene.arriving||scene.work?[]:Trails.paint(g,scene);
     for(let r of rings){
@@ -568,24 +634,35 @@
     }
     const actors=animals.filter(a=>a.x>cam.x-25&&a.x<cam.x+505&&a.y>cam.y-6&&a.y<cam.y+310+a.flight&&(!scene.work||dist(a,hero)>40));
     for(const b of scene.bodies)if(b!==scene.work?.body)actors.push(b);
-    if(!scene.arriving)actors.push(hero);
-    if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-50)actors.push(Arrival.park);
+    const sleeping=journey.rest?.sleep&&journey.rest.t>.78&&journey.rest.t<4.4;
+    if(!scene.arriving&&!journey.mounted&&!sleeping)actors.push(hero);
+    const vehicle=scene.arriving?Arrival.park:car;
+    if(vehicle.x>cam.x-75&&vehicle.x<cam.x+555&&vehicle.y>cam.y-48&&vehicle.y<cam.y+335)actors.push(vehicle);
+    for(const o of journey.camps){
+      if(o.x>cam.x-50&&o.x<cam.x+530&&o.y>cam.y-28&&o.y<cam.y+330)actors.push(o);
+    }
     actors.push(camp);
     Marsh.depth(g,t,cam,actors,a=>{
-      if(a===Arrival.park){
+      if(a===vehicle){
         g.save();
         const behind=o=>o&&o.y<a.y&&o.y>a.y-44&&abs(o.x-a.x)<44;
-        if(!scene.arriving&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
-        Arrival.draw(g,scene.intro);
+        if(!scene.arriving&&!journey.mounted&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
+        if(scene.arriving)Arrival.draw(g,scene.intro);
+        else Arrival.vehicle(g,car,t,scene.sun.night+scene.sun.amber*.27);
+        g.restore();
+      }else if(a.field){
+        g.save();
+        if(!journey.rest&&hero.y<a.y&&dist(hero,a)<36)g.globalAlpha=.52;
+        Campsite.outpost(g,a,t,scene.sun.night);
         g.restore();
       }else if(a===camp){
         g.save();
-        if(hero.y<camp.y&&dist(hero,camp)<31)g.globalAlpha=.53;
+        if(!journey.rest&&hero.y<camp.y&&dist(hero,camp)<31)g.globalAlpha=.53;
         Campsite.draw(g,camp.x,camp.y,t,scene.sun.night);
         g.restore();
       }else if(a.fall!==undefined)drawBody(a);
       else if(a!==hero||!scene.work)drawActor(a,t);
-    },opening,scene.arriving?null:hero,gaps);
+    },opening,scene.arriving||sleeping?null:journey.mounted?car:hero,gaps);
     Marsh.canopy(g,t,scene.day,hero,cam,scene.sun.p);
     Flock.draw(g,scene);
     if(scene.work){
@@ -611,7 +688,7 @@
       if(p.star){box(p.x-q,p.y,q*2+1,1,p.color);box(p.x,p.y-q,1,q*2+1,p.color)}
       else box(p.x,p.y,q,q,p.color);
     }
-    g.restore();Daylight.weather(g,scene);
+    g.restore();Daylight.weather(g,scene);Weather.air(g,scene);
     drawView();
     ui.render();
   }
@@ -622,7 +699,15 @@
     pointer.inside=true;pointer.touch=e.pointerType==='touch';
     if(scene.mode==='play')inputClock=1;
   }
+  function guiPoint(e){
+    const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height];
+  }
+  canvas.addEventListener('wheel',e=>{
+    if(atlas.opened){e.preventDefault();atlas.wheel(...guiPoint(e),e.deltaY)}
+  },{passive:false});
   canvas.addEventListener('pointermove',e=>{
+    if(journey.panel){journey.hover=JourneyUI.hit(...guiPoint(e));return}
+    if(atlas.opened){atlas.move(...guiPoint(e));return}
     if(stick.id===e.pointerId){
       const r=canvas.getBoundingClientRect();
       const x=(e.clientX-r.left)*480/r.width-stick.x,y=(e.clientY-r.top)*270/r.height-stick.y;
@@ -632,9 +717,19 @@
   });
   canvas.addEventListener('pointerleave',()=>pointer.inside=false);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  // A touch that closes a canvas panel must not click the newly exposed
+  // HTML button underneath it. The pointer handlers already consumed it.
+  canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.addEventListener('pointerdown',e=>{
     e.preventDefault();sound.unlock();
     if(!playMode()||scene.paused||scene.shop)return;
+    if(atlas.opened){
+      canvas.setPointerCapture(e.pointerId);
+      if(atlas.press(...guiPoint(e),e.button)==='close')toggleMap();
+      return;
+    }
+    if(journey.panel){JourneyUI.press(journey,...guiPoint(e));return}
+    if(journey.busy)return;
     if(scene.arriving){aimEvent(e);disembark();return}
     if(scene.work){if(e.button===0)pelts.judge();return}
     ctrlTap=0;aimEvent(e);
@@ -644,6 +739,11 @@
       return;
     }
     canvas.setPointerCapture(e.pointerId);
+    if(car.driving){
+      if(pointer.sx>166&&pointer.sx<314&&pointer.sy>237&&pointer.sy<260)journey.open();
+      else if(pointer.touch&&stick.id===null){stick.id=e.pointerId;stick.x=pointer.sx;stick.y=pointer.sy}
+      return;
+    }
     let target=scene.fieldDone?null:underCursor(pointer.x,pointer.y);
     const body=pelts.select(pointer.x,pointer.y,false);
     if(e.button===0&&body&&!target){approach(body);return}
@@ -651,6 +751,15 @@
       if(pointer.touch)toggleLens();
       else hint('V로 1인칭 시야를 열어 관찰하세요.',2);
       return;
+    }
+    const place=journey.prompt();
+    if(place&&e.button===0){
+      const dy=place.y-cam.y;
+      const y=dy<(place===car?89:77)?dy+18:dy-(place===car?56.5:42.5);
+      const pressed=Math.abs(pointer.x-place.x)<21&&Math.abs(pointer.sy-y)<9;
+      if(pressed||Math.abs(pointer.x-place.x)<36&&pointer.y>=place.y-(place===car?45:31)&&pointer.y<=place.y+6){
+        journey.open(place);return;
+      }
     }
     const mark=scene.homeMarker;
     if(e.button===0&&mark&&abs(pointer.sx*2-mark.x)<23&&abs(pointer.sy*2-mark.y)<20){returnHome();return}
@@ -675,6 +784,7 @@
     // Ordinary field clicks never fire, including clicks on an animal.
   });
   function release(e){
+    if(atlas.opened){atlas.drop(...guiPoint(e));return}
     if(stick.id===e.pointerId){stick.id=null;stick.dx=stick.dy=0}
     else rightHeld=false;
   }
@@ -682,13 +792,26 @@
   canvas.addEventListener('pointercancel',release);
   const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'];
   window.addEventListener('keydown',e=>{
+    if(atlas.opened){
+      if(atlas.editing){atlas.keyDown(e);return}
+      if(e.altKey||e.metaKey||e.ctrlKey)return;
+      e.preventDefault();
+      if(!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))toggleMap();
+      else atlas.keyDown(e);
+      return;
+    }
     if(e.altKey||e.metaKey)return;
+    if(journey.panel){
+      if(e.ctrlKey)return;
+      e.preventDefault();if(!e.repeat)JourneyUI.keydown(journey,e.code);
+      return;
+    }
     if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;
     const k=e.code;
-    if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyV'].includes(k))return;
+    if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyV','KeyJ'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
     sound.unlock();
-    if(k==='KeyM'){toggleSound();return}
+    if(k==='KeyM'){if(scene.arriving&&!scene.paused)disembark();toggleMap();return}
     if(scene.shop){
       if(k==='Escape'||k==='KeyB'){shop(false);return}
       if(k==='ArrowLeft'&&scene.page>0){scene.page--;ui.sync()}
@@ -701,6 +824,14 @@
       disembark();
       if(k==='Enter'||k==='Space'||k==='KeyE')return;
     }
+    if(!scene.paused&&playMode()&&journey.busy)return;
+    if(!scene.paused&&playMode()&&car.driving){
+      if(k==='KeyJ'||k==='KeyE')journey.open();
+      else if(movement.includes(k))keys.add(k);
+      else if(k==='KeyR')returnHome();
+      else if(k==='KeyV')hint('관찰하려면 먼저 지프에서 내리세요.');
+      return;
+    }
     if(k==='Enter'){
       if(scene.paused||!playMode()||scene.fieldDone||scene.evening)proceed();else if(!scene.work)begin();
       return;
@@ -712,12 +843,14 @@
       if(movement.includes(k)||k==='Space'||k==='KeyR'||k==='KeyB')closeLens();
       else if(!k.startsWith('Shift')&&!k.startsWith('Control')&&k!=='KeyC')return;
     }
+    if(k==='KeyJ'){journey.open();return}
     if(k==='KeyB'){shop(true);return}
     if(k==='KeyR'){returnHome();return}
     if(k==='KeyQ'){toggleTracking();return}
     if(k==='KeyE'){
       const body=pelts.select(hero.x,hero.y,true);
-      if(!body&&readTrack(scene.compared||scene.trace||roaming.near(hero.x,hero.y,26)))return;
+      if(!body&&!scene.tracking&&!Quests.near(scene,hero.x,hero.y,26)&&journey.near()){journey.open();return}
+      if(!body&&readTrack(Quests.near(scene,hero.x,hero.y,26)||scene.compared||scene.trace||roaming.near(hero.x,hero.y,26)))return;
       if(!body&&scene.tracking){hint('주변의 흔적에 더 가까이 다가가세요.');return}
       approach(body);return;
     }
@@ -741,17 +874,18 @@
       if(scene.alert.startsWith('Ctrl + W'))scene.hintTime=0;
     }
   });
-  function blur(){clearInput();if(scene.mode==='play'&&!scene.shop)pause(true)}
+  function blur(){if(atlas.opened||journey.panel)return;clearInput();if(scene.mode==='play'&&!scene.shop)pause(true)}
   window.addEventListener('blur',blur);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()});
   document.addEventListener('fullscreenchange',()=>{
-    if(!document.fullscreenElement&&!scene.paused&&playMode()&&!scene.shop)pause(true);
+    if(!document.fullscreenElement&&!scene.paused&&playMode()&&!scene.shop&&!atlas.opened&&!journey.panel)pause(true);
     ui.sync();
   });
   let prev=performance.now();
   function frame(now){
     let dt=min(.12,max(0,(now-prev)/1000));prev=now;
     while(dt>.00001){const part=min(dt,1/60);update(part);dt-=part}
+    if(scene.saveRequested)Expedition.save(scene);
     paint();requestAnimationFrame(frame);
   }
   document.fonts.load('32px Neo').catch(()=>{});

@@ -4,20 +4,22 @@
   const {round,min,max,floor,random,abs,hypot}=Math;
   const grades=['S','A','B','C'];
   const rates=[2,1.5,1,.5];
-  const prices={rabbit:60,crane:80,boar:100,deer:120};
+  const prices={fox:140,rabbit:60,crane:80,boar:100,deer:120};
   const grade=d=>grades[d<=8?0:d<=24?1:d<=50?2:3];
-  const price=item=>prices[item.kind]*rates[grades.indexOf(grade(item.damage))];
+  const price=item=>prices[item.kind]*rates[grades.indexOf(grade(item.damage))]*(Quests.coats[item.coat]?2:1);
   const duration=10, pack=1.4, pageSize=4;
   const key='goldmarsh.leather.1';
   function load(){
     try{
       const save=JSON.parse(localStorage.getItem(key));
       if(save&&Number.isSafeInteger(save.gold)&&save.gold>=0&&Array.isArray(save.items)){
-        save.items=save.items.filter(item=>item&&Object.hasOwn(prices,item.kind)&&Number.isInteger(item.damage)&&item.damage>=0&&item.damage<=100);
+        const filter=bag=>bag.filter(item=>item&&Object.hasOwn(prices,item.kind)&&Number.isInteger(item.damage)&&item.damage>=0&&item.damage<=100);
+        save.items=filter(save.items);
+        save.stores=Object.fromEntries(Object.entries(save.stores||{}).filter(([,a])=>Array.isArray(a)).map(([id,bag])=>[id,filter(bag)]));
         return save;
       }
     }catch{}
-    return {gold:0,items:[]};
+    return {gold:0,items:[],stores:{}};
   }
   function save(wallet){
     try{localStorage.setItem(key,JSON.stringify(wallet))}catch{}
@@ -48,11 +50,11 @@
     }
     function down(a){
       const corpse={
-        kind:a.kind,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
+        kind:a.kind,coat:a.coat,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
         state:a.state,altitude:a.flight,fall:0,span:.78+a.flight*.008
       };
       s.bodies.push(corpse);
-      if(s.caught===1)hint('쓰러진 동물을 클릭하거나 가까이서 E를 누르세요',4);
+      return corpse;
     }
     function select(x,y,near){
       let best=near?32:Infinity, chosen=null;
@@ -112,11 +114,11 @@
         if(!w.active)fx('scrape',b.x);
       }
       if(w.t>=duration&&!w.item){
-        w.item={kind:b.kind,damage:round(w.damage)};
+        w.item={kind:b.kind,coat:b.coat,damage:round(w.damage)};
       }
       if(w.t>=duration+.98&&!w.stored){
         s.wallet.items.unshift(w.item);
-        save(s.wallet);w.stored=true;
+        save(s.wallet);w.stored=true;s.saveRequested=true;
         fx('bag',b.x);
         report(s.species[b.kind].name+' 가죽 '+grade(w.item.damage)+'등급 획득');
       }
@@ -126,7 +128,24 @@
       s.work=null;s.near=null;
       return true;
     }
-    return {trade,down,select,step,start,judge,workStep};
+    function reward(amount){s.wallet.gold+=amount;save(s.wallet)}
+    function stored(id){
+      if(id)return s.wallet.stores[id]?.length||0;
+      return Object.values(s.wallet.stores).reduce((n,bag)=>n+bag.length,0);
+    }
+    function transfer(id,put){
+      const w=s.wallet,bin=w.stores[id]??=[];
+      const src=put?w.items:bin,dst=put?bin:w.items,n=src.length;
+      if(n){dst.unshift(...src.splice(0));save(w)}
+      return n;
+    }
+    function collect(){
+      const count=stored(),w=s.wallet;
+      for(const bag of Object.values(w.stores))w.items.unshift(...bag.splice(0));
+      if(count)save(w);
+      return count;
+    }
+    return {reward,stored,transfer,collect,trade,down,select,step,start,judge,workStep};
   }
   window.Pelts={create,grade,price,grades,prices,rates,pageSize,duration,pack};
 })();

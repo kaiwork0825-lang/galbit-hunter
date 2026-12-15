@@ -2,7 +2,8 @@
 (() => {
   'use strict';
 
-  const sizes = { deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
+  let tones;
+  const sizes = { fox:[32,18], deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
 
   // Compile each hand-drawn layer once, batching horizontal spans by ink.
   function sprite(palette, rows) {
@@ -19,7 +20,7 @@
     });
     return (ctx, left, top) => {
       for (const [ink, spans] of layers) {
-        ctx.fillStyle = ink;
+        ctx.fillStyle = tones?.get(ink)||ink;
         for (let i = 0; i < spans.length; i += 3)
           ctx.fillRect(left + spans[i], top + spans[i + 1], spans[i + 2], 1);
       }
@@ -27,7 +28,7 @@
   }
 
   function line(ctx, color, x1, y1, x2, y2, w = 1) {
-    ctx.fillStyle = color;
+    ctx.fillStyle = tones?.get(color)||color;
     const n = Math.max(1, Math.abs(x2 - x1), Math.abs(y2 - y1));
     for (let i = 0; i <= n; i++) {
       ctx.fillRect(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), w, 1);
@@ -645,20 +646,93 @@
       if (t < .63) wingDown(ctx, -11, bodyY - 1);
     }
   }
-  const fallPose = { deer: fallenDeer, boar: fallenBoar, rabbit: fallenRabbit, crane: fallenCrane };
-  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle') {
+  // Each marked coat is keyed by its palette, including on the fallen pose.
+  const furs = {
+    star: {deer:['#221c21','#3e292f','#664033','#964730','#b6542c','#e07b36','#ffb14c','#edd99d','#fff2b9','#ffffe0','#a5875e','#67432c']},
+    ash: {boar:['#191922','#2a2431','#39323b','#534451','#8f8791','#cbc4b4','#e6e3cb','#524752','#fff3be','#cbc49c']},
+    moon: {fox:['#1d1b27','#2e2b38','#474256','#686780','#9598ad','#c6c9c7','#fcf5dc','#e8bb85','#fffede']},
+    soot: {rabbit:['#1d1821','#43373e','#423742','#655b59','#b48b7c','#796964','#8a786a','#d6bb99','#dd9988']},
+    silk: {crane:['#20161e','#332c31','#5c4d3c','#967051','#bc9555','#d6a757','#e8c883','#fce3a4','#fff3c7','#e29b4f','#9a2323','#db4c24','#fff381']}
+  };
+  const foxInk={k:'#2a1d25',a:'#4d2c2c',b:'#7b3627',c:'#b84c26',r:'#e76b29',t:'#f49a45',w:'#fff2d0',m:'#e5b477',i:'#fffaeb'};
+  const foxCoat=sprite(foxInk,[
+    '..............tt.', '..rttttrrrrtttrtr','rrtrrrrrrrrrtrttw','crrrrrccccrrrcwww',
+    'ccrrcccccccccwwwm','bcccbccbbbbbmwwma','abcbabmmmwwmwmma.','ab...bbbba...ba..'
+  ]);
+  const foxHead=sprite(foxInk,[
+    'k.....k.....','br...kr.....','crr.brr.....','crtrtrr.....','rrttrrr.....',
+    'crrtrkrb....','bccmrrrtc..k','bcmwwmmttckk','mmwwwmwwkk..','wwwmmma.....','mwmma.......'
+  ]);
+  const brush=sprite(foxInk,[
+    '.........rrr.', '......rtrrccr','..wmmtrrrrccc','.wwwwrrrcccb.',
+    'iwwmrrccccb..','.wwmbbbba....','..maaa.......'
+  ]);
+  function fox(ctx,state,t,age,graze,fall=0) {
+    const run=state==='run', moving=run||state==='walk',alert=state==='alert';
+    const phase=t*(run?16:9),stride=moving?Math.sin(phase):0;
+    const sink=ease(fall,.02,.74), low=graze||state==='graze';
+    const dip=fall?0:alert?-Math.min(1,age*5)*2:low?4+Math.round(Math.sin(t*4)):0;
+    const y=Math.round((run?-2:0)+Math.abs(stride)*(run?2:1)+sink*5);
+    function leg(x,offset,back){
+      const dx= Math.round((moving?Math.sin(phase+offset)*(run?5:2.5):0)*(1-sink)-sink*(x>0?-4:5));
+      const raise= moving&&Math.cos(phase+offset)>0?2:0;
+      const knee=Math.round(dx*.52)+(x>0?0:-1);
+      line(ctx,back?foxInk.a:foxInk.c,x,-8+y,x+knee,-4+y,2);
+      line(ctx,foxInk.a,x+knee,Math.min(-2,-4+y),x+dx,-2-raise,2);
+      line(ctx,foxInk.k,x+dx,-1-raise,x+dx+2,-1-raise);
+    }
+    leg(-6,Math.PI,true);leg(5,0,true);
+    const swing=Math.round((run?-2:1)+Math.sin(t*(moving?7:2))*(alert?.4:1.35));
+    brush(ctx,-20,-11+Math.round((1-sink)*swing+sink*5));
+    foxCoat(ctx,-9,-13+y);
+    const headY=Math.round((-17+y+dip)*(1-sink)-9*sink);
+    const headX=5+Math.round(sink*3)+(low?1:0);
+    if(dip<0)line(ctx,foxInk.r,4,y-11,8,headY+6,3);
+    foxHead(ctx,headX,headY);
+    if(alert&&age>.25&&age<.51)line(ctx,foxInk.a,headX+5,headY+2,headX+9,headY);
+    if(sink>.55)line(ctx,foxInk.a,headX+4,headY+6,headX+6,headY+6);
+    leg(-7,0,false);leg(3,Math.PI,false);
+    line(ctx,foxInk.w,2,-11+y,4,-9+y,2);
+  }
+  const palettes={deer:d,boar:b,rabbit:r,crane:c,fox:foxInk};
+  const remap={};
+  for(const [key,sets] of Object.entries(furs)){
+    const [kind]=Object.keys(sets);
+    remap[key]=new Map(Object.values(palettes[kind]).map((ink,i)=>[ink,sets[kind][i]]));
+  }
+  function marking(ctx,key,y) {
+    if(key==='star'){
+      line(ctx,'#fff6c3',-5,y-17,-5,y-13);
+      line(ctx,'#fff6c3',-7,y-15,-3,y-15);
+      line(ctx,'#fffde3',-9,y-16,-9,y-16);
+      line(ctx,'#ffebb3',-2,y-17,-1,y-17);
+    }else if(key==='ash'){
+      for(const [x,v] of [[-6,14],[-4,15],[-2,16],[0,16],[2,17],[4,16]]){
+        line(ctx,'#e3dcca',x,y-v,x+1,y-v,2);
+        line(ctx,'#c7b8a1',x,y-v+1,x-1,y-v-2);
+      }
+    }
+  }
+  const fallPose = { fox:(ctx,u,initial)=>fox(ctx,'down',0,0,initial==='graze',u), deer: fallenDeer, boar: fallenBoar, rabbit: fallenRabbit, crane: fallenCrane };
+  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle', coat) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
+    tones=remap[coat];
     fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState);
+    tones=null;
+    if(coat)marking(ctx,coat,Math.round(ease(progress, .12,.62)*(kind==='deer'?8:4)));
     ctx.restore();
   }
-  const drawAnimal = { deer, boar, rabbit, crane };
-  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle') {
+  const drawAnimal = { deer, boar, rabbit, crane, fox };
+  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle', coat) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
+    tones=remap[coat];
     drawAnimal[kind](ctx, state, t + phase, warnAge, warnFrom === 'graze');
+    tones=null;
+    if(coat)marking(ctx,coat,0);
     ctx.restore();
   }
   window.Wildlife = { draw, drawFallen, sizes };

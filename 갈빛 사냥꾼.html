@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#231f1a">
 <title>갈빛 사냥꾼 · 황금 습지</title>
-<meta name="description" content="가을 습지와 숲, 강과 폭포를 거닐며 동물의 흔적을 따라가세요. 해가 지기 전 야영지로 돌아오는 사흘간의 픽셀 아트 사냥 게임입니다.">
+<meta name="description" content="별등이, 은갈기, 달꼬리의 흔적을 찾아 떠나는 픽셀 아트 사냥 게임. 지도에 숲길을 기록하고 지프와 야영지로 먼 곳까지 탐험하세요.">
 <meta property="og:title" content="갈빛 사냥꾼 · 황금 습지">
-<meta property="og:description" content="가을 습지에서 보내는 사흘. 해가 지기 전에 야영지로 돌아오세요.">
+<meta property="og:description" content="세 개체의 흔적을 좇아 황금 습지와 안개 폭포, 붉은 단풍골을 탐험하세요.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://kaiwork0825-lang.github.io/galbit-hunter/%EB%AF%B8%EB%A6%AC%EB%B3%B4%EA%B8%B0.png">
 <meta property="og:image:alt" content="가을 숲속 연못 옆에 지프를 세워 둔 사냥꾼">
@@ -21,6 +21,8 @@ body{display:grid;place-items:center;user-select:none;-webkit-user-select:none;t
 canvas{width:100%;height:100%;display:block;cursor:none;touch-action:none}
 button{position:absolute;margin:0;padding:0;cursor:pointer;background:transparent;border:none;-webkit-tap-highlight-color:transparent;outline:0}
 button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
+#mapnote{position:absolute;left:70.85%;top:35.9%;width:22.9%;height:21%;box-sizing:border-box;padding:1%;resize:none;outline:1px solid #825937;border:3px double #a1794a;background:#f4dfa8;color:#432d1a;font:1.56cqw/1.4 Neo,monospace;user-select:text;-webkit-user-select:text;touch-action:auto}
+#stage{container-type:inline-size}
 #notice{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 </style>
 <script type="text/plain" id="font-license">
@@ -129,7 +131,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </head>
 <body>
 <main id="stage" aria-label="갈빛 사냥꾼">
-<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, Q로 흔적 관찰, E나 흔적 클릭으로 추적, V로 1인칭 관찰, Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 오른쪽 클릭으로 이동하거나 1인칭 종료. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, 목표 달성 후 야영지에서 B로 가죽 거래, Space 구르기, R 야영지 복귀, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
+<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, M으로 탐험 지도와 의뢰 수첩, J로 지프 운전 및 야영, Q로 흔적 관찰, E나 흔적 클릭으로 추적, V로 1인칭 관찰, Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 오른쪽 클릭으로 이동하거나 1인칭 종료. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, 목표 달성 후 야영지에서 B로 가죽 거래, Space 구르기, R 야영지 복귀, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
+<textarea id="mapnote" aria-label="지도 표식 메모" hidden maxlength="45" placeholder="장소에 대한 메모를 남기세요"></textarea>
+<button id="atlas" hidden aria-label="탐험 지도와 의뢰 수첩 M"></button>
 <button id="menu" hidden aria-label="일시정지와 설정 Esc"></button>
 <button id="observe" hidden aria-label="주변 흔적 관찰" aria-pressed="false"></button>
 <button id="campTrade" hidden aria-label="목표 달성 후 야영지에서 가죽 거래 B"></button>
@@ -325,6 +329,84 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </script>
 <script>
+// Timber crossings measured against the existing banks, in world pixels.
+// They share a centre line with the terrain, atlas and vehicle controller.
+(() => {
+  'use strict';
+  const {round:R,floor:F,sin,max,min,abs,hypot}=Math;
+  const spans=[
+    [178,449,178,357],[348,-451,326,-519],[134,-683,50,-702],[-234,-739,-422,-750],
+    [799,-343,797,-423],[1358,-992,1435,-1057],[1683,-1400,1777,-1426],[2020,-1466,2162,-1485],
+    [-536,-345,-350,-342],[936,-270,1036,-217],[1638,-120,1841,-131],[1893,-126,1948,-94],
+    [1958,32,1950,114],[1999,198,2186,203],[-1135,-151,-1081,-155],[-453,89,-395,93],
+    [-158,98,65,89],[-298,311,-251,252],[-238,-150,-200,-295],[-175,-411,-166,-516],
+    [33,-1434,99,-1439],[1236,296,1347,332],[1740,99,1699,32],[1581,-140,1526,-222],
+    [1520,-277,1600,-392],[1608,-398,1683,-575],[2084,-1162,2161,-1177]
+  ].map(([x,y,u,v])=>{
+    const length=hypot(u-x,v-y),dx=(u-x)/length,dy=(v-y)/length;
+    return {x,y,u,v,dx,dy,length,r:abs(dx)>abs(dy)?16:22,
+      left:min(x,u)-29,right:max(x,u)+29,top:min(y,v)-36,bottom:max(y,v)+32};
+  });
+  function at(x,y,pad=0){
+    for(const b of spans){
+      if(x<b.left||x>b.right||y<b.top||y>b.bottom)continue;
+      const t=(x-b.x)*b.dx+(y-b.y)*b.dy;
+      if(t>=-pad&&t<=b.length+pad&&abs((y-b.y)*b.dx-(x-b.x)*b.dy)<b.r+pad)return b;
+    }
+  }
+  function timber(b){
+    const {left,top,x,y,dx,dy,length:L,r}=b;
+    const img=document.createElement('canvas');
+    img.width=b.right-left;img.height=b.bottom-top;
+    const g=img.getContext('2d',{willReadFrequently:true});g.translate(-left,-top);
+    const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
+    const xy=(t,s)=>[x+dx*t-dy*s,y+dy*t+dx*s];
+    const timber=['#a27345','#98633e','#94613b','#a77548','#ac804b','#95643d','#b38551','#9c6c3c'];
+    const post=(t,s)=>{
+      const [a,b]=xy(t,s);
+      box(a-2,b-8,5,12,'#4c3024');box(a-1,b-7,3,10,'#825137');box(a-1,b-8,1,10,'#ad7246');
+      box(a-2,b-9,5,2,'#d09a5b');box(a-1,b-9,3,1,'#ecc981');
+      box(a-2,b-5,5,1,'#56402b');box(a-2,b-4,5,1,'#d7b672');
+      box(a-2,b,5,2,'#53392890');
+    };
+    const side=dx>0?1:-1;
+    // The near edge is deeper, with broken reflections below the pilings.
+    for(let i=0;i<L;i++){
+      const [a,b]=xy(i,side*r);
+      box(a-1,b+2,3,4,'#43292370');box(a+1,b+6,2,2,'#52362528');
+      if(i%11<6)box(a,b+9,3,1,'#f6e7bb57');
+    }
+    const spacing=max(2,R((L-5)/25));
+    for(let i=0;i<=spacing;i++)post(3+(L-6)*i/spacing,-side*(r-1));
+    // Rasterise planks on the pixel grid, including uneven ends and grain.
+    for(let j=top;j<b.bottom;j++)for(let i=left;i<b.right;i++){
+      const t=(i-x)*dx+(j-y)*dy,v=(j-y)*dx-(i-x)*dy;
+      if(t<0||t>L)continue;
+      const n=F(t/5),u=t-n*5,d=abs(v);
+      if(d>r+R(sin(n*13.4)))continue;
+      let c=timber[(n*5+F(sin(n)*2)+8)%8];
+      if(u<.9)c='#63412f';
+      else if(u<1.9)c=n%4?'#cb985a':'#dfae6d';
+      else if(abs(sin(37*u+v*.24+n))<.12)c='#875d3a';
+      if(d>r-2)c='#70452b';
+      else if(d>r-5)c=u<.9?'#65442d':d>r-4?'#d3a05d':d>r-3?'#96643a':'#714731';
+      else if(abs(d-(r-6))<.8&&u>2&&u<4)c='#614331';
+      box(i,j,1,1,c);
+      if(abs(d-r*.52)<2.5)box(i,j,1,1,'#53342136');
+      if(t<5||t>L-5)box(i,j,1,1,'#81513060');
+    }
+    for(let i=0;i<=spacing;i++)post(3+(L-6)*i/spacing,side*(r-1));
+    return img;
+  }
+  function draw(g,cam){
+    for(const b of spans)if(b.left<cam.x+480&&b.right>cam.x&&b.top<cam.y+270&&b.bottom>cam.y)
+      g.drawImage(b.img??=timber(b),b.left,b.top);
+  }
+  window.Crossings={at,spans,draw};
+})();
+
+</script>
+<script>
 // One continuous wetland. Paint the terrain once and keep the flexible
 // foliage on separate pixel layers, so wind never distorts the ground.
 (() => {
@@ -368,7 +450,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const oldShore=(x,y)=>soil[bound(R(y),0,H-1)*W+bound(R(x),0,W-1)];
   let ready=false;
   const shore=(x,y)=>!ready||Land.isWetland(x,y)?oldShore(x,y):Terrain.shore(x,y);
-  const wet=(x,y)=>shore(x,y)<0;
+  const wet=(x,y)=>shore(x,y)<0&&(!ready||!Crossings.at(x,y));
   const pools=[[-16,142,109,58],[30,188,80,47],[-14,239,65,54],[79,155,46,28],
     [476,83,108,53],[416,61,67,33],[488,127,52,39],[385,91,37,27],
     // The two bays of the eastern lake.
@@ -819,7 +901,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function breeze(x,y,t){
     const a=t*1.54-x*.031-y*.024;
     const b=t*.82-x*.014+y*.019;
-    return .33+.41*S(a)+.25*S(b)+.16*S(2.12*a-b*.37)+.8*max(0,K(b*.71+a*.26))**4;
+    return Weather.gust*(.77+.52*S(a*.75))+.33+.41*S(a)+.25*S(b)+.16*S(2.12*a-b*.37)+.8*max(0,K(b*.71+a*.26))**4;
   }
   function groundWind(t,left,top,right,bottom){
     for(const [x,y,k,col] of blades){
@@ -1984,7 +2066,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // Pockets of dense woodland alternate with long open sight lines.
     scatter(40,34,42,33,(x,y,n)=>{
       const d=shore(x,y);
-      if(d<4||reserve(x,y)||reserve(x,y-49)||distance(x,y)<14)return;
+      if(d<4||reserve(x,y)||reserve(x,y-49)||distance(x,y)<14||Journey.clearing(x,y)||Crossings.at(x,y,6))return;
       const place=region(x,y),{int,next}=random(n);
       const density={pine:.51,maple:.39,meadow:.075,falls:.33,lake:.18,river:.19,marsh:.15}[place]||.12;
       const grove=sin(x*.022+sin(y*.021))*.31+cos(y*.042+x*.009)*.21+sin(y*.011-x*.015)*.36;
@@ -2061,7 +2143,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(x0>=r||right<=l||y0>=v||bottom<=u)return;
       const wind=(x,y)=>{
         const a=t*1.54-x*.031-y*.024,b=t*.82-x*.014+y*.019;
-        return .33+.41*sin(a)+.25*sin(b)+.16*sin(2.12*a-b*.37)+.8*max(0,cos(b*.71+a*.26))**4;
+        return Weather.gust*(.77+.52*sin(a*.75))+.33+.41*sin(a)+.25*sin(b)+.16*sin(2.12*a-b*.37)+.8*max(0,cos(b*.71+a*.26))**4;
       };
       for(const [x,y,c,k] of grass){
         if(x<l||x>r||y<u||y>v)continue;
@@ -2099,6 +2181,223 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     return {trees,animate};
   }
   window.Woodland={generate};
+})();
+
+</script>
+<script>
+// One slowly moving weather front drives the field, the sky ribbon, the
+// first-person view and the soundscape. All drops and puddles are procedural.
+(() => {
+  'use strict';
+  const {min,max,cos,sin,round:R,floor:F,abs,PI}=Math;
+  const clamp=x=>min(1,max(0,x));
+  const smooth=x=>(x=clamp(x),x*x*(3-2*x));
+  const mix=(a,b,k)=>a+(b-a)*k;
+  const mod=(x,m)=>x-m*F(x/m);
+  const ink=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
+  let seed=328743;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const drops=Array.from({length:290},()=>[random()*571,random()*325,random(),random()*11]);
+  // Offsets in seconds followed by rain, fog, wind and cloud cover.
+  const fronts=[
+    [0,0,0,0,0],[23,0,0,.04,.04],[42,0,.05,.74,.27],[59,.13,.13,.48,.67],
+    [78,.74,.14,.52,.82],[99,.98,.11,.84,1],[113,.65,.14,.48,.83],
+    [135,0,.37,.13,.57],[154,0,.78,0,.37],[176,0,.46,.09,.14],
+    [200,0,.11,.3,.04],[227,0,.01,.93,.24],[249,0,0,.42,.12],[282,0,0,0,0]
+  ];
+  // Layered translucent mist with wind-swept edges, cached once, at field resolution.
+  const mist=document.createElement('canvas');
+  mist.width=576;mist.height=84;
+  const haze=mist.getContext('2d',{willReadFrequently:true});
+  const tex=haze.createImageData(576,84);
+  for(let x=0;x<576;x++){
+    const t=x*PI/288;
+    const center=42+sin(t*3)*8+sin(t*7+.4)*4+cos(t*16)*2.5;
+    const width=17+7*sin(t*4)+5*sin(t*11+.27)+3*cos(t*21);
+    const span=.72+.17*cos(t*3+.9)+.1*sin(t*17);
+    for(let j=0;j<84;j++){
+      const f=1-smooth(abs(j-center)/(width+random()*4));
+      const k=(j*576+x)*4;
+      tex.data.set([225,225,203,R(151*f*f*span)],k);
+    }
+  }
+  haze.putImageData(tex,0,0);
+  const api={gust:0,reset,step,ground,air,ribbon};
+  function reset(s){
+    api.gust=0;
+    s.weather={rain:0,snow:0,wind:0,fog:0,cover:0,wet:0,cloud:0,drift:0,thunder:0,
+      name:'맑음',pulse:0,delay:-1,elapsed:0,walk:0,fall:0};
+    step(s,0,true);
+  }
+  function step(s,dt,initial=false){
+    const w=s.weather,p=s.hero,t=s.now;
+    const time=mod(s.phase+[0,143,47][s.day-1]+s.journey.mornings*58,282);
+    const i=max(1,fronts.findIndex(a=>a[0]>=time)),a=fronts[i-1],b=fronts[i];
+    const h=smooth((time-a[0])/(b[0]-a[0]));
+    const val=n=>mix(a[n],b[n],h);
+    const hill=smooth((-p.y-1020)/245);
+    const zone=Land.region(p.x,p.y);
+    const dew=zone==='falls'?.35:zone==='lake'?.31:zone==='pine'?.13:0;
+    const wave=.78+.15*cos(t*.33-p.x*.001)+.07*sin(t*1.02+p.y*.004);
+    const lerp=initial?1:1-Math.exp(-dt*.36);
+    const rain=val(1)*(1-hill),snow=val(1)*hill;
+    w.rain=mix(w.rain,rain,lerp);w.snow=mix(w.snow,snow,lerp);
+    w.fog=mix(w.fog,min(.94,val(2)+dew*(.65+.35*cos(t*.022))),lerp);
+    w.wind=mix(w.wind,val(3)*wave,initial?1:1-Math.exp(-dt*1.34));
+    w.cover=mix(w.cover,val(4),lerp);
+    w.wet=mix(w.wet,w.rain,initial?1:1-Math.exp(-dt*(w.rain>w.wet?.16:.028)));
+    w.elapsed+=dt;w.drift+=dt*w.wind*42;
+    w.cloud+=dt*(.42+2.46*w.wind);
+    s.sun.strength*=1-.72*w.cover;
+    api.gust=w.wind;
+    w.walk+=dt*(1-.4*s.focus);
+    w.fall+=dt*(1-.62*s.focus);
+    w.name=w.snow>.21?'산눈':w.rain>.67?'소나기':w.rain>.12?'가랑비':w.fog>.42?'물안개':w.wind>.48?'강바람':w.cover>.42?'흐림':'맑음';
+    // Distant thunder follows a muted illumination of the cloud bank.
+    w.pulse=max(0,w.pulse-dt*.88);w.thunder=max(0,w.thunder-dt);
+    if(w.rain>.84&&w.thunder<=0&&!initial){
+      w.pulse=1;w.thunder=48;w.delay=2.65;
+    }
+    if(w.delay>0&&(w.delay-=dt)<=0)MarshAudio.play('thunder',-.37);
+  }
+  function ripple(g,x,y,size,life,blue){
+    const w=R(1+size*life),h=R(w*.38);
+    const c=blue?'#f8f6d8':'#d7dec9';
+    if(life<.24){ink(g,x,y-1,1,2,c);ink(g,x+1,y-2,1,1,c)}
+    for(const sign of [-1,1]){
+      ink(g,x-w*.5,y+sign*h,w,1,c);
+      ink(g,x+w*sign,y-1,1,2,c);
+      ink(g,x+w*.8*sign,y,1,1,c);
+    }
+  }
+  function ground(g,s){
+    const {rain,wet,snow,fall}=s.weather,c=s.cam;
+    if(rain+wet+snow<.018)return;
+    g.save();
+    for(let i=0;i<104;i++){
+      const [x,y,k,v]=drops[i];
+      const u=R(c.x-29+mod(x-c.x+29,566)),z=R(c.y-21+mod(y-c.y+21,315));
+      if(u<c.x-19||u>c.x+496||z<c.y-6||z>c.y+276)continue;
+      if(Crossings.at(u,z)||Terrain.wall(u,z))continue;
+      const d=Marsh.shore(u,z),water=d<0;
+      const age=mod(fall*(.74+.5*k)+v,1);
+      const puddle=!water&&d>5&&k<.23&&wet>.12;
+      if(puddle){
+        const half=R(7+11*k+6*wet),h=R(2+wet*2);
+        g.globalAlpha=wet*.61;
+        for(let j=-h;j<=h;j++){
+          const width=R(half*Math.sqrt(1-(j/(h+.28))**2)+1.4*sin(v+3*j));
+          ink(g,u-width+2*sin(v+j*.6),z+j,width*2,1,j===h?'#c2c38d':j<0?'#566764':'#798983');
+        }
+        ink(g,u-half*.6,z+1,half*.65,1,'#cfd1bd');ink(g,u+2,z-2,half*.41,1,'#a0ada1');
+      }
+      if(rain>.04&&age<.61){
+        g.globalAlpha=rain*(1-age/.61)*(water||puddle?.9:.65);
+        if(water||puddle)ripple(g,u,z,4+k*4,age/.61,water);
+        else if(age<.26){
+          ink(g,u-1,z-R(3*age),1,1,'#e1e9db');ink(g,u+1,z-R(7*age),1,1,'#e6eee2');
+          ink(g,u,z+1,2,1,'#52645c');
+        }
+      }
+      if(snow>.25&&!water){
+        g.globalAlpha=snow*.63;
+        ink(g,u,z,3+k*4,1,'#edf2e2');ink(g,u+1,z-1,2,1,'#ffffff');
+      }
+    }
+    g.restore();
+  }
+  function air(g,s,lens=false){
+    const w=s.weather,t=w.walk,f=w.fall,c=s.cam;
+    if(w.cover+w.fog+w.wind+w.rain+w.snow<.01)return;
+    const day=1-s.sun.night*.65;
+    g.save();
+    if(w.cover>.01){
+      const grey=g.createLinearGradient(60,0,220,270);
+      grey.addColorStop(0,'#577086a6');grey.addColorStop(.52,'#4964767d');grey.addColorStop(1,'#263b53a6');
+      g.globalAlpha=w.cover*.68*day;ink(g,0,0,480,270,grey);
+      if(w.pulse>.01){
+        g.globalAlpha=w.pulse*.12*day;ink(g,0,0,480,270,'#d0e4fa');
+      }
+    }
+    if(w.fog>.012){
+      g.globalAlpha=w.fog*.21*day;
+      ink(g,0,0,480,270,'#b7c5c5');
+      for(let i=0;i<7;i++){
+        const x=mod(i*175+t*(5+.79*i)+w.drift*.38-(lens?0:c.x*.33),576);
+        const y=lens?s.lens.horizon+(i-3)*13-36+sin(t*.26+i)*6:
+          mod(i*51+sin(t*.21+i)*7-c.y*.37,357)-84;
+        g.globalAlpha=w.fog*day*(lens?.31:.59)*(.8+.2*sin(i+t*.39));
+        g.drawImage(mist,R(x)-576,R(y));g.drawImage(mist,R(x),R(y));
+      }
+    }
+    if(w.rain>.025){
+      const count=F(w.rain*(lens?174:265)),x0=lens?0:c.x*.79,y0=lens?0:c.y*.89;
+      for(let i=0;i<count;i++){
+        const [u,v,z,n]=drops[i];
+        const x=R(mod(u+f*(24+z*12)+w.drift*1.51-x0+3*sin(f+n),545)-29);
+        const y=R(mod(v+f*(154+156*z)-y0,325)-26);
+        if(x<0||x>499||y<-2||y>288)continue;
+        const length=R(3+z*(lens?11:6)),slant=R(length*(.06+w.wind*.32));
+        g.globalAlpha=(.17+.45*z)*min(1,w.rain*3)*(lens?.69:1);
+        for(let j=0;j<=slant;j++){
+          const h=length/(slant+1);
+          ink(g,x-j,y-h*j,1,Math.ceil(h),i%3?'#dcebef':'#ecedda');
+        }
+      }
+    }
+    if(w.snow>.02){
+      const count=F(233*w.snow);
+      for(let i=0;i<count;i++){
+        const [u,v,z,k]=drops[i];
+        const x=R(mod(u+9*sin(f*(1+z)+k)+f*(9+z*6)+w.drift-(lens?0:c.x*.94),548)-24);
+        const y=R(mod(v+8*sin(f*.69+k)+f*(15+z*24)-(lens?0:c.y*.94),325)-22);
+        const size=z<.72?1:z<.95?2:3;
+        g.globalAlpha=(.53+z*.4)*min(1,w.snow*3);
+        ink(g,x,y,size,size,'#f9fff6');if(size>1)ink(g,x+1,y+1,size,1,'#cedfe6');
+      }
+    }
+    if(w.wind>.21){
+      const leaves=F(41*min(1,1.3*w.wind)*(1-w.snow));
+      for(let i=0;i<leaves;i++){
+        const [u,v,z,k]=drops[i+92];
+        const x=mod(u+t*18+w.drift*(1.85+z*.8)-(lens?0:c.x*.9),563)-50;
+        const y=mod(v+10*sin(k+2*t)+t*4-(lens?0:c.y*.92),304)-17;
+        const tilt=R(2*sin(t*(3+z)+k)),face=cos(t*7+k);
+        g.globalAlpha=.82*min(1,(w.wind-.21)*3)*(.58+z*.42);
+        ink(g,x-2,y+tilt,3,1,'#5b4d29');
+        ink(g,x,y,3,face>0?2:1,i%2?'#c77227':'#978b39');
+        ink(g,x+1,y-tilt*.5,2,1,face>.2?'#f2b945':'#c39d46');
+      }
+    }
+    g.restore();
+  }
+  function ribbon(h,s){
+    const w=s.weather;
+    if(!w)return;
+    h.save();
+    h.globalAlpha=.55*w.cover;ink(h,0,0,96,24,'#495e77');
+    if(w.cover>.05){
+      h.globalAlpha=w.cover*.85;
+      for(let i=0;i<4;i++){
+        const x=mod(i*31+w.cloud*1.2,129)-32,y=5+2*sin(3*i);
+        ink(h,x,y,30,3,'#626e77');ink(h,x+3,y-2,23,3,'#80909c');
+        ink(h,x+8,y-4,15,3,'#94a2a8');ink(h,x+14,y-5,7,1,'#b9c3bd');
+      }
+    }
+    if(w.fog>.05){
+      h.globalAlpha=w.fog*.43;
+      for(let i=0;i<4;i++)ink(h,mod(i*21+w.cloud,135)-40,10+i*3,63,2,'#ede8cd');
+    }
+    if(w.snow+w.rain>.09){
+      h.globalAlpha=(w.snow+w.rain)*.78;
+      for(let i=0;i<28;i++){
+        const x=mod(i*31+w.drift*.18,96),y=mod(i*7+w.fall*(w.snow>.33?6:27),15);
+        ink(h,x,y+6,1,w.snow>.3?1:2,'#dcecf0');
+      }
+    }
+    h.restore();
+  }
+  window.Weather=api;
 })();
 
 </script>
@@ -2169,6 +2468,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         box(a-r,21-b+j,1+r*2,1,pine);
       }
     }
+    Weather.ribbon(h,s);
     ctx.drawImage(ribbon,396,20,168,36);
   }
   function shade(g,s,objects){
@@ -2193,7 +2493,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     g.save();
     g.globalAlpha=.148*sun.strength;g.fillStyle='#2d2c39';g.fill(trees);
     const shadows=new Path2D();
-    if(c.x<Arrival.park.x+70&&c.y+270>Arrival.park.y-8)Arrival.shadow(shadows,s.intro,sun);
+    const jeep=s.arriving?Arrival.park:s.journey.car;
+    if(jeep.x>c.x-88&&jeep.x<c.x+555&&jeep.y>c.y-43&&jeep.y<c.y+325)
+      Arrival.shadow(shadows,s.intro,sun,s.arriving?null:jeep);
     for(const a of objects){
       if(a.flight||a.x<c.x-35||a.x>c.x+515||a.y<c.y-22||a.y>c.y+295)continue;
       const self=a===s.hero;
@@ -2205,10 +2507,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         shadows.rect(R(a.x+off+sun.dx*j)-r,R(a.y+sun.dy*j),r*2+1,1);
       }
     }
-    const camp=s.camp;
-    for(let i=0;i<25;i++){
-      const w=R(21-i*.72);
-      shadows.rect(R(camp.x-8+i*sun.dx)-w,R(camp.y+i*sun.dy),2*w,1);
+    for(const camp of [s.camp,...s.journey.camps]){
+      if(camp.x<c.x-64||camp.x>c.x+545||camp.y<c.y-42||camp.y>c.y+304)continue;
+      for(let i=0;i<25;i++){
+        const w=R(21-i*.72);
+        if(!camp.field||camp.built)shadows.rect(R(camp.x-8+i*sun.dx)-w,R(camp.y+i*sun.dy),2*w,1);
+        if(camp.field)shadows.rect(R(camp.x+30+i*sun.dx),R(camp.y+i*sun.dy),i>13?8:3,1);
+      }
     }
     g.globalAlpha=.196*sun.strength;g.fill(shadows);g.restore();
   }
@@ -2223,6 +2528,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const {night,side,strength,amber,height}=s.sun,t=s.now;
     const x=s.camp.x-s.cam.x+19,y=s.camp.y-s.cam.y-3;
     const px=s.hero.x-s.cam.x,py=s.hero.y-s.cam.y-10;
+    const car=s.journey.car;
+    const fires=s.journey.camps.filter(c=>c.fire>0&&abs(c.x-s.hero.x)<560&&abs(c.y-s.hero.y)<400);
+    function headlights(h,mask){
+      if(!car.driving)return;
+      // Two separate cones diverge slightly toward the tree line.
+      for(const side of [-1,1]){
+        h.save();h.translate(px,py);
+        h.rotate(Math.atan2(car.hy,car.hx)+side*.13);
+        h.scale(1,.75);h.translate(26,side*11);
+        const beam=h.createLinearGradient(0,0,130,0);
+        beam.addColorStop(0,mask?'#ffffffcc':'#ffd77380');
+        beam.addColorStop(.32,mask?'#ffffffa0':'#ffe68b47');
+        beam.addColorStop(1,mask?'#ffffff00':'#ffe48900');
+        h.fillStyle=beam;h.beginPath();h.moveTo(0,-3);h.lineTo(130,-39);h.lineTo(130,39);h.lineTo(0,3);h.fill();
+        glow(h,2,0,13,mask?'white':'#fff395e0','#fff49400');h.restore();
+      }
+    }
     g.save();
     if(strength>0){
       g.globalAlpha=strength;
@@ -2263,6 +2585,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       dark.globalCompositeOperation='destination-out';
       glow(dark,px,py,79+2*sin(t*2),'#ffffffa4','#ffffff00');
       glow(dark,x-8,y,82+flicker,'#fffffff5','#ffffff00');
+      headlights(dark,true);
+      for(const c of fires)glow(dark,c.x+11-s.cam.x,c.y-5-s.cam.y,89+flicker,'#fffffff8','#ffffff00');
       g.globalAlpha=night;g.drawImage(nightMask,0,0);
       g.globalAlpha=night*.64;
       for(let i=0;i<30;i++){
@@ -2276,6 +2600,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       g.globalAlpha=min(1,night+amber*.35);
       glow(g,x,y,50+flicker,'#ff9e3982','#ff842300');
       glow(g,x,y-3,15+flicker*.6,'#ffdf5690','#ffad3500');
+      headlights(g,false);
+      for(const c of fires){
+        const u=c.x+19-s.cam.x,v=c.y-4-s.cam.y;
+        glow(g,u,v,67+flicker,'#ff952e9d','#ff842300');
+        glow(g,u,v-4,19+flicker*.6,'#ffdf56a1','#ffad3500');
+      }
     }
     if(s.hurt>0){
       g.globalAlpha=s.hurt*.36;g.strokeStyle='#bd342d';g.lineWidth=9;g.strokeRect(0,0,480,270);
@@ -2313,7 +2643,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       else cloth.push([j,i-24,1,1,color]);
     }
   }
-  function draw(g,x,y,t,night=0) {
+  function draw(g,x,y,t,night=0,lit=true) {
     g.save();g.translate(R(x),R(y));
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
     const line=(x,y,u,v,c,w=1)=>{
@@ -2392,13 +2722,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     glow(-1,-4,9,.06+night*.40);
     // Stone fire ring, split logs and a looping flame.
     oval(19,-3,8,3,'#42332b87');oval(19,-3,6,2,'#502820');
-    glow(19,-5,10,.21+.12*flutter+.22*night);
+    if(lit)glow(19,-5,10,.21+.12*flutter+.22*night);
     for(let i=0;i<10;i++){
       const a=i*.628, xx=R(18+6*cos(a)),yy=R(-4+3*sin(a));
       rect(xx,yy,3,2,'#54423a');rect(xx,yy,2,1,i%2?'#c8b088':'#a38d69');
     }
     line(15,-5,22,-3,'#6e331d',2);line(16,-3,22,-6,'#533025',2);
     rect(15,-4,2,2,'#e89746');rect(21,-3,2,2,'#bb743c');
+    if(!lit){g.restore();return}
     fire[frame%4].forEach((row,j)=>{
       for(let i=0;i<row.length;i++)if(flame[row[i]])rect(15+i,-12+j,1,1,flame[row[i]]);
     });
@@ -2410,7 +2741,54 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     g.restore();
   }
-  window.Campsite={draw};
+  function outpost(g,c,t,night=0){
+    g.save();g.translate(R(c.x),R(c.y));
+    const p=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(R(x),R(y),w,h)};
+    const chest=()=>{
+      p(-37,-1,16,3,'#36282069');p(-37,-9,14,10,'#402822');
+      p(-36,-8,12,8,'#814328');p(-36,-6,12,2,'#b86b38');
+      p(-36,-9,12,2,'#d1924f');p(-36,-9,12,1,'#f0c571');
+      p(-36,-5,12,1,'#453126');
+      for(const x of [-34,-27]){
+        p(x,-9,2,9,'#57403a');p(x,-9,2,1,'#d4ad66');p(x,-6,1,2,'#b38a50');
+      }
+      p(-31,-6,2,3,'#eaae47');p(-31,-6,2,1,'#ffe19a');
+    };
+    // A carved trail sign and stacked split wood identify an unused site.
+    p(29,0,9,2,'#2d251e64');p(30,-27,4,28,'#563724');p(30,-26,2,26,'#95663b');p(30,-27,4,1,'#d8ac69');
+    p(22,-24,20,12,'#402e22');p(23,-24,18,10,'#885131');
+    p(24,-24,15,1,'#efbf70');p(24,-23,16,1,'#aa7142');p(24,-15,16,1,'#643d2b');
+    for(let i=0;i<6;i++){
+      p(32-i,-21+i,i*2+1,1,'#ffdc7d');
+      if(i>2)p(35-i,-21+i,i*2-5,1,'#603824');
+    }
+    for(let j=0;j<3;j++)for(let i=0;i<3-j;i++){
+      const x=24+i*4+j*2,y=-3-j*3;
+      p(x,y,7,4,'#503326');p(x+1,y,5,1,'#c1844b');
+      p(x+3,y+1,3,3,'#ab6a39');p(x+3,y+1,2,2,'#f4c581');
+    }
+    if(c.built)draw(g,0,0,t,night,c.fire>0);
+    else{
+      for(let j=0;j<7;j++){
+        p(-23-j,-7+j,31+2*j,1,j<2?'#c1a46849':'#43332648');
+        if(j%2)p(-14,-7+j,14,1,'#c5a06647');
+      }
+      for(let i=0;i<6;i++){
+        const x=-28+(i%3)*16,y=-8+F(i/3)*10;
+        p(x,y,2,3,'#71482c');p(x,y,2,1,'#f6d890');
+      }
+      p(-16,-6,18,6,'#433025');p(-15,-7,16,6,'#797b48');p(-14,-7,14,2,'#bcb467');
+      p(-15,-5,16,2,'#5b633d');
+      for(const x of [-12,-4]){p(x,-7,2,6,'#5f3928');p(x,-7,2,2,'#b57c43')}
+      p(13,-5,12,5,'#53372d');
+      for(let i=0;i<10;i++){
+        const a=i*.628,xx=R(17+6*cos(a)),yy=R(-4+3*sin(a));
+        p(xx,yy,3,2,'#534238');p(xx,yy,2,1,i%2?'#c8b088':'#9f9275');
+      }
+    }
+    chest();g.restore();
+  }
+  window.Campsite={draw,outpost};
 })();
 
 </script>
@@ -2419,7 +2797,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 (() => {
   'use strict';
 
-  const sizes = { deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
+  let tones;
+  const sizes = { fox:[32,18], deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
 
   // Compile each hand-drawn layer once, batching horizontal spans by ink.
   function sprite(palette, rows) {
@@ -2436,7 +2815,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     });
     return (ctx, left, top) => {
       for (const [ink, spans] of layers) {
-        ctx.fillStyle = ink;
+        ctx.fillStyle = tones?.get(ink)||ink;
         for (let i = 0; i < spans.length; i += 3)
           ctx.fillRect(left + spans[i], top + spans[i + 1], spans[i + 2], 1);
       }
@@ -2444,7 +2823,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   function line(ctx, color, x1, y1, x2, y2, w = 1) {
-    ctx.fillStyle = color;
+    ctx.fillStyle = tones?.get(color)||color;
     const n = Math.max(1, Math.abs(x2 - x1), Math.abs(y2 - y1));
     for (let i = 0; i <= n; i++) {
       ctx.fillRect(Math.round(x1 + (x2 - x1) * i / n), Math.round(y1 + (y2 - y1) * i / n), w, 1);
@@ -3062,20 +3441,93 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (t < .63) wingDown(ctx, -11, bodyY - 1);
     }
   }
-  const fallPose = { deer: fallenDeer, boar: fallenBoar, rabbit: fallenRabbit, crane: fallenCrane };
-  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle') {
+  // Each marked coat is keyed by its palette, including on the fallen pose.
+  const furs = {
+    star: {deer:['#221c21','#3e292f','#664033','#964730','#b6542c','#e07b36','#ffb14c','#edd99d','#fff2b9','#ffffe0','#a5875e','#67432c']},
+    ash: {boar:['#191922','#2a2431','#39323b','#534451','#8f8791','#cbc4b4','#e6e3cb','#524752','#fff3be','#cbc49c']},
+    moon: {fox:['#1d1b27','#2e2b38','#474256','#686780','#9598ad','#c6c9c7','#fcf5dc','#e8bb85','#fffede']},
+    soot: {rabbit:['#1d1821','#43373e','#423742','#655b59','#b48b7c','#796964','#8a786a','#d6bb99','#dd9988']},
+    silk: {crane:['#20161e','#332c31','#5c4d3c','#967051','#bc9555','#d6a757','#e8c883','#fce3a4','#fff3c7','#e29b4f','#9a2323','#db4c24','#fff381']}
+  };
+  const foxInk={k:'#2a1d25',a:'#4d2c2c',b:'#7b3627',c:'#b84c26',r:'#e76b29',t:'#f49a45',w:'#fff2d0',m:'#e5b477',i:'#fffaeb'};
+  const foxCoat=sprite(foxInk,[
+    '..............tt.', '..rttttrrrrtttrtr','rrtrrrrrrrrrtrttw','crrrrrccccrrrcwww',
+    'ccrrcccccccccwwwm','bcccbccbbbbbmwwma','abcbabmmmwwmwmma.','ab...bbbba...ba..'
+  ]);
+  const foxHead=sprite(foxInk,[
+    'k.....k.....','br...kr.....','crr.brr.....','crtrtrr.....','rrttrrr.....',
+    'crrtrkrb....','bccmrrrtc..k','bcmwwmmttckk','mmwwwmwwkk..','wwwmmma.....','mwmma.......'
+  ]);
+  const brush=sprite(foxInk,[
+    '.........rrr.', '......rtrrccr','..wmmtrrrrccc','.wwwwrrrcccb.',
+    'iwwmrrccccb..','.wwmbbbba....','..maaa.......'
+  ]);
+  function fox(ctx,state,t,age,graze,fall=0) {
+    const run=state==='run', moving=run||state==='walk',alert=state==='alert';
+    const phase=t*(run?16:9),stride=moving?Math.sin(phase):0;
+    const sink=ease(fall,.02,.74), low=graze||state==='graze';
+    const dip=fall?0:alert?-Math.min(1,age*5)*2:low?4+Math.round(Math.sin(t*4)):0;
+    const y=Math.round((run?-2:0)+Math.abs(stride)*(run?2:1)+sink*5);
+    function leg(x,offset,back){
+      const dx= Math.round((moving?Math.sin(phase+offset)*(run?5:2.5):0)*(1-sink)-sink*(x>0?-4:5));
+      const raise= moving&&Math.cos(phase+offset)>0?2:0;
+      const knee=Math.round(dx*.52)+(x>0?0:-1);
+      line(ctx,back?foxInk.a:foxInk.c,x,-8+y,x+knee,-4+y,2);
+      line(ctx,foxInk.a,x+knee,Math.min(-2,-4+y),x+dx,-2-raise,2);
+      line(ctx,foxInk.k,x+dx,-1-raise,x+dx+2,-1-raise);
+    }
+    leg(-6,Math.PI,true);leg(5,0,true);
+    const swing=Math.round((run?-2:1)+Math.sin(t*(moving?7:2))*(alert?.4:1.35));
+    brush(ctx,-20,-11+Math.round((1-sink)*swing+sink*5));
+    foxCoat(ctx,-9,-13+y);
+    const headY=Math.round((-17+y+dip)*(1-sink)-9*sink);
+    const headX=5+Math.round(sink*3)+(low?1:0);
+    if(dip<0)line(ctx,foxInk.r,4,y-11,8,headY+6,3);
+    foxHead(ctx,headX,headY);
+    if(alert&&age>.25&&age<.51)line(ctx,foxInk.a,headX+5,headY+2,headX+9,headY);
+    if(sink>.55)line(ctx,foxInk.a,headX+4,headY+6,headX+6,headY+6);
+    leg(-7,0,false);leg(3,Math.PI,false);
+    line(ctx,foxInk.w,2,-11+y,4,-9+y,2);
+  }
+  const palettes={deer:d,boar:b,rabbit:r,crane:c,fox:foxInk};
+  const remap={};
+  for(const [key,sets] of Object.entries(furs)){
+    const [kind]=Object.keys(sets);
+    remap[key]=new Map(Object.values(palettes[kind]).map((ink,i)=>[ink,sets[kind][i]]));
+  }
+  function marking(ctx,key,y) {
+    if(key==='star'){
+      line(ctx,'#fff6c3',-5,y-17,-5,y-13);
+      line(ctx,'#fff6c3',-7,y-15,-3,y-15);
+      line(ctx,'#fffde3',-9,y-16,-9,y-16);
+      line(ctx,'#ffebb3',-2,y-17,-1,y-17);
+    }else if(key==='ash'){
+      for(const [x,v] of [[-6,14],[-4,15],[-2,16],[0,16],[2,17],[4,16]]){
+        line(ctx,'#e3dcca',x,y-v,x+1,y-v,2);
+        line(ctx,'#c7b8a1',x,y-v+1,x-1,y-v-2);
+      }
+    }
+  }
+  const fallPose = { fox:(ctx,u,initial)=>fox(ctx,'down',0,0,initial==='graze',u), deer: fallenDeer, boar: fallenBoar, rabbit: fallenRabbit, crane: fallenCrane };
+  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle', coat) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
+    tones=remap[coat];
     fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState);
+    tones=null;
+    if(coat)marking(ctx,coat,Math.round(ease(progress, .12,.62)*(kind==='deer'?8:4)));
     ctx.restore();
   }
-  const drawAnimal = { deer, boar, rabbit, crane };
-  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle') {
+  const drawAnimal = { deer, boar, rabbit, crane, fox };
+  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle', coat) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
+    tones=remap[coat];
     drawAnimal[kind](ctx, state, t + phase, warnAge, warnFrom === 'graze');
+    tones=null;
+    if(coat)marking(ctx,coat,0);
     ctx.restore();
   }
   window.Wildlife = { draw, drawFallen, sizes };
@@ -3678,14 +4130,131 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     g.restore();
     dust(t);
   }
-  function shadow(path,t,sun){
-    const {x,y}=route(t);
+  // Field views of the same jeep. Tyre treads follow distance travelled.
+  function endView(c,inside,lights,open,bob){
+    const front=c.hy>0;
+    cut(-19,-14,39,17,'#32291e58',4);
+    cut(-14,-9,29,10,'#25191c88',3);
+    for(const j of [-1,1]){
+      const x=j*13-4;
+      cut(x,-19,9,20,k,2);
+      p(x+1,-12,7,10,tire);
+      for(let i=0;i<4;i++){
+        const y=-12+i*3+Math.floor(c.spin*5)%3;
+        p(x+1,y,3,1,rubber);p(x+4,y-1,4,1,glint);
+      }
+    }
+    ctx.save();ctx.translate(0,bob);
+    cut(-16,-39,33,34,k,3);cut(-15,-38,31,25,pine,2);
+    p(-16,-27,33,15,sage);p(-15,-26,31,11,green);
+    cut(-15,-36,31,14,deep,2);p(-13,-35,27,11,glass);
+    p(-13,-35,27,2,'#405657');p(-13,-27,27,3,'#3d534b');
+    for(let i=0;i<6;i++){
+      p(-6-i,-34+i,4,1,'#78988d');p(12-i,-34+i,2,1,sky);
+    }
+    const side=front?1:-1;
+    if(inside){
+      ctx.save();ctx.beginPath();ctx.rect(-13,-35,27,12);ctx.clip();
+      ctx.translate(side*7,-12);ctx.scale(.81,.81);
+      Hunter.draw(ctx,{x:0,y:0,face:side,down:front,up:!front,unarmed:true,cast:0,roll:0},0);
+      ctx.restore();
+      if(front){p(4,-25,7,1,k);p(3,-24,2,2,k);p(9,-24,2,2,k)}
+    }
+    p(-1,-35,2,12,deep);p(0,-35,1,11,sage);
+    p(-15,-37,31,2,dark);p(-14,-37,29,1,sun);
+    for(const i of [-1,1]){
+      cut(i*18-2,-28,5,6,k);p(i*18-1,-27,3,3,front?dark:sky);p(i*18-1,-27,3,1,pale);
+      cut(i*14-5,-18,11,9,k,2);
+      p(i*14-4,-17,9,3,green);p(i*14-4,-17,9,1,sun);
+      p(i*14-4,-14,9,3,dark);
+    }
+    if(open>.15){
+      const w=R(12*open),left=front?15:-15-w;
+      cut(left,-24,w+1,13,k);p(left+1,-23,w-1,9,green);
+      p(left,-23,w,1,sun);p(left+1,-21,w-1,1,sage);p(left+1,-15,w-1,2,dark);
+      p(left+(front?w-4:1),-20,3,1,metal);
+    }
+    // Luggage bars, oilskin bedroll and leather straps.
+    cut(-16,-43,33,7,k,2);p(-14,-42,29,4,sage);p(-14,-42,25,1,sun);
+    cut(-14,-49,18,8,nut,2);cut(-13,-48,16,6,hide);
+    p(-12,-48,14,2,brass);p(-10,-48,9,1,honey);
+    cut(5,-47,9,6,nut);p(6,-46,7,3,hide);p(6,-46,7,1,honey);
+    for(const i of [-10,0,8]){p(i,-48,2,7,nut);p(i,-46,2,1,pale)}
+    p(-15,-42,31,2,k);p(-13,-42,17,1,steel);p(5,-42,8,1,metal);
+    if(front){
+      cut(-14,-23,29,16,k,2);p(-13,-22,27,13,dark);p(-13,-22,27,5,green);
+      p(-13,-22,27,2,sage);p(-11,-22,19,1,sun);p(-13,-17,27,1,sun);
+      for(let i=-6;i<=6;i+=2){p(i,-15,1,6,deep);p(i,-15,1,1,sage)}
+      for(const j of [-1,1]){
+        const x=j*10;
+        cut(x-3,-16,7,7,k,2);cut(x-2,-15,5,5,brass,1);
+        cut(x-2,-15,5,4,lights?'#fff8b7':steel);p(x-1,-15,3,2,'#fffbd6');
+        p(x-1,-10,3,1,'#ff9c37');
+      }
+    }else{
+      p(-14,-23,29,13,dark);p(-14,-22,29,7,green);p(-13,-22,27,1,sage);
+      for(const j of [-1,1]){
+        const x=j*12;
+        cut(x-2,-17,5,7,k);p(x-1,-16,3,5,'#a43220');
+        p(x-1,-16,3,2,lights?'#ff9d46':'#f07542');
+        p(x-1,-12,3,1,pale);
+      }
+      ctx.save();ctx.translate(-2,-11);ctx.scale(1.25,1.25);wheel(0,0);ctx.restore();
+      cut(6,-23,5,10,k);p(7,-22,3,8,hide);p(7,-21,3,1,brass);
+    }
+    cut(-17,-10,35,5,k,1);p(-16,-9,33,2,metal);p(-14,-9,27,1,steel);
+    p(-5,-9,11,4,k);p(-4,-9,9,3,'#e7ce82');p(-2,-8,5,1,dark);
+    for(const j of [-11,11]){p(j,-9,3,5,k);p(j+1,-8,1,3,rubber)}
+    ctx.restore();
+  }
+  function vehicle(g,c,t,night=0){
+    const bob=R(min(1,c.speed/85)*(.75*sin(c.spin*3)+.42*sin(c.spin*5)));
+    const ride=c.ride,amt=ride?(ride.enter?ride.t:1-ride.t):+c.driving;
+    const open=ride?tween(amt,0,.25)-tween(amt,.7,.96):0;
+    const inside=amt>.68,lit=(c.driving||amt>.8)&&night>.08;
+    const vertical=abs(c.hy)>.82;
+    ctx=g;
+    g.save();g.translate(R(c.x),R(c.y));
+    if(vertical)endView(c,inside,lit,open,bob);
+    else{
+      g.save();g.scale(c.hx>=0?1:-1,1);
+      cut(-36,-7,79,11,'#392e2351',3);cut(-29,-6,63,9,'#30251e60',3);
+      p(-22,0,10,2,'#25191c80');p(17,0,10,2,'#25191c80');
+      chassis();g.translate(0,bob);cabin();
+      if(inside){
+        g.save();g.beginPath();g.rect(-8,-30,17,20);g.clip();
+        driver(0,0,-3,false);p(2,-19,5,2,brass);p(5,-21,2,3,honey);p(6,-21,2,2,'#ffd18c');
+        g.restore();
+      }
+      hood(lit);door(open);
+      g.translate(0,-bob);wheel(-19,c.spin);wheel(20,c.spin);
+      g.restore();
+    }
+    if(ride&&!inside){
+      const u=tween(amt,0,.46),v=tween(amt,.42,.7);
+      const ex=vertical?(c.hy>0?24:-24):0;
+      const xx=(ride.x-c.x)*(1-u)+ex*u*(1-v*.72);
+      const yy=(ride.y-c.y)*(1-u)+(vertical?5:11)*u-18*v-4*sin(v*PI);
+      cut(R(xx)-7,R(yy)+1,15,3,'#36292066');
+      g.save();g.globalAlpha*=min(1,(.69-amt)*11);
+      Hunter.draw(g,{x:xx,y:yy,unarmed:true,up:amt>.42,down:!ride.enter,
+        face:xx>ex?-1:1,stepOff:v,stride:u*PI*3,moving:amt<.45,roll:0,cast:0},t);
+      g.restore();
+    }
+    g.restore();
+  }
+  function shadow(path,t,sun,car){
+    const {x,y}=car||route(t);
+    if(car&&abs(car.hy)>.82){
+      for(let i=0;i<43;i++)path.rect(R(x-16+sun.dx*i),R(y+sun.dy*i),33,2);
+      return;
+    }
     for(let z=0;z<36;z++){
       const left=z<28?-33:-26,right=z<19?36:z<31?16:9;
       path.rect(R(x+left+z*sun.dx),R(y+z*sun.dy),right-left,2);
     }
   }
-  window.Arrival={duration,cues,park,spawn,camera,tracks,draw,shadow};
+  window.Arrival={duration,cues,park,spawn,camera,tracks,draw,vehicle,shadow};
 })();
 
 </script>
@@ -3802,6 +4371,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   'use strict';
 
   let ctx, volume, noise, suspendTimer, marshTimer, engine, engineClip;
+  let motor, throttle, showers, gale, damp=0;
   let birds, evening, hearth, night = 0, nearFire = 0;
   let outdoors, air, forest, spray, current, lake, pulse;
   let terrainAt = 0, menu = false, habitat = 'marsh', water = 0, bankPan = 0;
@@ -3903,6 +4473,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   // Keep one bank of filtered noise sources alive, independent of the
   // lifetime of visible chunks. Each water layer pans as a stereo pair.
+  function rainBed(bus,pan){
+    const hz=24000,seconds=pan>0?5.53:6.21;
+    const clip=ctx.createBuffer(1,Math.floor(hz*seconds),hz),v=clip.getChannelData(0);
+    // Many small transients with different decays; the two banks loop independently.
+    for(let i=0;i<960;i++){
+      const at=Math.floor(random(0,v.length-1024)),dur=random(.009,.041);
+      const height=random(.012,.057),pitch=random(680,4700);
+      for(let j=0;j<dur*hz;j++){
+        const k=j/(dur*hz),env=height*(1-k)**4;
+        v[at+j]+=env*(.73*random(-1,1)+.27*Math.sin(6.283*pitch*j/hz*(1-.18*k)));
+      }
+    }
+    const loop=ctx.createBufferSource();
+    loop.buffer=clip;loop.loop=true;loop.connect(channel(pan,bus));loop.start();
+  }
+
   function landscape() {
     outdoors = ctx.createGain();
     air = ctx.createBiquadFilter();
@@ -3932,6 +4518,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     breeze(.31, 1650, .029, .71, current.bus, .47);
     breeze(-.48, 430, .054, .205, lake.bus, .94);
     breeze(.52, 1190, .018, .217, lake.bus, .93);
+    showers=layer(false);gale=layer(false);
+    rainBed(showers.bus,-.77);rainBed(showers.bus,.77);
+    breeze(-.61,1840,.086,.113,showers.bus,.16);
+    breeze(.43,4900,.051,.191,showers.bus,.23);
+    breeze(.21,725,.062,.263,showers.bus,.26);
+    breeze(-.65,213,.19,.212,gale.bus,.63);
+    breeze(.6,450,.084,.153,gale.bus,.35);
+    breeze(.27,1187,.044,.642,gale.bus,.49);
+    rollingEngine();
     heartbeat();
   }
 
@@ -3949,7 +4544,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   function setEnvironment(s) {
     if (!ctx || !active || !s.hero) return;
-    menu = s.paused || s.shop || (s.mode !== 'play' && s.mode !== 'ready');
+    menu = s.paused || s.shop || s.atlas?.opened || s.journey.panel || (s.mode !== 'play' && s.mode !== 'ready');
+    const car = s.journey.car;
+    const rev = Math.round(unit(car.speed / 155)*28)/28;
+    ease(motor.playbackRate, 1 + rev * 1.05, .18);
+    ease(throttle.gain, !menu && car.driving && !car.ride ? .56 + rev * .4 : 0, .11);
     const focus = menu ? 0 : Math.round(unit(s.focus || 0) * 40) / 40;
     // Only the outdoor sounds recede. Footfalls, menus and action cues stay clear.
     ease(outdoors.gain, menu ? .32 : 1 - focus * .66, .13);
@@ -3957,6 +4556,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     ease(pulse.gain, focus * focus, .075);
     if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;
     terrainAt = ctx.currentTime + .12;
+    const weather=s.weather;
+    fade(showers,weather.rain);
+    fade(gale,weather.wind+.25*weather.snow);
+    const wet=Math.round(unit(weather.rain+weather.snow)*20)/20;
+    if(wet!==damp){damp=wet;mixSky()}
     const {x, y} = s.hero;
     habitat = Terrain.region(x, y);
     const trees = habitat === 'pine' || habitat === 'maple';
@@ -4026,7 +4630,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   function mixSky() {
     const at = ctx.currentTime;
-    birds.gain.setTargetAtTime(1 - night, at, 0.35);
+    birds.gain.setTargetAtTime((1-night)*(1-.88*damp), at, 0.35);
     evening.gain.setTargetAtTime(night, at, 0.35);
     hearth.gain.setTargetAtTime(nearFire, at, 0.15);
   }
@@ -4170,6 +4774,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   // A single short buffer keeps the slowing engine pulses and tire texture in sync.
+  // A loop of whole motor cycles avoids clicks on long journeys.
+  function rollingEngine() {
+    const rate = 24000, clip = ctx.createBuffer(1, rate * 2, rate);
+    const data = clip.getChannelData(0);
+    let rumble = 0;
+    for (let i=0; i<data.length; i++) {
+      const t = i/rate, a = Math.PI * 2 * 44 * t + .1*Math.sin(t*Math.PI*13);
+      const pulse = .76 + .17*Math.sin(a/4) + .07*Math.cos(a/2);
+      rumble += (random(-1,1)-rumble)*.059;
+      data[i] = (.077*Math.sin(a) + .048*Math.sin(2*a+.8) + .024*Math.sin(3*a)
+        + .014*Math.sin(5*a) + rumble*.085*Math.min(1,t*16,(2-t)*16))*pulse;
+    }
+    motor = ctx.createBufferSource();
+    motor.buffer=clip;motor.loop=true;
+    throttle=ctx.createGain();throttle.gain.value=0;
+    motor.connect(throttle);throttle.connect(outdoors);motor.start();
+  }
+
   function engineSound() {
     const rate = 24000;
     const buffer = ctx.createBuffer(1, 1.75 * rate, rate);
@@ -4211,6 +4833,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const out = channel(pan);
     const t = ctx.currentTime;
     switch (name) {
+      case 'thunder':
+        rustle(out,t,3.45,158,48,.21,.24);
+        rustle(out,t+.64,3.2,232,67,.145,.12);
+        tone(out,t+.21,2.36,74,39,.05,'sine',.18);
+        break;
+      case 'fire':
+        rustle(out, t, .87, 440, 2640, .113, .05);
+        for(let i=0;i<9;i++) rustle(out, t+random(.08,1.22), .07, 2400, 800, .119, .003);
+        break;
       case 'doorOpen':
         rustle(out, t, 0.085, 2600, 900, 0.19, 0.002);
         tone(out, t, 0.12, 706, 550, 0.065, 'triangle');
@@ -4253,22 +4884,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
         }
         break;
-      case 'cast':
-        rustle(out, t, 0.215, 3300, 420, 0.38);
-        tone(out, t, 0.14, 540, 96, 0.18, 'triangle');
-        tone(out, t + 0.022, 0.159, 173, 64, 0.17);
+      case 'page':
+        rustle(out,t,.21,1420,3500,.13,.035);
+        rustle(out,t+.10,.14,2250,755,.088,.023);break;
+      case 'identify':
+        chime(out,t,554,.075,.48);chime(out,t+.16,831,.055,.72);break;
+      case 'report':
+        // A short, dry transient and a much softer, diffuse woodland echo.
+        rustle(out,t,.12,4400,860,.76,.001);
+        rustle(out,t+.003,.41,1190,190,.75,.002);
+        tone(out,t+.004,.225,195,48,.31,'triangle',.002);
+        tone(out,t+.016,.34,103,46,.25,'sine',.006);
+        rustle(out,t+.023,.82,400,105,.43,.018);
+        rustle(channel(-.58),t+.145,.82,950,255,.22,.016);
+        rustle(channel(.57),t+.254,1.05,550,154,.21,.024);
+        rustle(channel(-.2),t+.38,1.35,383,106,.12,.04);
         break;
-      case 'hit':
-        rustle(out, t, 0.13, 1850, 285, 0.41, 0.002);
-        tone(out, t, 0.22, 164, 46, 0.32, 'triangle');
-        tone(out, t + 0.012, 0.1, 920, 580, 0.08, 'square');
+      case 'impact':
+        rustle(out,t,.21,1260,540,.31,.005);
+        tone(out,t,.18,168,61,.17,'triangle',.003);
+        rustle(out,t+.026,.25,2950,1800,.095,.017);
         break;
       case 'miss':
         rustle(out, t, 0.22, 1100, 330, 0.15);
         tone(out, t, 0.18, 280, 115, 0.076, 'triangle');
-        break;
-      case 'catch':
-        [587, 740, 880].forEach((f, i) => chime(out, t + i * 0.078, f, 0.13));
         break;
       case 'fall':
         rustle(out, t, 0.25, 1150, 310, 0.28, 0.021);
@@ -4370,20 +5009,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const {round,min,max,floor,random,abs,hypot}=Math;
   const grades=['S','A','B','C'];
   const rates=[2,1.5,1,.5];
-  const prices={rabbit:60,crane:80,boar:100,deer:120};
+  const prices={fox:140,rabbit:60,crane:80,boar:100,deer:120};
   const grade=d=>grades[d<=8?0:d<=24?1:d<=50?2:3];
-  const price=item=>prices[item.kind]*rates[grades.indexOf(grade(item.damage))];
+  const price=item=>prices[item.kind]*rates[grades.indexOf(grade(item.damage))]*(Quests.coats[item.coat]?2:1);
   const duration=10, pack=1.4, pageSize=4;
   const key='goldmarsh.leather.1';
   function load(){
     try{
       const save=JSON.parse(localStorage.getItem(key));
       if(save&&Number.isSafeInteger(save.gold)&&save.gold>=0&&Array.isArray(save.items)){
-        save.items=save.items.filter(item=>item&&Object.hasOwn(prices,item.kind)&&Number.isInteger(item.damage)&&item.damage>=0&&item.damage<=100);
+        const filter=bag=>bag.filter(item=>item&&Object.hasOwn(prices,item.kind)&&Number.isInteger(item.damage)&&item.damage>=0&&item.damage<=100);
+        save.items=filter(save.items);
+        save.stores=Object.fromEntries(Object.entries(save.stores||{}).filter(([,a])=>Array.isArray(a)).map(([id,bag])=>[id,filter(bag)]));
         return save;
       }
     }catch{}
-    return {gold:0,items:[]};
+    return {gold:0,items:[],stores:{}};
   }
   function save(wallet){
     try{localStorage.setItem(key,JSON.stringify(wallet))}catch{}
@@ -4414,11 +5055,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     function down(a){
       const corpse={
-        kind:a.kind,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
+        kind:a.kind,coat:a.coat,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
         state:a.state,altitude:a.flight,fall:0,span:.78+a.flight*.008
       };
       s.bodies.push(corpse);
-      if(s.caught===1)hint('쓰러진 동물을 클릭하거나 가까이서 E를 누르세요',4);
+      return corpse;
     }
     function select(x,y,near){
       let best=near?32:Infinity, chosen=null;
@@ -4478,11 +5119,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(!w.active)fx('scrape',b.x);
       }
       if(w.t>=duration&&!w.item){
-        w.item={kind:b.kind,damage:round(w.damage)};
+        w.item={kind:b.kind,coat:b.coat,damage:round(w.damage)};
       }
       if(w.t>=duration+.98&&!w.stored){
         s.wallet.items.unshift(w.item);
-        save(s.wallet);w.stored=true;
+        save(s.wallet);w.stored=true;s.saveRequested=true;
         fx('bag',b.x);
         report(s.species[b.kind].name+' 가죽 '+grade(w.item.damage)+'등급 획득');
       }
@@ -4492,7 +5133,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       s.work=null;s.near=null;
       return true;
     }
-    return {trade,down,select,step,start,judge,workStep};
+    function reward(amount){s.wallet.gold+=amount;save(s.wallet)}
+    function stored(id){
+      if(id)return s.wallet.stores[id]?.length||0;
+      return Object.values(s.wallet.stores).reduce((n,bag)=>n+bag.length,0);
+    }
+    function transfer(id,put){
+      const w=s.wallet,bin=w.stores[id]??=[];
+      const src=put?w.items:bin,dst=put?bin:w.items,n=src.length;
+      if(n){dst.unshift(...src.splice(0));save(w)}
+      return n;
+    }
+    function collect(){
+      const count=stored(),w=s.wallet;
+      for(const bag of Object.values(w.stores))w.items.unshift(...bag.splice(0));
+      if(count)save(w);
+      return count;
+    }
+    return {reward,stored,transfer,collect,trade,down,select,step,start,judge,workStep};
   }
   window.Pelts={create,grade,price,grades,prices,rates,pageSize,duration,pack};
 })();
@@ -4623,7 +5281,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const y=217+i*47;
         cut(240,y-20,480,41,i%2?'#2a201a':'#433126');
         icon('hide',262,y,2);
-        word(s.species[item.kind].name+' 가죽',284,y,16,cream,'left');
+        word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',284,y,16,cream,'left');
         ranks(item,419,y);
         word(item.damage+'%',494,y,16,item.damage>50?'#fc9573':cream);
         word(Pelts.price(item)+' G',619,y,18,gold,'right');
@@ -4653,11 +5311,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }else if(s.evening){
         if(visible('settle'))button('settle',s.returning?'야영지로 이동 중':'야영지 복귀   R',true);
         let info='해가 지고 있습니다';
-        if(s.cold&&!s.home)info='추위로 체력이 줄어듭니다';
+        if(s.journey.shelter)info='모닥불 곁에서 체온을 회복합니다';
+        else if(s.cold&&!s.home)info='추위로 체력이 줄어듭니다';
         else if(s.home)info='야영지 안은 안전합니다';
         const yy=visible('settle')?455:496;
         cut(333,yy-16,294,31,'#241912ec',4);
-        word(info,480,yy,16,s.cold&&!s.home?'#ff9574':cream);
+        word(info,480,yy,16,s.cold&&!s.home&&!s.journey.shelter?'#ff9574':cream);
       }
       const active=s.approach||s.bodyHover||s.near;
       for(let b of s.bodies){
@@ -4685,7 +5344,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         g.save();g.globalAlpha=min(1,item.life*3);
         plate(299,y-24,362,49);
         icon('hide',326,y,2);ranks(item,356,y);
-        word(s.species[item.kind].name+' 가죽',380,y,16,gradeColor[grade],'left');
+        word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',380,y,16,gradeColor[grade],'left');
         word('손상 '+item.damage+'%',513,y,16);
         icon('coin',578,y,1.5);word(Pelts.price(item)+' G',639,y,16,gold,'right');g.restore();
       }else if(s.hintTime>0&&!s.fieldDone&&!s.evening&&!s.near&&!s.approach){
@@ -4763,6 +5422,1064 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </script>
 <script>
+// A contract refers to one resident, never a species or a bag count.
+// The route contains the places this animal actually visited before dawn.
+(() => {
+  'use strict';
+  const hunts=[
+    {name:'별등이',kind:'deer',coat:'star',title:'물 건너 별무늬',feature:'옆구리에 별 모양 흰 반점',
+      route:[[239,447],[257,428],[258,389],[230,370],[206,348],[179,309],[168,270],[142,235],[157,186],[109,126],[151,68],[180,17],[158,-86],[218,-191],[290,-275],[348,-382]],
+      sites:[
+        [0,'지프 앞 물가','넓은 발굽','발자국이 징검다리로 향한다.'],
+        [3,'징검다리 건너편','젖은 발굽','서쪽 물가를 돌아 북쪽 자작나무 숲으로 이어진다.'],
+        [10,'습지 북쪽 자작나무','금빛 털','등에 흰 털이 섞였다. 북쪽 들판에서 풀을 뜯는다.']
+      ],habitat:'바람 들판 남쪽',habitatNote:'풀밭에 남은 넓은 발굽을 따라가 보자.',reward:80},
+    {name:'은갈기',kind:'boar',coat:'ash',title:'안개 너머의 은빛',feature:'검은 등 위로 솟은 은빛 갈기',
+      route:[[175,-89],[267,-172],[188,-261],[40,-301],[-108,-315],[-277,-351],[-476,-346],[-616,-369],[-734,-496],[-779,-610],[-613,-718],[-570,-868],[-699,-895],[-801,-1055],[-976,-1079]],
+      sites:[
+        [0,'황금 습지 북쪽 길','둥근 발굽','발굽이 북서쪽 여울강을 향한다.'],
+        [5,'여울강 동쪽 둔덕','파헤친 흙','뿌리를 캐 먹고 강 서쪽 솔숲으로 건넜다.'],
+        [8,'솔바람 숲 남쪽','짧은 은빛 털','안개 폭포 쪽으로 갈수록 나무껍질이 벗겨져 있다.'],
+        [11,'안개 폭포 서쪽','긁힌 나무껍질','거친 은빛 털이 묻었다. 북서쪽 솔숲으로 들어갔다.']
+      ],habitat:'솔바람 숲 안쪽',habitatNote:'소나무 아래 둥근 발굽과 파인 흙을 살펴보자.',reward:140},
+    {name:'달꼬리',kind:'fox',coat:'moon',title:'단풍골의 푸른 그림자',feature:'은회색 털과 새하얀 꼬리 끝',
+      route:[[744,61],[741,-49],[692,-181],[783,-308],[891,-300],[974,-231],[1101,-196],[1253,-203],[1367,-279],[1431,-415],[1621,-463],[1717,-623],[1653,-770],[1565,-891],[1421,-939]],
+      sites:[
+        [0,'황금 습지 북동쪽','가느다란 발자국','습지를 벗어나 북쪽 강굽이로 향한다.'],
+        [4,'들판 동쪽 강굽이','작은 깃털','깃털 옆으로 발바닥이 좁은 자국이 이어진다.'],
+        [7,'단풍 폭포 서쪽 길','희끗한 꼬리털','북동쪽 단풍나무 사이에 누운 풀이 보인다.'],
+        [9,'붉은 단풍골 어귀','눌린 풀','이끼에 작은 발톱 자국이 났다. 북쪽 못으로 가 보자.'],
+        [12,'단풍골 작은 못 서쪽','은회색 털','달꼬리가 틀림없다. 북서쪽 골짜기에 굴이 있다.']
+      ],habitat:'붉은 단풍골 북쪽',habitatNote:'바위 주변의 가는 발자국과 풀을 살펴보자.',reward:220}
+  ];
+  const coats={star:'별등이',ash:'은갈기',moon:'달꼬리',soot:'먹빛 토끼',silk:'금깃 두루미'};
+  function make(day){
+    const h=hunts[day-1];
+    const site=(i,place,sign,note)=>({x:h.route[i][0],y:h.route[i][1],place,sign,note,step:i,found:false});
+    const sites=h.sites.map(a=>site(...a));
+    const habitat=site(h.route.length-1,h.habitat,'서식지',h.habitatNote);
+    return {...h,sites,habitat,targetId:null,count:0,last:null,readTime:0,card:0,done:false};
+  }
+  function next(q){
+    if(q.done)return null;
+    return q.sites.find(site=>!site.found)||q.habitat;
+  }
+  const confirmed=q=>q.count===q.sites.length;
+  const target=(s,a)=>!!a&&s.quest.targetId===a.id;
+  const locked=(s,a)=>target(s,a)&&!confirmed(s.quest);
+  const status=q=>q.done?'의뢰 완료':confirmed(q)?'개체 확인':'단서 '+q.count+' / '+q.sites.length;
+  const title=(s,a)=>target(s,a)?s.quest.name:coats[a.coat]||s.species[a.kind].name;
+  function inspect(s,b){
+    const q=s.quest,site=q.sites[b.sign];
+    if(!site||!target(s,b)||q.done)return false;
+    q.last=site;q.readTime=5.4;
+    if(!site.found){
+      site.found=true;q.count++;
+      MarshAudio.play(confirmed(q)?'identify':'page');
+      s.saveRequested=true;
+    }
+    return true;
+  }
+  function finish(s,a){
+    const q=s.quest;
+    if(q.done||!confirmed(q)||!target(s,a))return false;
+    q.done=true;q.readTime=0;q.card=5;
+    return true;
+  }
+  function near(s,x,y,r){
+    const q=s.quest;
+    if(q.done)return;
+    return q.sites.find(site=>!site.found&&Math.hypot(site.x-x,site.y-y)<r)?.evidence;
+  }
+  const heading=['동','남동','남','남서','서','북서','북','북동'];
+  function bearing(p,dest){
+    const theta=Math.atan2(dest.y-p.y,dest.x-p.x);
+    return heading[(Math.round(theta*4/Math.PI)+8)%8]+'쪽';
+  }
+  function guide(s){
+    const q=s.quest,p=s.hero,site=next(q);
+    if(!site)return '남쪽 야영지로 돌아가자.';
+    const d=Math.hypot(p.x-site.x,p.y-site.y);
+    if(confirmed(q)){
+      if(d>235)return bearing(p,site)+'  ·  '+site.place+'에서 흔적 찾기';
+      return '이 일대에 산다. 멈춰서 주변 소리를 들어 보자.';
+    }
+    if(d<26)return site.sign+'  ·  '+(s.pointer.touch?'흔적 터치':'E 조사');
+    if(d<81)return '이 근처에 '+site.sign+' 흔적이 있다.';
+    return bearing(p,site)+'  ·  '+site.place+' 탐색';
+  }
+  window.Quests={make,coats,next,confirmed,target,locked,status,title,inspect,finish,near,guide,bearing};
+})();
+
+</script>
+<script>
+// Hand-surveyed atlas. Only visited terrain, field notes and fixed landmarks
+// enter the save file. A rumour on the map never points to a live animal.
+(() => {
+  'use strict';
+  const {round:R,floor:F,max,min,sin,cos,hypot,abs,PI}=Math;
+  const clamp=(v,lo,hi)=>max(lo,min(v,hi));
+  const W=640,H=360,X=53,Y=91,WW=576,HH=324;
+  const west=Land.west,north=Land.north;
+  const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+  const key='goldmarsh.survey.v1';
+  const paper='#e4c890',ink='#513825',brown='#764128',muted='#825d3d',cream='#ffedbc',red='#aa4523',teal='#395e53';
+  function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
+  const pen=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
+  function line(g,x,y,u,v,c,w=1){
+    const d=max(1,R(hypot(u-x,v-y)));
+    for(let i=0;i<=d;i++)pen(g,x+(u-x)*i/d,y+(v-y)*i/d,w,w,c);
+  }
+  function plant(g,x,y,h,c,pine,highlight){
+    pen(g,x,y-h/2,1,h/2,c);
+    for(let j=0;j<h-2;j++){
+      const w=pine?F((j+(j%3)*.68)*.3):R(Math.sqrt(max(0,1-((j-h*.37)/h*2.5)**2))*h*.32);
+      pen(g,x-w,y+j-h,2*w+1,1,c);if(w>0)pen(g,x-w,y+j-h,w,1,highlight);
+    }
+  }
+  function chart(){
+    const layer=canvas(W,H),g=layer.getContext('2d',{willReadFrequently:true}),rng=random(7291);
+    const grass={pine:'#8f995e',maple:'#d4a055',marsh:'#b9b276',meadow:'#d6be7e',
+      river:'#bdb578',lake:'#c6b879',falls:'#aca078'};
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const x=west+i*6,y=north+j*6,shore=Marsh.shore(x,y),road=Terrain.trail(x,y);
+      const biome=Land.region(x,y);
+      const value=sin(x*.013+cos(y*.015)*3)+cos(y*.024-x*.008)+.4*sin(x*.15+y*.06);
+      const blue=shore<0;
+      const color=blue?(shore>-6?'#4e736e':shore>-13?'#a8c2a5':shore>-39?'#78a49c':'#69938c'):
+        Terrain.wall(x,y)?'#837454':shore<6?'#f3d497':grass[biome];
+      pen(g,i,j,1,1,color);
+      const k=F((value+2.4)*4);
+      if(k%4===0||rng()<.29)pen(g,i,j,1,1,k<8?'#68441a22':'#ffe7a536');
+      if(road<4&&(!Land.isWetland(x,y)||y<50))pen(g,i,j,1,1,blue?'#71442f':'#985831');
+      else if(road<8&&!blue)pen(g,i,j,1,1,'#e9c085');
+      if(shore<-20&&rng()<.043)pen(g,i,j,3,1,'#d3daaf9e');
+    }
+    for(let j=5;j<H;j+=5)for(let i=2;i<W;i+=6){
+      const u=i+F(rng()*5),v=j+F(rng()*4),x=west+u*6,y=north+v*6,b=Land.region(x,y);
+      if(Terrain.trail(x,y)<11||Marsh.shore(x,y)<10||Terrain.wall(x,y))continue;
+      const pine=b==='pine'||b==='falls',maple=b==='maple';
+      if(rng()<(pine?.78:maple?.6:b==='marsh'?.24:.09)){
+        plant(g,u,v,F(6+rng()*5),pine?'#415e42':maple?'#9b4f24':'#707338',pine,pine?'#73854f':maple?'#d27736':'#989640');
+      }
+    }
+    for(const b of Crossings.spans){
+      const x=R((b.x-west)/6),y=R((b.y-north)/6),u=R((b.u-west)/6),v=R((b.v-north)/6);
+      line(g,x-1,y-1,u-1,v-1,'#713f28',4);line(g,x,y,u,v,'#dda56a',2);
+    }
+    for(const f of Terrain.falls){
+      const x=R((f.x-west)/6),y=R((f.y-north)/6);
+      for(let i=-9;i<=9;i++){
+        const w=R(sin(i*3)*2);
+        pen(g,x+i,y-6,1,13+w,i%3===0?'#709795':'#d2dec3');
+        pen(g,x+i,y+5+w,1,2,'#fff1c9');
+      }
+    }
+    return layer;
+  }
+  function parchment(){
+    const layer=canvas(W,H),g=layer.getContext('2d'),rng=random(608);
+    pen(g,0,0,W,H,'#dfc591');
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const v=sin(x*.014)+sin(y*.033+cos(.024*x))+.46*cos(x*.044+y*.008)+.18*sin(x*.108+y*.07);
+      if((v*4+23)%1<.07)pen(g,x,y,1,1,'#90603821');
+      if(rng()<.18)pen(g,x,y,1,1,rng()>.5?'#88502a13':'#fff9d228');
+    }
+    for(let i=0;i<38;i++){
+      const x=rng()*W,y=4+rng()*(H-8),width=12+rng()*41;
+      for(let j=0;j<width;j++)pen(g,x+j,y+sin(j*.071)*4,1,1,'#8e652b1f');
+    }
+    for(let x=0;x<W;x+=40)pen(g,x,0,1,H,'#96663224');
+    for(let y=0;y<H;y+=40)pen(g,0,y,W,1,'#96663224');
+    return layer;
+  }
+  function inside(x,y,a,b,w,h){return x>=a&&x<a+w&&y>=b&&y<b+h}
+  function create(s){
+    const memo=document.getElementById('mapnote');
+    let saved={};
+    try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+    const valid=a=>a&&a.x>=west&&a.x<=Land.east&&a.y>=north&&a.y<=Land.south;
+    const list=(a)=>Array.isArray(a)?a.filter(valid):[];
+    const data={
+      seen:new Set(Array.isArray(saved.seen)?saved.seen.filter(k=>Number.isInteger(k)&&k>=0&&k<3600):[]),
+      journal:Object.fromEntries(Object.entries(saved.journal||{}).filter(([coat,v])=>Object.hasOwn(Quests.coats,coat)&&v&&Number.isInteger(v.level)&&v.level>0&&v.level<=3&&typeof v.place==='string'&&typeof v.weather==='string')),
+      notes:list(saved.notes).filter(n=>typeof n.text==='string'),
+      habitats:list(saved.habitats).filter(h=>Object.hasOwn(s.species,h.kind)),
+      camps:new Set(Array.isArray(saved.camps)?saved.camps:[])
+    };
+    // Entries remember encounters, never the current coordinates of a resident.
+    const guide=[
+      ['star','deer','별처럼 모인 흰 반점','바람 들판'],
+      ['ash','boar','등을 따라 솟은 은갈기','솔바람 숲'],
+      ['moon','fox','눈처럼 흰 꼬리 끝','붉은 단풍골'],
+      ['soot','rabbit','숯빛 털에 흰 가슴','들판과 숲'],
+      ['silk','crane','옅은 금빛 날개깃','물가와 여울']
+    ];
+    let album=false,detail=null;
+    function observe(a,level){
+      if(!a.coat||!Object.hasOwn(Quests.coats,a.coat))return;
+      const old=data.journal[a.coat];
+      if(old?.level>=level)return;
+      data.journal[a.coat]={level,place:Land.location(a.x,a.y),day:s.day,weather:s.weather.name};
+      if(level===2){
+        s.hintTime=2.3;s.alert=Quests.coats[a.coat]+' 관찰 기록  ·  M 도감';
+        MarshAudio.play('page');
+      }
+      save();flush();
+    }
+    let full,blank,layer=canvas(W,H),mask=canvas(W,H),dirty=true,pending=false;
+    let view={x:0,y:0,zoom:1},drag=null,selected=null,editing=null,hover=null;
+    const api={opened:false,data,open,close,step,render,press,move,drop,wheel,record,keyDown,flush,reset,
+      observe,get editing(){return !!editing}};
+    function save(){pending=true}
+    function flush(){
+      if(!pending)return;
+      try{localStorage.setItem(key,JSON.stringify({...data,seen:[...data.seen],camps:[...data.camps]}));pending=false}catch{}
+    }
+    window.addEventListener('pagehide',flush);
+    let clock=0,lastCell=-1,tail=[],lastLens=null,watched=0;
+    function reset(){close();lastCell=-1;tail=[];clock=0;step(0)}
+    function step(dt){
+      const p=s.hero;
+      const i=F((p.x-west)/48),j=F((p.y-north)/48),cell=j*80+i;
+      if(lastCell!==cell){
+        lastCell=cell;
+        if(!data.seen.has(cell)){data.seen.add(cell);dirty=true;save()}
+        tail.push({x:p.x,y:p.y});if(tail.length>150)tail.shift();
+      }
+      for(const camp of s.journey?.camps||[]){
+        if(!data.camps.has(camp.id)&&hypot(camp.x-p.x,camp.y-p.y)<142){
+          data.camps.add(camp.id);save();s.onDiscover?.(camp);
+        }
+      }
+      if(s.lens&&s.hover){
+        if(lastLens===s.hover)watched+=dt;
+        else{watched=0;lastLens=s.hover}
+        if(watched>=1){record(s.hover);observe(s.hover,2);watched=-100}
+      }else lastLens=null;
+      if((clock+=dt)>1.8){clock=0;flush()}
+    }
+    function record(b){
+      observe(b,1);
+      // A habitat is a district observed on foot, never a moving pointer.
+      const x=R(b.x/96)*96,y=R(b.y/96)*96;
+      if(data.habitats.some(h=>h.kind===b.kind&&hypot(h.x-x,h.y-y)<205))return;
+      data.habitats.push({x:clamp(x,west+8,Land.east-8),y:clamp(y,north+8,Land.south-8),kind:b.kind});
+      save();
+    }
+    function rebuild(){
+      if(!full){full=chart();blank=parchment()}
+      const ctx=layer.getContext('2d'),m=mask.getContext('2d');
+      ctx.clearRect(0,0,W,H);m.clearRect(0,0,W,H);
+      for(const v of data.seen){
+        const x=(v%80)*8+4,y=F(v/80)*8+4;
+        const r=m.createRadialGradient(x,y,18,x,y,35);
+        r.addColorStop(0,'#fff');r.addColorStop(.58,'#ffffffe1');r.addColorStop(1,'#ffffff00');
+        pen(m,x-35,y-35,70,70,r);
+      }
+      ctx.drawImage(full,0,0);ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
+      ctx.globalCompositeOperation='destination-over';ctx.drawImage(blank,0,0);ctx.globalCompositeOperation='source-over';
+      dirty=false;
+    }
+    const factor=()=>WW/3840*view.zoom;
+    const xy=p=>[R(X+WW/2+(p.x-view.x)*factor()),R(Y+HH/2+(p.y-view.y)*factor())];
+    const unproject=(x,y)=>({x:R(view.x+(x-X-WW/2)/factor()),y:R(view.y+(y-Y-HH/2)/factor())});
+    function fit(){
+      const w=1920/view.zoom,h=1080/view.zoom;
+      view.x=clamp(view.x,west+w,Land.east-w);
+      view.y=clamp(view.y,north+h,Land.south-h);
+    }
+    function focus(){
+      const p=s.hero,site=Quests.next(s.quest)||s.camp;
+      const zoom=clamp(min(2960/(abs(site.x-p.x)+530),1590/(abs(site.y-p.y)+385)),1,3.2);
+      view={x:(p.x+site.x)/2,y:(p.y+site.y)/2,zoom};fit();
+    }
+    function wheel(x,y,d){
+      if(editing||!api.opened||!inside(x,y,X,Y,WW,HH))return;
+      const p=unproject(x,y);
+      view.zoom=clamp(view.zoom*(d<0?1.33:1/1.33),1,4.5);
+      const q=unproject(x,y);view.x+=p.x-q.x;view.y+=p.y-q.y;fit();
+    }
+    function open(){
+      if(dirty)rebuild();focus();album=false;detail=null;api.opened=true;selected=null;drag=null;hover=null;flush();
+    }
+    function close(){
+      api.opened=false;drag=null;selected=null;hideEditor();flush();
+    }
+    function hideEditor(){
+      memo.blur();memo.hidden=true;memo.value='';editing=null;
+    }
+    function edit(pin){
+      selected=null;editing=pin;
+      memo.value=pin.text||'';memo.hidden=false;
+      memo.focus({preventScroll:true});memo.select();
+    }
+    function saveNote(){
+      if(!editing)return;
+      const pin=editing;pin.text=memo.value.trim().slice(0,45)||'내 표식';
+      if(!data.notes.includes(pin))data.notes.push(pin);
+      hideEditor();save();flush();selected=pin;MarshAudio.play('page');
+    }
+    function keyDown(e){
+      if(editing){
+        if(e.isComposing||e.keyCode===229)return;
+        if(e.code==='Enter'){e.preventDefault();saveNote()}
+        if(e.code==='Escape'){e.preventDefault();hideEditor()}
+        return;
+      }
+      if(e.code==='Tab'){if(!e.repeat){selected=detail=null;album=!album;MarshAudio.play('page')}return}
+      if(e.code==='Equal'||e.code==='NumpadAdd')wheel(341,253,-1);
+      else if(e.code==='Minus'||e.code==='NumpadSubtract')wheel(341,253,1);
+      else if(e.code==='Home')focus();
+      else if(e.code==='Digit0'){view.zoom=1;fit()}
+    }
+    function hit(x,y,spots,r){
+      return spots.find(p=>{const [a,b]=xy(p);return hypot(x-a,y-b)<r});
+    }
+    function center(o){
+      view={x:o.x,y:o.y,zoom:3.6};fit();MarshAudio.play('page');
+    }
+    function press(x,y,button){
+      if(inside(x,y,881,36,35,36))return 'close';
+      if(editing){
+        if(inside(x,y,675,412,110,41))hideEditor();
+        else if(inside(x,y,796,412,109,41))saveNote();
+        return;
+      }
+      if(inside(x,y,805,38,66,36)){
+        album=selected?false:!album;detail=selected=null;MarshAudio.play('page');return;
+      }
+      if(album){
+        if(detail&&inside(x,y,676,412,230,41)){detail=null;return}
+        if(!detail&&inside(x,y,674,127,232,290)){
+          detail=guide[F((y-127)/58)];MarshAudio.play('page');return;
+        }
+      }
+      if(!album&&!selected){
+        const q=s.quest,goal=Quests.next(q);
+        if(inside(x,y,675,287,229,120)){
+          const site=q.sites[F((y-287)/24)];
+          if(site?.found){selected=site;center(site)}
+          else if(site&&goal===site)center(site);
+          return;
+        }
+        if(inside(x,y,674,411,232,57)){center(goal||s.camp);return}
+      }
+      if(selected){
+        if(inside(x,y,676,412,230,41)){if(selected.evidence)focus();selected=null;return}
+        if(data.notes.includes(selected)){
+          if(inside(x,y,675,355,110,39)){edit(selected);return}
+          if(inside(x,y,796,355,109,39)){
+            data.notes.splice(data.notes.indexOf(selected),1);save();flush();selected=null;return;
+          }
+        }
+      }
+      if(inside(x,y,434,43,70,33)){view.zoom=1;fit();return}
+      if(inside(x,y,510,43,47,33)){focus();return}
+      if(inside(x,y,560,43,32,33)){wheel(341,253,1);return}
+      if(inside(x,y,597,43,32,33)){wheel(341,253,-1);return}
+      if(inside(x,y,X,Y,WW,HH)&&!button)drag={x,y,a:view.x,b:view.y,moved:false};
+    }
+    function move(x,y){
+      hover={x,y};
+      if(!drag)return;
+      if(!drag.moved&&hypot(x-drag.x,y-drag.y)<4)return;
+      drag.moved=true;
+      view.x=drag.a+(drag.x-x)/factor();view.y=drag.b+(drag.y-y)/factor();fit();
+    }
+    function drop(x,y){
+      if(!drag)return;
+      const click=!drag.moved&&inside(x,y,X,Y,WW,HH);drag=null;
+      if(!click)return;
+      const note=hit(x,y,data.notes,16);
+      const habitat=hit(x,y,data.habitats,11);
+      const camp=hit(x,y,[s.camp,s.journey.car,...(s.journey?.camps||[]).filter(c=>data.camps.has(c.id))],14);
+      const selectedSpot=note||hit(x,y,s.quest.sites.filter(a=>a.found),10)||camp||habitat;
+      if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
+      album=false;edit(unproject(x,y));
+    }
+    let grain;
+    function binding(g,rect,cut){
+      rect(0,0,960,540,'#130e0cb5');
+      cut(23,22,914,504,'#170f0b9c',8);
+      cut(24,15,912,504,'#352016',8);
+      cut(28,18,904,497,'#814128',6);
+      cut(32,22,896,489,'#a36335',6);
+      cut(35,25,890,482,'#936239',4);
+      cut(37,28,886,476,'#c09459',5);
+      cut(38,27,884,473,paper,5);
+      if(!grain){
+        grain=canvas(882,470);
+        const grainCtx=grain.getContext('2d'),rng=random(42);
+        for(let i=0;i<49000;i++)pen(grainCtx,1+rng()*878,1+rng()*468,1+F(rng()*3),1,rng()>.5?'#9e572016':'#fffae124');
+      }
+      g.drawImage(grain,39,28);
+      for(const x of [38,642,651,921]){
+        const dark=g.createLinearGradient(x-17,0,x+17,0);
+        dark.addColorStop(0,'#5b290e00');dark.addColorStop(.5,'#5b290e34');dark.addColorStop(1,'#5b290e00');
+        rect(max(x-17,38),30,x===38||x===921?17:34,468,dark);
+      }
+      rect(645,27,3,474,'#845636');rect(648,28,2,473,'#f8dfa4');
+      for(let i=0;i<11;i++){
+        const y=50+43*i;
+        cut(638,y,19,6,'#634329',2);rect(637,y,20,2,'#c79965');
+        rect(638,y,6,1,cream);
+      }
+    }
+    function compass(g,x,y,label){
+      g.save();g.translate(x,y);g.globalAlpha=.83;
+      g.strokeStyle='#644323ad';g.lineWidth=1;
+      for(const r of [19,22]){g.beginPath();g.arc(0,0,r,0,PI*2);g.stroke()}
+      for(let j=0;j<4;j++){
+        const length=j===0?30:23;
+        for(let i=0;i<length;i++){
+          const r=R(5*(1-i/length));
+          pen(g,-r,-i,r+1,1,j===0?red:ink);pen(g,1,-i,r,1,cream);
+        }
+        g.rotate(PI/2);
+      }
+      pen(g,-2,-2,5,5,ink);pen(g,-1,-1,3,3,paper);
+      label('N',0,-39,16,ink);g.restore();
+    }
+    function render(g,{word,rect,icon,cut}){
+      const print=(a,x,y,z=16,c=ink,align='center')=>word(a,x,y,z,c,align,0);
+      const fitText=(a,x,y,w,z=16,c=ink,align='left')=>{
+        g.font=z+'px Neo,monospace';print(a,x,y,min(z,F(z*w/max(1,g.measureText(a).width))),c,align);
+      };
+      const tab=(x,y,w,h,text,active=false,clr=teal)=>{
+        const hot=hover&&inside(hover.x,hover.y,x,y,w,h);
+        cut(x,y,w,h,hot?brown:clr,3);
+        cut(x+1,y+1,w-2,h-2,active?hot?brown:clr:hot?'#fed796':'#e4bd7b',3);
+        print(text,x+w/2,y+h/2,16,active?cream:ink);
+      };
+      const marker=(x,y,color)=>{
+        cut(x-5,y-5,11,11,ink,3);cut(x-4,y-4,9,9,color,2);
+        rect(x-2,y+5,5,3,ink);rect(x-1,y+8,3,2,ink);
+        rect(x-2,y-2,3,3,'#fff4d3');
+      };
+      binding(g,rect,cut);
+      print('탐험 지도',58,59,24,ink,'left');print('•',172,59,16,muted);
+      fitText(s.region+'  ·  '+s.weather.name,188,60,236,16,teal);
+      tab(434,43,70,33,'전체',view.zoom===1);
+      tab(510,43,47,33,'나');tab(560,43,32,33,'−');tab(597,43,32,33,'+');
+      rect(X-5,Y-5,WW+10,HH+10,'#8b6034');rect(X-4,Y-4,WW+8,HH+8,'#f8e4b6');rect(X-2,Y-2,WW+4,HH+4,brown);
+      g.save();g.beginPath();g.rect(X,Y,WW,HH);g.clip();
+      const x0=(view.x-west)/6-W/(2*view.zoom),y0=(view.y-north)/6-H/(2*view.zoom);
+      g.imageSmoothingEnabled=false;g.drawImage(layer,x0,y0,W/view.zoom,H/view.zoom,X,Y,WW,HH);
+      for(let i=1;i<tail.length;i++){
+        const prev=tail[i-1],p=tail[i];
+        if(hypot(prev.x-p.x,prev.y-p.y)>90)continue;
+        const [a,b]=xy(prev),[x,y]=xy(p);
+        line(g,a,b,x,y,'#662e1980',1);
+        rect(x-1,y-1,3,3,'#854927be');
+      }
+      const q=s.quest,goal=Quests.next(q);
+      if(goal){
+        const [x,y]=xy(goal);
+        const radius=clamp(factor()*(Quests.confirmed(q)?232:85),19,130);
+        g.save();g.translate(x,y);
+        g.beginPath();g.ellipse(0,0,radius,radius*.83,-.16,0,PI*2);
+        g.fillStyle='#c9601730';g.fill();
+        g.strokeStyle=red;g.lineWidth=2;g.setLineDash([6,3]);g.stroke();
+        g.restore();
+        print('?',x,y,23,red);
+      }
+      for(const b of data.habitats){
+        const [x,y]=xy(b);
+        cut(x-9,y-9,18,18,'#3c5944',4);icon('paw',x,y,1,false);
+      }
+      for(const site of q.sites)if(site.found){
+        const [x,y]=xy(site);
+        cut(x-7,y-7,15,15,teal,3);line(g,x-4,y,x-1,y+3,cream,2);line(g,x-1,y+3,x+4,y-4,cream,2);
+      }
+      for(const c of [s.camp,...(s.journey?.camps||[]).filter(c=>data.camps.has(c.id))]){
+        const [x,y]=xy(c);cut(x-12,y-9,25,18,ink,4);icon('tent',x,y-1,1.5,false);
+      }
+      const vehicle=s.journey?.car||Arrival.park;
+      if(!vehicle.driving){
+        const [x,y]=xy(vehicle);
+        cut(x-12,y-9,25,18,ink,4);rect(x-8,y-2,17,5,'#bfc779');rect(x-8,y-6,12,4,'#d2d18a');
+        rect(x-6,y-5,4,3,'#566059');rect(x,y-5,3,3,'#46554b');
+        for(const dx of [-6,4])rect(x+dx,y+3,4,3,'#bb9b71');
+      }
+      for(const pin of data.notes){const [x,y]=xy(pin);marker(x,y,red)}
+      if(editing){const [x,y]=xy(editing);marker(x,y,red)}
+      let [px,py]=xy(s.hero);
+      cut(px-7,py-7,15,15,cream,4);cut(px-5,py-5,11,11,red,4);rect(px-2,py-2,5,5,cream);
+      const hoverSpot=hover&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...data.habitats],12);
+      if(hoverSpot){
+        const label=hoverSpot.text||s.species[hoverSpot.kind].name+' 서식지';
+        const [x,y]=xy(hoverSpot),w=180,xx=clamp(x,X+93,X+WW-93),yy=clamp(y-29,Y+14,Y+HH-14);
+        cut(xx-w/2,yy-13,w,26,'#462d1bf1',4);fitText(label.slice(0,13),xx,yy,166,15,cream,'center');
+      }
+      if(!inside(px,py,X+494,Y,82,100))compass(g,X+WW-41,Y+57,print);
+      g.restore();
+      print('●',64,442,16,red);print('현재 위치',80,442,16,ink,'left');
+      print('?',183,442,20,red);print('탐색 범위',198,442,16,ink,'left');
+      icon('tent',299,440,1.5);print('야영지',316,442,16,ink,'left');
+      cut(396,432,18,18,teal,4);icon('paw',405,441,1,false);
+      print('서식지',422,442,16,ink,'left');marker(521,439,red);print('내 표식',537,442,16,ink,'left');
+      rect(52,459,577,1,'#95704386');
+      print('빈 곳을 눌러 핀과 메모 추가   ·   끌어 이동',59,477,16,muted,'left');
+      print('M  접기',623,477,16,teal,'right');
+      print(editing?'표식 메모':selected?'탐사 기록':album?'야생 도감':'의뢰 수첩',677,59,23,ink,'left');
+      if(!editing)tab(805,38,66,36,album||selected?'의뢰':'도감',album);
+      tab(881,36,35,36,'×',false,brown);
+      rect(675,82,230,1,'#90603989');
+      if(editing){
+        print('지도에 기억할 장소',789,128,19,teal);
+        print(Land.location(editing.x,editing.y),789,164,16,brown);
+        print('메모는 45자까지 남길 수 있어요.',789,333,14,muted);
+        tab(675,412,110,41,'취소');tab(796,412,109,41,'저장',true);
+      }else if(selected?.evidence){
+        const b=selected.evidence;
+        print(q.name+'   ·   조사한 단서',790,113,16,teal);
+        fitText(selected.sign,790,151,223,22,brown,'center');
+        g.save();g.translate(790,218);g.scale(6,6);
+        Trails.ink(g,{...b,x:0,y:0},'#704a28','#c8985c',true);
+        g.restore();
+        fitText(selected.place,790,276,226,16,teal,'center');
+        rect(681,297,220,1,'#9a6e408a');
+        const lines=[];
+        for(const token of selected.note.split(' ')){
+          const last=lines.at(-1),line=(last?last+' ':'')+token;
+          g.font='16px Neo,monospace';
+          if(last&&g.measureText(line).width<=212)lines[lines.length-1]=line;
+          else lines.push(token);
+        }
+        lines.forEach((line,i)=>print(line,790,326+i*24,16,ink));
+        tab(676,412,230,41,'의뢰 수첩으로',true);
+      }else if(selected){
+        const note=data.notes.includes(selected),camp=selected===s.camp;
+        print(note?'내 표식':selected.kind?'서식지 기록':selected===s.journey.car?'지프':camp?'본부':'야영지',790,123,18,muted);
+        print(Land.location(selected.x,selected.y),790,160,22,teal);
+        if(note){
+          const text=[...selected.text];
+          for(let i=0;i<4&&text.length;i++)fitText(text.splice(0,12).join(''),690,210+28*i,205,16,ink);
+          tab(675,355,110,39,'수정');tab(796,355,109,39,'지우기',false,red);
+        }else{
+          if(selected.kind){
+            g.save();g.translate(790,268);g.scale(2.2,2.2);Wildlife.draw(g,selected.kind,0,0,1,'idle',0);g.restore();
+            print(s.species[selected.kind].name,790,286,19,ink);
+            print('흔적과 관찰을 기록한 일대',790,323,16,brown);
+          }else if(selected===s.journey.car){
+            g.save();g.translate(790,272);g.scale(1.9,1.9);
+            Arrival.vehicle(g,{...selected,x:0,y:0,hx:1,hy:0},0);g.restore();
+            print('연료 '+Math.ceil(selected.fuel*100)+'%  ·  예비 '+selected.reserve+'통',790,309,17,brown);
+            print('짐칸 가죽 '+(s.wallet.stores.jeep?.length||0)+'장',790,343,16,teal);
+          }else{
+            g.save();g.translate(790,255);g.scale(2.4,2.4);
+            if(camp)Campsite.draw(g,0,0,.8,.1);
+            else Campsite.outpost(g,{...selected,x:0,y:0},.8,.1);
+            g.restore();
+            fitText(camp?'본부  ·  의뢰 보상과 거래':selected.name,790,290,222,16,ink,'center');
+            print(camp?'R  야영지로 복귀':selected.fire>0?'모닥불이 타는 중':selected.built?'텐트 설치됨':'빈 야영지',790,328,16,brown);
+            if(!camp)print('보관한 가죽 '+(s.wallet.stores[selected.id]?.length||0)+'장',790,359,16,muted);
+          }
+        }
+        tab(676,412,230,41,'의뢰 수첩으로',true);
+      }else if(album){
+        const status=['미발견','흔적 조사','관찰 완료','사냥 기록'];
+        const habitat=entry=>{
+          const animal=s.marks.find(a=>a.coat===entry[0]);
+          return animal?Land.location(animal.home.x,animal.home.y):entry[3];
+        };
+        function portrait(coat,kind,x,y,z,revealed){
+          g.save();g.translate(x,y);g.scale(z,z);
+          if(!revealed)g.globalAlpha=.32;
+          Wildlife.draw(g,kind,0,0,-1,'idle',1,0,0,'idle',coat);
+          g.restore();
+        }
+        if(detail){
+          const [coat,kind,description]=detail,r=data.journal[coat],level=r?.level||0;
+          print(Quests.coats[coat],789,115,25,brown);
+          portrait(coat,kind,790,229,2.75,level>=2);
+          print(description,789,255,16,ink);
+          rect(676,277,228,1,'#92603978');
+          print('분포  ·  '+habitat(detail),789,302,16,teal);
+          if(r){
+            print(r.day+'일차  ·  '+status[level],789,336,17,brown);
+            fitText(r.place+'  /  '+r.weather,789,369,219,16,ink,'center');
+          }else{
+            print('1인칭 시야로 잠시 살펴보면',790,348,15,muted);
+            print('이곳에 관찰 기록이 남는다.',790,372,15,muted);
+          }
+          tab(676,412,230,41,'도감 목록',true);
+        }else{
+          const n=guide.filter(([coat])=>data.journal[coat]?.level>=2).length;
+          print('희귀 동물',679,106,17,brown,'left');
+          print(n+' / '+guide.length,900,106,17,teal,'right');
+          guide.forEach((entry,i)=>{
+            const [coat,kind]=entry,r=data.journal[coat],level=r?.level||0,y=127+58*i;
+            const hot=hover&&inside(hover.x,hover.y,674,y,232,53);
+            cut(674,y,232,53,hot?'#d39958a0':level>=2?'#8f9c5f45':'#caa06e62',3);
+            portrait(coat,kind,708,y+44,1.25,level>=2);
+            print(Quests.coats[coat],743,y+16,17,ink,'left');
+            fitText(level?status[level]+'  ·  '+r.place:habitat(entry)+' 일대',743,y+37,154,15,level?teal:muted);
+          });
+          print('V로 1초간 바라보면 기록됩니다.',790,443,15,muted);
+          print('동물을 눌러 특징 확인',790,470,15,teal);
+        }
+      }else{
+        print(s.day+'일차',901,104,16,muted,'right');
+        print(q.name,679,110,25,brown,'left');
+        print(s.species[q.kind].name,679,140,16,teal,'left');
+        print(q.reward+' G',901,139,16,brown,'right');
+        g.save();g.translate(790,216);g.scale(2.53,2.53);
+        Wildlife.draw(g,q.kind,0,0,-1,'idle',1.3,0,0,'idle',q.coat);g.restore();
+        fitText(q.feature,789,239,232,16,ink,'center');
+        rect(676,253,227,1,'#9673487a');
+        print(Quests.status(q),677,274,16,teal,'left');
+        for(let i=0;i<q.sites.length;i++){
+          const item=q.sites[i],y=299+i*24;
+          const c=item.found?teal:item===goal?red:muted;
+          if((item.found||item===goal)&&hover&&inside(hover.x,hover.y,675,y-12,229,24))cut(675,y-12,229,24,'#98683d23',2);
+          if(item.found){
+            line(g,680,y,684,y+4,c,2);line(g,684,y+4,691,y-5,c,2);
+          }else if(item===goal)print('?',686,y,18,red);
+          else rect(685,y-2,4,4,'#a6804c');
+          fitText(item.found?item.sign:item===goal?item.place:'미확인',704,y,181,16,c);
+          if(item.found)print('>',892,y,16,c);
+        }
+        const hot=hover&&inside(hover.x,hover.y,674,411,232,57);
+        cut(674,411,232,57,hot?'#cb965d':'#caa16a80',4);
+        print(q.done?'야영지에서 의뢰 정산':Quests.confirmed(q)?'마지막 목격지':'다음 탐색지',790,425,15,brown);
+        fitText(goal?.place||'R  야영지로 복귀',790,450,217,17,ink,'center');
+      }
+    }
+    return api;
+  }
+  window.Atlas={create};
+})();
+
+</script>
+<script>
+// The jeep and the small forestry shelters are physical places in the field.
+// Their storage shares a single transaction with the hunter's leather bag.
+(() => {
+  'use strict';
+  const {hypot,min,max,round:R,abs,sin,cos,PI}=Math;
+  const clamp=(x,a,b)=>min(b,max(a,x));
+  const dist=(a,b)=>hypot(a.x-b.x,a.y-b.y);
+  const unit=(x,y)=>{const d=hypot(x,y)||1;return [x/d,y/d]};
+  const locations=[
+    ['brook',102,-71,'꽃여울 쉼터'],['mist',-603,-800,'안개 폭포 쉼터'],
+    ['lake',607,-760,'물안개 호숫가'],['east',1257,-267,'동쪽 고갯길'],
+    ['maple',1603,-880,'단풍숲 빈터'],['willow',-1154,-295,'버들 언덕'],
+    ['pine',-1244,-1143,'솔바람 산장'],['birch',2050,-1115,'하얀 자작나무 숲'],
+    ['ford',1394,374,'여울강 나루터'],['sky',-147,-1201,'하늘재 쉼터']
+  ];
+  const clearing=(x,y)=>locations.some(([id,u,v])=>abs(x-u)<45&&abs(y-v-12)<44);
+  function create(s,{fx,hint,report,pelts,enter,resume,dawn}){
+    const car={id:'jeep'},camps=locations.map(([id,x,y,name])=>({id,x,y,name,field:true}));
+    const treads=[];
+    let noise=0,track=0;
+    const api={car,camps,reset,near,open,close,choice,buttons,travel,step,prompt,ground,campfire,
+      get mounted(){return car.driving||!!car.ride},get busy(){return !!(car.ride||api.rest)},
+      get shelter(){return camps.find(c=>c.fire>0&&dist(c,s.hero)<49)},
+      get warmth(){
+        let v=dist(s.camp,s.hero);
+        for(const c of camps)if(c.fire>0)v=min(v,dist(s.hero,c));
+        return clamp(1-v/115,0,1);
+      }
+    };
+    function reset(){
+      Object.assign(car,{x:Arrival.park.x,y:Arrival.park.y,hx:1,hy:0,driving:false,ride:null,
+        fuel:1,reserve:1,speed:0,spin:0,vx:0,vy:0,stop:0});
+      for(const c of camps){c.built=false;c.fire=0}
+      Object.assign(api,{panel:null,rest:null,message:'',hover:-1,choiceIndex:0,mornings:0});
+      treads.length=0;noise=track=0;
+    }
+    function near(){
+      if(car.driving)return car;
+      const candidates=[car,...camps,s.camp].filter(o=>dist(o,s.hero)<(o===car?66:o.field?50:38));
+      return candidates.sort((a,b)=>dist(a,s.hero)-dist(b,s.hero))[0];
+    }
+    function prompt(){
+      if(api.busy||s.work||s.lens||s.reading||s.returning||s.approach||s.tracking||s.reward)return;
+      if(car.driving)return car;
+      const o=near();
+      if(o===s.camp&&s.fieldDone)return;
+      return o;
+    }
+    function open(o=near()){
+      if(api.busy||s.work||s.lens||s.atlas.opened||s.shop||s.arriving||s.paused||s.hero.roll)return;
+      if(car.driving){leave();return}
+      if(!o){hint('지프나 야영지 옆에서 J를 누르세요.  ·  M 지도',2.6);return}
+      if(dist(s.hero,o)>(o===car?66:o.field?50:38)){hint('조금 더 가까이 다가가세요.');return}
+      api.panel=o;api.message='';api.hover=-1;api.choiceIndex=0;
+      s.tracking=false;s.focus=s.observation=0;s.trace=s.hover=s.bodyHover=null;
+      enter();fx('page');report(o===car?'지프 관리':o.name||'남쪽 야영지');
+    }
+    function close(){
+      api.panel=null;resume();fx('click');
+    }
+    function bring(){
+      // A base-only recovery point avoids trapping a jeep after an empty tank.
+      Object.assign(car,{x:s.camp.x-64,y:s.camp.y+27,hx:1,hy:0,fuel:1,reserve:1,speed:0,vx:0,vy:0});
+      api.message='지프를 야영지 서쪽에 세웠습니다.';fx('doorClose');
+    }
+    function buttons(){
+      const o=api.panel,bag=s.wallet.items.length;
+      if(!o)return [];
+      const n=pelts.stored(o.id),canFuel=[s.camp,...camps].some(c=>dist(c,car)<94);
+      const options=[
+        {id:'put',text:(o===car?'짐칸':'상자')+'에 가죽 맡기기',extra:bag+'장',off:!bag},
+        {id:'take',text:'보관한 가죽 찾기',extra:n+'장',off:!n}
+      ];
+      if(o===s.camp)return [
+        {id:'rest',text:'아침까지 쉬기',extra:'체온 회복'},
+        {id:'recover',text:'지프 회수 · 주유',extra:'야영지 서쪽'},
+        {id:'all',text:'보관한 가죽 모두 찾기',extra:pelts.stored()+'장',off:!pelts.stored()},
+        {id:'close',text:'돌아가기',extra:'Esc'}
+      ];
+      if(o===car)return [
+        {id:'drive',text:'운전석 탑승',extra:'WASD',off:car.fuel<=0},
+        {id:'fuel',text:canFuel?'주유 · 예비통 채우기':'예비 연료 사용',extra:canFuel?'야영지':car.reserve?'한 통':'비었음',
+          off:(car.fuel>=.999&&car.reserve)||(!canFuel&&!car.reserve)},
+        ...options
+      ];
+      return [{id:'fire',text:o.built?'장작 더 놓기':'텐트 치고 불 피우기',extra:'체온 회복'},
+        {id:'rest',text:'아침까지 쉬기',extra:o.built?'의뢰 유지':'텐트 필요',off:!o.built},...options];
+    }
+    function choice(i){
+      const o=api.panel,item=buttons()[i];
+      if(!o||!item)return;
+      api.choiceIndex=i;
+      if(item.off){
+        api.message=({drive:'주유가 필요합니다.',rest:'먼저 텐트를 치세요.',put:'가죽 주머니가 비었습니다.',
+          take:'이곳에 맡긴 가죽이 없습니다.',all:'맡겨 둔 가죽이 없습니다.',
+          fuel:car.fuel>=.999?'연료가 가득 찼습니다.':'야영지에서 주유하거나 본부에서 지프를 회수하세요.'})[item.id];
+        return;
+      }
+      switch(item.id){
+        case 'drive':close();startRide(true,s.hero);break;
+        case 'fuel':{
+          const nearPump=[s.camp,...camps].some(c=>dist(c,car)<94);
+          car.fuel=nearPump?1:min(1,car.fuel+.5);car.reserve=+nearPump;
+          api.message=nearPump?'연료와 예비통을 모두 채웠습니다.':'예비통으로 연료를 보충했습니다.';
+          fx('bag');break;
+        }
+        case 'put':case 'take':{
+          const put=item.id==='put',n=pelts.transfer(o.id,put);
+          api.message='가죽 '+n+'장을 '+(put?'맡겼습니다.':'찾았습니다.');fx('bag');break;
+        }
+        case 'all':api.message='가죽 '+pelts.collect()+'장을 찾았습니다.';fx('bag');break;
+        case 'recover':bring();break;
+        case 'fire':case 'rest':{
+          close();const sleep=item.id==='rest';
+          api.rest={o,sleep,t:0,established:o.built,started:s.phase/s.dayLength,from:{x:s.hero.x,y:s.hero.y}};
+          Object.assign(s.hero,{rest:0,unarmed:true,moving:false,sneak:false});
+          s.roaming.spook(o.x,o.y,114);
+          s.quest.card=0;s.hintTime=0;s.placeTime=0;
+          fx(sleep?'page':'bag');resume();break;
+        }
+        default:close();
+      }
+      if(api.message)report(api.message);
+    }
+    function startRide(entering,p){
+      car.ride={t:0,enter:entering,x:p.x,y:p.y};car.speed=car.vx=car.vy=0;
+      Object.assign(s.hero,{sneak:false,moving:false,roll:0,rest:0});
+      s.homeMarker=s.walk=null;s.quest.card=0;s.focus=0;s.hintTime=0;
+      fx('doorOpen',car.x);resume();
+    }
+    function leave(){
+      if(!car.driving||car.ride)return;
+      // Try the door side, then the back. Never drop the player into a cliff.
+      const vertical=abs(car.hy)>.82,sign=car.hy>0?1:-1;
+      let p=car;
+      for(const [ix,iy] of [[vertical?28*sign:4,vertical?7:17],[-26*sign,4],[13,13],[0,15],[0,-13],[-8,6]]){
+        const x=car.x+ix,y=car.y+iy;
+        if(!Terrain.wall(x,y)&&!Marsh.wet(x,y)&&x>Land.west+18&&x<Land.east-18&&y>Land.north+46&&y<Land.south-20){
+          p={x,y};break;
+        }
+      }
+      startRide(false,p);
+    }
+    function travel(dt,dx,dy){
+      const p=s.hero;
+      car.stop=max(0,car.stop-dt);
+      const bridge=Crossings.at(car.x,car.y,4);
+      if(bridge){
+        // Guide a held cardinal direction along oblique bridge decks.
+        const {x,y,dx:a,dy:b}=bridge;
+        const align=dx*a+dy*b,side=(car.y-y)*a-(car.x-x)*b;
+        if(abs(align)>.56){
+          const guide=clamp(side*.11,-.53,.53);
+          [dx,dy]=unit(Math.sign(align)*a+guide*b,Math.sign(align)*b-guide*a);
+        }
+      }
+      const road=Terrain.trail(car.x,car.y)<22||bridge;
+      const vmax=(road?161:126)*(1-.12*(s.weather?.wet||0));
+      const k=1-Math.exp(-(dx||dy?6.8:11)*dt);
+      car.vx+=(dx*vmax-car.vx)*k;car.vy+=(dy*vmax-car.vy)*k;
+      if(hypot(car.vx,car.vy)<1)car.vx=car.vy=0;
+      if(dx||dy){car.hx=dx;car.hy=dy}
+      let reason='';
+      // Slow for wildlife on the track and let it clear the bonnet.
+      const pace=hypot(car.vx,car.vy);
+      if(pace>0){
+        let allowed=pace;
+        for(const a of s.marks){
+          if(!a.alive||a.flight>8)continue;
+          const x=a.x-car.x,y=a.y-car.y;
+          if(abs(x)>103||abs(y)>103)continue;
+          const along=(x*car.vx+y*car.vy)/pace;
+          if(along<0||abs(y*car.vx-x*car.vy)>pace*32)continue;
+          allowed=min(allowed,max(0,(along-47)*3.7));
+        }
+        if(allowed<pace){car.vx*=allowed/pace;car.vy*=allowed/pace}
+      }
+      function accessible(x,y){
+        if(x<Land.west+41||x>Land.east-41||y<Land.north+53||y>Land.south-22||Terrain.reserve(x,y)){
+          reason='앞은 지나갈 수 없습니다.';return false;
+        }
+        if(Crossings.at(x,y,-1))return true;
+        if(Marsh.shore(x,y)<2.5){
+          reason='물가입니다. 다리를 찾거나 내려서 건너세요.';return false;
+        }
+        const kind=Land.region(x,y),track=Terrain.trail(x,y);
+        if((kind==='pine'||kind==='maple'||kind==='falls')&&track>28&&!clearing(x,y)){
+          reason='숲이 빽빽합니다. 길을 따르거나 걸어가세요.';return false;
+        }
+        if([s.camp,...camps].some(a=>abs(a.x-x)<36&&abs(a.y-y)<16)){
+          reason='야영지 옆에 지프를 세우세요.';return false;
+        }
+        return true;
+      }
+      const x=car.x,y=car.y;
+      if(accessible(x+car.vx*dt,y))car.x+=car.vx*dt;else car.vx=0;
+      if(accessible(car.x,y+car.vy*dt))car.y+=car.vy*dt;else car.vy=0;
+      const d=hypot(car.x-x,car.y-y);
+      car.speed=d/dt;
+      if(reason&&(dx||dy)&&car.speed<25&&car.stop<=0){
+        car.stop=2.2;hint(reason,2);
+      }
+      Object.assign(p,{x:car.x,y:car.y,moving:d>.01,travelY:(car.y-y)/(d||1)});
+      car.spin+=d/7;
+      car.fuel=max(0,car.fuel-d/(road?5600:4300));
+      if(car.fuel<=0){leave();return}
+      noise-=dt;
+      if(noise<=0){
+        s.roaming.spook(car.x,car.y,car.speed>12?220+car.speed*.42:148);
+        noise=.44;
+      }
+      track+=d;
+      if(track>3){
+        track%=3;
+        const ax=-(car.y-y)/(d||1),ay=(car.x-x)/(d||1);
+        treads.push({x:car.x,y:car.y,ax,ay,life:14});
+        if(treads.length>320)treads.shift();
+      }
+    }
+    function ground(g){
+      for(const a of treads){
+        const x=R(a.x),y=R(a.y);
+        if(x<s.cam.x-11||y<s.cam.y-4||x>s.cam.x+491||y>s.cam.y+284)continue;
+        g.save();g.globalAlpha=clamp(a.life*.33,0,1);
+        for(let i of [-1,1]){
+          const u=x+R(i*a.ax*10),v=y-3+R(i*a.ay*4);
+          g.fillStyle='#57361e55';g.fillRect(u-2,v-1,5,3);g.fillStyle='#452e244f';g.fillRect(u-1,v,2,1);
+          const age=14-a.life;
+          if(age<.75&&x%3===0&&!Crossings.at(u,v)){
+            const scale=R(2+age*5);
+            g.fillStyle=s.weather?.wet>.45?'#60676568':'#e1bc806e';
+            g.globalAlpha=(.75-age)*.97;
+            g.fillRect(R(u+cos(v)*age*6),R(v-1-age*17),scale+2,scale);
+          }
+        }
+        g.restore();
+      }
+    }
+    function campfire(dt){
+      const r=api.rest,p=s.hero;
+      if(!r)return;
+      const o=r.o;
+      const t=r.t+=dt;
+      const u=clamp(t/.71,0,1),a=u*u*(3-2*u);
+      const xx=o.x+(r.sleep?-2:7),yy=o.y+(r.sleep?3:1);
+      p.x=r.from.x+(xx-r.from.x)*a;p.y=r.from.y+(yy-r.from.y)*a;
+      p.face=r.sleep?-1:1;p.moving=u<1;p.stride=u*PI*4;
+      p.up=r.sleep;p.down=false;
+      if(r.sleep){
+        // The sunset fades through a short night instead of skipping the whole scene.
+        if(t>.92&&t<3.1){
+          const night=clamp((t-.92)/1.95,0,1);
+          s.sun=Daylight.path(max(r.started,.05)+(1.06-max(.05,r.started))*night);
+        }
+        if(t>=3.1&&!r.switched){
+          r.switched=true;api.mornings++;dawn();
+          fx('home',o.x);
+        }
+        if(t>=3.1){
+          const fade=clamp((t-3.1)/1.95,0,1);
+          s.sun=Daylight.path(0);
+          s.sun.night=1-fade;s.sun.strength*=fade;
+          s.sun.amber=max(1-fade,s.sun.amber);
+          if(t>4.4){p.up=false;p.down=true;p.moving=true;p.stride=t*12;p.y+=min(1,(t-4.4)/.9)*12}
+        }
+      }else{
+        if(t>=1.12&&!o.built){o.built=true;fx('leaves',o.x)}
+        if(t>=1.62&&!r.lit){o.fire=180;r.lit=true;fx('fire',o.x);report('모닥불을 피웠습니다.')}
+      }
+      if(t>=(r.sleep?5.36:2.6)){
+        s.saveRequested=true;api.rest=null;p.unarmed=false;p.moving=false;
+        if(!r.sleep)s.warmth=min(1,s.warmth+.3);
+        hint(r.sleep?'아침입니다. 어제 찾은 단서가 수첩에 남아 있습니다.':'모닥불 곁에서 체온을 회복합니다.',3.2);
+        resume();
+      }
+    }
+    function step(dt){
+      for(const c of camps)c.fire=max(0,c.fire-dt);
+      for(const a of treads)a.life-=dt;
+      while(treads.length&&treads[0].life<=0)treads.shift();
+      if(car.ride){
+        const r=car.ride;r.t+=dt/.84;
+        if(r.t>=1){
+          s.saveRequested=true;car.ride=null;car.driving=r.enter;noise=0;fx('doorClose',car.x);
+          const p=r.enter?car:r;
+          Object.assign(s.hero,{x:p.x,y:p.y,moving:false,up:false,down:true,viewY:154});
+          if(!car.driving&&car.fuel<=0)hint('연료가 떨어졌습니다. J로 보충하거나 R로 복귀하세요.',4.5);
+          resume();
+        }
+      }
+      if(api.rest)campfire(dt);
+    }
+    return api;
+  }
+  window.Journey={create,clearing};
+})();
+
+</script>
+<script>
+// Keys and pointer hits use the same 960 × 540 coordinates as the HUD.
+(() => {
+  'use strict';
+  const {round:R,min,max,ceil}=Math;
+  const amber='#ffd379',cream='#ffefd0',dim='#cca97b',ink='#211816';
+  function hit(x,y){
+    if(x>=690&&x<=730&&y>=111&&y<150)return 4;
+    const row=Math.floor((y-171)/54);
+    return x>=438&&x<723&&row>=0&&row<4&&(y-171)%54<47?row:-1;
+  }
+  function keydown(j,k){
+    if(k==='Escape'||k==='KeyJ'){j.close();return}
+    if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS'){
+      j.hover=-1;
+      j.choiceIndex=(j.choiceIndex+(k==='ArrowUp'||k==='KeyW'?3:1))%4;
+    }else if(k==='Enter'||k==='Space'||k==='KeyE')j.choice(j.choiceIndex);
+    else if(k.startsWith('Digit')&&+k[5]>0&&+k[5]<=4)j.choice(+k[5]-1);
+  }
+  function press(j,x,y){
+    const i=hit(x,y);
+    if(i===4)j.close();
+    else if(i>=0)j.choice(i);
+  }
+  function fuel(c,x,y,n,d){
+    const {rect,cut}=d;
+    cut(x,y,n,9,ink,2);
+    for(let i=0;i<10;i++){
+      const w=(n-5)/10;
+      rect(x+3+i*w,y+2,w-1,5,i>=ceil(c.fuel*10)?'#674737':c.fuel<.18?'#fa7750':'#ffc460');
+    }
+  }
+  function panel(g,s,d){
+    const {word,plate,icon,rect,cut,key}=d;
+    const j=s.journey,o=j.panel,car=o===j.car,base=o===s.camp;
+    rect(0,0,960,540,'#1a140fc0');
+    plate(216,96,528,348);
+    const title=car?'야영 지프':base?'남쪽 야영지':o.name;
+    word(title,241,133,24,amber,'left');
+    icon('hide',520,132,1.5);word('주머니  '+s.wallet.items.length+'장',541,132,16,cream,'left');
+    cut(692,113,36,36,j.hover===4?'#815134':ink,4);icon('cross',710,130,1.5);
+    rect(237,156,484,1,'#956940');
+    cut(235,171,190,209,'#241a16',6);
+    // A vignette of the actual vehicle or camp, including its current fire.
+    const sky=g.createLinearGradient(240,174,240,293);
+    sky.addColorStop(0,'#51443a');sky.addColorStop(1,'#79633e');
+    cut(238,174,184,123,sky,4);
+    for(let i=0;i<85;i++){
+      const x=243+(i*137)%171,y=186+(i*19)%105;
+      rect(x,y,i%5+1,1,i%2?'#edc68928':'#30201a30');
+    }
+    g.save();g.translate(330,276);
+    if(car){
+      g.scale(2,2);
+      Arrival.vehicle(g,{...o,x:0,y:0,hx:1,hy:0},0);
+    }else{
+      g.scale(2.1,2.1);
+      if(base)Campsite.draw(g,0,0,s.now,.28);
+      else Campsite.outpost(g,{...o,x:0,y:0},s.now,.28);
+    }
+    g.restore();
+    if(car){
+      word('연료  '+ceil(o.fuel*100)+'%',247,315,16,cream,'left');
+      word('예비 '+o.reserve,410,315,16,dim,'right');
+      fuel(o,247,330,166,d);word('짐칸  '+(s.wallet.stores.jeep?.length||0)+'장',330,360,16,dim);
+    }else{
+      word(base?'본부':o.fire>0?'모닥불이 타는 중':o.built?'불씨가 꺼진 텐트':'빈 야영지',330,320,16,amber);
+      word('체온',251,354,16,cream,'left');
+      for(let i=0;i<5;i++){
+        g.globalAlpha=s.warmth*5>i?1:.27;icon('heart',302+i*24,353,1.5);
+      }
+      g.globalAlpha=1;
+    }
+    j.buttons().forEach((b,i)=>{
+      const y=171+i*54,hot=(j.hover<0?j.choiceIndex:j.hover)===i;
+      cut(438,y,285,47,hot?'#e5a964':'#62442e',4);
+      cut(440,y+2,281,43,hot?'#785138':'#432e23',4);
+      g.globalAlpha=b.off?.56:1;
+      key(451,y+24,String(i+1));
+      word(b.text,484,y+24,16,cream,'left');word(b.extra,709,y+24,16,amber,'right');
+      g.globalAlpha=1;
+    });
+    rect(237,393,484,1,'#805c3d');
+    const help=car?'지프 소리에 놀란 동물은 멀리 달아납니다.':base?'의뢰를 마치고 돌아오면 거래할 수 있습니다.':'아침까지 쉬어도 조사한 단서는 남습니다.';
+    word(j.message||help,480,416,16,j.message?amber:dim);
+  }
+  function field(g,s,d){
+    const {word,key,rect,cut}=d,j=s.journey,car=j.car;
+    if(j.busy)return;
+    if(car.driving){
+      cut(332,475,296,43,'#201715ed',5);
+      rect(338,475,284,1,'#c8934f');
+      word('연료',349,497,16,cream,'left');fuel(car,391,492,99,d);
+      word(ceil(car.fuel*100)+'%',517,497,16,car.fuel<.18?'#ff8861':amber);
+      rect(547,486,1,22,'#835c3f');
+      if(!s.pointer.touch)key(556,498,'J');
+      word('하차',s.pointer.touch?585:599,497,16,cream);
+      if(s.hintTime>0){
+        cut(244,427,472,35,'#201715ed',5);word(s.alert,480,444,16,cream);
+      }else if(s.evening){
+        cut(346,432,268,31,'#201715e6',4);word('야영지에 차를 세우고 쉬세요.',480,448,16,amber);
+      }
+    }else{
+      const o=j.prompt();if(!o||s.near||s.focus>.04||s.hover)return;
+      const x=max(55,min(905,(o.x-s.cam.x)*2));
+      const z=(o.y-s.cam.y)*2;
+      const y=z<(o===car?178:154)?z+36:z-(o===car?113:85);
+      const noun=o===car?'지프':o===s.camp?'본부':'야영';
+      cut(x-40,y-14,80,28,'#251d17ec',4);
+      if(!s.pointer.touch)key(x-33,y+1,'J');
+      word(noun,s.pointer.touch?x:x+12,y,16,cream);
+    }
+  }
+  function rest(g,s,d){
+    const {word,rect,cut}=d,r=s.journey.rest;
+    const label=r.sleep?r.t>=3.1?'다시 아침이 밝습니다':'불가에서 하룻밤':r.t>1.57?'모닥불 피우기':r.established?'장작 놓기':'야영 준비';
+    if(r.sleep){
+      const a=min(1,max(0,1-Math.abs(3.1-r.t)*2));
+      if(a){g.globalAlpha=a*.83;rect(0,0,960,540,'#191425');g.globalAlpha=1}
+    }
+    cut(347,469,266,38,'#221912dc',5);
+    word(label,480,488,16,cream);
+  }
+  window.JourneyUI={panel,field,rest,keydown,press,hit};
+})();
+
+</script>
+<script>
 // Routes, perception and tracks live in world space independently of the
 // terrain cache. Evicting a chunk never resets its residents or their trails.
 (() => {
@@ -4771,6 +6488,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
   const inBounds=(x,y)=>x>=-1404&&x<=2364&&y>=-1566&&y<=505;
   const habits={
+    fox:   {walk:12.5,range:166,stride:15,linger:10},
     deer:  {walk:10.4,range:230,stride:16,linger:11},
     boar:  {walk:8.2, range:174,stride:14,linger:16},
     rabbit:{walk:13,  range:102,stride:12,linger:7},
@@ -4778,8 +6496,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   };
   const residents={
     meadow:['rabbit','rabbit','deer','deer','deer','boar'],
-    pine:['boar','deer','boar','rabbit','deer'],
-    maple:['deer','boar','rabbit','boar','deer'],
+    pine:['boar','deer','fox','boar','rabbit','deer'],
+    maple:['deer','boar','rabbit','fox','deer'],
     marsh:['rabbit','deer','boar','rabbit'],
     river:['deer','rabbit','boar'],
     falls:['deer','boar','deer'],
@@ -4792,9 +6510,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const animals=[],traces=[],owners=new Map(),bins=new Map();
     const shore=(x,y)=>Marsh.shore(x,y);
     const allowed=(x,y)=>inBounds(x,y)&&!Terrain.reserve(x,y)&&
-      hypot(x-s.camp.x,y-s.camp.y)>40&&hypot(x-178,y-477)>40;
+      hypot(x-s.camp.x,y-s.camp.y)>40&&hypot(x-178,y-477)>40&&
+      !s.journey.camps.some(o=>abs(o.x-x)<48&&abs(o.y-y)<23);
     const good=(a,x,y)=>{
       if(!allowed(x,y))return false;
+      const c=s.journey.car;
+      if(abs(c.x-x)<40&&abs(c.y-y)<30&&hypot(c.x-x,c.y-y)<distance(a,c))return false;
       const d=shore(x,y);
       return a.kind==='crane'?d>=-25&&d<=9:d>=.6;
     };
@@ -4844,10 +6565,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       traces.length=write;
     }
-    function leave(a,x,y,dx,dy,time,type){
+    function leave(a,x,y,dx,dy,time,type,sign){
       // Repeated passes over a run should renew old prints rather than
       // burying the ground under many identical marks.
       const old=near(x,y,8,a.id);
+      if(old?.sign!=null)return;
       if(old)old.covered=true;
       const wet=shore(x,y)<0;
       // Deep water washes out a trail. Store the last print before a
@@ -4863,13 +6585,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         else type='print';
       }
       const bin=key(cell(x),cell(y));
-      const b={id:a.id,kind:a.kind,type,x,y,dx,dy,time,life:wet?142:194,
+      const b={id:a.id,kind:a.kind,coat:a.coat,type,x,y,dx,dy,time,sign,
+        life:sign!=null?Infinity:(wet?142:194)*(1-.24*(s.weather?.rain||0)),
         into:crossing&&(shore(x+dx*19,y+dy*19)<0||shore(x+dx*32,y+dy*32)<0),
         out:crossing&&shore(x-dx*19,y-dy*19)<0,
         running:a.state==='run',wet,seq:++a.seq,bin};
       traces.push(b);
       if(!bins.has(bin))bins.set(bin,new Set());
       bins.get(bin).add(b);
+      return b;
     }
     // Space the prints by distance, interpolating along the actual segment.
     // Off-camera updates and fine-grained updates give matching results.
@@ -4965,7 +6689,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function travel(a){
       const h=habits[a.kind],night=s.sun?.night||0;
       const task=['forage','drink','forage','rest'][a.leg++%4];
-      const far=!a.detour&&distance(a,a.home)>h.range;
+      const marked=s.quest.targetId===a.id;
+      const far=distance(a,a.home)>(marked?h.range*.68:h.range)&&(!a.detour||marked);
       let best=null;
       for(let n=0;n<14;n++){
         const r=range(.3,.92)*h.range;
@@ -4974,7 +6699,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(!good(a,x,y))continue;
         const d=shore(x,y),home=hypot(x-a.home.x,y-a.home.y);
         const score=(task==='drink'?abs(d-3):task==='rest'?home*.7:0)
-          +max(0,home-h.range*.82)*2+random()*42;
+          +max(0,home-h.range*(marked?.60:.82))*(marked?4:2)+random()*42;
         if((best&&score>=best.score)||!clear(a,x,y)||occupied(a,x,y))continue;
         best={x,y,score};
       }
@@ -5014,7 +6739,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const angle=away+((n%2?1:-1)*n*.101)+range(-.14,.14);
         const r=flying?range(122,270):run*range(.62,1.17);
         const x=a.x+cos(angle)*r,y=a.y+sin(angle)*r;
-        const score=r+cos(angle-away)*101;
+        const jeep=s.journey.car;
+        const lateral=jeep.driving?min(85,abs((x-jeep.x)*jeep.hy-(y-jeep.y)*jeep.hx)):0;
+        const score=r+cos(angle-away)*101+lateral*1.35;
         if((best&&best.score>=score)||!good(a,x,y)||(!flying&&!clear(a,x,y))||occupied(a,x,y))continue;
         best={x,y,score};
       }
@@ -5041,9 +6768,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const close=metre*a.meta.space;
       const fast=p.roll>0;
       const wet=p.moving&&d<radius*1.8&&shore(p.x,p.y)<0;
-      const noise=fast?1.38:!p.moving?0:(p.sneak?.5:1)*(wet?1.16:1);
+      const mask=1-s.weather.rain*.14-s.weather.wind*.08-s.weather.snow*.07;
+      const noise=fast?1.38:!p.moving?0:(p.sneak?.5:1)*(wet?1.16:1)*mask;
       const audible=d<radius*noise;
       const unsafe=d<=close;
+      if(d<130&&s.journey.shelter&&!a.direct&&!a.calm&&d<106){
+        alert(a,p.x,p.y,true);return true;
+      }
       if(a.warning>0){
         a.warnAge+=dt;
         if(a.direct){
@@ -5145,7 +6876,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // The first morning's trail goes over the stepping stones north of
     // the parked jeep. Walk each segment before dawn so inspection finds
     // evidence of a real individual with the same stride and heading.
-    const deer=add('deer',158,202);
+    const q=s.quest;
+    const chosen=add(q.kind,q.habitat.x,q.habitat.y);
+    chosen.coat=q.coat;q.targetId=chosen.id;
+    const deer=s.day===1?chosen:add('deer',158,202);
     const wader=add('crane',350,412);
     const hare=add('rabbit',142,333);
     const crossing=add('deer',408,310);
@@ -5153,10 +6887,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       ['deer',622,284],['boar',724,74],['rabbit',794,397],['crane',847,160]]){
       if(good({kind},x,y))add(kind,x,y);
     }
+    const fixed=animals.length;
     populate();
+    for(const [kind,coat] of [['rabbit','soot'],['crane','silk']]){
+      const candidates=animals.slice(fixed).filter(a=>a.kind===kind);
+      if(candidates.length)candidates[floor(random()*candidates.length)].coat=coat;
+    }
     for(let i=0;i<96;i++){
       now=(i-95)*.5;
-      for(let j=4;j<animals.length;j++)advance(animals[j],.5,false);
+      for(let j=0;j<animals.length;j++){
+        const a=animals[j];
+        if(a!==chosen&&a!==deer&&a!==wader&&a!==hare&&a!==crossing)advance(a,.5,false);
+      }
     }
     function dawn(a,route,pause,activity,end=-3){
       const start=a.home;
@@ -5164,7 +6906,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       let time=end;
       for(let i=1;i<path.length;i++)time-=hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1])/a.pace;
       a.x=route[0][0];a.y=route[0][1];a.untilPrint=0;
-      for(const [x,y] of path.slice(1)){
+      for(let i=0;i<path.length-1;i++){
+        const [x,y]=path[i+1];
+        const sign=a===chosen?q.sites.findIndex(site=>site.step===i):-1;
+        if(sign>=0){
+          const len=hypot(x-a.x,y-a.y)||1;
+          const type=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']][s.day-1][sign];
+          q.sites[sign].evidence=leave(a,a.x,a.y,(x-a.x)/len,(y-a.y)/len,time,type,sign);
+        }
         const duration=hypot(x-a.x,y-a.y)/a.pace;
         now=time+=duration;
         a.face=x<a.x?-1:1;
@@ -5172,12 +6921,58 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       halt(a,activity,pause);
     }
-    dawn(deer,[[239,447],[257,428],[258,389],[230,370],[206,348],[179,309],[168,270],[142,235]],19,'forage');
+    dawn(chosen,q.route.slice(0,-1),20,'forage');
+    if(deer!==chosen)dawn(deer,[[239,447],[257,428],[258,389],[230,370],[206,348],[179,309],[168,270],[142,235]],19,'forage');
     dawn(wader,[[385,409],[367,415]],8,'drink');
     dawn(hare,[[132,356],[145,350]],6,'forage');
     dawn(crossing,[[147,310],[188,342],[244,336],[330,303]],10,'rest',-76);
     now=0;tidy();
-    return {animals,traces,step,spook,near,visible,age,get now(){return now}};
+    // Save each animal once. Trail references use its local step number so
+    // inspected marks and those underfoot still share identity after a reload.
+    function snapshot(){
+      const snap=b=>[b.id,b.seq,b.type,b.x,b.y,b.dx,b.dy,b.time,b.sign,b.life,
+        (+b.into)|(+b.out<<1)|(+b.running<<2)|(+b.wet<<3)];
+      const residents=animals.filter(a=>a.alive).map(({meta,...a})=>a);
+      return {now,seed,residents,prints:traces.filter(active).map(snap)};
+    }
+    function restore(state){
+      const valid=o=>Number.isFinite(o?.x)&&Number.isFinite(o.y)&&inBounds(o.x,o.y);
+      if(!Number.isFinite(state.now)||!Array.isArray(state.residents)||!Array.isArray(state.prints))return false;
+      if(!state.residents.every(a=>valid(a)&&a.kind===owners.get(a.id)?.kind&&a.coat===owners.get(a.id).coat&&
+        a.alive&&valid(a.home)&&(!a.goal||valid(a.goal))))return false;
+      if(!q.done&&!state.residents.some(a=>a.id===q.targetId))return false;
+      now=state.now;seed=state.seed;tidyAt=now+1;
+      animals.length=0;
+      for(const a of owners.values())a.alive=false;
+      for(const data of state.residents){
+        const a=owners.get(data.id);
+        Object.assign(a,data,{meta:s.species[data.kind]});animals.push(a);
+      }
+      bins.clear();traces.length=0;
+      const byStep=new Map();
+      for(const [id,seq,type,x,y,dx,dy,time,sign,life,flags] of state.prints){
+        const a=owners.get(id);
+        if(!a?.alive||!valid({x,y})||!['print','branch','grass','feather','bark','fur','soil'].includes(type))continue;
+        if(sign!=null&&(!q.sites[sign]||id!==q.targetId))return false;
+        const bin=key(cell(x),cell(y));
+        const b={id,seq,type,x,y,dx,dy,time,bin,sign:sign??undefined,kind:a.kind,coat:a.coat,
+          life:sign==null?life:Infinity,into:!!(flags&1),out:!!(flags&2),running:!!(flags&4),wet:!!(flags&8)};
+        if(!bins.has(bin))bins.set(bin,new Set());
+        bins.get(bin).add(b);traces.push(b);
+        byStep.set(id+'-'+seq,b);
+        if(sign!=null)q.sites[sign].evidence=b;
+      }
+      if(!q.done&&q.sites.some(o=>!traces.includes(o.evidence)))return false;
+      for(const [key,list] of s.followed){
+        if(!Array.isArray(list))return false;
+        if(!key.startsWith(s.day+'-'))continue;
+        for(let i=0;i<list.length;i++){
+          const b=list[i];list[i]=byStep.get(b.id+'-'+b.seq)||b;
+        }
+      }
+      return true;
+    }
+    return {animals,traces,step,spook,near,visible,age,snapshot,restore,get now(){return now}};
   }
   window.Roaming={create,metres};
 })();
@@ -5191,6 +6986,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const {abs,min,max,atan2,round:R,hypot,sin,cos,PI}=Math;
   const heading=['동','남동','남','남서','서','북서','북','북동'];
   const shapes={
+    fox:['.#..#..','...#..#','#.###..','..####.','..###..'],
+    fur:['......##','...#.##.','..#.##.#','.#.##.#.','..##.#..','.##.#...','###.....'],
+    soil:['..#...#..','###.###..','..###.##.','.#.....##','##.####..','..##..##.'],
+    bark:['.#..#..#','.#..#..#','.#.#..#.','#..#..#.','#.#..#..','..#.....'],
     deer:['..#.#..','.##.##.','.##.##.','.##.##.','.#...#.'],
     boar:['.##.##.','###.###','###.###','.##.##.','.......','.#...#.'],
     crane:['...#...','#..#..#','.#.#.#.','..###..','...#...','...#...'],
@@ -5205,14 +7004,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   const distance=(p,b)=>hypot(p.x-b.x,p.y-b.y);
   const bearing=(x,y)=>heading[(R(atan2(y,x)*4/PI)+8)%8]+'쪽';
-  const sign=b=>({print:b.running?'뛴 자국':'발자국',grass:'눌린 풀',branch:'꺾인 가지',feather:'깃털'})[b.type];
+  const sign=b=>({fur:'털 뭉치',bark:'긁힌 껍질',soil:'파인 흙',print:b.running?'뛴 자국':'발자국',grass:'눌린 풀',branch:'꺾인 가지',feather:'깃털'})[b.type];
   const variants={
+    fox:['좁은 앞발','작은 발톱','가는 발볼','긴 발바닥'],
     deer:['좁은 발굽','넓은 발굽','끝이 뾰족한 발굽','갈라진 왼발굽'],
     boar:['짧은 발굽','둥근 발굽','넓은 발굽','긴 발굽'],
     rabbit:['작은 뒷발','긴 뒷발','둥근 뒷발','넓은 뒷발'],
     crane:['긴 가운데 발가락','좁은 발가락','넓게 벌어진 발가락','짧은 발가락']
   };
-  const trait=b=>variants[b.kind][b.id%4];
+  const trait=b=>({star:'넓은 발굽',ash:'둥근 발굽',moon:'가는 발볼'})[b.coat]||variants[b.kind][b.id%4];
   function describe(s,b){
     const age=s.roaming.age(b);
     const when=age<14?'방금 전':age<58?'조금 전':age<115?'한참 전':'희미함';
@@ -5235,7 +7035,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function finish(s,b){
     s.reading=null;
     if(s.roaming.age(b)>=b.life||!s.marks.some(a=>a.id===b.id&&a.alive))return;
-    if(s.track&&s.track.id!==b.id&&s.compared!==b){
+    s.atlas.record(b);
+    const primary=Quests.inspect(s,b);
+    if(!primary&&s.track&&s.track.id!==b.id&&s.compared!==b){
       s.compared=b;s.explanation=6;
       return;
     }
@@ -5248,6 +7050,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function select(s,b){
     if(!b||distance(s.hero,b)>29||s.reading||s.hero.roll)return false;
     s.tracking=true;s.hintTime=0;s.trace=b;s.listening=0;s.heard='';
+    s.quest.readTime=0;
     if(b===s.track||b===s.compared){
       finish(s,b);
     }else{
@@ -5280,7 +7083,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     s.explanation=max(0,s.explanation-real);
     if(!watching){s.reading=null;s.listening=0;s.heard='';return}
     const p=s.hero,r=s.roaming;
-    s.trace=r.near(p.x,p.y,25);
+    s.trace=Quests.near(s,p.x,p.y,26)||r.near(p.x,p.y,25);
     if(s.track&&!s.marks.some(a=>a.id===s.track.id&&a.alive))s.track=null;
     if(s.compared&&(distance(p,s.compared)>29||s.explanation<=0))s.compared=null;
     if(s.reading){
@@ -5301,11 +7104,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function message(s){
     const t=s.track,b=s.trace,v=s.compared,f=s.reading?.b;
     const button=s.pointer.touch?'터치':'E';
+    const q=s.quest;
     if(f)return ['흔적을 살피는 중',sign(f)];
+    if(q.readTime>0&&q.last)return [q.name+'  ·  '+q.last.sign+'  ·  '+Quests.status(q),q.last.note];
+    if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,Quests.guide(s)];
     if(v)return [describe(s,v),trait(v)+'  ·  다른 개체  ·  '+button+' 추적 변경'];
     if(t&&s.explanation>0&&(!b||b===t||distance(t,s.hero)<15)){
       const n=record(s,t).length;
       return [describe(s,t),(n>1?'일치  ·  ':'')+findings(s,t)];
+    }
+    if(!q.done&&(!b||b===t)&&(!t||Quests.target(s,t))){
+      return [q.name+'  ·  '+Quests.status(q),s.heard||Quests.guide(s)];
     }
     if(b&&b!==t){
       const what=b.type==='print'?'발자국':sign(b);
@@ -5341,9 +7150,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     for(const b of s.roaming.visible(cam)){
       const d=distance(p,b),fade=min(1,3*(1-s.roaming.age(b)/b.life));
       const known=record(s,b)?.includes(b);
-      const marked=b===s.trace||b===s.reading?.b;
+      const important=b.sign!=null&&!s.quest.sites[b.sign].found;
+      const marked=important||b===s.trace||b===s.reading?.b;
       const notable=b.type!=='print'||b.into||b.out||b.seq%3===1;
-      const area=38+min(1,s.listening/1.55)*22;
+      const area=(important?75:38)+min(1,s.listening/1.55)*22;
       const active=mode*min(1,max(0,(area-d)/16))*(marked?1:known?.88:notable?.59:.06);
       if(active<.08){
         g.globalAlpha=fade*(b.wet?.21:.32);
@@ -5359,6 +7169,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const old=known&&b!==sel;
       g.globalAlpha=fade*min(1,active+.2)*(old?.58:1);
       ink(g,b,old?'#ffb355':s.roaming.age(b)<28?'#fffddb':'#ffde74','#683e21',true);
+      if(important){
+        g.globalAlpha=active;
+        for(let i=0;i<3;i++){
+          const u=(s.now*.54+i*.333)%1;
+          g.fillStyle=i===1?'#fffddd':'#ffc34d';g.globalAlpha=active*sin(u*PI);
+          g.fillRect(x+R(sin(i*2.1+.5)*8),y-R(6+u*15),2,2);
+        }
+        g.fillStyle='#fff2b7';g.globalAlpha=active*pulse;
+        for(let i=-3;i<=3;i++)g.fillRect(x-3+abs(i),y-13+i,7-abs(i)*2,1);
+        g.fillStyle='#895921';g.fillRect(x-1,y-14,3,3);
+      }
       if(active>.28)openings.push({x,y,rx:18,ry:16,amount:active*.85});
       if(known&&b===s.trace){
         g.fillStyle='#fff3b9';
@@ -5371,7 +7192,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     g.restore();
     return openings;
   }
-  window.Trails={step,select,describe,paint,message,matches,bonus};
+  window.Trails={ink,step,select,describe,paint,message,matches,bonus};
 })();
 
 </script>
@@ -5453,6 +7274,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       for(let x=0;x<W;x+=3){
         const d=(x-240)*z/FOV,wx=l.x+z*l.dx-l.dy*d,wy=l.y+z*l.dy+l.dx*d;
         const shore=Marsh.shore(wx,wy),wet=shore<0;
+        const bridge=Crossings.at(wx,wy);
+        if(bridge){
+          const d=(wx-bridge.x)*bridge.dx+(wy-bridge.y)*bridge.dy;
+          const edge=abs((wy-bridge.y)*bridge.dx-(wx-bridge.x)*bridge.dy)>bridge.r-3;
+          box(g,x,y,3,1,d%5<1?'#66472c':edge?'#d5a161':d%5<2?'#c28a4f':'#9a673d');continue;
+        }
         const v=noise(wx,wy);
         const c=wet?shore>-1.7?'#e9e7bc':shore>-5?'#a8c6ae':
           ['#699592','#78a6a3','#88b0a9','#92b9b1'][clamp(F(2+v*.72+rand()*.6),0,3)]:
@@ -5491,7 +7318,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const p=project(l,f.x,f.y+f.h);
       if(p&&l.y>f.y)l.woods.push({...p,falls:f});
     }
-    for(const a of [s.camp,Arrival.park]){
+    for(const a of [s.camp,s.journey.car,...s.journey.camps]){
       const p=project(l,a.x,a.y);
       if(p&&p.z>24)l.woods.push({...p,poi:a});
     }
@@ -5500,7 +7327,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     for(const a of list){
       const {x,y,n,u,wet}=a;
       if(y<lo||y>=hi)continue;
-      const lean=sin(u+t*1.22+x*.033)*.13;
+      const lean=sin(u+t*1.22+x*.033)*.13+Weather.gust*.17;
       const dark=wet?'#4b5449':'#4c542f';
       for(let j=-1;j<=1;j++){
         const length=R(n*(j?.64:1));
@@ -5527,7 +7354,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         g.translate(-falls.x,-falls.y-falls.h);
         Terrain.water(g,t,{x:falls.x-240,y:falls.y-130});
       }else if(poi===s.camp)Campsite.draw(g,0,0,t,s.sun.night);
-      else{g.translate(-poi.x,-poi.y);Arrival.draw(g,s.intro)}
+      else if(poi.field)Campsite.outpost(g,{...poi,x:0,y:0},t,s.sun.night);
+      else{g.translate(-poi.x,-poi.y);Arrival.vehicle(g,poi,t,s.sun.night)}
       g.restore();
       return;
     }
@@ -5537,15 +7365,139 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(abs(u-240)<k*(layer.half?25:7)+23&&z<(s.lens.distance||100))g.globalAlpha*=.28;
     g.drawImage(layer.img,x,yy,R(k*layer.img.width),R(k*layer.img.height));g.globalAlpha=1;
   }
+  // A pause in a stride should keep the last profile in this view, even
+  // when the camera looks back across the animal's world-space heading.
+  function faceAt(l,a){
+    const side=a.vy*l.dx-a.vx*l.dy;
+    const old=l.profiles.get(a.id);
+    const face=abs(side)>.14?Math.sign(side):old||a.face;
+    if(a.id!=null)l.profiles.set(a.id,face);
+    return face;
+  }
+  function release(s,a){
+    const l=s.lens;
+    l.shot={time:0,contact:null,pose:faceAt(l,a),target:a,point:{...l.position},fade:1};
+  }
+  function contact(s,body,miss){
+    const l=s.lens,f=l?.shot;
+    if(!f)return;
+    f.contact=f.time;f.body=body;
+    f.stop=f.time+(body?1.47:.94);
+    if(!body&&miss){
+      const proj=project(l,miss.x,miss.y);
+      if(proj)f.ground={x:proj.u,y:proj.y,wet:Marsh.wet(miss.x,miss.y)};
+    }
+    if(body){
+      const proj=project(l,body.x,body.y);
+      if(proj){
+        f.origin={x:proj.u,y:proj.y-(f.target.meta.center+body.altitude)*proj.k};
+        f.point.x=clamp(f.point.x,proj.u-6*proj.k,proj.u+6*proj.k);
+        f.point.y=clamp(f.point.y,f.origin.y-3.5*proj.k,f.origin.y+3.5*proj.k);
+      }
+    }
+  }
+  function advance(s,dt){
+    const l=s.lens; l.age+=dt;
+    const f=l.shot;
+    if(!f)return false;
+    f.time+=dt;
+    if(!f.stop)return f.time>2.5;
+    f.fade=clamp((f.stop-f.time)/.29,0,1);
+    return f.fade<=0;
+  }
+  function response(g,l,f){
+    const t=f.time,light=max(0,1-t/.12)**2;
+    if(light){
+      g.globalAlpha=light;
+      const flare=g.createRadialGradient(247,260,12,245,260,203);
+      flare.addColorStop(0,'#fff5b7e6');flare.addColorStop(.52,'#ffbe4a72');flare.addColorStop(1,'#ffe7a600');
+      box(g,0,0,W,H,flare);
+    }
+    // Small puffs and a contact burst drawn in the same pixel grid as the scene.
+    if(t<.64){
+      for(let i=0;i<26;i++){
+        const x=240+sin(i*16.4)*(27+t*64)+39*t;
+        const y=268-t*(46+32*(i%5))-cos(i*7)*9;
+        const size=R(4+(i%4)*3+t*16);
+        g.globalAlpha=(1-t/.64)*.083;oval(g,x,y,size,R(size*.7),'#f9efd8');
+      }
+    }
+    if(f.contact!=null&&!f.body&&f.ground){
+      const u=(t-f.contact)/.52;
+      if(u<1){
+        const {x,y,wet}=f.ground;
+        g.globalAlpha=.67*(1-u);
+        if(wet){
+          const r=R(6+28*u);
+          for(let i=0;i<36;i++)if(i%5){
+            const a=PI*i/18;box(g,x+cos(a)*r,y+sin(a)*r*.29,2,1,'#fff4d7');
+          }
+        }else{
+          for(let j=0;j<6;j++){
+            g.globalAlpha=.19*(1-u);
+            oval(g,x+sin(7*j)*(6+u*25)+u*14,y-u*(8+3*j),R(4+u*13),R(5+u*5),'#dbc28e');
+          }
+        }
+        g.globalAlpha=.89*(1-u);
+        for(let i=0;i<15;i++){
+          const a=i*6.7;
+          const dx=sin(a)*u*(12+i*1.8),dy=-u*(1-u)*(25+i*4.6);
+          box(g,x+dx,y+dy,2,2+i%3,wet?'#d6e5e2':i%2?'#643e22':'#b6823e');
+        }
+      }
+    }
+    if(f.contact!=null&&f.body){
+      const a=t-f.contact;
+      const {x,y}=f.point;
+      const wet=Marsh.wet(f.body.x,f.body.y);
+      if(a<.13){
+        const flash=1-a/.13;
+        g.globalAlpha=flash*.86;
+        for(let j=-10;j<=10;j++){
+          const r=R((1-abs(j)*.093)**4*12);
+          box(g,x-r,y+j,1+2*r,1,'#fff3ca');
+        }
+      }
+      for(let i=0;i<32;i++){
+        const u=a/(.26+(i%6)*.065);
+        if(u>=1)continue;
+        const angle=i*2.4,r=5+(i%9+2)*4*(1-(1-u)**3);
+        const stain=i%4===0?'#fff6cd':i%4===1?'#d78141':i%4===2?'#924334':'#5d362b';
+        const xx=x+cos(angle)*r,yy=y+sin(angle)*r*.71+u*u*22-9*u;
+        g.globalAlpha=min(1,(1-u)*2);
+        box(g,xx,yy,2+i%3,1+i%2,stain);
+        if(i%3===0)box(g,xx+cos(angle)*2,yy+sin(angle)*2,2,2,stain);
+      }
+      if(f.origin&&f.body.fall>.51){
+        const u=(f.body.fall-.51)*2.05;
+        const p=project(l,f.body.x,f.body.y);
+        if(p&&u<1){
+          for(let j=0;j<24;j++){
+            g.globalAlpha=.8*(1-u);
+            box(g,p.u+sin(j*11)*(16+u*48),p.y-4*u*(1-u)*(4+j%17),3+j%3,2,wet?'#e7f7f0':'#dfb977');
+          }
+        }
+      }
+    }
+    g.globalAlpha=1;
+  }
   function animal(g,p,t){
     const {a,k,u,y}=p;
-    const yy=R(y-a.flight*k);
-    const face=a.vx||a.vy?Math.sign(a.vx*-p.l.dy+a.vy*p.l.dx)||a.face:a.face;
+    const down=a.fall!=null,shot=p.l.shot,fall=shot?.body===a;
+    const face=fall?shot.pose:faceAt(p.l,a);
+    const kick=fall?Math.max(0,1-(shot.time-shot.contact)/.25):0;
+    const altitude=down?a.altitude*(1-a.fall*a.fall):a.flight;
+    const yy=R(y-altitude*k-kick*3);
     const size=Wildlife.sizes[a.kind];
     wild.clearRect(0,0,64,64);
-    Wildlife.draw(wild,a.kind,32,48,face,a.state,t,a.phase,a.warnAge,a.warnFrom);
+    if(down)Wildlife.drawFallen(wild,a.kind,32,48,face,a.fall,a.state,a.coat);
+    else Wildlife.draw(wild,a.kind,32,48,face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat);
+    if(kick>0){
+      wild.save();wild.globalCompositeOperation='source-atop';wild.globalAlpha=kick*.69;
+      box(wild,0,0,64,64,'#ffba73');wild.restore();
+    }
     oval(g,u+3,y,R(size[0]*k*.54),max(1,R(k*1.1)),'#37271e51');
-    if(Marsh.wet(a.x,a.y)&&!a.flight){
+    if(Marsh.wet(a.x,a.y)&&!altitude){
       g.save();g.globalAlpha=.27;g.translate(R(u),R(y));g.scale(1,-.55);
       g.drawImage(sprite,-R(32*k),-R(48*k),R(64*k),R(64*k));g.restore();
       box(g,u-size[0]*k*.5,y-1,size[0]*k,1,'#e2efdf');
@@ -5563,13 +7515,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const distance=hypot(dx,dy)||1,eye=h.sneak?13:17;
     const horizon=clamp(R(135-(eye-(a?.meta.center||12)-(a?.flight||0))*min(4.68,FOV/distance)),72,165);
     const l={x:h.x,y:h.y,dx:dx/distance,dy:dy/distance,eye,horizon,distance,
-      startX:p.sx,startY:p.sy,age:0,held:0,position:{x:240,y:135}};
+      startX:p.sx,startY:p.sy,age:0,profiles:new Map(),position:{x:240,y:135}};
     s.lens=l;
     build(s,l);
     return l;
   }
   function aim(s){
     const l=s.lens,p=s.pointer;
+    if(l.shot)return null;
     const x=p.touch?p.sx-240:(p.sx-l.startX)*.67;
     const y=p.touch?p.sy-135:(p.sy-l.startY)*.67;
     const k=min(1,108/(hypot(x,y)||1));
@@ -5599,8 +7552,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(light>-.4)box(g,x+light*4,y,w*(.55+.45*light),1,light>.9?'#fffadcba':'#e6efe69a');
     }
     const list=l.woods.slice();
-    for(const a of s.marks){
-      if(!a.alive)continue;
+    for(const a of s.marks.concat(s.bodies)){
+      if(a.alive===false)continue;
       const p=project(l,a.x,a.y);
       if(p&&p.u>-80&&p.u<560)list.push({...p,l,a});
     }
@@ -5628,10 +7581,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     g.globalAlpha=s.sun.amber;box(g,0,0,W,H,'#df712764');
     g.globalAlpha=s.sun.night;box(g,0,0,W,H,'#07132de0');
     g.globalAlpha=1;
+    Weather.air(g,s,true);
+    const f=l.shot;
+    if(f)response(g,l,f);
     main.save();
     const u=clamp(l.age/.48,0,1),alpha=u*u*(3-2*u);
-    main.globalAlpha=alpha;
-    main.translate(960,540);
+    main.globalAlpha=alpha*(f?.fade??1);
+    const shake=f?Math.min(1,(f.time+.013)*29)*Math.exp(-8*f.time):0;
+    main.translate(960+shake*16,540+(f?shake*(66+13*sin(f.time*49)):0));
     const zoom=1.14-.14*alpha+.016*s.focus;
     main.scale(zoom,zoom);
     main.drawImage(frame,-960,-540,1920,1080);
@@ -5643,7 +7600,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function overlay(g,s,{word,rect,key}){
     const l=s.lens,q=l.position;
     g.save();
-    const alpha=clamp(l.age/.48,0,1);
+    const alpha=clamp(l.age/.48,0,1)*(l.shot?.fade??1);
     g.globalAlpha=alpha;
     rect(0,0,960,540,glass);
     for(const [radius,c,width] of [[242,'#110f0cff',9],[243,'#956839',2],[239,'#f7db99',1],[248,'#5e4935',1]]){
@@ -5654,6 +7611,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const w=i%12?1:2;
       rect(-w,224+(i%12?8:0),w*2,i%12?4:12,'#ffedb5ad');g.restore();
     }
+    if(l.shot){
+      const f=l.shot;
+      if(f.contact!=null&&f.time>f.contact+.17){
+        const hit=!!f.body;
+        word(Quests.title(s,f.target),122,251,22,'#fff1d0');
+        word(hit?'명중':'빗나감',122,281,16,hit?'#efc278':'#c3b9a5');
+        if(hit&&Quests.target(s,f.target))word('의뢰 완료',833,268,20,'#ffdc8d');
+      }
+      g.restore();return;
+    }
     const u=q.x*2,v=q.y*2,color=s.band?.color||'#ffe7ab';
     for(const d of [-1,1]){
       const x=u+(d<0?-25:9),y=v+(d<0?-25:9);
@@ -5662,17 +7629,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     rect(u-3,v-3,6,6,'#321c12');rect(u-2,v-2,4,4,color);
     if(s.band&&s.hover){
-      if(Trails.matches(s,s.hover))word('추적 대상',122,210,16,'#f7d47f');
-      word(s.hover.meta.name,122,243,24,'#fff1d0');
+      if(Quests.target(s,s.hover))word(Quests.locked(s,s.hover)?'의뢰 · '+Quests.status(s.quest):'의뢰 대상 확인',122,210,16,'#f7d47f');
+      else if(Trails.matches(s,s.hover))word('추적 중',122,210,16,'#f7d47f');
+      word(Quests.title(s,s.hover),122,243,24,'#fff1d0');
       word(Roaming.metres(s.hero,s.hover)+' m',122,268,16,'#e5cb9c');
       if(s.hover.warning>0)word('경계 중',122,320,16,'#ffb35d');
       word(s.band.label,122,288,16,color);
+      if(Quests.locked(s,s.hover))word('먼저 흔적을 조사하세요',122,353,16,'#f9c979');
     }
     if(s.focus>.01){
       word('숨 참기',835,259,16,'#ffedb9');
       rect(784,280,102,3,'#795535');rect(784,280,s.focus*102,3,'#ffe496');
     }
-    if(s.hintTime>0)word(s.alert,480,464,16,'#fff0c8');
+    if(s.hintTime>0){g.font='16px Neo';const w=g.measureText(s.alert).width+26;rect(480-w/2,449,w,30,'#181312d9');word(s.alert,480,464,16,'#fff0c8')}
     if(s.pointer.touch){
       word('바깥 터치로 닫기',114,485,16,'#eac78b');
       word('동물 터치로 사격',830,485,16,'#eac78b');
@@ -5682,7 +7651,86 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     g.restore();
   }
-  window.Lens={enter,aim,paint,overlay};
+  window.Lens={enter,aim,release,contact,advance,paint,overlay};
+})();
+
+</script>
+<script>
+// A suspended expedition belongs to this browser. The atlas and leather
+// ledger deliberately outlive it, even when the player starts a new run.
+(() => {
+  'use strict';
+  const key='goldmarsh.expedition.v1';
+  const version=1;
+  const inWorld=o=>Number.isFinite(o?.x)&&o.x>=Land.west&&o.x<=Land.east&&
+    Number.isFinite(o.y)&&o.y>=Land.north&&o.y<=Land.south;
+  function read(){
+    try{
+      const p=JSON.parse(localStorage.getItem(key));
+      if(p?.version!==version||![1,2,3].includes(p.day)||!p.career||!Array.isArray(p.career.followed))return null;
+      if(p.next)return p.day<3?p:null;
+      if(!inWorld(p.hero)||!inWorld(p.car)||!Array.isArray(p.found)||!Array.isArray(p.camps)||
+        !Number.isFinite(p.phase)||p.phase<0||!Number.isFinite(p.warmth)||p.warmth<=0||p.warmth>1)return null;
+      return p;
+    }catch{return null}
+  }
+  function clear(){try{localStorage.removeItem(key)}catch{}}
+  function save(s){
+    s.saveRequested=false;
+    s.atlas.flush();
+    if(s.mode==='win'||s.mode==='lost'){clear();return}
+    if(s.mode==='ready'&&s.day===1)return;
+    const {day,score,total,totals,record,followed,quest,hero,phase,now,caught,bodies,warmth,journey}=s;
+    const career={score,total,totals,record,followed:[...followed]};
+    const p={version,day,career,next:s.mode==='next'};
+    if(!p.next){
+      const {x,y,hx,hy,fuel,reserve,driving,spin}=journey.car;
+      Object.assign(p,{phase,now,caught,warmth,done:quest.done,found:quest.sites.map(a=>a.found),
+        hero:{x:hero.x,y:hero.y,face:hero.face,viewY:hero.viewY,up:hero.up,down:hero.down},
+        car:{x,y,hx,hy,fuel,reserve,driving,spin},mornings:journey.mornings,
+        camps:journey.camps.map(c=>({id:c.id,built:c.built,fire:c.fire})),
+        bodies:bodies.filter(b=>!s.work?.stored||b!==s.work.body),
+        // An unfinished timing challenge resumes at the fallen animal.
+        weather:s.weather,population:s.roaming.snapshot()});
+    }
+    try{localStorage.setItem(key,JSON.stringify(p));s.saveError=false}
+    catch{s.saveError=true}
+  }
+  function restore(s,p){
+    const {career}=p,q=s.quest,j=s.journey;
+    Object.assign(s,{score:career.score,total:career.total,totals:career.totals,record:career.record,followed:new Map(career.followed)});
+    if(p.next)return true;
+    if(q.sites.length!==p.found.length||!p.bodies.every(b=>inWorld(b)&&Object.hasOwn(s.species,b.kind)))return false;
+    q.sites.forEach((a,i)=>a.found=!!p.found[i]);
+    q.count=q.sites.filter(o=>o.found).length;
+    q.done=!!p.done&&Quests.confirmed(q);
+    if(!s.roaming.restore(p.population))return false;
+    Object.assign(j.car,p.car);
+    for(const c of j.camps){
+      const prev=p.camps.find(a=>a.id===c.id);
+      if(prev){c.built=!!prev.built;c.fire=Math.max(0,Math.min(180,prev.fire||0))}
+    }
+    j.mornings=p.mornings||0;
+    Object.assign(s.hero,p.hero);
+    if(j.car.driving)Object.assign(s.hero,{x:j.car.x,y:j.car.y});
+    const h=s.hero,c=s.cam;
+    c.rawX=c.x=Math.round(Math.max(Land.west,Math.min(Land.east-480,h.x-240)));
+    c.rawY=c.y=Math.round(Math.max(Land.north,Math.min(Land.south-270,h.y-h.viewY)));
+    s.pointer.inside=false;
+    Object.assign(s,{mode:'play',arriving:false,intro:Arrival.duration,paused:true,resuming:true,
+      now:p.now,phase:p.phase,caught:p.caught,warmth:p.warmth,bodies:p.bodies,
+      region:Land.location(h.x,h.y),placeTime:3.4,
+      home:!j.car.driving&&Math.hypot(h.x-s.camp.x,h.y-s.camp.y)<=38});
+    s.fieldDone=s.home&&q.done;
+    s.evening=p.phase/s.dayLength>=.8;s.cold=p.phase/s.dayLength>=1;
+    s.sun=Daylight.path(p.phase/s.dayLength);
+    Weather.reset(s);
+    if(p.weather)Object.assign(s.weather,p.weather);
+    s.atlas.reset();
+    if(!q.done&&!j.car.driving)q.card=4.6;
+    return true;
+  }
+  window.Expedition={read,clear,save,restore};
 })();
 
 </script>
@@ -5735,7 +7783,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   window.MarshUI=(g,s,actions)=>{
     let hover='',lastTouch,lastLens,lastTracking;
     const buttons={};
-    const positions={...LeatherUI.positions,menu:[390,15,180,47],observe:[831,72,110,44],
+    const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
       sound:[277,116,196,44],expand:[487,116,196,44],
       pause:[355,401,250,42],restart:[355,453,250,38],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
@@ -5787,6 +7835,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     const bindings=[['WASD','이동'],['Q','관찰'],['E','추적·무두질'],['C','은신'],
       ['Shift','숨 참기'],['V','1인칭에서'],['mouse','사격'],['Esc','메뉴']];
+    function assignment(){
+      const q=s.quest,ready=s.mode==='ready';
+      if(s.journey.mounted||!ready&&!s.fieldDone&&q.card<=0||s.tracking||s.focus>.02||s.reward||s.evening||s.fieldDone||s.hintTime>0||s.bodyHover||q.done)return;
+      const y=ready?408:452;
+      g.save();
+      g.globalAlpha=ready?1:min(1,q.card/.6);
+      cut(287,y,386,62,'#231b15eb',6);
+      rect(294,y,372,1,'#c39956');
+      cut(295,y+6,57,50,'#ddbe85',3);
+      g.save();g.translate(324,y+49);g.scale(1.15,1.15);
+      Wildlife.draw(g,q.kind,0,0,1,'idle',s.now,0,0,'idle',q.coat);
+      g.restore();
+      word(s.day+'일차  ·  '+s.species[q.kind].name+'  '+q.name,364,y+18,16,amber,'left');
+      word(Quests.status(q),653,y+18,16,'#f3d39a','right');
+      word(Quests.next(q).place+'에서 흔적 찾기',364,y+42,16,light,'left');
+      g.restore();
+    }
     function controls(){
       if(s.pointer.touch){
         plate(185,483,590,38,false,true);
@@ -5811,6 +7876,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       });
     }
     function meters(){
+      if(!buttons.atlas.hidden){
+        plate(...positions.atlas,hover==='atlas');
+        if(!s.pointer.touch){key(857,38,'M');word('지도',908,37)}
+        else word('지도',890,37);
+      }
       plate(...positions.menu,hover==='menu');
       Daylight.sky(g,s);
       if(buttons.observe&&!buttons.observe.hidden){
@@ -5849,27 +7919,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         rect(i<0?277:x,58,109,1,'#805938');
         for(let j=-4;j<=4;j++)rect(x-4+abs(j),58+j,9-2*abs(j),1,'#d59950');
       }
-      word('일시정지',480,58,32,amber);
-      word(s.day+'일차',359,94,16,'#edc789');
-      icon('paw',418,93,1.5);word(s.caught+' / '+s.quota+'마리',483,94);
-      icon('cup',560,93,1.5);word(s.score+'점',582,94,16,light,'left');
+      word(s.resuming?'탐험 이어하기':'일시정지',480,58,32,amber);
+      word(s.day+'일차',320,94,16,'#edc789');
+      word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
+      icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
       setting('sound',s.muted?'muted':'sound');
       setting('expand',document.fullscreenElement?'shrink':'expand');
       rect(277,177,406,1,'#755338');
       const rows=s.pointer.touch?
         [['왼쪽 드래그','이동'],['관찰 버튼','흔적 보기 / 숨기기'],['관찰 중 흔적 터치','추적'],['동물 터치','1인칭으로 관찰'],
          ['1인칭 원 안 / 밖 터치','사격 / 1인칭 종료'],['쓰러진 동물 / 작업 중 터치','무두질 / 타이밍 입력'],
-         ['텐트 터치','야영지 복귀 · 목표 달성 후 거래'],['상단 풍경 터치','일시정지']]:
-        [['WASD · 방향키 / Space','이동 / 구르기'],['Q / 흔적 클릭','관찰 전환 / 추적'],
+         ['지프 · 텐트 터치','운전 · 야영 · 본부 거래'],['상단 풍경 터치','일시정지']]:
+        [['WASD · 방향키 / Space','이동 / 구르기'],['Q / M','흔적 관찰 / 지도와 의뢰'],
          ['E','가까운 흔적 추적 · 무두질 · 타이밍'],['C 길게 / Ctrl 짧게','은신 유지 / 은신 전환'],
          ['V / Shift 길게','1인칭 전환 / 숨 참기'],['1인칭에서 왼쪽 클릭','사격'],
-         ['오른쪽 클릭','이동 / 1인칭 종료'],['R / B','야영지 복귀 / 목표 달성 후 거래']];
+         ['J','지프 탑승 · 하차 / 야영'],['R / B','본부 복귀 / 의뢰 완료 후 거래']];
       for(let i=0;i<rows.length;i++){
         word(rows[i][0],281,196+i*21,16,amber,'left');
         word(rows[i][1],679,196+i*21,16,light,'right');
       }
       rect(277,362,406,1,'#755338');
-      word(s.fullscreenError||'밤이 되면 야영지 밖에서 체력이 줄어듭니다.',480,381,16,'#edc789');
+      const help=s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
+      word(s.fullscreenError||help,480,381,16,'#edc789');
       button('pause','계속하기',true);
       button('restart','첫날부터 다시 시작');
     }
@@ -5883,7 +7954,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       const win=s.mode!=='lost';
       word(win?(s.mode==='next'?s.day+'일차 완료':'사냥 성공!'):'추위로 쓰러짐',480,151,32,amber);
-      word(win?(s.bonus?'일몰 전 귀환  +'+s.bonus+'점':'야간 귀환 성공'):s.day+'일차 사냥  '+s.caught+' / '+s.quota+'마리',480,187);
+      word(win?s.quest.name+' 의뢰 보상  +'+s.quest.reward+' G':s.day+'일차  ·  '+s.quest.name+'  ·  '+Quests.status(s.quest),480,187);
       rect(332,209,296,1,'#755338');
       icon('cup',401,238,1.6);word(String(s.score).padStart(5,'0')+'점',505,239,32,light);
       word((s.record?'신기록!   ':'최고 기록   ')+s.best+'점',480,276,16,amber);
@@ -5947,7 +8018,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(s.pointer.touch)avoid(positions.observe);
         if(s.placeTime>0)avoid([0,0,290,62]);
         if(s.cold)avoid([413,73,134,30]);
-        if(s.mode==='ready')avoid([36,482,888,40]);
+        if(s.journey.car.driving)avoid(s.hintTime>0?[244,427,472,91]:[332,475,296,43]);
+        else if(s.mode==='ready')avoid([36,482,888,40]);
         else if(s.fieldDone||s.evening){
           if(s.reward)avoid([299,369,362,157]);
           else avoid(trackBox?[18,439,612,87]:[330,439,300,87]);
@@ -5973,10 +8045,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function overlay(){
       const p=s.hero,ptr=s.pointer,st=s.stick;
       const cx=s.cam.x,cy=s.cam.y;
-      leather.field();
+      if(!s.journey.mounted)leather.field();assignment();
       place();
       const trackBox=tracking();
       navigation(trackBox);
+      JourneyUI.field(g,s,{word,rect,key,cut});
       if(s.mode==='ready'){
         if(s.focus<=.02)icon('arrow',(p.x-cx)*2,(p.y-cy)*2-73+R(sin(s.now*3)*3),2,false);
         if(p.sneak)word('은신',(p.x-cx)*2,(p.y-cy)*2+16,16,amber);
@@ -5999,8 +8072,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const target=s.hover;
       if(target?.alive&&!ptr.touch){
         const x=(target.x-cx)*2,y=(target.y-target.flight-cy)*2,h=Wildlife.sizes[target.kind][1];
-        const tag=target.meta.name+'  '+Roaming.metres(p,target)+' m'
-          +(Trails.matches(s,target)?'  ·  추적 대상':'')+(target.warning>0?'  ·  경계 중':'');
+        const tag=Quests.title(s,target)+'  '+Roaming.metres(p,target)+' m'
+          +(Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
         g.font='16px Neo,monospace';
         const tw=R(g.measureText(tag).width)+105;
         let yy=y-2*h-21;
@@ -6032,7 +8105,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const on=dialog();
       lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;
       for(let [id,b] of Object.entries(buttons)){
-        if(s.lens&&!on)b.hidden=true;
+        if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
+        else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
+        else if(id==='atlas')b.hidden=on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
         else if(id==='menu')b.hidden=on||s.arriving||s.shop||!!s.work;
         else if(id==='observe'){
@@ -6047,7 +8122,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       buttons.pause.ariaLabel='계속하기';
       buttons.sound.ariaLabel=s.muted?'소리 켜기':'소리 끄기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||s.shop?'default':s.work||s.fieldDone?'pointer':'none';
+      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
@@ -6058,7 +8133,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function render(){
       if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking)sync();
       g.save();g.scale(2,2);
-      if(dialog())panel();
+      if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
+      else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});
+      else if(dialog())panel();
+      else if(s.journey.rest)JourneyUI.rest(g,s,{word,rect,cut});
+      else if(s.journey.busy){}
       else if(s.arriving)introHint();
       else if(s.shop)leather.shop();
       else if(s.work)leather.work();
@@ -6104,6 +8183,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     set(key,v){try{localStorage.setItem('goldmarsh.'+key,String(v))}catch{}}
   };
   const species={
+    fox:{name:'여우',points:190,center:8,notice:18,space:3.6,speed:68},
     deer:{name:'사슴',points:150,center:14,notice:17,space:4,speed:57},
     rabbit:{name:'토끼',points:100,center:6,notice:13,space:3,speed:66},
     boar:{name:'멧돼지',points:120,center:9,notice:15,space:3.5,speed:44},
@@ -6123,7 +8203,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   sound.mute(scene.muted);
   let hero, animals, particles, missiles, rings, roaming, sparks, walkTo, inputClock=0, stageAge=0, freeze=0, rightHeld=false;
   let ui, ctrlTap=0, stealthLock=false;
+  const atlas=scene.atlas=Atlas.create(scene);
+  scene.onDiscover=c=>{hint(c.name+" 발견  ·  지도에 기록했습니다.",3.2);fx("page",c.x)};
   const pelts=Pelts.create(scene,fx,report,hint);
+  const journey=scene.journey=Journey.create(scene,{fx,hint,report,pelts,
+    enter(){clearInput();begin();hero.moving=false;ui.sync()},
+    resume(){clearInput();ui.sync()},
+    dawn(){
+      stageAge=0;scene.phase=0;scene.evening=scene.cold=false;
+      scene.warmth=1;scene.hurt=0;scene.sun=Daylight.path(0);Weather.reset(scene);ui.sync();
+    }
+  });
+  const car=journey.car;
   const held=(k)=>keys.has(k+'Left')||keys.has(k+'Right');
   const sneaking=()=>stealthLock||keys.has('KeyC')||held('Control');
   // Browser-reserved Ctrl+W may bypass the page's keydown handler.
@@ -6151,20 +8242,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     clearInput();
     Object.assign(cam,{x:0,y:H-VH,rawX:0,rawY:H-VH});
     pointer.x=pointer.sx+cam.x;pointer.y=pointer.sy+cam.y;
-    if(day===1)Object.assign(scene,{score:0,total:0,totals:{deer:0,boar:0,rabbit:0,crane:0},record:false,followed:new Map()});
+    scene.resuming=false;scene.saveRequested=false;
+    if(day===1||!scene.totals)Object.assign(scene,{score:0,total:0,totals:{deer:0,boar:0,rabbit:0,crane:0,fox:0},record:false,followed:new Map()});
     stageAge=0;inputClock=0;freeze=0;scene.range=range;
     hero={...Arrival.spawn,viewY:164,face:1,up:true,down:false,cast:0,cool:0,moving:false,stride:0,roll:0,rest:0,sneak:false,step:0,dx:1,dy:0};
     particles=[];missiles=[];rings=[];sparks=[];
     Object.assign(scene,{day,mode:'ready',paused:false,dayLength:18*60,sun:Daylight.path(0),
-      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quota:[3,4,5][day-1],quotaMet:false,caught:0,
+      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day),caught:0,
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
     scene.arriving=true;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
     scene.tracking=false;scene.lens=null;scene.track=null;scene.region=Land.location(hero.x,hero.y);
     scene.placeTime=0;scene.regionWait=0;scene.observation=0;
+    journey.reset();Weather.reset(scene);
     roaming=Roaming.create(scene,makeAnimal,{burst,ripple,fx});
     scene.roaming=roaming;animals=scene.marks=roaming.animals;
+    atlas.reset();
     report(day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
     sound.drive(0);
     ui?.sync();
@@ -6172,14 +8266,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function disembark(){
     sound.drive();
     scene.intro=Arrival.duration;scene.arriving=false;scene.placeTime=3.8;
-    report(scene.day+'일차, 목표 '+scene.quota+'마리. 이동하거나 사냥하면 시작합니다.');
+    scene.quest.card=7;
+    report(scene.day+'일차 의뢰, '+scene.quest.name+'. Q로 관찰하고 E로 흔적을 조사하세요.');
     updateAim();ui.sync();
   }
   function begin(){
     if(scene.mode==='ready'){scene.mode='play';ui.sync()}
   }
+  function toggleMap(){
+    if(!playMode()||scene.shop||scene.paused||scene.work||scene.arriving||scene.lens?.shot||journey.panel||journey.busy)return;
+    const close=atlas.opened;
+    clearInput();if(close)atlas.close();else atlas.open();
+    sound.play('page');report(close?'지도를 접었습니다.':'탐험 지도와 의뢰 수첩');ui.sync();
+  }
   function pause(value) {
     if(!playMode()||scene.shop)return;
+    if(!value)scene.resuming=false;
+    if(value)Expedition.save(scene);
     scene.paused=value;scene.fullscreenError='';clearInput();ui.sync();
     if(scene.arriving)sound.drive(value?undefined:scene.intro);
     report(value?'일시정지':'계속하기');
@@ -6210,29 +8313,44 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function shop(value) {
     if(scene.work||scene.paused||!playMode())return;
     if(value&&!scene.fieldDone){
-      hint(scene.quotaMet?'야영지에 돌아가면 거래할 수 있습니다.':'오늘의 목표를 채우고 야영지에서 거래하세요.',2.5);
+      hint(scene.quest.done?'야영지에 돌아가면 거래할 수 있습니다.':'오늘의 목표를 채우고 야영지에서 거래하세요.',2.5);
       return;
     }
-    scene.shop=value;scene.receipt='';scene.page=0;
+    const brought=value?pelts.collect():0;
+    scene.shop=value;scene.receipt=brought?'보관한 가죽 '+brought+'장을 함께 가져왔습니다.':'';scene.page=0;
     clearInput();ui.sync();report(value?'야영지 거래':'야영지로 돌아왔습니다.');
   }
   function sell(index){pelts.trade(index);ui.sync()}
   ui=MarshUI(main,scene,{
-    observe:toggleTracking,campTrade:()=>shop(true),closeShop:()=>shop(false),settle:proceed,endDay:proceed,
+    atlas:toggleMap,observe:toggleTracking,campTrade:()=>shop(true),closeShop:()=>shop(false),settle:proceed,endDay:proceed,
     backPage:()=>{scene.page--;ui.sync()},forwardPage:()=>{scene.page++;ui.sync()},
     ...Object.fromEntries([0,1,2,3].map(i=>['sell'+i,()=>sell(scene.page*Pelts.pageSize+i)])),
     all:()=>sell(-1),
     sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
-    next:proceed,restart:()=>prepare(1)
+    next:proceed,restart:()=>{Expedition.clear();prepare(1)}
   });
-  prepare(1);
+  const restoreGame=()=>{
+    const snapshot=Expedition.read();
+    if(!snapshot){prepare(1);return}
+    try{
+      prepare(snapshot.day+Number(snapshot.next));
+      if(Expedition.restore(scene,snapshot)){
+        stageAge=scene.phase;
+        if(!snapshot.next){sound.drive();report(scene.day+'일차  ·  '+scene.quest.name+' 의뢰를 이어갑니다.')}
+        ui.sync();return;
+      }
+    }catch{}
+    // Discard only the incompatible expedition, never the map or the wallet.
+    Expedition.clear();prepare(1);
+  };
+  restoreGame();
+  window.addEventListener('pagehide',()=>Expedition.save(scene));
   function remember(){
     if(scene.score<=scene.best)return;
     scene.record=true;scene.best=scene.score;storage.set('best',scene.best);
   }
   function endHunt(){
-    if(scene.quotaMet)return;
-    scene.quotaMet=true;scene.fieldDone=scene.home;
+    scene.fieldDone=scene.home;
     hint('목표 달성  ·  더 탐험하거나 R로 야영지에 돌아가세요',4.5);
     ui.sync();report('목표 달성. 해가 지기 전에 야영지로 돌아오세요.');
   }
@@ -6240,12 +8358,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const win=scene.warmth>0&&scene.home&&scene.fieldDone;
     scene.mode=win?(scene.day===3?'win':'next'):'lost';
     scene.bonus=win&&!scene.cold?300:0;
+    if(win)pelts.reward(scene.quest.reward);
     scene.score+=scene.bonus;
-    remember();clearInput();ui.sync();
+    remember();clearInput();Expedition.save(scene);ui.sync();
     fx(win?'win':'lose');report((win?'야영지 복귀':'추위로 쓰러졌습니다')+' · '+scene.score+'점');
   }
   function returnHome(){
-    if(!playMode()||scene.shop||scene.paused||scene.work)return;
+    if(!playMode()||scene.shop||scene.paused||scene.work||journey.busy||journey.panel)return;
+    if(car.driving){hint('J로 내린 뒤 R을 눌러 본부로 복귀하세요.',2.6);return}
     if(scene.home){hint('야영지 안에 있습니다.');return}
     clearInput();begin();scene.returning=true;
     walkTo=Land.route(hero,{x:camp.x,y:camp.y+10});
@@ -6257,7 +8377,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // Lead the walking direction so a wary animal remains visible at the
     // top or bottom of the field. Hold the composition when we stop.
     if(hero.moving){
-      const lead=hero.travelY<0?154-48*hero.travelY:154-66*hero.travelY;
+      const lead=car.driving?139-33*hero.travelY:hero.travelY<0?154-48*hero.travelY:154-66*hero.travelY;
       hero.viewY+=(lead-hero.viewY)*(1-Math.exp(-1.65*dt));
     }
     cam.rawY+=(clamp(hero.y-hero.viewY,Y,H-VH)-cam.rawY)*k;
@@ -6267,6 +8387,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function daytime(dt){
     const phase=stageAge/scene.dayLength;
     scene.sun=Daylight.path(phase);
+    Weather.step(scene,dt);
     const location=Land.location(hero.x,hero.y);
     if(location===scene.region)scene.regionWait=0;
     else if((scene.regionWait+=dt)>1.2){
@@ -6280,17 +8401,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       scene.cold=true;fx(scene.home?'home':'danger');ui.sync();
       report(scene.home?'야영지의 불가에서 안전합니다.':'밤이 되었습니다. 추위에 주의하세요.');
     }
-    const near=dist(hero,camp)<=38;
+    const near=dist(hero,camp)<=38&&!journey.mounted;
     if(scene.home!==near){
-      scene.home=near;scene.fieldDone=near&&scene.quotaMet;ui.sync();
+      scene.home=near;scene.fieldDone=near&&scene.quest.done;ui.sync();
       if(near&&(scene.evening||scene.fieldDone||scene.returning)){
         fx('home');report('야영지 도착');
       }
     }
     scene.hurt=max(0,scene.hurt-dt*1.6);
     const previous=ceil(scene.warmth*5);
-    if(near)scene.warmth=min(1,scene.warmth+dt*.2);
-    else if(scene.cold)scene.warmth=max(0,scene.warmth-dt/100);
+    if(near||journey.shelter)scene.warmth=min(1,scene.warmth+dt*.2);
+    else if(scene.cold)scene.warmth=max(0,scene.warmth-dt*(car.driving?.55:1)/100);
     if(ceil(scene.warmth*5)<previous){scene.hurt=1;fx('cold')}
     if(!scene.warmth)finish();
   }
@@ -6328,9 +8449,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(!scene.lens||scene.lens.released||hero.cool>0||scene.fieldDone)return;
     const animal=Lens.aim(scene);
     if(!animal)return;
+    if(Quests.locked(scene,animal)){hint('조사하지 않은 의뢰 단서가 남아 있습니다.',2);return}
     const band=bandFor(animal);
     if(!band.chance){hint('사정거리 밖입니다.',1.35);return}
-    shoot(animal,band);
+    Lens.release(scene,animal);shoot(animal,band);
     scene.lens.released=true;
   }
   function updateAim(){
@@ -6339,7 +8461,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       scene.band=scene.hover?bandFor(scene.hover):null;scene.bodyHover=null;
       return;
     }
-    const over=pointer.inside&&!pointer.touch&&!scene.work;
+    const over=pointer.inside&&!pointer.touch&&!scene.work&&!journey.mounted;
     scene.hover=over&&!scene.fieldDone?underCursor(pointer.x,pointer.y):null;
     scene.band=scene.hover?bandFor(scene.hover):null;
     scene.bodyHover=over&&!scene.hover?pelts.select(pointer.x,pointer.y,false):null;
@@ -6380,7 +8502,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     missiles.push({x,y,sx:x,sy:y,tx:to.x,ty:to.y,age:0,hit:hit?animal:null,
       duration:.065+min(span,range)/1140,dx,dy,stealth:p.sneak});
     p.cast=.21;p.cool=.47;
-    fx('cast',p.x);
+    fx('report',p.x);
   }
   function approach(b){
     if(!b){hint('쓰러진 동물 가까이에서 E를 누르세요');return}
@@ -6466,18 +8588,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
   }
   function capture(a,stealth){
-    a.alive=false;pelts.down(a);
+    scene.saveRequested=true;
+    a.alive=false;atlas.observe(a,3);const body=pelts.down(a);Lens.contact(scene,body);
     const pt=aim(a);
     burst(pt.x,pt.y,10,'score');
     sparks.push({x:pt.x,y:pt.y,age:0});
-    fx('catch',pt.x);freeze=.042;
+    fx('impact',pt.x);freeze=.042;
     const points=a.meta.points+Trails.bonus(scene,a)+(stealth?40:0);
     if(scene.track?.id===a.id){scene.track=scene.trace=null;scene.tracking=false}
     scene.score+=points;scene.caught++;scene.total++;scene.totals[a.kind]++;remember();
     scene.labels.push({x:pt.x,y:pt.y-6,str:'+'+points,life:1.05,stealth});
-    report(a.meta.name+' '+points+'점. '+scene.caught+' / '+scene.quota);
-    roaming.spook(a.x,a.y,stealth?22:60);
-    if(scene.caught>=scene.quota)endHunt();
+    report(Quests.title(scene,a)+' '+points+'점. '+Quests.status(scene.quest));
+    roaming.spook(hero.x,hero.y,245);
+    if(Quests.finish(scene,a))endHunt();
+    else if(!scene.quest.done)hint('일반 사냥  ·  '+scene.quest.name+' 의뢰는 진행 중입니다.',2.8);
   }
   function tickEffects(dt){
     for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=104*dt;p.life-=dt}
@@ -6486,7 +8610,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     scene.labels=scene.labels.filter(a=>{a.y-=dt*18;return (a.life-=dt)>0});
   }
   function update(real){
-    if(scene.paused||scene.shop||!playMode())return;
+    if(scene.paused||scene.shop||atlas.opened||journey.panel||!playMode())return;
     if(scene.arriving){
       const before=scene.intro;
       scene.intro+=real;scene.now+=real;
@@ -6497,11 +8621,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       return;
     }
     if(freeze>0){freeze-=real;return}
-    const wantFocus=held('Shift')&&!scene.work&&!scene.fieldDone&&!hero.roll;
+    const wantFocus=!journey.mounted&&!journey.busy&&held('Shift')&&!scene.lens?.shot&&!scene.work&&!scene.fieldDone&&!hero.roll;
     scene.focus=clamp(scene.focus+(wantFocus?real/1.15:-real/.68),0,1);
     const dt=real*(1-.72*smooth(scene.focus));
     scene.now+=dt;
-    scene.hintTime-=real;scene.placeTime-=real;
+    scene.hintTime-=real;scene.placeTime-=real;scene.quest.card-=real;scene.quest.readTime-=real;
     if(scene.reward&&(scene.reward.life-=real)<=0)scene.reward=null;
     if(scene.mode==='ready'){hero.sneak=sneaking();updateAim();return}
     tickEffects(dt);pelts.step(dt);
@@ -6509,14 +8633,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(pelts.workStep(real)){clearInput();ui.sync()}
       return;
     }
-    stageAge+=real;scene.phase=stageAge;
-    if(scene.lens){
-      scene.lens.age+=real;
-      if(scene.lens.released&&hero.cool<.28)closeLens();
+    if(journey.busy){
+      journey.step(real);roaming.step(dt);follow(real);atlas.step(dt);
+      if(!journey.busy)daytime(0);
+      return;
     }
-    playerStep(real);
-    Trails.step(scene,real,fx);
-    follow(real);daytime(real);
+    journey.step(real);
+    const checkpoint=F(stageAge/30);
+    stageAge+=real;scene.phase=stageAge;
+    if(checkpoint!==F(stageAge/30))scene.saveRequested=true;
+    if(scene.lens&&Lens.advance(scene,real))closeLens();
+    if(car.driving)journey.travel(real,...moveDir());
+    else{
+      playerStep(real);
+      Trails.step(scene,real,fx);
+    }
+    follow(real);daytime(real);atlas.step(real);
     if(!playMode())return;
     workIfReady();
     if(scene.work)return;
@@ -6530,9 +8662,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const struck=m.hit;
         if(struck)capture(struck,m.stealth);
         else{
-          fx('miss',m.x);const wet=Marsh.wet(m.x,m.y);
+          Lens.contact(scene,null,m);fx('miss',m.x);const wet=Marsh.wet(m.x,m.y);
           burst(m.x,m.y,6,wet?'water':'dust');if(wet)ripple(m.x,m.y);
-          roaming.spook(m.x,m.y,47);
+          roaming.spook(hero.x,hero.y,245);
           if(scene.focus<.7)hint('먼 거리에서는 Shift를 길게 눌러 숨을 참으세요',2.1);
         }
       }
@@ -6550,7 +8682,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   function drawActor(a,t){
     const self=a===hero,x=R(a.x),y=R(a.y),wet=Marsh.wet(x,y),fly=a.flight||0,w=self?10:Wildlife.sizes[a.kind][0]/2;
-    const draw=()=>self?(scene.reading?Hunter.inspect(g,a,t,scene.reading.progress):Hunter.draw(g,a,t)):Wildlife.draw(g,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom);
+    const kneeling=self&&journey.rest&&!journey.rest.sleep;
+    const draw=()=>self?(kneeling?Hunter.inspect(g,a,t,clamp((journey.rest.t-.69)/1.85,0,1)):
+      scene.reading?Hunter.inspect(g,a,t,scene.reading.progress):Hunter.draw(g,a,t)):Wildlife.draw(g,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat);
     if(wet&&!fly){
       g.save();g.translate(0,y*1.6);g.scale(1,-.6);g.globalAlpha=.19;draw();g.restore();
       box(x-w*.84,y,R(w*1.72),1,'#f9f8ddbf');
@@ -6579,12 +8713,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(working)g.globalAlpha=clamp((10.45-scene.work.t)/.45,0,1);
     else if(scene.work)g.globalAlpha=.45;
     oval(b.x+1,b.y,Wildlife.sizes[b.kind][0]*.57,2,'#2a241c56');
-    Wildlife.drawFallen(g,b.kind,b.x,y,b.face,b.fall,b.state);
+    Wildlife.drawFallen(g,b.kind,b.x,y,b.face,b.fall,b.state,b.coat);
     if(Marsh.wet(b.x,b.y))box(b.x-6,b.y+1,13,1,'#f3f6de97');
     g.restore();
   }
   function opening(a){
     if(a===hero)return {x:a.x,y:a.y-11,rx:30,ry:42,amount:.97};
+    if(a===car)return {x:a.x,y:a.y-19,rx:55,ry:45,amount:journey.mounted?.96:.71};
+    if(a.field)return {x:a.x,y:a.y-9,rx:44,ry:32,amount:.65};
     if(a===Arrival.park||a===camp||a.flight)return;
     const [w,h]=Wildlife.sizes[a.kind];
     const fallen=a.fall!==undefined;
@@ -6598,6 +8734,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const width=VW/view.zoom,height=VH/view.zoom;
       const left=clamp(view.x-cam.x-width/2,0,VW-width);
       main.drawImage(field,left,VH-height,width,height,0,0,1920,1080);
+    }else if(journey.rest){
+      const {o,t,sleep}=journey.rest;
+      const z=1+(sleep?1.36:.68)*smooth(clamp(min(t/.9,((sleep?5.36:2.6)-t)/.7),0,1));
+      const w=480/z,h=270/z;
+      const left=clamp(o.x-cam.x-w/2,0,480-w),top=clamp(o.y-cam.y-h*.57,0,270-h);
+      main.drawImage(field,left,top,w,h,0,0,1920,1080);
     }else if(!w){
       main.drawImage(field,0,0,1920,1080);
     }else{
@@ -6615,11 +8757,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
   function paint(){
     const t=scene.now;
-    sound.setNight(scene.sun.night,clamp(1-dist(hero,camp)/115,0,1));
+    sound.setNight(scene.sun.night,journey.warmth);
     sound.setEnvironment(scene);
     g.save();g.translate(-cam.x,-cam.y);
     Marsh.paint(g,t,cam,scene.sun.p);
-    Daylight.shade(g,scene,scene.arriving?animals:[hero,...animals]);
+    Weather.ground(g,scene);
+    Crossings.draw(g,cam);
+    journey.ground(g);
+    Daylight.shade(g,scene,scene.arriving||journey.mounted||journey.rest?animals:[hero,...animals]);
     if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-8)Arrival.tracks(g,scene.intro);
     const gaps=scene.arriving||scene.work?[]:Trails.paint(g,scene);
     for(let r of rings){
@@ -6648,24 +8793,35 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     const actors=animals.filter(a=>a.x>cam.x-25&&a.x<cam.x+505&&a.y>cam.y-6&&a.y<cam.y+310+a.flight&&(!scene.work||dist(a,hero)>40));
     for(const b of scene.bodies)if(b!==scene.work?.body)actors.push(b);
-    if(!scene.arriving)actors.push(hero);
-    if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-50)actors.push(Arrival.park);
+    const sleeping=journey.rest?.sleep&&journey.rest.t>.78&&journey.rest.t<4.4;
+    if(!scene.arriving&&!journey.mounted&&!sleeping)actors.push(hero);
+    const vehicle=scene.arriving?Arrival.park:car;
+    if(vehicle.x>cam.x-75&&vehicle.x<cam.x+555&&vehicle.y>cam.y-48&&vehicle.y<cam.y+335)actors.push(vehicle);
+    for(const o of journey.camps){
+      if(o.x>cam.x-50&&o.x<cam.x+530&&o.y>cam.y-28&&o.y<cam.y+330)actors.push(o);
+    }
     actors.push(camp);
     Marsh.depth(g,t,cam,actors,a=>{
-      if(a===Arrival.park){
+      if(a===vehicle){
         g.save();
         const behind=o=>o&&o.y<a.y&&o.y>a.y-44&&abs(o.x-a.x)<44;
-        if(!scene.arriving&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
-        Arrival.draw(g,scene.intro);
+        if(!scene.arriving&&!journey.mounted&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
+        if(scene.arriving)Arrival.draw(g,scene.intro);
+        else Arrival.vehicle(g,car,t,scene.sun.night+scene.sun.amber*.27);
+        g.restore();
+      }else if(a.field){
+        g.save();
+        if(!journey.rest&&hero.y<a.y&&dist(hero,a)<36)g.globalAlpha=.52;
+        Campsite.outpost(g,a,t,scene.sun.night);
         g.restore();
       }else if(a===camp){
         g.save();
-        if(hero.y<camp.y&&dist(hero,camp)<31)g.globalAlpha=.53;
+        if(!journey.rest&&hero.y<camp.y&&dist(hero,camp)<31)g.globalAlpha=.53;
         Campsite.draw(g,camp.x,camp.y,t,scene.sun.night);
         g.restore();
       }else if(a.fall!==undefined)drawBody(a);
       else if(a!==hero||!scene.work)drawActor(a,t);
-    },opening,scene.arriving?null:hero,gaps);
+    },opening,scene.arriving||sleeping?null:journey.mounted?car:hero,gaps);
     Marsh.canopy(g,t,scene.day,hero,cam,scene.sun.p);
     Flock.draw(g,scene);
     if(scene.work){
@@ -6691,7 +8847,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(p.star){box(p.x-q,p.y,q*2+1,1,p.color);box(p.x,p.y-q,1,q*2+1,p.color)}
       else box(p.x,p.y,q,q,p.color);
     }
-    g.restore();Daylight.weather(g,scene);
+    g.restore();Daylight.weather(g,scene);Weather.air(g,scene);
     drawView();
     ui.render();
   }
@@ -6702,7 +8858,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     pointer.inside=true;pointer.touch=e.pointerType==='touch';
     if(scene.mode==='play')inputClock=1;
   }
+  function guiPoint(e){
+    const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*960/r.width,(e.clientY-r.top)*540/r.height];
+  }
+  canvas.addEventListener('wheel',e=>{
+    if(atlas.opened){e.preventDefault();atlas.wheel(...guiPoint(e),e.deltaY)}
+  },{passive:false});
   canvas.addEventListener('pointermove',e=>{
+    if(journey.panel){journey.hover=JourneyUI.hit(...guiPoint(e));return}
+    if(atlas.opened){atlas.move(...guiPoint(e));return}
     if(stick.id===e.pointerId){
       const r=canvas.getBoundingClientRect();
       const x=(e.clientX-r.left)*480/r.width-stick.x,y=(e.clientY-r.top)*270/r.height-stick.y;
@@ -6712,9 +8876,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   });
   canvas.addEventListener('pointerleave',()=>pointer.inside=false);
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  // A touch that closes a canvas panel must not click the newly exposed
+  // HTML button underneath it. The pointer handlers already consumed it.
+  canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.addEventListener('pointerdown',e=>{
     e.preventDefault();sound.unlock();
     if(!playMode()||scene.paused||scene.shop)return;
+    if(atlas.opened){
+      canvas.setPointerCapture(e.pointerId);
+      if(atlas.press(...guiPoint(e),e.button)==='close')toggleMap();
+      return;
+    }
+    if(journey.panel){JourneyUI.press(journey,...guiPoint(e));return}
+    if(journey.busy)return;
     if(scene.arriving){aimEvent(e);disembark();return}
     if(scene.work){if(e.button===0)pelts.judge();return}
     ctrlTap=0;aimEvent(e);
@@ -6724,6 +8898,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       return;
     }
     canvas.setPointerCapture(e.pointerId);
+    if(car.driving){
+      if(pointer.sx>166&&pointer.sx<314&&pointer.sy>237&&pointer.sy<260)journey.open();
+      else if(pointer.touch&&stick.id===null){stick.id=e.pointerId;stick.x=pointer.sx;stick.y=pointer.sy}
+      return;
+    }
     let target=scene.fieldDone?null:underCursor(pointer.x,pointer.y);
     const body=pelts.select(pointer.x,pointer.y,false);
     if(e.button===0&&body&&!target){approach(body);return}
@@ -6731,6 +8910,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(pointer.touch)toggleLens();
       else hint('V로 1인칭 시야를 열어 관찰하세요.',2);
       return;
+    }
+    const place=journey.prompt();
+    if(place&&e.button===0){
+      const dy=place.y-cam.y;
+      const y=dy<(place===car?89:77)?dy+18:dy-(place===car?56.5:42.5);
+      const pressed=Math.abs(pointer.x-place.x)<21&&Math.abs(pointer.sy-y)<9;
+      if(pressed||Math.abs(pointer.x-place.x)<36&&pointer.y>=place.y-(place===car?45:31)&&pointer.y<=place.y+6){
+        journey.open(place);return;
+      }
     }
     const mark=scene.homeMarker;
     if(e.button===0&&mark&&abs(pointer.sx*2-mark.x)<23&&abs(pointer.sy*2-mark.y)<20){returnHome();return}
@@ -6755,6 +8943,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // Ordinary field clicks never fire, including clicks on an animal.
   });
   function release(e){
+    if(atlas.opened){atlas.drop(...guiPoint(e));return}
     if(stick.id===e.pointerId){stick.id=null;stick.dx=stick.dy=0}
     else rightHeld=false;
   }
@@ -6762,13 +8951,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   canvas.addEventListener('pointercancel',release);
   const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'];
   window.addEventListener('keydown',e=>{
+    if(atlas.opened){
+      if(atlas.editing){atlas.keyDown(e);return}
+      if(e.altKey||e.metaKey||e.ctrlKey)return;
+      e.preventDefault();
+      if(!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))toggleMap();
+      else atlas.keyDown(e);
+      return;
+    }
     if(e.altKey||e.metaKey)return;
+    if(journey.panel){
+      if(e.ctrlKey)return;
+      e.preventDefault();if(!e.repeat)JourneyUI.keydown(journey,e.code);
+      return;
+    }
     if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;
     const k=e.code;
-    if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyV'].includes(k))return;
+    if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyV','KeyJ'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
     sound.unlock();
-    if(k==='KeyM'){toggleSound();return}
+    if(k==='KeyM'){if(scene.arriving&&!scene.paused)disembark();toggleMap();return}
     if(scene.shop){
       if(k==='Escape'||k==='KeyB'){shop(false);return}
       if(k==='ArrowLeft'&&scene.page>0){scene.page--;ui.sync()}
@@ -6781,6 +8983,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       disembark();
       if(k==='Enter'||k==='Space'||k==='KeyE')return;
     }
+    if(!scene.paused&&playMode()&&journey.busy)return;
+    if(!scene.paused&&playMode()&&car.driving){
+      if(k==='KeyJ'||k==='KeyE')journey.open();
+      else if(movement.includes(k))keys.add(k);
+      else if(k==='KeyR')returnHome();
+      else if(k==='KeyV')hint('관찰하려면 먼저 지프에서 내리세요.');
+      return;
+    }
     if(k==='Enter'){
       if(scene.paused||!playMode()||scene.fieldDone||scene.evening)proceed();else if(!scene.work)begin();
       return;
@@ -6792,12 +9002,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(movement.includes(k)||k==='Space'||k==='KeyR'||k==='KeyB')closeLens();
       else if(!k.startsWith('Shift')&&!k.startsWith('Control')&&k!=='KeyC')return;
     }
+    if(k==='KeyJ'){journey.open();return}
     if(k==='KeyB'){shop(true);return}
     if(k==='KeyR'){returnHome();return}
     if(k==='KeyQ'){toggleTracking();return}
     if(k==='KeyE'){
       const body=pelts.select(hero.x,hero.y,true);
-      if(!body&&readTrack(scene.compared||scene.trace||roaming.near(hero.x,hero.y,26)))return;
+      if(!body&&!scene.tracking&&!Quests.near(scene,hero.x,hero.y,26)&&journey.near()){journey.open();return}
+      if(!body&&readTrack(Quests.near(scene,hero.x,hero.y,26)||scene.compared||scene.trace||roaming.near(hero.x,hero.y,26)))return;
       if(!body&&scene.tracking){hint('주변의 흔적에 더 가까이 다가가세요.');return}
       approach(body);return;
     }
@@ -6821,17 +9033,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(scene.alert.startsWith('Ctrl + W'))scene.hintTime=0;
     }
   });
-  function blur(){clearInput();if(scene.mode==='play'&&!scene.shop)pause(true)}
+  function blur(){if(atlas.opened||journey.panel)return;clearInput();if(scene.mode==='play'&&!scene.shop)pause(true)}
   window.addEventListener('blur',blur);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()});
   document.addEventListener('fullscreenchange',()=>{
-    if(!document.fullscreenElement&&!scene.paused&&playMode()&&!scene.shop)pause(true);
+    if(!document.fullscreenElement&&!scene.paused&&playMode()&&!scene.shop&&!atlas.opened&&!journey.panel)pause(true);
     ui.sync();
   });
   let prev=performance.now();
   function frame(now){
     let dt=min(.12,max(0,(now-prev)/1000));prev=now;
     while(dt>.00001){const part=min(dt,1/60);update(part);dt-=part}
+    if(scene.saveRequested)Expedition.save(scene);
     paint();requestAnimationFrame(frame);
   }
   document.fonts.load('32px Neo').catch(()=>{});

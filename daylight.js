@@ -64,6 +64,7 @@
         box(a-r,21-b+j,1+r*2,1,pine);
       }
     }
+    Weather.ribbon(h,s);
     ctx.drawImage(ribbon,396,20,168,36);
   }
   function shade(g,s,objects){
@@ -88,7 +89,9 @@
     g.save();
     g.globalAlpha=.148*sun.strength;g.fillStyle='#2d2c39';g.fill(trees);
     const shadows=new Path2D();
-    if(c.x<Arrival.park.x+70&&c.y+270>Arrival.park.y-8)Arrival.shadow(shadows,s.intro,sun);
+    const jeep=s.arriving?Arrival.park:s.journey.car;
+    if(jeep.x>c.x-88&&jeep.x<c.x+555&&jeep.y>c.y-43&&jeep.y<c.y+325)
+      Arrival.shadow(shadows,s.intro,sun,s.arriving?null:jeep);
     for(const a of objects){
       if(a.flight||a.x<c.x-35||a.x>c.x+515||a.y<c.y-22||a.y>c.y+295)continue;
       const self=a===s.hero;
@@ -100,10 +103,13 @@
         shadows.rect(R(a.x+off+sun.dx*j)-r,R(a.y+sun.dy*j),r*2+1,1);
       }
     }
-    const camp=s.camp;
-    for(let i=0;i<25;i++){
-      const w=R(21-i*.72);
-      shadows.rect(R(camp.x-8+i*sun.dx)-w,R(camp.y+i*sun.dy),2*w,1);
+    for(const camp of [s.camp,...s.journey.camps]){
+      if(camp.x<c.x-64||camp.x>c.x+545||camp.y<c.y-42||camp.y>c.y+304)continue;
+      for(let i=0;i<25;i++){
+        const w=R(21-i*.72);
+        if(!camp.field||camp.built)shadows.rect(R(camp.x-8+i*sun.dx)-w,R(camp.y+i*sun.dy),2*w,1);
+        if(camp.field)shadows.rect(R(camp.x+30+i*sun.dx),R(camp.y+i*sun.dy),i>13?8:3,1);
+      }
     }
     g.globalAlpha=.196*sun.strength;g.fill(shadows);g.restore();
   }
@@ -118,6 +124,23 @@
     const {night,side,strength,amber,height}=s.sun,t=s.now;
     const x=s.camp.x-s.cam.x+19,y=s.camp.y-s.cam.y-3;
     const px=s.hero.x-s.cam.x,py=s.hero.y-s.cam.y-10;
+    const car=s.journey.car;
+    const fires=s.journey.camps.filter(c=>c.fire>0&&abs(c.x-s.hero.x)<560&&abs(c.y-s.hero.y)<400);
+    function headlights(h,mask){
+      if(!car.driving)return;
+      // Two separate cones diverge slightly toward the tree line.
+      for(const side of [-1,1]){
+        h.save();h.translate(px,py);
+        h.rotate(Math.atan2(car.hy,car.hx)+side*.13);
+        h.scale(1,.75);h.translate(26,side*11);
+        const beam=h.createLinearGradient(0,0,130,0);
+        beam.addColorStop(0,mask?'#ffffffcc':'#ffd77380');
+        beam.addColorStop(.32,mask?'#ffffffa0':'#ffe68b47');
+        beam.addColorStop(1,mask?'#ffffff00':'#ffe48900');
+        h.fillStyle=beam;h.beginPath();h.moveTo(0,-3);h.lineTo(130,-39);h.lineTo(130,39);h.lineTo(0,3);h.fill();
+        glow(h,2,0,13,mask?'white':'#fff395e0','#fff49400');h.restore();
+      }
+    }
     g.save();
     if(strength>0){
       g.globalAlpha=strength;
@@ -158,6 +181,8 @@
       dark.globalCompositeOperation='destination-out';
       glow(dark,px,py,79+2*sin(t*2),'#ffffffa4','#ffffff00');
       glow(dark,x-8,y,82+flicker,'#fffffff5','#ffffff00');
+      headlights(dark,true);
+      for(const c of fires)glow(dark,c.x+11-s.cam.x,c.y-5-s.cam.y,89+flicker,'#fffffff8','#ffffff00');
       g.globalAlpha=night;g.drawImage(nightMask,0,0);
       g.globalAlpha=night*.64;
       for(let i=0;i<30;i++){
@@ -171,6 +196,12 @@
       g.globalAlpha=min(1,night+amber*.35);
       glow(g,x,y,50+flicker,'#ff9e3982','#ff842300');
       glow(g,x,y-3,15+flicker*.6,'#ffdf5690','#ffad3500');
+      headlights(g,false);
+      for(const c of fires){
+        const u=c.x+19-s.cam.x,v=c.y-4-s.cam.y;
+        glow(g,u,v,67+flicker,'#ff952e9d','#ff842300');
+        glow(g,u,v-4,19+flicker*.6,'#ffdf56a1','#ffad3500');
+      }
     }
     if(s.hurt>0){
       g.globalAlpha=s.hurt*.36;g.strokeStyle='#bd342d';g.lineWidth=9;g.strokeRect(0,0,480,270);

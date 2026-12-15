@@ -46,7 +46,7 @@
   window.MarshUI=(g,s,actions)=>{
     let hover='',lastTouch,lastLens,lastTracking;
     const buttons={};
-    const positions={...LeatherUI.positions,menu:[390,15,180,47],observe:[831,72,110,44],
+    const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
       sound:[277,116,196,44],expand:[487,116,196,44],
       pause:[355,401,250,42],restart:[355,453,250,38],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
@@ -98,6 +98,23 @@
     }
     const bindings=[['WASD','이동'],['Q','관찰'],['E','추적·무두질'],['C','은신'],
       ['Shift','숨 참기'],['V','1인칭에서'],['mouse','사격'],['Esc','메뉴']];
+    function assignment(){
+      const q=s.quest,ready=s.mode==='ready';
+      if(s.journey.mounted||!ready&&!s.fieldDone&&q.card<=0||s.tracking||s.focus>.02||s.reward||s.evening||s.fieldDone||s.hintTime>0||s.bodyHover||q.done)return;
+      const y=ready?408:452;
+      g.save();
+      g.globalAlpha=ready?1:min(1,q.card/.6);
+      cut(287,y,386,62,'#231b15eb',6);
+      rect(294,y,372,1,'#c39956');
+      cut(295,y+6,57,50,'#ddbe85',3);
+      g.save();g.translate(324,y+49);g.scale(1.15,1.15);
+      Wildlife.draw(g,q.kind,0,0,1,'idle',s.now,0,0,'idle',q.coat);
+      g.restore();
+      word(s.day+'일차  ·  '+s.species[q.kind].name+'  '+q.name,364,y+18,16,amber,'left');
+      word(Quests.status(q),653,y+18,16,'#f3d39a','right');
+      word(Quests.next(q).place+'에서 흔적 찾기',364,y+42,16,light,'left');
+      g.restore();
+    }
     function controls(){
       if(s.pointer.touch){
         plate(185,483,590,38,false,true);
@@ -122,6 +139,11 @@
       });
     }
     function meters(){
+      if(!buttons.atlas.hidden){
+        plate(...positions.atlas,hover==='atlas');
+        if(!s.pointer.touch){key(857,38,'M');word('지도',908,37)}
+        else word('지도',890,37);
+      }
       plate(...positions.menu,hover==='menu');
       Daylight.sky(g,s);
       if(buttons.observe&&!buttons.observe.hidden){
@@ -160,27 +182,28 @@
         rect(i<0?277:x,58,109,1,'#805938');
         for(let j=-4;j<=4;j++)rect(x-4+abs(j),58+j,9-2*abs(j),1,'#d59950');
       }
-      word('일시정지',480,58,32,amber);
-      word(s.day+'일차',359,94,16,'#edc789');
-      icon('paw',418,93,1.5);word(s.caught+' / '+s.quota+'마리',483,94);
-      icon('cup',560,93,1.5);word(s.score+'점',582,94,16,light,'left');
+      word(s.resuming?'탐험 이어하기':'일시정지',480,58,32,amber);
+      word(s.day+'일차',320,94,16,'#edc789');
+      word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
+      icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
       setting('sound',s.muted?'muted':'sound');
       setting('expand',document.fullscreenElement?'shrink':'expand');
       rect(277,177,406,1,'#755338');
       const rows=s.pointer.touch?
         [['왼쪽 드래그','이동'],['관찰 버튼','흔적 보기 / 숨기기'],['관찰 중 흔적 터치','추적'],['동물 터치','1인칭으로 관찰'],
          ['1인칭 원 안 / 밖 터치','사격 / 1인칭 종료'],['쓰러진 동물 / 작업 중 터치','무두질 / 타이밍 입력'],
-         ['텐트 터치','야영지 복귀 · 목표 달성 후 거래'],['상단 풍경 터치','일시정지']]:
-        [['WASD · 방향키 / Space','이동 / 구르기'],['Q / 흔적 클릭','관찰 전환 / 추적'],
+         ['지프 · 텐트 터치','운전 · 야영 · 본부 거래'],['상단 풍경 터치','일시정지']]:
+        [['WASD · 방향키 / Space','이동 / 구르기'],['Q / M','흔적 관찰 / 지도와 의뢰'],
          ['E','가까운 흔적 추적 · 무두질 · 타이밍'],['C 길게 / Ctrl 짧게','은신 유지 / 은신 전환'],
          ['V / Shift 길게','1인칭 전환 / 숨 참기'],['1인칭에서 왼쪽 클릭','사격'],
-         ['오른쪽 클릭','이동 / 1인칭 종료'],['R / B','야영지 복귀 / 목표 달성 후 거래']];
+         ['J','지프 탑승 · 하차 / 야영'],['R / B','본부 복귀 / 의뢰 완료 후 거래']];
       for(let i=0;i<rows.length;i++){
         word(rows[i][0],281,196+i*21,16,amber,'left');
         word(rows[i][1],679,196+i*21,16,light,'right');
       }
       rect(277,362,406,1,'#755338');
-      word(s.fullscreenError||'밤이 되면 야영지 밖에서 체력이 줄어듭니다.',480,381,16,'#edc789');
+      const help=s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
+      word(s.fullscreenError||help,480,381,16,'#edc789');
       button('pause','계속하기',true);
       button('restart','첫날부터 다시 시작');
     }
@@ -194,7 +217,7 @@
       }
       const win=s.mode!=='lost';
       word(win?(s.mode==='next'?s.day+'일차 완료':'사냥 성공!'):'추위로 쓰러짐',480,151,32,amber);
-      word(win?(s.bonus?'일몰 전 귀환  +'+s.bonus+'점':'야간 귀환 성공'):s.day+'일차 사냥  '+s.caught+' / '+s.quota+'마리',480,187);
+      word(win?s.quest.name+' 의뢰 보상  +'+s.quest.reward+' G':s.day+'일차  ·  '+s.quest.name+'  ·  '+Quests.status(s.quest),480,187);
       rect(332,209,296,1,'#755338');
       icon('cup',401,238,1.6);word(String(s.score).padStart(5,'0')+'점',505,239,32,light);
       word((s.record?'신기록!   ':'최고 기록   ')+s.best+'점',480,276,16,amber);
@@ -258,7 +281,8 @@
         if(s.pointer.touch)avoid(positions.observe);
         if(s.placeTime>0)avoid([0,0,290,62]);
         if(s.cold)avoid([413,73,134,30]);
-        if(s.mode==='ready')avoid([36,482,888,40]);
+        if(s.journey.car.driving)avoid(s.hintTime>0?[244,427,472,91]:[332,475,296,43]);
+        else if(s.mode==='ready')avoid([36,482,888,40]);
         else if(s.fieldDone||s.evening){
           if(s.reward)avoid([299,369,362,157]);
           else avoid(trackBox?[18,439,612,87]:[330,439,300,87]);
@@ -284,10 +308,11 @@
     function overlay(){
       const p=s.hero,ptr=s.pointer,st=s.stick;
       const cx=s.cam.x,cy=s.cam.y;
-      leather.field();
+      if(!s.journey.mounted)leather.field();assignment();
       place();
       const trackBox=tracking();
       navigation(trackBox);
+      JourneyUI.field(g,s,{word,rect,key,cut});
       if(s.mode==='ready'){
         if(s.focus<=.02)icon('arrow',(p.x-cx)*2,(p.y-cy)*2-73+R(sin(s.now*3)*3),2,false);
         if(p.sneak)word('은신',(p.x-cx)*2,(p.y-cy)*2+16,16,amber);
@@ -310,8 +335,8 @@
       const target=s.hover;
       if(target?.alive&&!ptr.touch){
         const x=(target.x-cx)*2,y=(target.y-target.flight-cy)*2,h=Wildlife.sizes[target.kind][1];
-        const tag=target.meta.name+'  '+Roaming.metres(p,target)+' m'
-          +(Trails.matches(s,target)?'  ·  추적 대상':'')+(target.warning>0?'  ·  경계 중':'');
+        const tag=Quests.title(s,target)+'  '+Roaming.metres(p,target)+' m'
+          +(Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
         g.font='16px Neo,monospace';
         const tw=R(g.measureText(tag).width)+105;
         let yy=y-2*h-21;
@@ -343,7 +368,9 @@
       const on=dialog();
       lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;
       for(let [id,b] of Object.entries(buttons)){
-        if(s.lens&&!on)b.hidden=true;
+        if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
+        else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
+        else if(id==='atlas')b.hidden=on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
         else if(id==='menu')b.hidden=on||s.arriving||s.shop||!!s.work;
         else if(id==='observe'){
@@ -358,7 +385,7 @@
       buttons.pause.ariaLabel='계속하기';
       buttons.sound.ariaLabel=s.muted?'소리 켜기':'소리 끄기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||s.shop?'default':s.work||s.fieldDone?'pointer':'none';
+      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
@@ -369,7 +396,11 @@
     function render(){
       if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking)sync();
       g.save();g.scale(2,2);
-      if(dialog())panel();
+      if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
+      else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});
+      else if(dialog())panel();
+      else if(s.journey.rest)JourneyUI.rest(g,s,{word,rect,cut});
+      else if(s.journey.busy){}
       else if(s.arriving)introHint();
       else if(s.shop)leather.shop();
       else if(s.work)leather.work();

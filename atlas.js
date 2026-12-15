@@ -1,0 +1,538 @@
+// Hand-surveyed atlas. Only visited terrain, field notes and fixed landmarks
+// enter the save file. A rumour on the map never points to a live animal.
+(() => {
+  'use strict';
+  const {round:R,floor:F,max,min,sin,cos,hypot,abs,PI}=Math;
+  const clamp=(v,lo,hi)=>max(lo,min(v,hi));
+  const W=640,H=360,X=53,Y=91,WW=576,HH=324;
+  const west=Land.west,north=Land.north;
+  const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+  const key='goldmarsh.survey.v1';
+  const paper='#e4c890',ink='#513825',brown='#764128',muted='#825d3d',cream='#ffedbc',red='#aa4523',teal='#395e53';
+  function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
+  const pen=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
+  function line(g,x,y,u,v,c,w=1){
+    const d=max(1,R(hypot(u-x,v-y)));
+    for(let i=0;i<=d;i++)pen(g,x+(u-x)*i/d,y+(v-y)*i/d,w,w,c);
+  }
+  function plant(g,x,y,h,c,pine,highlight){
+    pen(g,x,y-h/2,1,h/2,c);
+    for(let j=0;j<h-2;j++){
+      const w=pine?F((j+(j%3)*.68)*.3):R(Math.sqrt(max(0,1-((j-h*.37)/h*2.5)**2))*h*.32);
+      pen(g,x-w,y+j-h,2*w+1,1,c);if(w>0)pen(g,x-w,y+j-h,w,1,highlight);
+    }
+  }
+  function chart(){
+    const layer=canvas(W,H),g=layer.getContext('2d',{willReadFrequently:true}),rng=random(7291);
+    const grass={pine:'#8f995e',maple:'#d4a055',marsh:'#b9b276',meadow:'#d6be7e',
+      river:'#bdb578',lake:'#c6b879',falls:'#aca078'};
+    for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+      const x=west+i*6,y=north+j*6,shore=Marsh.shore(x,y),road=Terrain.trail(x,y);
+      const biome=Land.region(x,y);
+      const value=sin(x*.013+cos(y*.015)*3)+cos(y*.024-x*.008)+.4*sin(x*.15+y*.06);
+      const blue=shore<0;
+      const color=blue?(shore>-6?'#4e736e':shore>-13?'#a8c2a5':shore>-39?'#78a49c':'#69938c'):
+        Terrain.wall(x,y)?'#837454':shore<6?'#f3d497':grass[biome];
+      pen(g,i,j,1,1,color);
+      const k=F((value+2.4)*4);
+      if(k%4===0||rng()<.29)pen(g,i,j,1,1,k<8?'#68441a22':'#ffe7a536');
+      if(road<4&&(!Land.isWetland(x,y)||y<50))pen(g,i,j,1,1,blue?'#71442f':'#985831');
+      else if(road<8&&!blue)pen(g,i,j,1,1,'#e9c085');
+      if(shore<-20&&rng()<.043)pen(g,i,j,3,1,'#d3daaf9e');
+    }
+    for(let j=5;j<H;j+=5)for(let i=2;i<W;i+=6){
+      const u=i+F(rng()*5),v=j+F(rng()*4),x=west+u*6,y=north+v*6,b=Land.region(x,y);
+      if(Terrain.trail(x,y)<11||Marsh.shore(x,y)<10||Terrain.wall(x,y))continue;
+      const pine=b==='pine'||b==='falls',maple=b==='maple';
+      if(rng()<(pine?.78:maple?.6:b==='marsh'?.24:.09)){
+        plant(g,u,v,F(6+rng()*5),pine?'#415e42':maple?'#9b4f24':'#707338',pine,pine?'#73854f':maple?'#d27736':'#989640');
+      }
+    }
+    for(const b of Crossings.spans){
+      const x=R((b.x-west)/6),y=R((b.y-north)/6),u=R((b.u-west)/6),v=R((b.v-north)/6);
+      line(g,x-1,y-1,u-1,v-1,'#713f28',4);line(g,x,y,u,v,'#dda56a',2);
+    }
+    for(const f of Terrain.falls){
+      const x=R((f.x-west)/6),y=R((f.y-north)/6);
+      for(let i=-9;i<=9;i++){
+        const w=R(sin(i*3)*2);
+        pen(g,x+i,y-6,1,13+w,i%3===0?'#709795':'#d2dec3');
+        pen(g,x+i,y+5+w,1,2,'#fff1c9');
+      }
+    }
+    return layer;
+  }
+  function parchment(){
+    const layer=canvas(W,H),g=layer.getContext('2d'),rng=random(608);
+    pen(g,0,0,W,H,'#dfc591');
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const v=sin(x*.014)+sin(y*.033+cos(.024*x))+.46*cos(x*.044+y*.008)+.18*sin(x*.108+y*.07);
+      if((v*4+23)%1<.07)pen(g,x,y,1,1,'#90603821');
+      if(rng()<.18)pen(g,x,y,1,1,rng()>.5?'#88502a13':'#fff9d228');
+    }
+    for(let i=0;i<38;i++){
+      const x=rng()*W,y=4+rng()*(H-8),width=12+rng()*41;
+      for(let j=0;j<width;j++)pen(g,x+j,y+sin(j*.071)*4,1,1,'#8e652b1f');
+    }
+    for(let x=0;x<W;x+=40)pen(g,x,0,1,H,'#96663224');
+    for(let y=0;y<H;y+=40)pen(g,0,y,W,1,'#96663224');
+    return layer;
+  }
+  function inside(x,y,a,b,w,h){return x>=a&&x<a+w&&y>=b&&y<b+h}
+  function create(s){
+    const memo=document.getElementById('mapnote');
+    let saved={};
+    try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+    const valid=a=>a&&a.x>=west&&a.x<=Land.east&&a.y>=north&&a.y<=Land.south;
+    const list=(a)=>Array.isArray(a)?a.filter(valid):[];
+    const data={
+      seen:new Set(Array.isArray(saved.seen)?saved.seen.filter(k=>Number.isInteger(k)&&k>=0&&k<3600):[]),
+      journal:Object.fromEntries(Object.entries(saved.journal||{}).filter(([coat,v])=>Object.hasOwn(Quests.coats,coat)&&v&&Number.isInteger(v.level)&&v.level>0&&v.level<=3&&typeof v.place==='string'&&typeof v.weather==='string')),
+      notes:list(saved.notes).filter(n=>typeof n.text==='string'),
+      habitats:list(saved.habitats).filter(h=>Object.hasOwn(s.species,h.kind)),
+      camps:new Set(Array.isArray(saved.camps)?saved.camps:[])
+    };
+    // Entries remember encounters, never the current coordinates of a resident.
+    const guide=[
+      ['star','deer','별처럼 모인 흰 반점','바람 들판'],
+      ['ash','boar','등을 따라 솟은 은갈기','솔바람 숲'],
+      ['moon','fox','눈처럼 흰 꼬리 끝','붉은 단풍골'],
+      ['soot','rabbit','숯빛 털에 흰 가슴','들판과 숲'],
+      ['silk','crane','옅은 금빛 날개깃','물가와 여울']
+    ];
+    let album=false,detail=null;
+    function observe(a,level){
+      if(!a.coat||!Object.hasOwn(Quests.coats,a.coat))return;
+      const old=data.journal[a.coat];
+      if(old?.level>=level)return;
+      data.journal[a.coat]={level,place:Land.location(a.x,a.y),day:s.day,weather:s.weather.name};
+      if(level===2){
+        s.hintTime=2.3;s.alert=Quests.coats[a.coat]+' 관찰 기록  ·  M 도감';
+        MarshAudio.play('page');
+      }
+      save();flush();
+    }
+    let full,blank,layer=canvas(W,H),mask=canvas(W,H),dirty=true,pending=false;
+    let view={x:0,y:0,zoom:1},drag=null,selected=null,editing=null,hover=null;
+    const api={opened:false,data,open,close,step,render,press,move,drop,wheel,record,keyDown,flush,reset,
+      observe,get editing(){return !!editing}};
+    function save(){pending=true}
+    function flush(){
+      if(!pending)return;
+      try{localStorage.setItem(key,JSON.stringify({...data,seen:[...data.seen],camps:[...data.camps]}));pending=false}catch{}
+    }
+    window.addEventListener('pagehide',flush);
+    let clock=0,lastCell=-1,tail=[],lastLens=null,watched=0;
+    function reset(){close();lastCell=-1;tail=[];clock=0;step(0)}
+    function step(dt){
+      const p=s.hero;
+      const i=F((p.x-west)/48),j=F((p.y-north)/48),cell=j*80+i;
+      if(lastCell!==cell){
+        lastCell=cell;
+        if(!data.seen.has(cell)){data.seen.add(cell);dirty=true;save()}
+        tail.push({x:p.x,y:p.y});if(tail.length>150)tail.shift();
+      }
+      for(const camp of s.journey?.camps||[]){
+        if(!data.camps.has(camp.id)&&hypot(camp.x-p.x,camp.y-p.y)<142){
+          data.camps.add(camp.id);save();s.onDiscover?.(camp);
+        }
+      }
+      if(s.lens&&s.hover){
+        if(lastLens===s.hover)watched+=dt;
+        else{watched=0;lastLens=s.hover}
+        if(watched>=1){record(s.hover);observe(s.hover,2);watched=-100}
+      }else lastLens=null;
+      if((clock+=dt)>1.8){clock=0;flush()}
+    }
+    function record(b){
+      observe(b,1);
+      // A habitat is a district observed on foot, never a moving pointer.
+      const x=R(b.x/96)*96,y=R(b.y/96)*96;
+      if(data.habitats.some(h=>h.kind===b.kind&&hypot(h.x-x,h.y-y)<205))return;
+      data.habitats.push({x:clamp(x,west+8,Land.east-8),y:clamp(y,north+8,Land.south-8),kind:b.kind});
+      save();
+    }
+    function rebuild(){
+      if(!full){full=chart();blank=parchment()}
+      const ctx=layer.getContext('2d'),m=mask.getContext('2d');
+      ctx.clearRect(0,0,W,H);m.clearRect(0,0,W,H);
+      for(const v of data.seen){
+        const x=(v%80)*8+4,y=F(v/80)*8+4;
+        const r=m.createRadialGradient(x,y,18,x,y,35);
+        r.addColorStop(0,'#fff');r.addColorStop(.58,'#ffffffe1');r.addColorStop(1,'#ffffff00');
+        pen(m,x-35,y-35,70,70,r);
+      }
+      ctx.drawImage(full,0,0);ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
+      ctx.globalCompositeOperation='destination-over';ctx.drawImage(blank,0,0);ctx.globalCompositeOperation='source-over';
+      dirty=false;
+    }
+    const factor=()=>WW/3840*view.zoom;
+    const xy=p=>[R(X+WW/2+(p.x-view.x)*factor()),R(Y+HH/2+(p.y-view.y)*factor())];
+    const unproject=(x,y)=>({x:R(view.x+(x-X-WW/2)/factor()),y:R(view.y+(y-Y-HH/2)/factor())});
+    function fit(){
+      const w=1920/view.zoom,h=1080/view.zoom;
+      view.x=clamp(view.x,west+w,Land.east-w);
+      view.y=clamp(view.y,north+h,Land.south-h);
+    }
+    function focus(){
+      const p=s.hero,site=Quests.next(s.quest)||s.camp;
+      const zoom=clamp(min(2960/(abs(site.x-p.x)+530),1590/(abs(site.y-p.y)+385)),1,3.2);
+      view={x:(p.x+site.x)/2,y:(p.y+site.y)/2,zoom};fit();
+    }
+    function wheel(x,y,d){
+      if(editing||!api.opened||!inside(x,y,X,Y,WW,HH))return;
+      const p=unproject(x,y);
+      view.zoom=clamp(view.zoom*(d<0?1.33:1/1.33),1,4.5);
+      const q=unproject(x,y);view.x+=p.x-q.x;view.y+=p.y-q.y;fit();
+    }
+    function open(){
+      if(dirty)rebuild();focus();album=false;detail=null;api.opened=true;selected=null;drag=null;hover=null;flush();
+    }
+    function close(){
+      api.opened=false;drag=null;selected=null;hideEditor();flush();
+    }
+    function hideEditor(){
+      memo.blur();memo.hidden=true;memo.value='';editing=null;
+    }
+    function edit(pin){
+      selected=null;editing=pin;
+      memo.value=pin.text||'';memo.hidden=false;
+      memo.focus({preventScroll:true});memo.select();
+    }
+    function saveNote(){
+      if(!editing)return;
+      const pin=editing;pin.text=memo.value.trim().slice(0,45)||'내 표식';
+      if(!data.notes.includes(pin))data.notes.push(pin);
+      hideEditor();save();flush();selected=pin;MarshAudio.play('page');
+    }
+    function keyDown(e){
+      if(editing){
+        if(e.isComposing||e.keyCode===229)return;
+        if(e.code==='Enter'){e.preventDefault();saveNote()}
+        if(e.code==='Escape'){e.preventDefault();hideEditor()}
+        return;
+      }
+      if(e.code==='Tab'){if(!e.repeat){selected=detail=null;album=!album;MarshAudio.play('page')}return}
+      if(e.code==='Equal'||e.code==='NumpadAdd')wheel(341,253,-1);
+      else if(e.code==='Minus'||e.code==='NumpadSubtract')wheel(341,253,1);
+      else if(e.code==='Home')focus();
+      else if(e.code==='Digit0'){view.zoom=1;fit()}
+    }
+    function hit(x,y,spots,r){
+      return spots.find(p=>{const [a,b]=xy(p);return hypot(x-a,y-b)<r});
+    }
+    function center(o){
+      view={x:o.x,y:o.y,zoom:3.6};fit();MarshAudio.play('page');
+    }
+    function press(x,y,button){
+      if(inside(x,y,881,36,35,36))return 'close';
+      if(editing){
+        if(inside(x,y,675,412,110,41))hideEditor();
+        else if(inside(x,y,796,412,109,41))saveNote();
+        return;
+      }
+      if(inside(x,y,805,38,66,36)){
+        album=selected?false:!album;detail=selected=null;MarshAudio.play('page');return;
+      }
+      if(album){
+        if(detail&&inside(x,y,676,412,230,41)){detail=null;return}
+        if(!detail&&inside(x,y,674,127,232,290)){
+          detail=guide[F((y-127)/58)];MarshAudio.play('page');return;
+        }
+      }
+      if(!album&&!selected){
+        const q=s.quest,goal=Quests.next(q);
+        if(inside(x,y,675,287,229,120)){
+          const site=q.sites[F((y-287)/24)];
+          if(site?.found){selected=site;center(site)}
+          else if(site&&goal===site)center(site);
+          return;
+        }
+        if(inside(x,y,674,411,232,57)){center(goal||s.camp);return}
+      }
+      if(selected){
+        if(inside(x,y,676,412,230,41)){if(selected.evidence)focus();selected=null;return}
+        if(data.notes.includes(selected)){
+          if(inside(x,y,675,355,110,39)){edit(selected);return}
+          if(inside(x,y,796,355,109,39)){
+            data.notes.splice(data.notes.indexOf(selected),1);save();flush();selected=null;return;
+          }
+        }
+      }
+      if(inside(x,y,434,43,70,33)){view.zoom=1;fit();return}
+      if(inside(x,y,510,43,47,33)){focus();return}
+      if(inside(x,y,560,43,32,33)){wheel(341,253,1);return}
+      if(inside(x,y,597,43,32,33)){wheel(341,253,-1);return}
+      if(inside(x,y,X,Y,WW,HH)&&!button)drag={x,y,a:view.x,b:view.y,moved:false};
+    }
+    function move(x,y){
+      hover={x,y};
+      if(!drag)return;
+      if(!drag.moved&&hypot(x-drag.x,y-drag.y)<4)return;
+      drag.moved=true;
+      view.x=drag.a+(drag.x-x)/factor();view.y=drag.b+(drag.y-y)/factor();fit();
+    }
+    function drop(x,y){
+      if(!drag)return;
+      const click=!drag.moved&&inside(x,y,X,Y,WW,HH);drag=null;
+      if(!click)return;
+      const note=hit(x,y,data.notes,16);
+      const habitat=hit(x,y,data.habitats,11);
+      const camp=hit(x,y,[s.camp,s.journey.car,...(s.journey?.camps||[]).filter(c=>data.camps.has(c.id))],14);
+      const selectedSpot=note||hit(x,y,s.quest.sites.filter(a=>a.found),10)||camp||habitat;
+      if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
+      album=false;edit(unproject(x,y));
+    }
+    let grain;
+    function binding(g,rect,cut){
+      rect(0,0,960,540,'#130e0cb5');
+      cut(23,22,914,504,'#170f0b9c',8);
+      cut(24,15,912,504,'#352016',8);
+      cut(28,18,904,497,'#814128',6);
+      cut(32,22,896,489,'#a36335',6);
+      cut(35,25,890,482,'#936239',4);
+      cut(37,28,886,476,'#c09459',5);
+      cut(38,27,884,473,paper,5);
+      if(!grain){
+        grain=canvas(882,470);
+        const grainCtx=grain.getContext('2d'),rng=random(42);
+        for(let i=0;i<49000;i++)pen(grainCtx,1+rng()*878,1+rng()*468,1+F(rng()*3),1,rng()>.5?'#9e572016':'#fffae124');
+      }
+      g.drawImage(grain,39,28);
+      for(const x of [38,642,651,921]){
+        const dark=g.createLinearGradient(x-17,0,x+17,0);
+        dark.addColorStop(0,'#5b290e00');dark.addColorStop(.5,'#5b290e34');dark.addColorStop(1,'#5b290e00');
+        rect(max(x-17,38),30,x===38||x===921?17:34,468,dark);
+      }
+      rect(645,27,3,474,'#845636');rect(648,28,2,473,'#f8dfa4');
+      for(let i=0;i<11;i++){
+        const y=50+43*i;
+        cut(638,y,19,6,'#634329',2);rect(637,y,20,2,'#c79965');
+        rect(638,y,6,1,cream);
+      }
+    }
+    function compass(g,x,y,label){
+      g.save();g.translate(x,y);g.globalAlpha=.83;
+      g.strokeStyle='#644323ad';g.lineWidth=1;
+      for(const r of [19,22]){g.beginPath();g.arc(0,0,r,0,PI*2);g.stroke()}
+      for(let j=0;j<4;j++){
+        const length=j===0?30:23;
+        for(let i=0;i<length;i++){
+          const r=R(5*(1-i/length));
+          pen(g,-r,-i,r+1,1,j===0?red:ink);pen(g,1,-i,r,1,cream);
+        }
+        g.rotate(PI/2);
+      }
+      pen(g,-2,-2,5,5,ink);pen(g,-1,-1,3,3,paper);
+      label('N',0,-39,16,ink);g.restore();
+    }
+    function render(g,{word,rect,icon,cut}){
+      const print=(a,x,y,z=16,c=ink,align='center')=>word(a,x,y,z,c,align,0);
+      const fitText=(a,x,y,w,z=16,c=ink,align='left')=>{
+        g.font=z+'px Neo,monospace';print(a,x,y,min(z,F(z*w/max(1,g.measureText(a).width))),c,align);
+      };
+      const tab=(x,y,w,h,text,active=false,clr=teal)=>{
+        const hot=hover&&inside(hover.x,hover.y,x,y,w,h);
+        cut(x,y,w,h,hot?brown:clr,3);
+        cut(x+1,y+1,w-2,h-2,active?hot?brown:clr:hot?'#fed796':'#e4bd7b',3);
+        print(text,x+w/2,y+h/2,16,active?cream:ink);
+      };
+      const marker=(x,y,color)=>{
+        cut(x-5,y-5,11,11,ink,3);cut(x-4,y-4,9,9,color,2);
+        rect(x-2,y+5,5,3,ink);rect(x-1,y+8,3,2,ink);
+        rect(x-2,y-2,3,3,'#fff4d3');
+      };
+      binding(g,rect,cut);
+      print('탐험 지도',58,59,24,ink,'left');print('•',172,59,16,muted);
+      fitText(s.region+'  ·  '+s.weather.name,188,60,236,16,teal);
+      tab(434,43,70,33,'전체',view.zoom===1);
+      tab(510,43,47,33,'나');tab(560,43,32,33,'−');tab(597,43,32,33,'+');
+      rect(X-5,Y-5,WW+10,HH+10,'#8b6034');rect(X-4,Y-4,WW+8,HH+8,'#f8e4b6');rect(X-2,Y-2,WW+4,HH+4,brown);
+      g.save();g.beginPath();g.rect(X,Y,WW,HH);g.clip();
+      const x0=(view.x-west)/6-W/(2*view.zoom),y0=(view.y-north)/6-H/(2*view.zoom);
+      g.imageSmoothingEnabled=false;g.drawImage(layer,x0,y0,W/view.zoom,H/view.zoom,X,Y,WW,HH);
+      for(let i=1;i<tail.length;i++){
+        const prev=tail[i-1],p=tail[i];
+        if(hypot(prev.x-p.x,prev.y-p.y)>90)continue;
+        const [a,b]=xy(prev),[x,y]=xy(p);
+        line(g,a,b,x,y,'#662e1980',1);
+        rect(x-1,y-1,3,3,'#854927be');
+      }
+      const q=s.quest,goal=Quests.next(q);
+      if(goal){
+        const [x,y]=xy(goal);
+        const radius=clamp(factor()*(Quests.confirmed(q)?232:85),19,130);
+        g.save();g.translate(x,y);
+        g.beginPath();g.ellipse(0,0,radius,radius*.83,-.16,0,PI*2);
+        g.fillStyle='#c9601730';g.fill();
+        g.strokeStyle=red;g.lineWidth=2;g.setLineDash([6,3]);g.stroke();
+        g.restore();
+        print('?',x,y,23,red);
+      }
+      for(const b of data.habitats){
+        const [x,y]=xy(b);
+        cut(x-9,y-9,18,18,'#3c5944',4);icon('paw',x,y,1,false);
+      }
+      for(const site of q.sites)if(site.found){
+        const [x,y]=xy(site);
+        cut(x-7,y-7,15,15,teal,3);line(g,x-4,y,x-1,y+3,cream,2);line(g,x-1,y+3,x+4,y-4,cream,2);
+      }
+      for(const c of [s.camp,...(s.journey?.camps||[]).filter(c=>data.camps.has(c.id))]){
+        const [x,y]=xy(c);cut(x-12,y-9,25,18,ink,4);icon('tent',x,y-1,1.5,false);
+      }
+      const vehicle=s.journey?.car||Arrival.park;
+      if(!vehicle.driving){
+        const [x,y]=xy(vehicle);
+        cut(x-12,y-9,25,18,ink,4);rect(x-8,y-2,17,5,'#bfc779');rect(x-8,y-6,12,4,'#d2d18a');
+        rect(x-6,y-5,4,3,'#566059');rect(x,y-5,3,3,'#46554b');
+        for(const dx of [-6,4])rect(x+dx,y+3,4,3,'#bb9b71');
+      }
+      for(const pin of data.notes){const [x,y]=xy(pin);marker(x,y,red)}
+      if(editing){const [x,y]=xy(editing);marker(x,y,red)}
+      let [px,py]=xy(s.hero);
+      cut(px-7,py-7,15,15,cream,4);cut(px-5,py-5,11,11,red,4);rect(px-2,py-2,5,5,cream);
+      const hoverSpot=hover&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...data.habitats],12);
+      if(hoverSpot){
+        const label=hoverSpot.text||s.species[hoverSpot.kind].name+' 서식지';
+        const [x,y]=xy(hoverSpot),w=180,xx=clamp(x,X+93,X+WW-93),yy=clamp(y-29,Y+14,Y+HH-14);
+        cut(xx-w/2,yy-13,w,26,'#462d1bf1',4);fitText(label.slice(0,13),xx,yy,166,15,cream,'center');
+      }
+      if(!inside(px,py,X+494,Y,82,100))compass(g,X+WW-41,Y+57,print);
+      g.restore();
+      print('●',64,442,16,red);print('현재 위치',80,442,16,ink,'left');
+      print('?',183,442,20,red);print('탐색 범위',198,442,16,ink,'left');
+      icon('tent',299,440,1.5);print('야영지',316,442,16,ink,'left');
+      cut(396,432,18,18,teal,4);icon('paw',405,441,1,false);
+      print('서식지',422,442,16,ink,'left');marker(521,439,red);print('내 표식',537,442,16,ink,'left');
+      rect(52,459,577,1,'#95704386');
+      print('빈 곳을 눌러 핀과 메모 추가   ·   끌어 이동',59,477,16,muted,'left');
+      print('M  접기',623,477,16,teal,'right');
+      print(editing?'표식 메모':selected?'탐사 기록':album?'야생 도감':'의뢰 수첩',677,59,23,ink,'left');
+      if(!editing)tab(805,38,66,36,album||selected?'의뢰':'도감',album);
+      tab(881,36,35,36,'×',false,brown);
+      rect(675,82,230,1,'#90603989');
+      if(editing){
+        print('지도에 기억할 장소',789,128,19,teal);
+        print(Land.location(editing.x,editing.y),789,164,16,brown);
+        print('메모는 45자까지 남길 수 있어요.',789,333,14,muted);
+        tab(675,412,110,41,'취소');tab(796,412,109,41,'저장',true);
+      }else if(selected?.evidence){
+        const b=selected.evidence;
+        print(q.name+'   ·   조사한 단서',790,113,16,teal);
+        fitText(selected.sign,790,151,223,22,brown,'center');
+        g.save();g.translate(790,218);g.scale(6,6);
+        Trails.ink(g,{...b,x:0,y:0},'#704a28','#c8985c',true);
+        g.restore();
+        fitText(selected.place,790,276,226,16,teal,'center');
+        rect(681,297,220,1,'#9a6e408a');
+        const lines=[];
+        for(const token of selected.note.split(' ')){
+          const last=lines.at(-1),line=(last?last+' ':'')+token;
+          g.font='16px Neo,monospace';
+          if(last&&g.measureText(line).width<=212)lines[lines.length-1]=line;
+          else lines.push(token);
+        }
+        lines.forEach((line,i)=>print(line,790,326+i*24,16,ink));
+        tab(676,412,230,41,'의뢰 수첩으로',true);
+      }else if(selected){
+        const note=data.notes.includes(selected),camp=selected===s.camp;
+        print(note?'내 표식':selected.kind?'서식지 기록':selected===s.journey.car?'지프':camp?'본부':'야영지',790,123,18,muted);
+        print(Land.location(selected.x,selected.y),790,160,22,teal);
+        if(note){
+          const text=[...selected.text];
+          for(let i=0;i<4&&text.length;i++)fitText(text.splice(0,12).join(''),690,210+28*i,205,16,ink);
+          tab(675,355,110,39,'수정');tab(796,355,109,39,'지우기',false,red);
+        }else{
+          if(selected.kind){
+            g.save();g.translate(790,268);g.scale(2.2,2.2);Wildlife.draw(g,selected.kind,0,0,1,'idle',0);g.restore();
+            print(s.species[selected.kind].name,790,286,19,ink);
+            print('흔적과 관찰을 기록한 일대',790,323,16,brown);
+          }else if(selected===s.journey.car){
+            g.save();g.translate(790,272);g.scale(1.9,1.9);
+            Arrival.vehicle(g,{...selected,x:0,y:0,hx:1,hy:0},0);g.restore();
+            print('연료 '+Math.ceil(selected.fuel*100)+'%  ·  예비 '+selected.reserve+'통',790,309,17,brown);
+            print('짐칸 가죽 '+(s.wallet.stores.jeep?.length||0)+'장',790,343,16,teal);
+          }else{
+            g.save();g.translate(790,255);g.scale(2.4,2.4);
+            if(camp)Campsite.draw(g,0,0,.8,.1);
+            else Campsite.outpost(g,{...selected,x:0,y:0},.8,.1);
+            g.restore();
+            fitText(camp?'본부  ·  의뢰 보상과 거래':selected.name,790,290,222,16,ink,'center');
+            print(camp?'R  야영지로 복귀':selected.fire>0?'모닥불이 타는 중':selected.built?'텐트 설치됨':'빈 야영지',790,328,16,brown);
+            if(!camp)print('보관한 가죽 '+(s.wallet.stores[selected.id]?.length||0)+'장',790,359,16,muted);
+          }
+        }
+        tab(676,412,230,41,'의뢰 수첩으로',true);
+      }else if(album){
+        const status=['미발견','흔적 조사','관찰 완료','사냥 기록'];
+        const habitat=entry=>{
+          const animal=s.marks.find(a=>a.coat===entry[0]);
+          return animal?Land.location(animal.home.x,animal.home.y):entry[3];
+        };
+        function portrait(coat,kind,x,y,z,revealed){
+          g.save();g.translate(x,y);g.scale(z,z);
+          if(!revealed)g.globalAlpha=.32;
+          Wildlife.draw(g,kind,0,0,-1,'idle',1,0,0,'idle',coat);
+          g.restore();
+        }
+        if(detail){
+          const [coat,kind,description]=detail,r=data.journal[coat],level=r?.level||0;
+          print(Quests.coats[coat],789,115,25,brown);
+          portrait(coat,kind,790,229,2.75,level>=2);
+          print(description,789,255,16,ink);
+          rect(676,277,228,1,'#92603978');
+          print('분포  ·  '+habitat(detail),789,302,16,teal);
+          if(r){
+            print(r.day+'일차  ·  '+status[level],789,336,17,brown);
+            fitText(r.place+'  /  '+r.weather,789,369,219,16,ink,'center');
+          }else{
+            print('1인칭 시야로 잠시 살펴보면',790,348,15,muted);
+            print('이곳에 관찰 기록이 남는다.',790,372,15,muted);
+          }
+          tab(676,412,230,41,'도감 목록',true);
+        }else{
+          const n=guide.filter(([coat])=>data.journal[coat]?.level>=2).length;
+          print('희귀 동물',679,106,17,brown,'left');
+          print(n+' / '+guide.length,900,106,17,teal,'right');
+          guide.forEach((entry,i)=>{
+            const [coat,kind]=entry,r=data.journal[coat],level=r?.level||0,y=127+58*i;
+            const hot=hover&&inside(hover.x,hover.y,674,y,232,53);
+            cut(674,y,232,53,hot?'#d39958a0':level>=2?'#8f9c5f45':'#caa06e62',3);
+            portrait(coat,kind,708,y+44,1.25,level>=2);
+            print(Quests.coats[coat],743,y+16,17,ink,'left');
+            fitText(level?status[level]+'  ·  '+r.place:habitat(entry)+' 일대',743,y+37,154,15,level?teal:muted);
+          });
+          print('V로 1초간 바라보면 기록됩니다.',790,443,15,muted);
+          print('동물을 눌러 특징 확인',790,470,15,teal);
+        }
+      }else{
+        print(s.day+'일차',901,104,16,muted,'right');
+        print(q.name,679,110,25,brown,'left');
+        print(s.species[q.kind].name,679,140,16,teal,'left');
+        print(q.reward+' G',901,139,16,brown,'right');
+        g.save();g.translate(790,216);g.scale(2.53,2.53);
+        Wildlife.draw(g,q.kind,0,0,-1,'idle',1.3,0,0,'idle',q.coat);g.restore();
+        fitText(q.feature,789,239,232,16,ink,'center');
+        rect(676,253,227,1,'#9673487a');
+        print(Quests.status(q),677,274,16,teal,'left');
+        for(let i=0;i<q.sites.length;i++){
+          const item=q.sites[i],y=299+i*24;
+          const c=item.found?teal:item===goal?red:muted;
+          if((item.found||item===goal)&&hover&&inside(hover.x,hover.y,675,y-12,229,24))cut(675,y-12,229,24,'#98683d23',2);
+          if(item.found){
+            line(g,680,y,684,y+4,c,2);line(g,684,y+4,691,y-5,c,2);
+          }else if(item===goal)print('?',686,y,18,red);
+          else rect(685,y-2,4,4,'#a6804c');
+          fitText(item.found?item.sign:item===goal?item.place:'미확인',704,y,181,16,c);
+          if(item.found)print('>',892,y,16,c);
+        }
+        const hot=hover&&inside(hover.x,hover.y,674,411,232,57);
+        cut(674,411,232,57,hot?'#cb965d':'#caa16a80',4);
+        print(q.done?'야영지에서 의뢰 정산':Quests.confirmed(q)?'마지막 목격지':'다음 탐색지',790,425,15,brown);
+        fitText(goal?.place||'R  야영지로 복귀',790,450,217,17,ink,'center');
+      }
+    }
+    return api;
+  }
+  window.Atlas={create};
+})();

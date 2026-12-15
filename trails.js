@@ -5,6 +5,10 @@
   const {abs,min,max,atan2,round:R,hypot,sin,cos,PI}=Math;
   const heading=['동','남동','남','남서','서','북서','북','북동'];
   const shapes={
+    fox:['.#..#..','...#..#','#.###..','..####.','..###..'],
+    fur:['......##','...#.##.','..#.##.#','.#.##.#.','..##.#..','.##.#...','###.....'],
+    soil:['..#...#..','###.###..','..###.##.','.#.....##','##.####..','..##..##.'],
+    bark:['.#..#..#','.#..#..#','.#.#..#.','#..#..#.','#.#..#..','..#.....'],
     deer:['..#.#..','.##.##.','.##.##.','.##.##.','.#...#.'],
     boar:['.##.##.','###.###','###.###','.##.##.','.......','.#...#.'],
     crane:['...#...','#..#..#','.#.#.#.','..###..','...#...','...#...'],
@@ -19,14 +23,15 @@
   }
   const distance=(p,b)=>hypot(p.x-b.x,p.y-b.y);
   const bearing=(x,y)=>heading[(R(atan2(y,x)*4/PI)+8)%8]+'쪽';
-  const sign=b=>({print:b.running?'뛴 자국':'발자국',grass:'눌린 풀',branch:'꺾인 가지',feather:'깃털'})[b.type];
+  const sign=b=>({fur:'털 뭉치',bark:'긁힌 껍질',soil:'파인 흙',print:b.running?'뛴 자국':'발자국',grass:'눌린 풀',branch:'꺾인 가지',feather:'깃털'})[b.type];
   const variants={
+    fox:['좁은 앞발','작은 발톱','가는 발볼','긴 발바닥'],
     deer:['좁은 발굽','넓은 발굽','끝이 뾰족한 발굽','갈라진 왼발굽'],
     boar:['짧은 발굽','둥근 발굽','넓은 발굽','긴 발굽'],
     rabbit:['작은 뒷발','긴 뒷발','둥근 뒷발','넓은 뒷발'],
     crane:['긴 가운데 발가락','좁은 발가락','넓게 벌어진 발가락','짧은 발가락']
   };
-  const trait=b=>variants[b.kind][b.id%4];
+  const trait=b=>({star:'넓은 발굽',ash:'둥근 발굽',moon:'가는 발볼'})[b.coat]||variants[b.kind][b.id%4];
   function describe(s,b){
     const age=s.roaming.age(b);
     const when=age<14?'방금 전':age<58?'조금 전':age<115?'한참 전':'희미함';
@@ -49,7 +54,9 @@
   function finish(s,b){
     s.reading=null;
     if(s.roaming.age(b)>=b.life||!s.marks.some(a=>a.id===b.id&&a.alive))return;
-    if(s.track&&s.track.id!==b.id&&s.compared!==b){
+    s.atlas.record(b);
+    const primary=Quests.inspect(s,b);
+    if(!primary&&s.track&&s.track.id!==b.id&&s.compared!==b){
       s.compared=b;s.explanation=6;
       return;
     }
@@ -62,6 +69,7 @@
   function select(s,b){
     if(!b||distance(s.hero,b)>29||s.reading||s.hero.roll)return false;
     s.tracking=true;s.hintTime=0;s.trace=b;s.listening=0;s.heard='';
+    s.quest.readTime=0;
     if(b===s.track||b===s.compared){
       finish(s,b);
     }else{
@@ -94,7 +102,7 @@
     s.explanation=max(0,s.explanation-real);
     if(!watching){s.reading=null;s.listening=0;s.heard='';return}
     const p=s.hero,r=s.roaming;
-    s.trace=r.near(p.x,p.y,25);
+    s.trace=Quests.near(s,p.x,p.y,26)||r.near(p.x,p.y,25);
     if(s.track&&!s.marks.some(a=>a.id===s.track.id&&a.alive))s.track=null;
     if(s.compared&&(distance(p,s.compared)>29||s.explanation<=0))s.compared=null;
     if(s.reading){
@@ -115,11 +123,17 @@
   function message(s){
     const t=s.track,b=s.trace,v=s.compared,f=s.reading?.b;
     const button=s.pointer.touch?'터치':'E';
+    const q=s.quest;
     if(f)return ['흔적을 살피는 중',sign(f)];
+    if(q.readTime>0&&q.last)return [q.name+'  ·  '+q.last.sign+'  ·  '+Quests.status(q),q.last.note];
+    if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,Quests.guide(s)];
     if(v)return [describe(s,v),trait(v)+'  ·  다른 개체  ·  '+button+' 추적 변경'];
     if(t&&s.explanation>0&&(!b||b===t||distance(t,s.hero)<15)){
       const n=record(s,t).length;
       return [describe(s,t),(n>1?'일치  ·  ':'')+findings(s,t)];
+    }
+    if(!q.done&&(!b||b===t)&&(!t||Quests.target(s,t))){
+      return [q.name+'  ·  '+Quests.status(q),s.heard||Quests.guide(s)];
     }
     if(b&&b!==t){
       const what=b.type==='print'?'발자국':sign(b);
@@ -155,9 +169,10 @@
     for(const b of s.roaming.visible(cam)){
       const d=distance(p,b),fade=min(1,3*(1-s.roaming.age(b)/b.life));
       const known=record(s,b)?.includes(b);
-      const marked=b===s.trace||b===s.reading?.b;
+      const important=b.sign!=null&&!s.quest.sites[b.sign].found;
+      const marked=important||b===s.trace||b===s.reading?.b;
       const notable=b.type!=='print'||b.into||b.out||b.seq%3===1;
-      const area=38+min(1,s.listening/1.55)*22;
+      const area=(important?75:38)+min(1,s.listening/1.55)*22;
       const active=mode*min(1,max(0,(area-d)/16))*(marked?1:known?.88:notable?.59:.06);
       if(active<.08){
         g.globalAlpha=fade*(b.wet?.21:.32);
@@ -173,6 +188,17 @@
       const old=known&&b!==sel;
       g.globalAlpha=fade*min(1,active+.2)*(old?.58:1);
       ink(g,b,old?'#ffb355':s.roaming.age(b)<28?'#fffddb':'#ffde74','#683e21',true);
+      if(important){
+        g.globalAlpha=active;
+        for(let i=0;i<3;i++){
+          const u=(s.now*.54+i*.333)%1;
+          g.fillStyle=i===1?'#fffddd':'#ffc34d';g.globalAlpha=active*sin(u*PI);
+          g.fillRect(x+R(sin(i*2.1+.5)*8),y-R(6+u*15),2,2);
+        }
+        g.fillStyle='#fff2b7';g.globalAlpha=active*pulse;
+        for(let i=-3;i<=3;i++)g.fillRect(x-3+abs(i),y-13+i,7-abs(i)*2,1);
+        g.fillStyle='#895921';g.fillRect(x-1,y-14,3,3);
+      }
       if(active>.28)openings.push({x,y,rx:18,ry:16,amount:active*.85});
       if(known&&b===s.trace){
         g.fillStyle='#fff3b9';
@@ -185,5 +211,5 @@
     g.restore();
     return openings;
   }
-  window.Trails={step,select,describe,paint,message,matches,bonus};
+  window.Trails={ink,step,select,describe,paint,message,matches,bonus};
 })();

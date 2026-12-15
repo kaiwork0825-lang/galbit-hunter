@@ -24,7 +24,7 @@
       else cloth.push([j,i-24,1,1,color]);
     }
   }
-  function draw(g,x,y,t,night=0) {
+  function draw(g,x,y,t,night=0,lit=true) {
     g.save();g.translate(R(x),R(y));
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
     const line=(x,y,u,v,c,w=1)=>{
@@ -103,13 +103,14 @@
     glow(-1,-4,9,.06+night*.40);
     // Stone fire ring, split logs and a looping flame.
     oval(19,-3,8,3,'#42332b87');oval(19,-3,6,2,'#502820');
-    glow(19,-5,10,.21+.12*flutter+.22*night);
+    if(lit)glow(19,-5,10,.21+.12*flutter+.22*night);
     for(let i=0;i<10;i++){
       const a=i*.628, xx=R(18+6*cos(a)),yy=R(-4+3*sin(a));
       rect(xx,yy,3,2,'#54423a');rect(xx,yy,2,1,i%2?'#c8b088':'#a38d69');
     }
     line(15,-5,22,-3,'#6e331d',2);line(16,-3,22,-6,'#533025',2);
     rect(15,-4,2,2,'#e89746');rect(21,-3,2,2,'#bb743c');
+    if(!lit){g.restore();return}
     fire[frame%4].forEach((row,j)=>{
       for(let i=0;i<row.length;i++)if(flame[row[i]])rect(15+i,-12+j,1,1,flame[row[i]]);
     });
@@ -121,5 +122,52 @@
     }
     g.restore();
   }
-  window.Campsite={draw};
+  function outpost(g,c,t,night=0){
+    g.save();g.translate(R(c.x),R(c.y));
+    const p=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(R(x),R(y),w,h)};
+    const chest=()=>{
+      p(-37,-1,16,3,'#36282069');p(-37,-9,14,10,'#402822');
+      p(-36,-8,12,8,'#814328');p(-36,-6,12,2,'#b86b38');
+      p(-36,-9,12,2,'#d1924f');p(-36,-9,12,1,'#f0c571');
+      p(-36,-5,12,1,'#453126');
+      for(const x of [-34,-27]){
+        p(x,-9,2,9,'#57403a');p(x,-9,2,1,'#d4ad66');p(x,-6,1,2,'#b38a50');
+      }
+      p(-31,-6,2,3,'#eaae47');p(-31,-6,2,1,'#ffe19a');
+    };
+    // A carved trail sign and stacked split wood identify an unused site.
+    p(29,0,9,2,'#2d251e64');p(30,-27,4,28,'#563724');p(30,-26,2,26,'#95663b');p(30,-27,4,1,'#d8ac69');
+    p(22,-24,20,12,'#402e22');p(23,-24,18,10,'#885131');
+    p(24,-24,15,1,'#efbf70');p(24,-23,16,1,'#aa7142');p(24,-15,16,1,'#643d2b');
+    for(let i=0;i<6;i++){
+      p(32-i,-21+i,i*2+1,1,'#ffdc7d');
+      if(i>2)p(35-i,-21+i,i*2-5,1,'#603824');
+    }
+    for(let j=0;j<3;j++)for(let i=0;i<3-j;i++){
+      const x=24+i*4+j*2,y=-3-j*3;
+      p(x,y,7,4,'#503326');p(x+1,y,5,1,'#c1844b');
+      p(x+3,y+1,3,3,'#ab6a39');p(x+3,y+1,2,2,'#f4c581');
+    }
+    if(c.built)draw(g,0,0,t,night,c.fire>0);
+    else{
+      for(let j=0;j<7;j++){
+        p(-23-j,-7+j,31+2*j,1,j<2?'#c1a46849':'#43332648');
+        if(j%2)p(-14,-7+j,14,1,'#c5a06647');
+      }
+      for(let i=0;i<6;i++){
+        const x=-28+(i%3)*16,y=-8+F(i/3)*10;
+        p(x,y,2,3,'#71482c');p(x,y,2,1,'#f6d890');
+      }
+      p(-16,-6,18,6,'#433025');p(-15,-7,16,6,'#797b48');p(-14,-7,14,2,'#bcb467');
+      p(-15,-5,16,2,'#5b633d');
+      for(const x of [-12,-4]){p(x,-7,2,6,'#5f3928');p(x,-7,2,2,'#b57c43')}
+      p(13,-5,12,5,'#53372d');
+      for(let i=0;i<10;i++){
+        const a=i*.628,xx=R(17+6*cos(a)),yy=R(-4+3*sin(a));
+        p(xx,yy,3,2,'#534238');p(xx,yy,2,1,i%2?'#c8b088':'#9f9275');
+      }
+    }
+    chest();g.restore();
+  }
+  window.Campsite={draw,outpost};
 })();
