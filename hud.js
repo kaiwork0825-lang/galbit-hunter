@@ -44,10 +44,10 @@
   Object.assign(icons,LeatherUI.iconPack);
   Object.assign(ink,{v:'#9c5834'});
   window.MarshUI=(g,s,actions)=>{
-    let hover='',lastTouch,lastLens,lastTracking;
+    let hover='',lastTouch,lastLens,lastTracking,lastSound;
     const buttons={};
     const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
-      sound:[277,116,196,44],expand:[487,116,196,44],
+      depart:[350,398,260,48],sound:[277,116,196,44],expand:[487,116,196,44],
       pause:[355,401,250,42],restart:[355,453,250,38],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
     const nextText=()=>s.mode==='next'?'다음 날로':'다시 사냥하기';
@@ -89,6 +89,18 @@
     }
     const leather=LeatherUI.create(g,s,{rect,word,plate,icon,key,cut,button,hot:id=>hover===id});
     function introHint(){
+      if(s.awaitDeparture){
+        const shade=g.createLinearGradient(0,184,0,540);
+        shade.addColorStop(0,'#24181100');shade.addColorStop(1,'#21130cd9');
+        rect(0,184,960,356,shade);
+        word('갈빛 사냥꾼',480,341,56,'#ffedb0','center',5);
+        plate(...positions.depart,hover==='depart');
+        icon(s.muted?'muted':'sound',s.pointer.touch?409:378,421,1.5);
+        word(buttons.depart.ariaLabel,s.pointer.touch?499:464,422,18,amber);
+        if(!s.pointer.touch)key(541,422,'Enter');
+        if(s.muted&&!s.pointer.touch)word('Esc  소리 설정',480,469,16);
+        return;
+      }
       cut(805,488,137,34,'#211a16ce',4);
       if(s.pointer.touch)word('터치로 건너뛰기',874,505);
       else{
@@ -186,7 +198,7 @@
       word(s.day+'일차',320,94,16,'#edc789');
       word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
       icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
-      setting('sound',s.muted?'muted':'sound');
+      setting('sound',lastSound==='playing'?'sound':'muted');
       setting('expand',document.fullscreenElement?'shrink':'expand');
       rect(277,177,406,1,'#755338');
       const rows=s.pointer.touch?
@@ -203,7 +215,9 @@
       }
       rect(277,362,406,1,'#755338');
       const help=s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
-      word(s.fullscreenError||help,480,381,16,'#edc789');
+      const audioHelp=lastSound==='failed'?'소리 재생 실패  ·  소리 버튼으로 다시 시도하세요.'
+        :lastSound==='blocked'?'소리 버튼을 눌러 다시 켜세요.':'';
+      word(s.fullscreenError||audioHelp||help,480,381,16,'#edc789');
       button('pause','계속하기',true);
       button('restart','첫날부터 다시 시작');
     }
@@ -366,10 +380,11 @@
     }
     function sync(){
       const on=dialog();
-      lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;
+      lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;lastSound=MarshAudio.state();
       for(let [id,b] of Object.entries(buttons)){
         if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
         else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
+        else if(id==='depart')b.hidden=on||!s.awaitDeparture;
         else if(id==='atlas')b.hidden=on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
         else if(id==='menu')b.hidden=on||s.arriving||s.shop||!!s.work;
@@ -383,18 +398,20 @@
       }
       buttons.next.ariaLabel=nextText();
       buttons.pause.ariaLabel='계속하기';
-      buttons.sound.ariaLabel=s.muted?'소리 켜기':'소리 끄기';
+      buttons.depart.ariaLabel=s.muted?'음소거로 출발':'소리 켜고 출발';
+      buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
+        lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
+      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone||s.awaitDeparture?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
       Object.assign(b.style,{left:x/9.6+'%',top:y/5.4+'%',width:w/9.6+'%',height:h/5.4+'%'});
       b.onpointerenter=()=>{hover=id};b.onpointerleave=()=>{if(hover===id)hover=''};
-      b.onclick=()=>{MarshAudio.unlock();b.blur();if(id!=='sound')MarshAudio.play('click');fn()};
+      b.onclick=()=>{b.blur();if(id!=='sound'&&id!=='depart')MarshAudio.play('click');fn()};
     }
     function render(){
-      if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking)sync();
+      if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state())sync();
       g.save();g.scale(2,2);
       if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
       else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});

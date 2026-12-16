@@ -168,6 +168,14 @@
     }
     const factor=()=>WW/3840*view.zoom;
     const xy=p=>[R(X+WW/2+(p.x-view.x)*factor()),R(Y+HH/2+(p.y-view.y)*factor())];
+    // At a wide zoom, a remembered habitat and the clue that created it
+    // often cover each other. Keep the precise clue and reveal both on zoom.
+    function habitatPins(){
+      const q=s.quest,near=q.sites.filter(a=>a.found);
+      if(!q.done)near.push(Quests.next(q));
+      const r=19/factor();
+      return data.habitats.filter(h=>!near.some(p=>hypot(p.x-h.x,p.y-h.y)<r));
+    }
     const unproject=(x,y)=>({x:R(view.x+(x-X-WW/2)/factor()),y:R(view.y+(y-Y-HH/2)/factor())});
     function fit(){
       const w=1920/view.zoom,h=1080/view.zoom;
@@ -175,9 +183,12 @@
       view.y=clamp(view.y,north+h,Land.south-h);
     }
     function focus(){
-      const p=s.hero,site=Quests.next(s.quest)||s.camp;
-      const zoom=clamp(min(2960/(abs(site.x-p.x)+530),1590/(abs(site.y-p.y)+385)),1,3.2);
-      view={x:(p.x+site.x)/2,y:(p.y+site.y)/2,zoom};fit();
+      const q=s.quest,site=Quests.next(q)||s.camp;
+      const points=[s.hero,site,...q.sites.filter(a=>a.found)];
+      const x=points.map(a=>a.x),y=points.map(a=>a.y);
+      const left=min(...x),right=max(...x),top=min(...y),bottom=max(...y);
+      const zoom=clamp(min(3270/(right-left+540),1810/(bottom-top+490)),1,3.2);
+      view={x:(left+right)/2,y:(top+bottom)/2,zoom};fit();
     }
     function wheel(x,y,d){
       if(editing||!api.opened||!inside(x,y,X,Y,WW,HH))return;
@@ -260,7 +271,7 @@
         }
       }
       if(inside(x,y,434,43,70,33)){view.zoom=1;fit();return}
-      if(inside(x,y,510,43,47,33)){focus();return}
+      if(inside(x,y,510,43,47,33)){center(s.hero);return}
       if(inside(x,y,560,43,32,33)){wheel(341,253,1);return}
       if(inside(x,y,597,43,32,33)){wheel(341,253,-1);return}
       if(inside(x,y,X,Y,WW,HH)&&!button)drag={x,y,a:view.x,b:view.y,moved:false};
@@ -277,7 +288,7 @@
       const click=!drag.moved&&inside(x,y,X,Y,WW,HH);drag=null;
       if(!click)return;
       const note=hit(x,y,data.notes,16);
-      const habitat=hit(x,y,data.habitats,11);
+      const habitat=hit(x,y,habitatPins(),11);
       const camp=hit(x,y,[s.camp,s.journey.car,...(s.journey?.camps||[]).filter(c=>data.camps.has(c.id))],14);
       const selectedSpot=note||hit(x,y,s.quest.sites.filter(a=>a.found),10)||camp||habitat;
       if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
@@ -326,6 +337,34 @@
       pen(g,-2,-2,5,5,ink);pen(g,-1,-1,3,3,paper);
       label('N',0,-39,16,ink);g.restore();
     }
+    // Reconstruct only the sections bounded by two inspected signs. Neither
+    // unseen ground ahead nor the moving animal is drawn on the paper.
+    function surveyedTrail(g,q){
+      if(!q.plan||q.count<2)return;
+      for(let i=1;i<q.sites.length;i++){
+        const a=q.sites[i-1],b=q.sites[i];
+        if(!a.found||!b.found)continue;
+        const path=q.route.slice(a.step,b.step+1).map(([x,y])=>xy({x,y}));
+        g.save();
+        g.beginPath();
+        for(const [x,y] of path)g.lineTo(x,y);
+        g.lineJoin='round';g.lineCap='round';
+        g.strokeStyle='#ffedbc96';g.lineWidth=3;g.stroke();
+        g.setLineDash([3,4]);g.strokeStyle=teal;g.lineWidth=1.6;g.stroke();
+        let next=19;
+        for(let j=1;j<path.length;j++){
+          const [x,y]=path[j-1],[u,v]=path[j];
+          const dx=u-x,dy=v-y,len=hypot(dx,dy);
+          for(;next<len;next+=26){
+            const px=x+dx*next/len,py=y+dy*next/len;
+            if(hypot(px-path.at(-1)[0],py-path.at(-1)[1])<13)continue;
+            Trails.ink(g,{x:px,y:py,dx,dy,kind:q.kind,type:'print',id:q.targetId},teal,cream,true);
+          }
+          next-=len;
+        }
+        g.restore();
+      }
+    }
     function render(g,{word,rect,icon,cut}){
       const print=(a,x,y,z=16,c=ink,align='center')=>word(a,x,y,z,c,align,0);
       const fitText=(a,x,y,w,z=16,c=ink,align='left')=>{
@@ -359,6 +398,7 @@
         rect(x-1,y-1,3,3,'#854927be');
       }
       const q=s.quest,goal=Quests.next(q);
+      surveyedTrail(g,q);
       if(goal){
         const [x,y]=xy(goal);
         const radius=clamp(factor()*(Quests.confirmed(q)?232:85),19,130);
@@ -369,7 +409,8 @@
         g.restore();
         print('?',x,y,23,red);
       }
-      for(const b of data.habitats){
+      const habitats=habitatPins();
+      for(const b of habitats){
         const [x,y]=xy(b);
         cut(x-9,y-9,18,18,'#3c5944',4);icon('paw',x,y,1,false);
       }
@@ -391,7 +432,7 @@
       if(editing){const [x,y]=xy(editing);marker(x,y,red)}
       let [px,py]=xy(s.hero);
       cut(px-7,py-7,15,15,cream,4);cut(px-5,py-5,11,11,red,4);rect(px-2,py-2,5,5,cream);
-      const hoverSpot=hover&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...data.habitats],12);
+      const hoverSpot=hover&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...habitats],12);
       if(hoverSpot){
         const label=hoverSpot.text||s.species[hoverSpot.kind].name+' 서식지';
         const [x,y]=xy(hoverSpot),w=180,xx=clamp(x,X+93,X+WW-93),yy=clamp(y-29,Y+14,Y+HH-14);

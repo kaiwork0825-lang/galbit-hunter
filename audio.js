@@ -7,7 +7,9 @@
   let birds, evening, hearth, night = 0, nearFire = 0;
   let outdoors, air, forest, spray, current, lake, pulse;
   let terrainAt = 0, menu = false, habitat = 'marsh', water = 0, bankPan = 0;
-  let muted = false, active = null, unavailable = false;
+  let muted = false, active = null, failed = false;
+  const state = () => muted ? 'muted' : failed ? 'failed' : !ctx ? 'idle'
+    : ctx.state === 'running' && active ? 'playing' : 'blocked';
   const random = (a, b) => a + Math.random() * (b - a);
 
   function channel(pan, bus = volume) {
@@ -336,12 +338,15 @@
   function sync() {
     if (!ctx || ctx.state === 'closed') return;
     const audible = !muted && !document.hidden;
-    if (audible && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (audible && ctx.state !== 'running') {
+      const current = ctx;
+      current.resume().catch(() => { if (ctx === current && current.state !== 'running') failed = true });
+    }
     if (audible === active) return;
     active = audible;
     clearTimeout(marshTimer);
     clearTimeout(suspendTimer);
-    volume.gain.setTargetAtTime(active ? 0.8 : 0, ctx.currentTime, 0.012);
+    volume.gain.setTargetAtTime(active ? 0.94 : 0, ctx.currentTime, 0.012);
     if (active) {
       mixSky();
       marshTimer = setTimeout(marsh, random(1500, 3800));
@@ -353,7 +358,14 @@
   }
 
   function unlock() {
-    if (unavailable) return;
+    if (muted || document.hidden) return;
+    if (ctx?.state === 'closed') {
+      clearTimeout(marshTimer);
+      clearTimeout(suspendTimer);
+      ctx = engine = active = null;
+      terrainAt = 0;
+    }
+    failed = false;
     if (!ctx) {
       try {
         const Context = window.AudioContext || window.webkitAudioContext;
@@ -374,9 +386,9 @@
           samples[i] = seed / 2147483648 - 1;
         }
         landscape();
-        breeze(-0.55, 275, 0.065, 0.077);
-        breeze(0.65, 760, 0.032, 0.119);
-        breeze(-0.16, 2900, 0.01, 0.183);
+        breeze(-0.55, 275, 0.084, 0.077);
+        breeze(0.65, 760, 0.044, 0.119);
+        breeze(-0.16, 2900, 0.014, 0.183);
         birds = ctx.createGain();
         evening = ctx.createGain();
         hearth = ctx.createGain();
@@ -389,9 +401,14 @@
         ambienceLoop(evening, 0.56, 9.7, false);
         breeze(0.16, 510, 0.041, 0.75, hearth);
         ambienceLoop(hearth, 0.18, 8.7, true);
-        document.addEventListener('visibilitychange', sync);
-      } catch {
-        unavailable = true;
+        ctx.onstatechange = () => {
+          if (ctx?.state !== 'running') return;
+          failed = false;
+          if (document.hidden || muted) ctx.suspend().catch(() => {});
+        };
+      } catch (error) {
+        failed = true;
+        console.warn('게임 소리 초기화 실패', error);
         if (ctx) ctx.close().catch(() => {});
         ctx = null;
         return;
@@ -620,6 +637,10 @@
       case 'click':
         tone(out, t, 0.075, 660, 880, 0.125, 'triangle');
         break;
+      case 'soundOn':
+        chime(out, t + .035, 523, .17, .65);
+        chime(out, t + .17, 784, .14, .88);
+        break;
       case 'dash':
         rustle(out, t, 0.32, 1750, 195, 0.33, 0.045);
         tone(out, t, 0.2, 230, 55, 0.095);
@@ -630,5 +651,17 @@
     }
   }
 
-  window.MarshAudio = { unlock, mute, play, setNight, setEnvironment, drive };
+  // The first accepted activation varies across touch, keyboard and mouse.
+  // Retry a suspended context on the next gesture, including on menu screens.
+  function activate(e) {
+    if (e.repeat || e.target?.id === 'sound' || muted || state() === 'playing') return;
+    unlock();
+  }
+  for (const event of ['keydown','pointerdown','pointerup','touchend','click']) {
+    window.addEventListener(event, activate, {capture:true,passive:true});
+  }
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pageshow', sync);
+  window.addEventListener('focus', sync);
+  window.MarshAudio = { unlock, mute, play, setNight, setEnvironment, drive, state };
 })();

@@ -126,7 +126,8 @@
     const q=s.quest;
     if(f)return ['흔적을 살피는 중',sign(f)];
     if(q.readTime>0&&q.last)return [q.name+'  ·  '+q.last.sign+'  ·  '+Quests.status(q),q.last.note];
-    if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,Quests.guide(s)];
+    if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,
+      q.sites[b.sign].sign+'  ·  '+(s.pointer.touch?'흔적 터치':'E 조사')];
     if(v)return [describe(s,v),trait(v)+'  ·  다른 개체  ·  '+button+' 추적 변경'];
     if(t&&s.explanation>0&&(!b||b===t||distance(t,s.hero)<15)){
       const n=record(s,t).length;

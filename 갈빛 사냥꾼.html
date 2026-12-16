@@ -133,6 +133,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <main id="stage" aria-label="갈빛 사냥꾼">
 <canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. WASD나 방향키로 이동, M으로 탐험 지도와 의뢰 수첩, J로 지프 운전 및 야영, Q로 흔적 관찰, E나 흔적 클릭으로 추적, V로 1인칭 관찰, Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 오른쪽 클릭으로 이동하거나 1인칭 종료. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, 목표 달성 후 야영지에서 B로 가죽 거래, Space 구르기, R 야영지 복귀, Esc 일시정지.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
 <textarea id="mapnote" aria-label="지도 표식 메모" hidden maxlength="45" placeholder="장소에 대한 메모를 남기세요"></textarea>
+<button id="depart" hidden aria-label="출발하기"></button>
 <button id="atlas" hidden aria-label="탐험 지도와 의뢰 수첩 M"></button>
 <button id="menu" hidden aria-label="일시정지와 설정 Esc"></button>
 <button id="observe" hidden aria-label="주변 흔적 관찰" aria-pressed="false"></button>
@@ -1214,8 +1215,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function wall(x,y){
     return falls.some(f=>abs(x-f.x)<f.w&&abs(y-f.y)<f.h);
   }
-  function reserve(x,y){
-    return falls.some(f=>abs(x-f.x)<f.w+12&&abs(y-f.y)<f.h+12);
+  function reserve(x,y,pad=0){
+    return falls.some(f=>abs(x-f.x)<f.w+12+pad&&abs(y-f.y)<f.h+12+pad);
   }
   const landmarks={
     pine:{x:-1040,y:-1050},falls:{x:-528,y:-809},lake:{x:610,y:-819},maple:{x:1730,y:-740},
@@ -4375,7 +4376,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   let birds, evening, hearth, night = 0, nearFire = 0;
   let outdoors, air, forest, spray, current, lake, pulse;
   let terrainAt = 0, menu = false, habitat = 'marsh', water = 0, bankPan = 0;
-  let muted = false, active = null, unavailable = false;
+  let muted = false, active = null, failed = false;
+  const state = () => muted ? 'muted' : failed ? 'failed' : !ctx ? 'idle'
+    : ctx.state === 'running' && active ? 'playing' : 'blocked';
   const random = (a, b) => a + Math.random() * (b - a);
 
   function channel(pan, bus = volume) {
@@ -4704,12 +4707,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function sync() {
     if (!ctx || ctx.state === 'closed') return;
     const audible = !muted && !document.hidden;
-    if (audible && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (audible && ctx.state !== 'running') {
+      const current = ctx;
+      current.resume().catch(() => { if (ctx === current && current.state !== 'running') failed = true });
+    }
     if (audible === active) return;
     active = audible;
     clearTimeout(marshTimer);
     clearTimeout(suspendTimer);
-    volume.gain.setTargetAtTime(active ? 0.8 : 0, ctx.currentTime, 0.012);
+    volume.gain.setTargetAtTime(active ? 0.94 : 0, ctx.currentTime, 0.012);
     if (active) {
       mixSky();
       marshTimer = setTimeout(marsh, random(1500, 3800));
@@ -4721,7 +4727,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   function unlock() {
-    if (unavailable) return;
+    if (muted || document.hidden) return;
+    if (ctx?.state === 'closed') {
+      clearTimeout(marshTimer);
+      clearTimeout(suspendTimer);
+      ctx = engine = active = null;
+      terrainAt = 0;
+    }
+    failed = false;
     if (!ctx) {
       try {
         const Context = window.AudioContext || window.webkitAudioContext;
@@ -4742,9 +4755,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           samples[i] = seed / 2147483648 - 1;
         }
         landscape();
-        breeze(-0.55, 275, 0.065, 0.077);
-        breeze(0.65, 760, 0.032, 0.119);
-        breeze(-0.16, 2900, 0.01, 0.183);
+        breeze(-0.55, 275, 0.084, 0.077);
+        breeze(0.65, 760, 0.044, 0.119);
+        breeze(-0.16, 2900, 0.014, 0.183);
         birds = ctx.createGain();
         evening = ctx.createGain();
         hearth = ctx.createGain();
@@ -4757,9 +4770,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         ambienceLoop(evening, 0.56, 9.7, false);
         breeze(0.16, 510, 0.041, 0.75, hearth);
         ambienceLoop(hearth, 0.18, 8.7, true);
-        document.addEventListener('visibilitychange', sync);
-      } catch {
-        unavailable = true;
+        ctx.onstatechange = () => {
+          if (ctx?.state !== 'running') return;
+          failed = false;
+          if (document.hidden || muted) ctx.suspend().catch(() => {});
+        };
+      } catch (error) {
+        failed = true;
+        console.warn('게임 소리 초기화 실패', error);
         if (ctx) ctx.close().catch(() => {});
         ctx = null;
         return;
@@ -4988,6 +5006,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       case 'click':
         tone(out, t, 0.075, 660, 880, 0.125, 'triangle');
         break;
+      case 'soundOn':
+        chime(out, t + .035, 523, .17, .65);
+        chime(out, t + .17, 784, .14, .88);
+        break;
       case 'dash':
         rustle(out, t, 0.32, 1750, 195, 0.33, 0.045);
         tone(out, t, 0.2, 230, 55, 0.095);
@@ -4998,7 +5020,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
   }
 
-  window.MarshAudio = { unlock, mute, play, setNight, setEnvironment, drive };
+  // The first accepted activation varies across touch, keyboard and mouse.
+  // Retry a suspended context on the next gesture, including on menu screens.
+  function activate(e) {
+    if (e.repeat || e.target?.id === 'sound' || muted || state() === 'playing') return;
+    unlock();
+  }
+  for (const event of ['keydown','pointerdown','pointerup','touchend','click']) {
+    window.addEventListener(event, activate, {capture:true,passive:true});
+  }
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pageshow', sync);
+  window.addEventListener('focus', sync);
+  window.MarshAudio = { unlock, mute, play, setNight, setEnvironment, drive, state };
 })();
 
 </script>
@@ -5422,6 +5456,255 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </script>
 <script>
+// Each hunt has eight broad entrances and eight home ranges. Only the terrain
+// is fixed. A separate seed keeps a trail independent of frame rate, weather,
+// sound generation, wildlife drawing and the order in which chunks load.
+(() => {
+  'use strict';
+  const {abs,hypot,floor,min,max}=Math;
+  // Keep coordinates identical before and after JSON serialization at the
+  // wetland's zero meridian, where Math.round can produce negative zero.
+  const round=n=>Math.round(n)+0;
+  const ranges=[
+    {
+      starts:[
+        [-24,433,70,491,'지프 서쪽 둔덕'],[85,446,130,498,'나무다리 남서쪽'],
+        [247,439,296,491,'징검다리 남쪽'],[103,290,164,346,'나무다리 북서쪽'],
+        [189,277,246,349,'나무다리 북쪽'],[268,305,336,369,'징검다리 북쪽'],
+        [357,276,431,356,'습지 남동쪽 풀밭'],[349,182,432,253,'야영지 동쪽']
+      ],
+      homes:[
+        [-153,-357,27,-207],[105,-352,279,-188],[339,-395,545,-282],[600,-276,785,-109],
+        [819,-200,962,-71],[212,-714,476,-555],[658,-814,955,-623],[-203,-672,-13,-536]
+      ]
+    },
+    {
+      starts:[
+        [130,25,272,137],[75,-223,196,-90],[-169,-85,-11,54],[325,-170,522,-56],
+        [-389,-207,-251,-54],[-380,73,-243,214],[211,-395,381,-268],[-129,-387,27,-260]
+      ],
+      homes:[
+        [-1172,-1131,-966,-924],[-1274,-614,-1005,-449],[-904,-753,-667,-544],[-878,-1136,-630,-985],
+        [-686,-944,-542,-675],[-1342,-1469,-1046,-1241],[-383,-1394,-87,-1130],[-1366,-876,-1141,-679]
+      ]
+    },
+    {
+      starts:[
+        [503,201,676,325],[627,19,807,128],[763,-172,891,-25],[448,-355,603,-175],
+        [690,-420,883,-258],[539,-689,716,-537],[185,-739,383,-510],[753,-815,880,-680]
+      ],
+      homes:[
+        [1264,-831,1473,-545],[1484,-1143,1684,-963],[1900,-946,2085,-687],[1853,-1168,2072,-993],
+        [2179,-912,2317,-665],[1834,-563,2052,-406],[1582,-1403,1860,-1232],[1534,-768,1739,-610]
+      ]
+    }
+  ];
+
+  function newSeed(previous=0){
+    const numbers=new Uint32Array(2);
+    if(window.crypto?.getRandomValues)window.crypto.getRandomValues(numbers);
+    else {numbers[0]=Date.now();numbers[1]=Math.random()*4294967296}
+    let seed=(numbers[0]^numbers[1])>>>0;
+    // Three bits per area. Prevent an immediate repeat on *each* day, even
+    // if a new game was requested by reloading rather than using the menu.
+    for(let shift=0;previous&&shift<18;shift+=3){
+      if(((seed^previous)>>>shift&7)===0){
+        const change=1+((numbers[1]>>>shift)&127)%7;
+        seed=(seed^(change<<shift))>>>0;
+      }
+    }
+    return seed||0x80000000;
+  }
+
+  // A small, lazy navigation grid in world space. A route can go over timber,
+  // but a trace cannot be left there. No image chunk needs to be rendered.
+  const cell=12,cols=320,rows=180,size=cols*rows;
+  const index=(x,y)=>round((x-Land.west)/cell)+cols*round((y-Land.north)/cell);
+  const point=i=>[Land.west+i%cols*cell,Land.north+floor(i/cols)*cell];
+  const offsets=[1,cols+1,cols,cols-1,-1,-cols-1,-cols,1-cols];
+  const nodes=new Int8Array(size),checked=new Uint8Array(size),links=new Uint8Array(size);
+  const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
+  const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  function open(x,y){
+    if(x< -1404||x>2364||y< -1566||y>505||Terrain.reserve(x,y,2)||Journey.clearing(x,y))return false;
+    if(hypot(x-265,y-221)<43||abs(x-178)<39&&y>451)return false;
+    return Marsh.shore(x,y)>2||!!Crossings.at(x,y,-2);
+  }
+  function dry(x,y,margin=7){
+    return open(x,y)&&Marsh.shore(x,y)>=margin&&!Crossings.at(x,y,6);
+  }
+  function clear(a,b){
+    // Visit every terrain pixel touched, even at a diagonal turn. Sparse
+    // samples can skip a one-pixel inlet along the irregular banks.
+    const [x0,y0]=a,[x1,y1]=b;
+    const dx=x1-x0,dy=y1-y0,sx=Math.sign(dx),sy=Math.sign(dy);
+    let x=x0,y=y0;
+    while(x!==x1||y!==y1){
+      const ex=abs((2*(x-x0)+sx)*dy),ey=abs((2*(y-y0)+sy)*dx);
+      if(dx&&dy&&ex===ey&&(!open(x+sx,y)||!open(x,y+sy)))return false;
+      if(!dy||dx&&ex<=ey)x+=sx;
+      if(!dx||dy&&ey<=ex)y+=sy;
+      if(!open(x,y))return false;
+    }
+    return true;
+  }
+  function valid(i){
+    if(!nodes[i])nodes[i]=open(...point(i))?1:-1;
+    return nodes[i]>0;
+  }
+  function edge(i,j,dir){
+    const mask=1<<dir,back=1<<((dir+4)%8);
+    if(!(checked[i]&mask)){
+      checked[i]|=mask;checked[j]|=back;
+      if(valid(j)&&clear(point(min(i,j)),point(max(i,j)))){links[i]|=mask;links[j]|=back}
+    }
+    return links[i]&mask;
+  }
+
+  // A* with a soft preference for different glades on every expedition.
+  // Heap entries keep their own cost so stale offers can simply be skipped.
+  function connect(start,end,random){
+    const first=index(...start),last=index(...end);
+    if(!valid(first)||!valid(last)||!clear(start,point(first))||!clear(end,point(last)))return;
+    const costs=new Float64Array(size).fill(Infinity),prev=new Int32Array(size);
+    const [tx,ty]=point(last),phase=random()*6.28,bend=random()*6.28;
+    const heap=[];
+    function push(entry){
+      let i=heap.length;
+      while(i>0){
+        const p=(i-1)>>1;
+        if(heap[p].f<=entry.f)break;
+        heap[i]=heap[p];i=p;
+      }
+      heap[i]=entry;
+    }
+    function pop(){
+      const root=heap[0],tail=heap.pop();
+      if(heap.length){
+        let i=0;
+        while(i*2+1<heap.length){
+          let j=i*2+1;
+          if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;
+          if(heap[j].f>=tail.f)break;
+          heap[i]=heap[j];i=j;
+        }
+        heap[i]=tail;
+      }
+      return root;
+    }
+    costs[first]=0;
+    push({i:first,g:0,f:0});
+    while(heap.length){
+      const {i,g}=pop();
+      if(g>costs[i])continue;
+      if(i===last){
+        const path=[];
+        for(let j=last;;j=prev[j]){
+          path.push(point(j));
+          if(j===first)break;
+        }
+        path.reverse();
+        if(distance(start,path[0]))path.unshift(start);
+        if(distance(end,path.at(-1)))path.push(end);
+        return path;
+      }
+      for(let k=0;k<8;k++){
+        const j=i+offsets[k];
+        if(costs[j]<=g||!edge(i,j,k))continue;
+        const [x,y]=point(j);
+        const effort=1.34+.27*Math.sin(x/79+phase)*Math.cos(y/63+bend)+.13*Math.sin(y/37+x/57+bend);
+        const cost=g+cell*(k%2?Math.SQRT2:1)*effort;
+        if(cost>=costs[j])continue;
+        costs[j]=cost;prev[j]=i;
+        push({i:j,g:cost,f:cost+1.19*hypot(x-tx,y-ty)});
+      }
+    }
+  }
+  // Replace grid corners with longer, varied strides. Test both sides of a
+  // bend before shifting it. A bridge or tight bank keeps its original shape.
+  function soften(path,random){
+    const line=[path[0]];
+    for(let i=0;i<path.length-1;){
+      let j=min(path.length-1,i+4+floor(random()*5));
+      while(j>i+1&&!clear(path[i],path[j]))j--;
+      line.push(path[j]);i=j;
+    }
+    for(let i=1;i<line.length-1;i++){
+      const a=line[i-1],b=line[i+1],c=line[i];
+      const spread=min(29,distance(a,c)*.32,distance(b,c)*.32);
+      const p=[round(c[0]+(random()*2-1)*spread),round(c[1]+(random()*2-1)*spread)];
+      if(open(...p)&&clear(a,p)&&clear(p,b))line[i]=p;
+    }
+    return line;
+  }
+
+  // Sample along travelled distance. Keeping the actual vertex in the
+  // polyline makes the animal's step, the ink and the journal agree exactly.
+  function signs(line,count,random){
+    const samples=[];
+    let total=0;
+    for(let i=1;i<line.length;i++){
+      const a=line[i-1],b=line[i],len=distance(a,b),n=Math.ceil(len/14);
+      for(let j=1;j<=n;j++){
+        const p=mix(a,b,j/n);
+        if(dry(...p))samples.push({p,i,t:total+len*j/n});
+      }
+      total+=len;
+    }
+    const endpoint=line.at(-1);
+    if(total<540||total>count*600)return;
+    const lastGap=min(total*.39,257+random()*158);
+    const picks=[{p:line[0],t:0,i:0}];
+    for(let k=1;k<count;k++){
+      const at=(total-lastGap)*(k+(k===count-1?0:random()*.38-.19))/(count-1);
+      let best,score=Infinity;
+      for(const o of samples){
+        const d=abs(o.t-at);
+        if(d>238||o.t<picks.at(-1).t+94||distance(o.p,endpoint)<214)continue;
+        if(picks.some(a=>distance(a.p,o.p)<91))continue;
+        const value=d+random()*44;
+        if(value<score){score=value;best=o}
+      }
+      if(!best)return;
+      picks.push(best);
+    }
+    const route=[],steps=[];
+    for(let i=0;i<line.length;i++){
+      for(const a of picks)if(a.i===i){
+        steps.push(route.length);
+        route.push(a.p);
+      }
+      if(!route.length||distance(route.at(-1),line[i])>.01)route.push(line[i]);
+    }
+    return {route,steps};
+  }
+  function generate(day,seed){
+    const zones=ranges[day-1],bits=seed>>>(6*(day-1));
+    const first=bits&7,last=(bits>>3)&7;
+    let n=(seed^Math.imul(0x9e3779b9,day))>>>0;
+    const random=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+    function choose([x,y,u,v],margin){
+      for(let i=0;i<36;i++){
+        const p=[round(x+(u-x)*random()),round(y+(v-y)*random())];
+        if(dry(...p,margin)&&valid(index(...p)))return p;
+      }
+    }
+    for(let attempt=0;attempt<48;attempt++){
+      const zone=zones.starts[(first+floor(attempt/32))%8];
+      const home=choose(zones.homes[(last+floor(attempt/24))%8],16);
+      const start=choose(zone,9);
+      if(!home||!start||distance(start,home)<480)continue;
+      const path=connect(start,home,random);
+      if(!path)continue;
+      const plan=signs(soften(path,random),day+2,random);
+      if(plan)return {...plan,entrance:zone[4]};
+    }
+  }
+  window.TrailPlan={newSeed,generate};
+})();
+
+</script>
+<script>
 // A contract refers to one resident, never a species or a bag count.
 // The route contains the places this animal actually visited before dawn.
 (() => {
@@ -5453,12 +5736,77 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       ],habitat:'붉은 단풍골 북쪽',habitatNote:'바위 주변의 가는 발자국과 풀을 살펴보자.',reward:220}
   ];
   const coats={star:'별등이',ash:'은갈기',moon:'달꼬리',soot:'먹빛 토끼',silk:'금깃 두루미'};
-  function make(day){
+  // Keep the original day routes only for expeditions saved before shared seeds.
+  const oldTypes=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']];
+  function place([x,y]){
+    if(Land.isWetland(x,y)){
+      if(y>380)return x<180?'지프 서쪽 물가':'징검다리 남쪽';
+      if(x<348)return y>268?'습지 남쪽 갈대밭':y<148?'습지 북쪽 숲':'습지 서쪽 둔덕';
+      return x>606?'습지 동쪽 풀밭':y<175?'습지 북쪽 연못가':'습지 가운데 풀밭';
+    }
+    const region=Land.region(x,y),name=Land.location(x,y);
+    if(region==='marsh')return name+(y<0?' 북쪽 길':x<0?' 서쪽 길':' 동쪽 길');
+    if(Marsh.shore(x,y)<29)return name+' 물가';
+    if(Terrain.trail(x,y)<24)return name+' 오솔길';
+    if(region==='falls')return name+' 근처';
+    if(region==='river')return name+' 둔덕';
+    if(region==='lake')return name+' 언덕';
+    const center=Terrain.landmarks[region];
+    return name+' '+bearing(center,{x,y});
+  }
+  const spoor=[
+    ['넓은 발굽','넓은 발굽 끝이 깊게 박혔다.','금빛 털','금빛 사이로 흰 털이 섞여 있다.'],
+    ['둥근 발굽','발굽 옆에 덧발굽 자국이 있다.','은빛 갈기','굵고 뻣뻣한 은빛 털이다.'],
+    ['가는 발자국','좁은 발자국이 한 줄로 찍혔다.','은회색 꼬리털','회색 털 끝이 새하얗다.']
+  ];
+  const details={
+    print:['젖은 발자국','흙에 물기가 남아 있다.'],
+    grass:['눌린 풀','풀잎이 한쪽으로 누웠다.'],
+    branch:['꺾인 가지','부러진 가지에 털이 걸렸다.'],
+    bark:['긁힌 나무껍질','나무에 등을 비빈 자국이다.'],
+    soil:['파헤친 흙','뿌리를 캐 먹은 자리다.'],
+    feather:['흩어진 깃털','깃털 곁에 가는 발톱이 찍혔다.'],
+    fur:['짧은 털','풀 끝에 짧은 털이 걸렸다.']
+  };
+  function describe(day,plan){
+    const {route,steps,entrance}=plan;
+    const [print,first,coat,last]=spoor[day-1],used=new Set();
+    const sites=steps.map((step,i)=>{
+      const p=route[step],[x,y]=p,bank=Marsh.shore(x,y)<28;
+      const forest=['pine','maple'].includes(Land.region(x,y))||
+        Land.isWetland(x,y)&&Marsh.trees.some(([u,v])=>Math.hypot(u-x,v-y)<53);
+      let type,sign,detail;
+      if(!i){type='print';sign=print;detail=first}
+      else if(i===steps.length-1){type='fur';sign=coat;detail=last}
+      else{
+        const local=day===2?(forest?['bark','soil']:['soil','branch']):day===3?
+          (forest?['branch','feather']:['feather','grass']):forest?['branch','grass']:['grass','branch'];
+        if(bank)local.unshift('print');
+        type=[...local,'grass','branch','fur'].find(t=>!used.has(t));
+        used.add(type);[sign,detail]=details[type];
+      }
+      const [nx,ny]=route[step+1];
+      const direction=bearing({x,y},{x:nx,y:ny});
+      const next=steps[i+1]??route.length-1;
+      const bridge=route.slice(step+1,next).some(([u,v])=>Math.hypot(u-x,v-y)<130&&Crossings.at(u,v));
+      const note=detail+' '+direction+(bridge?' 다리로 향했다.':i===steps.length-1?'으로 숨어들었다.':'으로 이어진다.');
+      return {step,x,y,place:!i&&entrance||place(p),type,sign,note,found:false};
+    });
+    const step=route.length-1,[x,y]=route[step];
+    const habitat={x,y,step,place:place(route[step]),sign:'서식지',found:false};
+    return {sites,habitat,route};
+  }
+  function make(day,seed=TrailPlan.newSeed(),saved){
     const h=hunts[day-1];
-    const site=(i,place,sign,note)=>({x:h.route[i][0],y:h.route[i][1],place,sign,note,step:i,found:false});
-    const sites=h.sites.map(a=>site(...a));
-    const habitat=site(h.route.length-1,h.habitat,'서식지',h.habitatNote);
-    return {...h,sites,habitat,targetId:null,count:0,last:null,readTime:0,card:0,done:false};
+    const plan=seed&&(saved||TrailPlan.generate(day,seed));
+    let trail;
+    if(plan)trail=describe(day,plan);
+    else{
+      const site=(i,place,sign,note)=>({x:h.route[i][0],y:h.route[i][1],place,sign,note,step:i,found:false});
+      const sites=h.sites.map((a,i)=>({...site(...a),type:oldTypes[day-1][i]}));
+      trail={sites,habitat:site(h.route.length-1,h.habitat,'서식지',h.habitatNote)};
+    }
+    return {...h,...trail,plan,seed,targetId:null,count:0,last:null,readTime:0,card:0,done:false};
   }
   function next(q){
     if(q.done)return null;
@@ -5683,6 +6031,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     const factor=()=>WW/3840*view.zoom;
     const xy=p=>[R(X+WW/2+(p.x-view.x)*factor()),R(Y+HH/2+(p.y-view.y)*factor())];
+    // At a wide zoom, a remembered habitat and the clue that created it
+    // often cover each other. Keep the precise clue and reveal both on zoom.
+    function habitatPins(){
+      const q=s.quest,near=q.sites.filter(a=>a.found);
+      if(!q.done)near.push(Quests.next(q));
+      const r=19/factor();
+      return data.habitats.filter(h=>!near.some(p=>hypot(p.x-h.x,p.y-h.y)<r));
+    }
     const unproject=(x,y)=>({x:R(view.x+(x-X-WW/2)/factor()),y:R(view.y+(y-Y-HH/2)/factor())});
     function fit(){
       const w=1920/view.zoom,h=1080/view.zoom;
@@ -5690,9 +6046,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       view.y=clamp(view.y,north+h,Land.south-h);
     }
     function focus(){
-      const p=s.hero,site=Quests.next(s.quest)||s.camp;
-      const zoom=clamp(min(2960/(abs(site.x-p.x)+530),1590/(abs(site.y-p.y)+385)),1,3.2);
-      view={x:(p.x+site.x)/2,y:(p.y+site.y)/2,zoom};fit();
+      const q=s.quest,site=Quests.next(q)||s.camp;
+      const points=[s.hero,site,...q.sites.filter(a=>a.found)];
+      const x=points.map(a=>a.x),y=points.map(a=>a.y);
+      const left=min(...x),right=max(...x),top=min(...y),bottom=max(...y);
+      const zoom=clamp(min(3270/(right-left+540),1810/(bottom-top+490)),1,3.2);
+      view={x:(left+right)/2,y:(top+bottom)/2,zoom};fit();
     }
     function wheel(x,y,d){
       if(editing||!api.opened||!inside(x,y,X,Y,WW,HH))return;
@@ -5775,7 +6134,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }
       }
       if(inside(x,y,434,43,70,33)){view.zoom=1;fit();return}
-      if(inside(x,y,510,43,47,33)){focus();return}
+      if(inside(x,y,510,43,47,33)){center(s.hero);return}
       if(inside(x,y,560,43,32,33)){wheel(341,253,1);return}
       if(inside(x,y,597,43,32,33)){wheel(341,253,-1);return}
       if(inside(x,y,X,Y,WW,HH)&&!button)drag={x,y,a:view.x,b:view.y,moved:false};
@@ -5792,7 +6151,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const click=!drag.moved&&inside(x,y,X,Y,WW,HH);drag=null;
       if(!click)return;
       const note=hit(x,y,data.notes,16);
-      const habitat=hit(x,y,data.habitats,11);
+      const habitat=hit(x,y,habitatPins(),11);
       const camp=hit(x,y,[s.camp,s.journey.car,...(s.journey?.camps||[]).filter(c=>data.camps.has(c.id))],14);
       const selectedSpot=note||hit(x,y,s.quest.sites.filter(a=>a.found),10)||camp||habitat;
       if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
@@ -5841,6 +6200,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       pen(g,-2,-2,5,5,ink);pen(g,-1,-1,3,3,paper);
       label('N',0,-39,16,ink);g.restore();
     }
+    // Reconstruct only the sections bounded by two inspected signs. Neither
+    // unseen ground ahead nor the moving animal is drawn on the paper.
+    function surveyedTrail(g,q){
+      if(!q.plan||q.count<2)return;
+      for(let i=1;i<q.sites.length;i++){
+        const a=q.sites[i-1],b=q.sites[i];
+        if(!a.found||!b.found)continue;
+        const path=q.route.slice(a.step,b.step+1).map(([x,y])=>xy({x,y}));
+        g.save();
+        g.beginPath();
+        for(const [x,y] of path)g.lineTo(x,y);
+        g.lineJoin='round';g.lineCap='round';
+        g.strokeStyle='#ffedbc96';g.lineWidth=3;g.stroke();
+        g.setLineDash([3,4]);g.strokeStyle=teal;g.lineWidth=1.6;g.stroke();
+        let next=19;
+        for(let j=1;j<path.length;j++){
+          const [x,y]=path[j-1],[u,v]=path[j];
+          const dx=u-x,dy=v-y,len=hypot(dx,dy);
+          for(;next<len;next+=26){
+            const px=x+dx*next/len,py=y+dy*next/len;
+            if(hypot(px-path.at(-1)[0],py-path.at(-1)[1])<13)continue;
+            Trails.ink(g,{x:px,y:py,dx,dy,kind:q.kind,type:'print',id:q.targetId},teal,cream,true);
+          }
+          next-=len;
+        }
+        g.restore();
+      }
+    }
     function render(g,{word,rect,icon,cut}){
       const print=(a,x,y,z=16,c=ink,align='center')=>word(a,x,y,z,c,align,0);
       const fitText=(a,x,y,w,z=16,c=ink,align='left')=>{
@@ -5874,6 +6261,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         rect(x-1,y-1,3,3,'#854927be');
       }
       const q=s.quest,goal=Quests.next(q);
+      surveyedTrail(g,q);
       if(goal){
         const [x,y]=xy(goal);
         const radius=clamp(factor()*(Quests.confirmed(q)?232:85),19,130);
@@ -5884,7 +6272,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         g.restore();
         print('?',x,y,23,red);
       }
-      for(const b of data.habitats){
+      const habitats=habitatPins();
+      for(const b of habitats){
         const [x,y]=xy(b);
         cut(x-9,y-9,18,18,'#3c5944',4);icon('paw',x,y,1,false);
       }
@@ -5906,7 +6295,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(editing){const [x,y]=xy(editing);marker(x,y,red)}
       let [px,py]=xy(s.hero);
       cut(px-7,py-7,15,15,cream,4);cut(px-5,py-5,11,11,red,4);rect(px-2,py-2,5,5,cream);
-      const hoverSpot=hover&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...data.habitats],12);
+      const hoverSpot=hover&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...habitats],12);
       if(hoverSpot){
         const label=hoverSpot.text||s.species[hoverSpot.kind].name+' 서식지';
         const [x,y]=xy(hoverSpot),w=180,xx=clamp(x,X+93,X+WW-93),yy=clamp(y-29,Y+14,Y+HH-14);
@@ -6520,7 +6909,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       return a.kind==='crane'?d>=-25&&d<=9:d>=.6;
     };
     const onStage=a=>abs(a.x-s.cam.x-240)<264&&abs(a.y-s.cam.y-135)<170;
-    let seed=72179+s.day*761;
+    let seed=(72179+s.day*761)^(s.runSeed||0);
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     const range=(a,b)=>a+random()*(b-a);
     let now=0,alertAt=-5,tidyAt=1;
@@ -6568,13 +6957,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function leave(a,x,y,dx,dy,time,type,sign){
       // Repeated passes over a run should renew old prints rather than
       // burying the ground under many identical marks.
+      const wet=shore(x,y)<0;
+      if(a.kind!=='crane'&&(wet||s.quest.plan&&Crossings.at(x,y)))return;
       const old=near(x,y,8,a.id);
       if(old?.sign!=null)return;
       if(old)old.covered=true;
-      const wet=shore(x,y)<0;
-      // Deep water washes out a trail. Store the last print before a
-      // crossing and the damp one on the far bank as individual clues.
-      if(wet&&a.kind!=='crane')return;
       const crossing=a.kind!=='crane'&&shore(x,y)<20;
       if(!type){
         const n=(a.seq+a.id)%7;
@@ -6585,8 +6972,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         else type='print';
       }
       const bin=key(cell(x),cell(y));
+      // Some long pre-dawn journeys take longer than a normal print lasts.
+      // Let players follow that trail at their own pace through the morning.
+      const morning=time<0&&s.quest.plan&&a.id===s.quest.targetId;
+      const life=(morning?480:wet?142:194)*(1-.24*(s.weather?.rain||0));
       const b={id:a.id,kind:a.kind,coat:a.coat,type,x,y,dx,dy,time,sign,
-        life:sign!=null?Infinity:(wet?142:194)*(1-.24*(s.weather?.rain||0)),
+        life:sign!=null?Infinity:life-(morning?time:0),
         into:crossing&&(shore(x+dx*19,y+dy*19)<0||shore(x+dx*32,y+dy*32)<0),
         out:crossing&&shore(x-dx*19,y-dy*19)<0,
         running:a.state==='run',wet,seq:++a.seq,bin};
@@ -6873,9 +7264,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       if(now>=tidyAt){tidy();tidyAt=now+1.2}
     }
-    // The first morning's trail goes over the stepping stones north of
-    // the parked jeep. Walk each segment before dawn so inspection finds
-    // evidence of a real individual with the same stride and heading.
+    // The contract animal walks every segment before dawn. Its stride,
+    // heading and identity continue unchanged when play begins.
     const q=s.quest;
     const chosen=add(q.kind,q.habitat.x,q.habitat.y);
     chosen.coat=q.coat;q.targetId=chosen.id;
@@ -6911,7 +7301,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const sign=a===chosen?q.sites.findIndex(site=>site.step===i):-1;
         if(sign>=0){
           const len=hypot(x-a.x,y-a.y)||1;
-          const type=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']][s.day-1][sign];
+          const type=q.sites[sign].type;
           q.sites[sign].evidence=leave(a,a.x,a.y,(x-a.x)/len,(y-a.y)/len,time,type,sign);
         }
         const duration=hypot(x-a.x,y-a.y)/a.pace;
@@ -7107,7 +7497,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const q=s.quest;
     if(f)return ['흔적을 살피는 중',sign(f)];
     if(q.readTime>0&&q.last)return [q.name+'  ·  '+q.last.sign+'  ·  '+Quests.status(q),q.last.note];
-    if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,Quests.guide(s)];
+    if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,
+      q.sites[b.sign].sign+'  ·  '+(s.pointer.touch?'흔적 터치':'E 조사')];
     if(v)return [describe(s,v),trait(v)+'  ·  다른 개체  ·  '+button+' 추적 변경'];
     if(t&&s.explanation>0&&(!b||b===t||distance(t,s.hero)<15)){
       const n=record(s,t).length;
@@ -7664,10 +8055,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const version=1;
   const inWorld=o=>Number.isFinite(o?.x)&&o.x>=Land.west&&o.x<=Land.east&&
     Number.isFinite(o.y)&&o.y>=Land.north&&o.y<=Land.south;
+  function validPlan(plan,day){
+    const {route,steps,entrance}=plan;
+    return Array.isArray(route)&&route.length>day+2&&route.length<=512&&
+      route.every(a=>Array.isArray(a)&&a.length===2&&inWorld({x:a[0],y:a[1]}))&&
+      Array.isArray(steps)&&steps.length===day+2&&steps[0]===0&&
+      steps.every((v,i)=>Number.isInteger(v)&&v<route.length-1&&(!i||v>steps[i-1]))&&
+      (entrance===undefined||typeof entrance==='string'&&entrance.length<=24);
+  }
   function read(){
     try{
       const p=JSON.parse(localStorage.getItem(key));
       if(p?.version!==version||![1,2,3].includes(p.day)||!p.career||!Array.isArray(p.career.followed))return null;
+      // The stored path keeps old routes stable across terrain updates. A
+      // damaged copy can still be recreated from the same expedition seed.
+      if(p.next||p.plan&&!validPlan(p.plan,p.day))delete p.plan;
       if(p.next)return p.day<3?p:null;
       if(!inWorld(p.hero)||!inWorld(p.car)||!Array.isArray(p.found)||!Array.isArray(p.camps)||
         !Number.isFinite(p.phase)||p.phase<0||!Number.isFinite(p.warmth)||p.warmth<=0||p.warmth>1)return null;
@@ -7682,10 +8084,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(s.mode==='ready'&&s.day===1)return;
     const {day,score,total,totals,record,followed,quest,hero,phase,now,caught,bodies,warmth,journey}=s;
     const career={score,total,totals,record,followed:[...followed]};
-    const p={version,day,career,next:s.mode==='next'};
+    const p={version,day,career,runSeed:s.runSeed,next:s.mode==='next'};
     if(!p.next){
       const {x,y,hx,hy,fuel,reserve,driving,spin}=journey.car;
-      Object.assign(p,{phase,now,caught,warmth,done:quest.done,found:quest.sites.map(a=>a.found),
+      Object.assign(p,{phase,now,caught,warmth,plan:quest.plan,done:quest.done,found:quest.sites.map(a=>a.found),
         hero:{x:hero.x,y:hero.y,face:hero.face,viewY:hero.viewY,up:hero.up,down:hero.down},
         car:{x,y,hx,hy,fuel,reserve,driving,spin},mornings:journey.mornings,
         camps:journey.camps.map(c=>({id:c.id,built:c.built,fire:c.fire})),
@@ -7781,10 +8183,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   Object.assign(icons,LeatherUI.iconPack);
   Object.assign(ink,{v:'#9c5834'});
   window.MarshUI=(g,s,actions)=>{
-    let hover='',lastTouch,lastLens,lastTracking;
+    let hover='',lastTouch,lastLens,lastTracking,lastSound;
     const buttons={};
     const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
-      sound:[277,116,196,44],expand:[487,116,196,44],
+      depart:[350,398,260,48],sound:[277,116,196,44],expand:[487,116,196,44],
       pause:[355,401,250,42],restart:[355,453,250,38],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
     const nextText=()=>s.mode==='next'?'다음 날로':'다시 사냥하기';
@@ -7826,6 +8228,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     const leather=LeatherUI.create(g,s,{rect,word,plate,icon,key,cut,button,hot:id=>hover===id});
     function introHint(){
+      if(s.awaitDeparture){
+        const shade=g.createLinearGradient(0,184,0,540);
+        shade.addColorStop(0,'#24181100');shade.addColorStop(1,'#21130cd9');
+        rect(0,184,960,356,shade);
+        word('갈빛 사냥꾼',480,341,56,'#ffedb0','center',5);
+        plate(...positions.depart,hover==='depart');
+        icon(s.muted?'muted':'sound',s.pointer.touch?409:378,421,1.5);
+        word(buttons.depart.ariaLabel,s.pointer.touch?499:464,422,18,amber);
+        if(!s.pointer.touch)key(541,422,'Enter');
+        if(s.muted&&!s.pointer.touch)word('Esc  소리 설정',480,469,16);
+        return;
+      }
       cut(805,488,137,34,'#211a16ce',4);
       if(s.pointer.touch)word('터치로 건너뛰기',874,505);
       else{
@@ -7923,7 +8337,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       word(s.day+'일차',320,94,16,'#edc789');
       word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
       icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
-      setting('sound',s.muted?'muted':'sound');
+      setting('sound',lastSound==='playing'?'sound':'muted');
       setting('expand',document.fullscreenElement?'shrink':'expand');
       rect(277,177,406,1,'#755338');
       const rows=s.pointer.touch?
@@ -7940,7 +8354,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       rect(277,362,406,1,'#755338');
       const help=s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
-      word(s.fullscreenError||help,480,381,16,'#edc789');
+      const audioHelp=lastSound==='failed'?'소리 재생 실패  ·  소리 버튼으로 다시 시도하세요.'
+        :lastSound==='blocked'?'소리 버튼을 눌러 다시 켜세요.':'';
+      word(s.fullscreenError||audioHelp||help,480,381,16,'#edc789');
       button('pause','계속하기',true);
       button('restart','첫날부터 다시 시작');
     }
@@ -8103,10 +8519,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     function sync(){
       const on=dialog();
-      lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;
+      lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;lastSound=MarshAudio.state();
       for(let [id,b] of Object.entries(buttons)){
         if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
         else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
+        else if(id==='depart')b.hidden=on||!s.awaitDeparture;
         else if(id==='atlas')b.hidden=on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
         else if(id==='menu')b.hidden=on||s.arriving||s.shop||!!s.work;
@@ -8120,18 +8537,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       buttons.next.ariaLabel=nextText();
       buttons.pause.ariaLabel='계속하기';
-      buttons.sound.ariaLabel=s.muted?'소리 켜기':'소리 끄기';
+      buttons.depart.ariaLabel=s.muted?'음소거로 출발':'소리 켜고 출발';
+      buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
+        lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
+      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone||s.awaitDeparture?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
       Object.assign(b.style,{left:x/9.6+'%',top:y/5.4+'%',width:w/9.6+'%',height:h/5.4+'%'});
       b.onpointerenter=()=>{hover=id};b.onpointerleave=()=>{if(hover===id)hover=''};
-      b.onclick=()=>{MarshAudio.unlock();b.blur();if(id!=='sound')MarshAudio.play('click');fn()};
+      b.onclick=()=>{b.blur();if(id!=='sound'&&id!=='depart')MarshAudio.play('click');fn()};
     }
     function render(){
-      if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking)sync();
+      if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state())sync();
       g.save();g.scale(2,2);
       if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
       else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});
@@ -8202,7 +8621,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const scene={pointer,stick,species,range,cam,camp,best:storage.get('best'),muted:!!storage.get('mute'),paused:false,mode:'ready',phase:0,now:0,labels:[],alert:'',hintTime:0};
   sound.mute(scene.muted);
   let hero, animals, particles, missiles, rings, roaming, sparks, walkTo, inputClock=0, stageAge=0, freeze=0, rightHeld=false;
-  let ui, ctrlTap=0, stealthLock=false;
+  let ui, ctrlTap=0, stealthLock=false, silence=0;
   const atlas=scene.atlas=Atlas.create(scene);
   scene.onDiscover=c=>{hint(c.name+" 발견  ·  지도에 기록했습니다.",3.2);fx("page",c.x)};
   const pelts=Pelts.create(scene,fx,report,hint);
@@ -8238,8 +8657,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     return {kind,x,y,face,meta:species[kind],phase:rand(.1,7),state:'idle',time:rand(.55,2.9),vx:0,vy:0,flight:0,
       warning:0,calm:arrive?1.4:0,spawn:arrive?.32:0,step:0,alive:true};
   }
-  function prepare(day) {
+  function prepare(day,savedSeed,plan) {
     clearInput();
+    // Zero explicitly identifies an expedition from before randomized routes.
+    if(savedSeed!==undefined)scene.runSeed=savedSeed;
+    else if(day===1||!scene.runSeed){
+      scene.runSeed=TrailPlan.newSeed(scene.runSeed||storage.get('lastRun'));
+      storage.set('lastRun',scene.runSeed);
+    }
     Object.assign(cam,{x:0,y:H-VH,rawX:0,rawY:H-VH});
     pointer.x=pointer.sx+cam.x;pointer.y=pointer.sy+cam.y;
     scene.resuming=false;scene.saveRequested=false;
@@ -8248,10 +8673,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     hero={...Arrival.spawn,viewY:164,face:1,up:true,down:false,cast:0,cool:0,moving:false,stride:0,roll:0,rest:0,sneak:false,step:0,dx:1,dy:0};
     particles=[];missiles=[];rings=[];sparks=[];
     Object.assign(scene,{day,mode:'ready',paused:false,dayLength:18*60,sun:Daylight.path(0),
-      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day),caught:0,
+      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day,scene.runSeed,plan),caught:0,
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
-    scene.arriving=true;scene.intro=0;scene.fullscreenError='';
+    scene.arriving=true;scene.awaitDeparture=false;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
     scene.tracking=false;scene.lens=null;scene.track=null;scene.region=Land.location(hero.x,hero.y);
     scene.placeTime=0;scene.regionWait=0;scene.observation=0;
@@ -8262,6 +8687,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     report(day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
     sound.drive(0);
     ui?.sync();
+  }
+  function depart(){
+    if(!scene.awaitDeparture)return;
+    scene.awaitDeparture=false;
+    sound.drive(0);
+    report('남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
+    ui.sync();
   }
   function disembark(){
     sound.drive();
@@ -8284,7 +8716,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(!value)scene.resuming=false;
     if(value)Expedition.save(scene);
     scene.paused=value;scene.fullscreenError='';clearInput();ui.sync();
-    if(scene.arriving)sound.drive(value?undefined:scene.intro);
+    if(scene.arriving&&!scene.awaitDeparture)sound.drive(value?undefined:scene.intro);
     report(value?'일시정지':'계속하기');
   }
   function proceed(){
@@ -8298,9 +8730,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     else if(!playMode())prepare(1);
   }
   function toggleSound(){
-    scene.muted=!scene.muted;sound.mute(scene.muted);
-    if(scene.arriving&&!scene.paused)sound.drive(scene.intro);
-    storage.set('mute',+scene.muted);ui.sync();fx('click');
+    scene.muted=sound.state()==='playing';
+    sound.mute(scene.muted);
+    if(!scene.muted){
+      sound.unlock();
+      sound.play('soundOn');
+    }
+    storage.set('mute',+scene.muted);ui.sync();
+    report(scene.muted?'음소거 중입니다.':'소리를 켭니다.');
   }
   function hint(msg,sec=1.45){scene.alert=msg;scene.hintTime=sec}
   async function fullscreen(){
@@ -8326,14 +8763,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     backPage:()=>{scene.page--;ui.sync()},forwardPage:()=>{scene.page++;ui.sync()},
     ...Object.fromEntries([0,1,2,3].map(i=>['sell'+i,()=>sell(scene.page*Pelts.pageSize+i)])),
     all:()=>sell(-1),
-    sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
+    depart,sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
     next:proceed,restart:()=>{Expedition.clear();prepare(1)}
   });
   const restoreGame=()=>{
     const snapshot=Expedition.read();
     if(!snapshot){prepare(1);return}
     try{
-      prepare(snapshot.day+Number(snapshot.next));
+      prepare(snapshot.day+Number(snapshot.next),snapshot.runSeed||(snapshot.next?undefined:0),snapshot.plan);
       if(Expedition.restore(scene,snapshot)){
         stageAge=scene.phase;
         if(!snapshot.next){sound.drive();report(scene.day+'일차  ·  '+scene.quest.name+' 의뢰를 이어갑니다.')}
@@ -8344,6 +8781,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     Expedition.clear();prepare(1);
   };
   restoreGame();
+  if(scene.arriving){
+    // Keep the marsh alive, but start the jeep and its audio together.
+    scene.awaitDeparture=true;
+    report('화면을 누르거나 Enter로 출발하세요. Esc로 소리를 설정합니다.');
+    ui.sync();
+  }
   window.addEventListener('pagehide',()=>Expedition.save(scene));
   function remember(){
     if(scene.score<=scene.best)return;
@@ -8612,6 +9055,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function update(real){
     if(scene.paused||scene.shop||atlas.opened||journey.panel||!playMode())return;
     if(scene.arriving){
+      if(scene.awaitDeparture){scene.now+=real;return}
       const before=scene.intro;
       scene.intro+=real;scene.now+=real;
       for(const [at,event] of Arrival.cues){
@@ -8620,6 +9064,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(scene.intro>=Arrival.duration)disembark();
       return;
     }
+    // A device can also suspend an already running game. Allow the next
+    // gesture a chance to recover before offering the sound menu.
+    const audio=sound.state();
+    if(audio==='blocked'||audio==='failed'){
+      if(silence>=0&&(silence+=real)>1.5&&!scene.work&&!scene.lens){
+        hint((pointer.touch?'상단 풍경':'Esc')+' 메뉴에서 소리를 다시 켜세요.',4);
+        silence=-1;
+      }
+    }else silence=0;
     if(freeze>0){freeze-=real;return}
     const wantFocus=!journey.mounted&&!journey.busy&&held('Shift')&&!scene.lens?.shot&&!scene.work&&!scene.fieldDone&&!hero.roll;
     scene.focus=clamp(scene.focus+(wantFocus?real/1.15:-real/.68),0,1);
@@ -8731,9 +9184,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const w=scene.work;
     if(scene.arriving){
       const view=Arrival.camera(scene.intro);
-      const width=VW/view.zoom,height=VH/view.zoom;
-      const left=clamp(view.x-cam.x-width/2,0,VW-width);
-      main.drawImage(field,left,VH-height,width,height,0,0,1920,1080);
+      const pull=smooth(clamp(scene.intro/1.48,0,1));
+      const zoom=1.2+(view.zoom-1.2)*pull;
+      const width=VW/zoom,height=VH/zoom;
+      const left=clamp(276+(view.x-cam.x-276)*pull-width/2,0,VW-width);
+      main.drawImage(field,left,(VH-height)*pull,width,height,0,0,1920,1080);
     }else if(journey.rest){
       const {o,t,sleep}=journey.rest;
       const z=1+(sleep?1.36:.68)*smooth(clamp(min(t/.9,((sleep?5.36:2.6)-t)/.7),0,1));
@@ -8880,8 +9335,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // HTML button underneath it. The pointer handlers already consumed it.
   canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.addEventListener('pointerdown',e=>{
-    e.preventDefault();sound.unlock();
+    e.preventDefault();
     if(!playMode()||scene.paused||scene.shop)return;
+    if(scene.awaitDeparture){aimEvent(e);depart();return}
     if(atlas.opened){
       canvas.setPointerCapture(e.pointerId);
       if(atlas.press(...guiPoint(e),e.button)==='close')toggleMap();
@@ -8969,7 +9425,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const k=e.code;
     if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyV','KeyJ'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
-    sound.unlock();
+    if(scene.awaitDeparture&&!scene.paused&&k!=='Escape'&&k!=='KeyP'){
+      depart();
+      if(k==='Enter'||k==='Space')return;
+    }
     if(k==='KeyM'){if(scene.arriving&&!scene.paused)disembark();toggleMap();return}
     if(scene.shop){
       if(k==='Escape'||k==='KeyB'){shop(false);return}

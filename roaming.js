@@ -38,7 +38,7 @@
       return a.kind==='crane'?d>=-25&&d<=9:d>=.6;
     };
     const onStage=a=>abs(a.x-s.cam.x-240)<264&&abs(a.y-s.cam.y-135)<170;
-    let seed=72179+s.day*761;
+    let seed=(72179+s.day*761)^(s.runSeed||0);
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     const range=(a,b)=>a+random()*(b-a);
     let now=0,alertAt=-5,tidyAt=1;
@@ -86,13 +86,11 @@
     function leave(a,x,y,dx,dy,time,type,sign){
       // Repeated passes over a run should renew old prints rather than
       // burying the ground under many identical marks.
+      const wet=shore(x,y)<0;
+      if(a.kind!=='crane'&&(wet||s.quest.plan&&Crossings.at(x,y)))return;
       const old=near(x,y,8,a.id);
       if(old?.sign!=null)return;
       if(old)old.covered=true;
-      const wet=shore(x,y)<0;
-      // Deep water washes out a trail. Store the last print before a
-      // crossing and the damp one on the far bank as individual clues.
-      if(wet&&a.kind!=='crane')return;
       const crossing=a.kind!=='crane'&&shore(x,y)<20;
       if(!type){
         const n=(a.seq+a.id)%7;
@@ -103,8 +101,12 @@
         else type='print';
       }
       const bin=key(cell(x),cell(y));
+      // Some long pre-dawn journeys take longer than a normal print lasts.
+      // Let players follow that trail at their own pace through the morning.
+      const morning=time<0&&s.quest.plan&&a.id===s.quest.targetId;
+      const life=(morning?480:wet?142:194)*(1-.24*(s.weather?.rain||0));
       const b={id:a.id,kind:a.kind,coat:a.coat,type,x,y,dx,dy,time,sign,
-        life:sign!=null?Infinity:(wet?142:194)*(1-.24*(s.weather?.rain||0)),
+        life:sign!=null?Infinity:life-(morning?time:0),
         into:crossing&&(shore(x+dx*19,y+dy*19)<0||shore(x+dx*32,y+dy*32)<0),
         out:crossing&&shore(x-dx*19,y-dy*19)<0,
         running:a.state==='run',wet,seq:++a.seq,bin};
@@ -391,9 +393,8 @@
       }
       if(now>=tidyAt){tidy();tidyAt=now+1.2}
     }
-    // The first morning's trail goes over the stepping stones north of
-    // the parked jeep. Walk each segment before dawn so inspection finds
-    // evidence of a real individual with the same stride and heading.
+    // The contract animal walks every segment before dawn. Its stride,
+    // heading and identity continue unchanged when play begins.
     const q=s.quest;
     const chosen=add(q.kind,q.habitat.x,q.habitat.y);
     chosen.coat=q.coat;q.targetId=chosen.id;
@@ -429,7 +430,7 @@
         const sign=a===chosen?q.sites.findIndex(site=>site.step===i):-1;
         if(sign>=0){
           const len=hypot(x-a.x,y-a.y)||1;
-          const type=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']][s.day-1][sign];
+          const type=q.sites[sign].type;
           q.sites[sign].evidence=leave(a,a.x,a.y,(x-a.x)/len,(y-a.y)/len,time,type,sign);
         }
         const duration=hypot(x-a.x,y-a.y)/a.pace;

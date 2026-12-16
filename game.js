@@ -43,7 +43,7 @@
   const scene={pointer,stick,species,range,cam,camp,best:storage.get('best'),muted:!!storage.get('mute'),paused:false,mode:'ready',phase:0,now:0,labels:[],alert:'',hintTime:0};
   sound.mute(scene.muted);
   let hero, animals, particles, missiles, rings, roaming, sparks, walkTo, inputClock=0, stageAge=0, freeze=0, rightHeld=false;
-  let ui, ctrlTap=0, stealthLock=false;
+  let ui, ctrlTap=0, stealthLock=false, silence=0;
   const atlas=scene.atlas=Atlas.create(scene);
   scene.onDiscover=c=>{hint(c.name+" 발견  ·  지도에 기록했습니다.",3.2);fx("page",c.x)};
   const pelts=Pelts.create(scene,fx,report,hint);
@@ -79,8 +79,14 @@
     return {kind,x,y,face,meta:species[kind],phase:rand(.1,7),state:'idle',time:rand(.55,2.9),vx:0,vy:0,flight:0,
       warning:0,calm:arrive?1.4:0,spawn:arrive?.32:0,step:0,alive:true};
   }
-  function prepare(day) {
+  function prepare(day,savedSeed,plan) {
     clearInput();
+    // Zero explicitly identifies an expedition from before randomized routes.
+    if(savedSeed!==undefined)scene.runSeed=savedSeed;
+    else if(day===1||!scene.runSeed){
+      scene.runSeed=TrailPlan.newSeed(scene.runSeed||storage.get('lastRun'));
+      storage.set('lastRun',scene.runSeed);
+    }
     Object.assign(cam,{x:0,y:H-VH,rawX:0,rawY:H-VH});
     pointer.x=pointer.sx+cam.x;pointer.y=pointer.sy+cam.y;
     scene.resuming=false;scene.saveRequested=false;
@@ -89,10 +95,10 @@
     hero={...Arrival.spawn,viewY:164,face:1,up:true,down:false,cast:0,cool:0,moving:false,stride:0,roll:0,rest:0,sneak:false,step:0,dx:1,dy:0};
     particles=[];missiles=[];rings=[];sparks=[];
     Object.assign(scene,{day,mode:'ready',paused:false,dayLength:18*60,sun:Daylight.path(0),
-      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day),caught:0,
+      cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day,scene.runSeed,plan),caught:0,
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
-    scene.arriving=true;scene.intro=0;scene.fullscreenError='';
+    scene.arriving=true;scene.awaitDeparture=false;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
     scene.tracking=false;scene.lens=null;scene.track=null;scene.region=Land.location(hero.x,hero.y);
     scene.placeTime=0;scene.regionWait=0;scene.observation=0;
@@ -103,6 +109,13 @@
     report(day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
     sound.drive(0);
     ui?.sync();
+  }
+  function depart(){
+    if(!scene.awaitDeparture)return;
+    scene.awaitDeparture=false;
+    sound.drive(0);
+    report('남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
+    ui.sync();
   }
   function disembark(){
     sound.drive();
@@ -125,7 +138,7 @@
     if(!value)scene.resuming=false;
     if(value)Expedition.save(scene);
     scene.paused=value;scene.fullscreenError='';clearInput();ui.sync();
-    if(scene.arriving)sound.drive(value?undefined:scene.intro);
+    if(scene.arriving&&!scene.awaitDeparture)sound.drive(value?undefined:scene.intro);
     report(value?'일시정지':'계속하기');
   }
   function proceed(){
@@ -139,9 +152,14 @@
     else if(!playMode())prepare(1);
   }
   function toggleSound(){
-    scene.muted=!scene.muted;sound.mute(scene.muted);
-    if(scene.arriving&&!scene.paused)sound.drive(scene.intro);
-    storage.set('mute',+scene.muted);ui.sync();fx('click');
+    scene.muted=sound.state()==='playing';
+    sound.mute(scene.muted);
+    if(!scene.muted){
+      sound.unlock();
+      sound.play('soundOn');
+    }
+    storage.set('mute',+scene.muted);ui.sync();
+    report(scene.muted?'음소거 중입니다.':'소리를 켭니다.');
   }
   function hint(msg,sec=1.45){scene.alert=msg;scene.hintTime=sec}
   async function fullscreen(){
@@ -167,14 +185,14 @@
     backPage:()=>{scene.page--;ui.sync()},forwardPage:()=>{scene.page++;ui.sync()},
     ...Object.fromEntries([0,1,2,3].map(i=>['sell'+i,()=>sell(scene.page*Pelts.pageSize+i)])),
     all:()=>sell(-1),
-    sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
+    depart,sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
     next:proceed,restart:()=>{Expedition.clear();prepare(1)}
   });
   const restoreGame=()=>{
     const snapshot=Expedition.read();
     if(!snapshot){prepare(1);return}
     try{
-      prepare(snapshot.day+Number(snapshot.next));
+      prepare(snapshot.day+Number(snapshot.next),snapshot.runSeed||(snapshot.next?undefined:0),snapshot.plan);
       if(Expedition.restore(scene,snapshot)){
         stageAge=scene.phase;
         if(!snapshot.next){sound.drive();report(scene.day+'일차  ·  '+scene.quest.name+' 의뢰를 이어갑니다.')}
@@ -185,6 +203,12 @@
     Expedition.clear();prepare(1);
   };
   restoreGame();
+  if(scene.arriving){
+    // Keep the marsh alive, but start the jeep and its audio together.
+    scene.awaitDeparture=true;
+    report('화면을 누르거나 Enter로 출발하세요. Esc로 소리를 설정합니다.');
+    ui.sync();
+  }
   window.addEventListener('pagehide',()=>Expedition.save(scene));
   function remember(){
     if(scene.score<=scene.best)return;
@@ -453,6 +477,7 @@
   function update(real){
     if(scene.paused||scene.shop||atlas.opened||journey.panel||!playMode())return;
     if(scene.arriving){
+      if(scene.awaitDeparture){scene.now+=real;return}
       const before=scene.intro;
       scene.intro+=real;scene.now+=real;
       for(const [at,event] of Arrival.cues){
@@ -461,6 +486,15 @@
       if(scene.intro>=Arrival.duration)disembark();
       return;
     }
+    // A device can also suspend an already running game. Allow the next
+    // gesture a chance to recover before offering the sound menu.
+    const audio=sound.state();
+    if(audio==='blocked'||audio==='failed'){
+      if(silence>=0&&(silence+=real)>1.5&&!scene.work&&!scene.lens){
+        hint((pointer.touch?'상단 풍경':'Esc')+' 메뉴에서 소리를 다시 켜세요.',4);
+        silence=-1;
+      }
+    }else silence=0;
     if(freeze>0){freeze-=real;return}
     const wantFocus=!journey.mounted&&!journey.busy&&held('Shift')&&!scene.lens?.shot&&!scene.work&&!scene.fieldDone&&!hero.roll;
     scene.focus=clamp(scene.focus+(wantFocus?real/1.15:-real/.68),0,1);
@@ -572,9 +606,11 @@
     const w=scene.work;
     if(scene.arriving){
       const view=Arrival.camera(scene.intro);
-      const width=VW/view.zoom,height=VH/view.zoom;
-      const left=clamp(view.x-cam.x-width/2,0,VW-width);
-      main.drawImage(field,left,VH-height,width,height,0,0,1920,1080);
+      const pull=smooth(clamp(scene.intro/1.48,0,1));
+      const zoom=1.2+(view.zoom-1.2)*pull;
+      const width=VW/zoom,height=VH/zoom;
+      const left=clamp(276+(view.x-cam.x-276)*pull-width/2,0,VW-width);
+      main.drawImage(field,left,(VH-height)*pull,width,height,0,0,1920,1080);
     }else if(journey.rest){
       const {o,t,sleep}=journey.rest;
       const z=1+(sleep?1.36:.68)*smooth(clamp(min(t/.9,((sleep?5.36:2.6)-t)/.7),0,1));
@@ -721,8 +757,9 @@
   // HTML button underneath it. The pointer handlers already consumed it.
   canvas.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
   canvas.addEventListener('pointerdown',e=>{
-    e.preventDefault();sound.unlock();
+    e.preventDefault();
     if(!playMode()||scene.paused||scene.shop)return;
+    if(scene.awaitDeparture){aimEvent(e);depart();return}
     if(atlas.opened){
       canvas.setPointerCapture(e.pointerId);
       if(atlas.press(...guiPoint(e),e.button)==='close')toggleMap();
@@ -810,7 +847,10 @@
     const k=e.code;
     if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyV','KeyJ'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
-    sound.unlock();
+    if(scene.awaitDeparture&&!scene.paused&&k!=='Escape'&&k!=='KeyP'){
+      depart();
+      if(k==='Enter'||k==='Space')return;
+    }
     if(k==='KeyM'){if(scene.arriving&&!scene.paused)disembark();toggleMap();return}
     if(scene.shop){
       if(k==='Escape'||k==='KeyB'){shop(false);return}

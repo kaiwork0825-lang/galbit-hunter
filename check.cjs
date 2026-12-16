@@ -23,6 +23,23 @@ async function run(){
         }
       };
       window.sounds=[];
+      // Monitor the final mix, downstream of the limiter. Recording game
+      // events alone cannot detect a suspended or disconnected audio graph.
+      const connect=AudioNode.prototype.connect;
+      AudioNode.prototype.connect=function(dest,...args){
+        if(dest===this.context.destination){
+          const meter=window.meter=this.context.createAnalyser();
+          meter.fftSize=8192;
+          connect.call(this,meter);
+        }
+        return connect.call(this,dest,...args);
+      };
+      window.level=()=>{
+        if(!window.meter||meter.context.state!=='running')return 0;
+        const v=new Float32Array(meter.fftSize);
+        meter.getFloatTimeDomainData(v);
+        return Math.sqrt(v.reduce((n,x)=>n+x*x,0)/v.length);
+      };
       Object.defineProperty(window,'MarshUI',{
         configurable:true,
         set(ui){
@@ -40,7 +57,12 @@ async function run(){
     const key=k=>page.keyboard.press(k);
     const tick=seconds=>page.evaluate(seconds=>elapse(seconds),seconds);
     const tap=async k=>{await key(k);await tick(.1)};
-    const arrival=async()=>{await tick(.25);await tap('Enter');await tap('Enter')};
+    const arrival=async()=>{
+      await tick(.25);
+      if(await page.evaluate(()=>scene.awaitDeparture))await tap('Enter');
+      await tap('Enter');await tap('Enter');
+      assert.equal(await page.evaluate(()=>scene.mode),'play');
+    };
     // Put the player at a known test site. The observations, timing checks,
     // focus, interactions, return route and trades all use the game controls.
     const place=async(x,y)=>page.evaluate(([x,y])=>{
@@ -66,14 +88,54 @@ async function run(){
     };
     const reload=async()=>{
       const sample=()=>page.evaluate(()=>[scene.day,scene.quest.count,scene.quest.done,scene.hero.x,
-        scene.hero.y,scene.marks.length,scene.journey.car.fuel,scene.bodies.length,scene.wallet.gold]);
+        scene.hero.y,scene.marks.length,scene.journey.car.fuel,scene.bodies.length,scene.wallet.gold,
+        scene.runSeed,scene.quest.route,scene.quest.sites.map(a=>[a.x,a.y,a.found,a.note])]);
       const before=await sample();
       await page.reload();await tick(.1);
       assert(await page.evaluate(()=>scene.paused&&scene.resuming));
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
+    await tick(.8);
+    assert(await page.evaluate(()=>scene.awaitDeparture&&scene.intro===0));
+    await page.locator('#depart').click();await tick(.2);
+    const hasSound=()=>page.waitForFunction(()=>MarshAudio.state()==='playing'&&level()>.0006,null,{polling:35,timeout:3500});
+    await hasSound();
+    assert(await page.evaluate(()=>scene.arriving&&scene.intro>0));
+    await tap('Escape');await page.locator('#sound').click();await tick(.1);
+    await page.waitForFunction(()=>MarshAudio.state()==='muted'&&meter.context.state==='suspended',null,{polling:35,timeout:3000});
+    assert.equal(await page.evaluate(()=>level()),0);
+    await page.locator('#sound').click();await hasSound();
+    await page.evaluate(()=>meter.context.suspend());await tick(.1);
+    await page.locator('#sound').click();await hasSound();
+    await tap('Escape');
+    console.log('Engine, mute, unmute and interrupted playback passed');
     await arrival();
+    // Exercise all 8 x 8 start and habitat combinations for each contract.
+    const verified=await page.evaluate(()=>{
+      let tested=0;
+      for(let day=1;day<=3;day++)for(let pair=0;pair<64;pair++){
+        const seed=((pair<<((day-1)*6))|(Math.imul(pair+1,2654435761)<<18))>>>0;
+        const q=Quests.make(day,seed);
+        const check=(ok,why)=>{if(!ok)throw Error('day '+day+', seed '+seed+': '+why)};
+        check(q.plan&&q.sites.length===day+2,'missing trail');
+        check(JSON.stringify(q.plan)===JSON.stringify(TrailPlan.generate(day,seed)),'unstable route');
+        for(const a of [...q.sites,q.habitat]){
+          check(Marsh.shore(a.x,a.y)>0&&!Crossings.at(a.x,a.y)&&!Journey.clearing(a.x,a.y),'inaccessible evidence');
+        }
+        for(let i=1;i<q.route.length;i++){
+          const [x,y]=q.route[i-1],[u,v]=q.route[i],len=Math.hypot(u-x,v-y);
+          check(len>0,'duplicate step');
+          for(let j=0;j<=len;j++){
+            const px=x+(u-x)*j/len,py=y+(v-y)*j/len;
+            check(!Marsh.wet(px,py)&&!Terrain.reserve(px,py),'invalid crossing');
+          }
+        }
+        tested++;
+      }
+      return tested;
+    });
+    console.log(verified,'terrain routes passed');
     assert.deepEqual(await page.evaluate(()=>[game.width,game.height]),[1920,1080]);
     // Maps freeze the world. The text editor must own the keyboard.
     await tap('m');
@@ -94,14 +156,23 @@ async function run(){
     assert(await page.evaluate(()=>scene.journey.shelter?.built));
     await tap('j');await tap('2');await tick(5.5);
     assert.equal(await page.evaluate(()=>scene.journey.mornings),1);
+    const initial=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
     await tap('Escape');await page.locator('#restart').click();await arrival();
+    const reroll=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
+    initial.forEach((v,i)=>assert.notDeepEqual(v,reroll[i]));
     console.log('Map, storage, driving and camping passed');
     for(let day=1;day<=3;day++){
       const q=await page.evaluate(()=>scene.quest);
       const count=()=>page.evaluate(()=>scene.quest.count);
       const done=()=>page.evaluate(()=>scene.quest.done);
+      assert.ok(q.plan&&q.seed);
       assert.equal(q.sites.length,day+2);
       assert(q.sites.every(b=>b.evidence?.id===q.targetId));
+      for(const [i,b] of q.sites.entries()){
+        assert.deepEqual(q.route[b.step],[b.x,b.y]);
+        assert.deepEqual([b.evidence.x,b.evidence.y,b.evidence.type,b.evidence.sign],[b.x,b.y,b.type,i]);
+        if(i)assert(b.evidence.time>q.sites[i-1].evidence.time);
+      }
       if(day===1){
         // A different deer can be taken but cannot finish the assignment.
         const other=await page.evaluate(()=>scene.marks.find(a=>a.kind==='deer'&&a.id!==scene.quest.targetId).id);
@@ -143,7 +214,7 @@ async function run(){
       await tick(await page.evaluate(()=>11.65-scene.work.t));
       assert.equal(await page.evaluate(()=>scene.wallet.items[0].coat),q.coat);
       await tap('r');
-      for(let i=0;i<11&&!await page.evaluate(()=>scene.fieldDone);i++)await tick(4);
+      for(let i=0;i<19&&!await page.evaluate(()=>scene.fieldDone);i++)await tick(4);
       assert(await page.evaluate(()=>scene.fieldDone&&scene.home));
       const value=await page.evaluate(()=>scene.wallet.gold+scene.wallet.items.reduce((sum,item)=>sum+Pelts.price(item),0));
       await tap('b');await page.locator('#all').click();await tap('b');

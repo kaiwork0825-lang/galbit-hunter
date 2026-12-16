@@ -6,10 +6,21 @@
   const version=1;
   const inWorld=o=>Number.isFinite(o?.x)&&o.x>=Land.west&&o.x<=Land.east&&
     Number.isFinite(o.y)&&o.y>=Land.north&&o.y<=Land.south;
+  function validPlan(plan,day){
+    const {route,steps,entrance}=plan;
+    return Array.isArray(route)&&route.length>day+2&&route.length<=512&&
+      route.every(a=>Array.isArray(a)&&a.length===2&&inWorld({x:a[0],y:a[1]}))&&
+      Array.isArray(steps)&&steps.length===day+2&&steps[0]===0&&
+      steps.every((v,i)=>Number.isInteger(v)&&v<route.length-1&&(!i||v>steps[i-1]))&&
+      (entrance===undefined||typeof entrance==='string'&&entrance.length<=24);
+  }
   function read(){
     try{
       const p=JSON.parse(localStorage.getItem(key));
       if(p?.version!==version||![1,2,3].includes(p.day)||!p.career||!Array.isArray(p.career.followed))return null;
+      // The stored path keeps old routes stable across terrain updates. A
+      // damaged copy can still be recreated from the same expedition seed.
+      if(p.next||p.plan&&!validPlan(p.plan,p.day))delete p.plan;
       if(p.next)return p.day<3?p:null;
       if(!inWorld(p.hero)||!inWorld(p.car)||!Array.isArray(p.found)||!Array.isArray(p.camps)||
         !Number.isFinite(p.phase)||p.phase<0||!Number.isFinite(p.warmth)||p.warmth<=0||p.warmth>1)return null;
@@ -24,10 +35,10 @@
     if(s.mode==='ready'&&s.day===1)return;
     const {day,score,total,totals,record,followed,quest,hero,phase,now,caught,bodies,warmth,journey}=s;
     const career={score,total,totals,record,followed:[...followed]};
-    const p={version,day,career,next:s.mode==='next'};
+    const p={version,day,career,runSeed:s.runSeed,next:s.mode==='next'};
     if(!p.next){
       const {x,y,hx,hy,fuel,reserve,driving,spin}=journey.car;
-      Object.assign(p,{phase,now,caught,warmth,done:quest.done,found:quest.sites.map(a=>a.found),
+      Object.assign(p,{phase,now,caught,warmth,plan:quest.plan,done:quest.done,found:quest.sites.map(a=>a.found),
         hero:{x:hero.x,y:hero.y,face:hero.face,viewY:hero.viewY,up:hero.up,down:hero.down},
         car:{x,y,hx,hy,fuel,reserve,driving,spin},mornings:journey.mornings,
         camps:journey.camps.map(c=>({id:c.id,built:c.built,fire:c.fire})),

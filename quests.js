@@ -29,12 +29,77 @@
       ],habitat:'붉은 단풍골 북쪽',habitatNote:'바위 주변의 가는 발자국과 풀을 살펴보자.',reward:220}
   ];
   const coats={star:'별등이',ash:'은갈기',moon:'달꼬리',soot:'먹빛 토끼',silk:'금깃 두루미'};
-  function make(day){
+  // Keep the original day routes only for expeditions saved before shared seeds.
+  const oldTypes=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']];
+  function place([x,y]){
+    if(Land.isWetland(x,y)){
+      if(y>380)return x<180?'지프 서쪽 물가':'징검다리 남쪽';
+      if(x<348)return y>268?'습지 남쪽 갈대밭':y<148?'습지 북쪽 숲':'습지 서쪽 둔덕';
+      return x>606?'습지 동쪽 풀밭':y<175?'습지 북쪽 연못가':'습지 가운데 풀밭';
+    }
+    const region=Land.region(x,y),name=Land.location(x,y);
+    if(region==='marsh')return name+(y<0?' 북쪽 길':x<0?' 서쪽 길':' 동쪽 길');
+    if(Marsh.shore(x,y)<29)return name+' 물가';
+    if(Terrain.trail(x,y)<24)return name+' 오솔길';
+    if(region==='falls')return name+' 근처';
+    if(region==='river')return name+' 둔덕';
+    if(region==='lake')return name+' 언덕';
+    const center=Terrain.landmarks[region];
+    return name+' '+bearing(center,{x,y});
+  }
+  const spoor=[
+    ['넓은 발굽','넓은 발굽 끝이 깊게 박혔다.','금빛 털','금빛 사이로 흰 털이 섞여 있다.'],
+    ['둥근 발굽','발굽 옆에 덧발굽 자국이 있다.','은빛 갈기','굵고 뻣뻣한 은빛 털이다.'],
+    ['가는 발자국','좁은 발자국이 한 줄로 찍혔다.','은회색 꼬리털','회색 털 끝이 새하얗다.']
+  ];
+  const details={
+    print:['젖은 발자국','흙에 물기가 남아 있다.'],
+    grass:['눌린 풀','풀잎이 한쪽으로 누웠다.'],
+    branch:['꺾인 가지','부러진 가지에 털이 걸렸다.'],
+    bark:['긁힌 나무껍질','나무에 등을 비빈 자국이다.'],
+    soil:['파헤친 흙','뿌리를 캐 먹은 자리다.'],
+    feather:['흩어진 깃털','깃털 곁에 가는 발톱이 찍혔다.'],
+    fur:['짧은 털','풀 끝에 짧은 털이 걸렸다.']
+  };
+  function describe(day,plan){
+    const {route,steps,entrance}=plan;
+    const [print,first,coat,last]=spoor[day-1],used=new Set();
+    const sites=steps.map((step,i)=>{
+      const p=route[step],[x,y]=p,bank=Marsh.shore(x,y)<28;
+      const forest=['pine','maple'].includes(Land.region(x,y))||
+        Land.isWetland(x,y)&&Marsh.trees.some(([u,v])=>Math.hypot(u-x,v-y)<53);
+      let type,sign,detail;
+      if(!i){type='print';sign=print;detail=first}
+      else if(i===steps.length-1){type='fur';sign=coat;detail=last}
+      else{
+        const local=day===2?(forest?['bark','soil']:['soil','branch']):day===3?
+          (forest?['branch','feather']:['feather','grass']):forest?['branch','grass']:['grass','branch'];
+        if(bank)local.unshift('print');
+        type=[...local,'grass','branch','fur'].find(t=>!used.has(t));
+        used.add(type);[sign,detail]=details[type];
+      }
+      const [nx,ny]=route[step+1];
+      const direction=bearing({x,y},{x:nx,y:ny});
+      const next=steps[i+1]??route.length-1;
+      const bridge=route.slice(step+1,next).some(([u,v])=>Math.hypot(u-x,v-y)<130&&Crossings.at(u,v));
+      const note=detail+' '+direction+(bridge?' 다리로 향했다.':i===steps.length-1?'으로 숨어들었다.':'으로 이어진다.');
+      return {step,x,y,place:!i&&entrance||place(p),type,sign,note,found:false};
+    });
+    const step=route.length-1,[x,y]=route[step];
+    const habitat={x,y,step,place:place(route[step]),sign:'서식지',found:false};
+    return {sites,habitat,route};
+  }
+  function make(day,seed=TrailPlan.newSeed(),saved){
     const h=hunts[day-1];
-    const site=(i,place,sign,note)=>({x:h.route[i][0],y:h.route[i][1],place,sign,note,step:i,found:false});
-    const sites=h.sites.map(a=>site(...a));
-    const habitat=site(h.route.length-1,h.habitat,'서식지',h.habitatNote);
-    return {...h,sites,habitat,targetId:null,count:0,last:null,readTime:0,card:0,done:false};
+    const plan=seed&&(saved||TrailPlan.generate(day,seed));
+    let trail;
+    if(plan)trail=describe(day,plan);
+    else{
+      const site=(i,place,sign,note)=>({x:h.route[i][0],y:h.route[i][1],place,sign,note,step:i,found:false});
+      const sites=h.sites.map((a,i)=>({...site(...a),type:oldTypes[day-1][i]}));
+      trail={sites,habitat:site(h.route.length-1,h.habitat,'서식지',h.habitatNote)};
+    }
+    return {...h,...trail,plan,seed,targetId:null,count:0,last:null,readTime:0,card:0,done:false};
   }
   function next(q){
     if(q.done)return null;

@@ -22,8 +22,8 @@
   function wall(x,y){
     return falls.some(f=>abs(x-f.x)<f.w&&abs(y-f.y)<f.h);
   }
-  function reserve(x,y){
-    return falls.some(f=>abs(x-f.x)<f.w+12&&abs(y-f.y)<f.h+12);
+  function reserve(x,y,pad=0){
+    return falls.some(f=>abs(x-f.x)<f.w+12+pad&&abs(y-f.y)<f.h+12+pad);
   }
   const landmarks={
     pine:{x:-1040,y:-1050},falls:{x:-528,y:-809},lake:{x:610,y:-819},maple:{x:1730,y:-740},
