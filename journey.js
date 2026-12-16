@@ -47,7 +47,7 @@
       return o;
     }
     function open(o=near()){
-      if(api.busy||s.work||s.lens||s.atlas.opened||s.shop||s.arriving||s.paused||s.hero.roll)return;
+      if(api.busy||s.work||s.lens||s.atlas.opened||s.shop||s.arriving||s.paused)return;
       if(car.driving){leave();return}
       if(!o){hint('지프나 야영지 옆에서 J를 누르세요.  ·  M 지도',2.6);return}
       if(dist(s.hero,o)>(o===car?66:o.field?50:38)){hint('조금 더 가까이 다가가세요.');return}
@@ -113,7 +113,7 @@
         case 'fire':case 'rest':{
           close();const sleep=item.id==='rest';
           api.rest={o,sleep,t:0,established:o.built,started:s.phase/s.dayLength,from:{x:s.hero.x,y:s.hero.y}};
-          Object.assign(s.hero,{rest:0,unarmed:true,moving:false,sneak:false});
+          Object.assign(s.hero,{running:false,unarmed:true,moving:false,sneak:false});
           s.roaming.spook(o.x,o.y,114);
           s.quest.card=0;s.hintTime=0;s.placeTime=0;
           fx(sleep?'page':'bag');resume();break;
@@ -124,7 +124,7 @@
     }
     function startRide(entering,p){
       car.ride={t:0,enter:entering,x:p.x,y:p.y};car.speed=car.vx=car.vy=0;
-      Object.assign(s.hero,{sneak:false,moving:false,roll:0,rest:0});
+      Object.assign(s.hero,{sneak:false,moving:false,running:false});
       s.homeMarker=s.walk=null;s.quest.card=0;s.focus=0;s.hintTime=0;
       fx('doorOpen',car.x);resume();
     }

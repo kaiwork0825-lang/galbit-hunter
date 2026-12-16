@@ -30,6 +30,7 @@
   function clear(){try{localStorage.removeItem(key)}catch{}}
   function save(s){
     s.saveRequested=false;
+    if(s.tutorial)return;
     s.atlas.flush();
     if(s.mode==='win'||s.mode==='lost'){clear();return}
     if(s.mode==='ready'&&s.day===1)return;
@@ -39,7 +40,9 @@
     if(!p.next){
       const {x,y,hx,hy,fuel,reserve,driving,spin}=journey.car;
       Object.assign(p,{phase,now,caught,warmth,plan:quest.plan,done:quest.done,found:quest.sites.map(a=>a.found),
-        hero:{x:hero.x,y:hero.y,face:hero.face,viewY:hero.viewY,up:hero.up,down:hero.down},
+        needs:{fullness:s.meals.fullness,hydration:s.meals.hydration},
+        hero:{x:hero.x,y:hero.y,face:hero.face,viewY:hero.viewY,up:hero.up,down:hero.down,
+          stamina:hero.stamina,recovery:hero.recovery,exhausted:hero.exhausted},
         car:{x,y,hx,hy,fuel,reserve,driving,spin},mornings:journey.mornings,
         camps:journey.camps.map(c=>({id:c.id,built:c.built,fire:c.fire})),
         bodies:bodies.filter(b=>!s.work?.stored||b!==s.work.body),
@@ -64,7 +67,13 @@
       if(prev){c.built=!!prev.built;c.fire=Math.max(0,Math.min(180,prev.fire||0))}
     }
     j.mornings=p.mornings||0;
+    s.meals.recover(p.needs);
     Object.assign(s.hero,p.hero);
+    for(const [key,fallback] of [['stamina',1],['recovery',0]]){
+      const n=s.hero[key];
+      if(!Number.isFinite(n)||n<0||n>1)s.hero[key]=fallback;
+    }
+    s.hero.exhausted=s.hero.stamina===0||!!s.hero.exhausted&&s.hero.stamina<1/3;
     if(j.car.driving)Object.assign(s.hero,{x:j.car.x,y:j.car.y});
     const h=s.hero,c=s.cam;
     c.rawX=c.x=Math.round(Math.max(Land.west,Math.min(Land.east-480,h.x-240)));

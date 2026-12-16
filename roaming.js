@@ -286,10 +286,10 @@
       if(a.activity==='flee'||a.state==='fly')return false;
       const radius=metre*(a.meta.notice+.4*(s.day-1))*a.temperament;
       const close=metre*a.meta.space;
-      const fast=p.roll>0;
+      const fast=p.running;
       const wet=p.moving&&d<radius*1.8&&shore(p.x,p.y)<0;
       const mask=1-s.weather.rain*.14-s.weather.wind*.08-s.weather.snow*.07;
-      const noise=fast?1.38:!p.moving?0:(p.sneak?.5:1)*(wet?1.16:1)*mask;
+      const noise=!p.moving?0:(fast?1.38:p.sneak?.5:1)*(wet?1.16:1)*mask;
       const audible=d<radius*noise;
       const unsafe=d<=close;
       if(d<130&&s.journey.shelter&&!a.direct&&!a.calm&&d<106){
@@ -398,6 +398,16 @@
     const q=s.quest;
     const chosen=add(q.kind,q.habitat.x,q.habitat.y);
     chosen.coat=q.coat;q.targetId=chosen.id;
+    if(s.tutorial){
+      // One calm resident, with real tracks on both banks of the bridge.
+      dawn(chosen,q.route.slice(0,-1),20,'forage');
+      now=0;chosen.face=-1;
+      return {animals,traces,near,visible,age,
+        step(dt){
+          now+=dt;
+          if(chosen.alive)chosen.state=now%10<6?'graze':'idle';
+        }};
+    }
     const deer=s.day===1?chosen:add('deer',158,202);
     const wader=add('crane',350,412);
     const hare=add('rabbit',142,333);

@@ -418,7 +418,7 @@
         const hit=!!f.body;
         word(Quests.title(s,f.target),122,251,22,'#fff1d0');
         word(hit?'명중':'빗나감',122,281,16,hit?'#efc278':'#c3b9a5');
-        if(hit&&Quests.target(s,f.target))word('의뢰 완료',833,268,20,'#ffdc8d');
+        if(hit&&Quests.target(s,f.target)&&!s.tutorial)word('의뢰 완료',833,268,20,'#ffdc8d');
       }
       g.restore();return;
     }
@@ -430,7 +430,8 @@
     }
     rect(u-3,v-3,6,6,'#321c12');rect(u-2,v-2,4,4,color);
     if(s.band&&s.hover){
-      if(Quests.target(s,s.hover))word(Quests.locked(s,s.hover)?'의뢰 · '+Quests.status(s.quest):'의뢰 대상 확인',122,210,16,'#f7d47f');
+      if(s.tutorial)word('연습 대상',122,210,16,'#f7d47f');
+      else if(Quests.target(s,s.hover))word(Quests.locked(s,s.hover)?'의뢰 · '+Quests.status(s.quest):'의뢰 대상 확인',122,210,16,'#f7d47f');
       else if(Trails.matches(s,s.hover))word('추적 중',122,210,16,'#f7d47f');
       word(Quests.title(s,s.hover),122,243,24,'#fff1d0');
       word(Roaming.metres(s.hero,s.hover)+' m',122,268,16,'#e5cb9c');
@@ -443,13 +444,6 @@
       rect(784,280,102,3,'#795535');rect(784,280,s.focus*102,3,'#ffe496');
     }
     if(s.hintTime>0){g.font='16px Neo';const w=g.measureText(s.alert).width+26;rect(480-w/2,449,w,30,'#181312d9');word(s.alert,480,464,16,'#fff0c8')}
-    if(s.pointer.touch){
-      word('바깥 터치로 닫기',114,485,16,'#eac78b');
-      word('동물 터치로 사격',830,485,16,'#eac78b');
-    }else if(l.age<8){
-      key(58,486,'V');word('시야 닫기',92,485,16,'#eac78b','left');
-      key(760,486,'Shift');word('숨 참기',824,485,16,'#eac78b','left');
-    }
     g.restore();
   }
   window.Lens={enter,aim,release,contact,advance,paint,overlay};

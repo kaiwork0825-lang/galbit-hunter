@@ -54,7 +54,7 @@
   function finish(s,b){
     s.reading=null;
     if(s.roaming.age(b)>=b.life||!s.marks.some(a=>a.id===b.id&&a.alive))return;
-    s.atlas.record(b);
+    if(!s.tutorial)s.atlas.record(b);
     const primary=Quests.inspect(s,b);
     if(!primary&&s.track&&s.track.id!==b.id&&s.compared!==b){
       s.compared=b;s.explanation=6;
@@ -67,7 +67,7 @@
     s.track=b;s.compared=null;s.explanation=5;
   }
   function select(s,b){
-    if(!b||distance(s.hero,b)>29||s.reading||s.hero.roll)return false;
+    if(!b||distance(s.hero,b)>29||s.reading)return false;
     s.tracking=true;s.hintTime=0;s.trace=b;s.listening=0;s.heard='';
     s.quest.readTime=0;
     if(b===s.track||b===s.compared){
@@ -170,6 +170,7 @@
     for(const b of s.roaming.visible(cam)){
       const d=distance(p,b),fade=min(1,3*(1-s.roaming.age(b)/b.life));
       const known=record(s,b)?.includes(b);
+      if(s.tutorial&&b.sign!=null&&b.sign>s.quest.count)continue;
       const important=b.sign!=null&&!s.quest.sites[b.sign].found;
       const marked=important||b===s.trace||b===s.reading?.b;
       const notable=b.type!=='print'||b.into||b.out||b.seq%3===1;

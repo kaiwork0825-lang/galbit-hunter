@@ -6,7 +6,8 @@
     e:'#e8801c', f:'#ffa925', h:'#ffd34b', l:'#fff198',
     k:'#4e261e', m:'#995234', n:'#d68949', o:'#ffc377', p:'#ffe1a1',
     q:'#2e2430', r:'#48313a', s:'#704238', v:'#bc7845', w:'#fff1c6',
-    y:'#b22d19', z:'#f1511b'
+    y:'#b22d19', z:'#f1511b',
+    U:'#20202a', G:'#454854', S:'#929999', I:'#d9d5b7', T:'#edac50'
   };
   const rows=arr=>arr.map(line=>[...line].map(k=>inks[k]));
   const back=rows([
@@ -77,62 +78,80 @@
     '...cbbbbbbbbb....',
     '...bbbaaaabbb....'
   ]);
+  // A single pixel silhouette across the coat in profile and over the
+  // pack from behind. Shift whole columns to keep the outlines crisp.
+  const rifle=rows([
+    '......UU...UU............',
+    '......USSSGSU............',
+    '......UUUGUUU..........U.',
+    '........UU.UUUUUUUUUUUUUU',
+    'UUU..UUUGSSGGTSSSSSSSSSGU',
+    'UvnvvvvmUGGGUUUUUUUUUUUUU',
+    'UmmsUUUUTmmmvnmmU........',
+    'UssU..UrUUUUUUUU.........',
+    'UUU...UU.................'
+  ]);
+  function carry(put,x,y,tilt){
+    rifle.forEach((row,j)=>row.forEach((c,i)=>{
+      if(c)put(x+i,y+j+Math.round((i-6)*tilt),1,1,c);
+    }));
+  }
   function draw(g,player,t){
-    const p=player, {round,cos,sin,abs,max}=Math;
+    const p=player, {round,sin,abs,max}=Math;
     const x=round(p.x),y=round(p.y),moving=p.moving;
     const f=p.face;
     const kicking=p.cast>0;
     const art=p.up&&p.cast<.01?back:p.down&&p.cast<.01?face:turn;
-    const step=moving?sin(p.stride)*2.65:0;
-    const bob=moving?round(abs(step)*.45):sin(t*2.7)>.5?1:0;
+    const running=moving&&p.running;
+    const step=moving?sin(p.stride)*(running?4.2:2.65):0;
+    const bob=moving?round(abs(step)*(running?.59:.45)):sin(t*2.7)>.5?1:0;
     g.save();g.translate(x,y);g.scale(f,1);
     const put=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(round(x),round(y),w,h)};
     const line=(x,y,xx,yy,col,w=1)=>{
       let d=max(1,abs(x-xx),abs(y-yy));
       for(let j=0;j<=d;j++)put(x+(xx-x)*j/d,y+(yy-y)*j/d,w,1,col);
     };
-    const rise=round(6*sin(p.roll*Math.PI));
-    if(p.roll>0) {
-      g.translate(0,-10-rise);g.rotate(-Math.round(p.roll*10)*Math.PI/5);g.translate(0,10);
-    }
     for(let j of [-1,1]){
       const off=p.stepOff||0;
-      const lift=off?round((j>0?6:3)*(1-off)):round(max(0,-j*step*.77));
+      const lift=off?round((j>0?6:3)*(1-off)):round(max(0,-j*step*.77))+(running&&bob===2?1:0);
       const tx=round(j*3+(p.up||p.down?0:j*step*.85));
+      if(running)line(j*2-2,-9-bob,tx-2,-5-lift,inks.b,4);
       put(tx-2,-7-lift,4,5,inks.b);
       put(tx-2,-4-lift,4,3,inks.a);
       put(tx-2,-2-lift,4+(p.up?0:1),2,inks.x);
       put(tx-2,-4-lift,3,1,inks.m);
     }
-    let yy=-26-bob+(p.sneak?3:0),xx=-8;
+    let yy=-26-bob+(p.sneak?3:0),xx=-8+(running&&art===turn?1:0);
     if(p.cast>.1)xx--;
     if(art!==face){
-      let flap=round(sin(7*t)*1.3);
+      let flap=round(sin((running?15:7)*t)*1.3);
       line(-2,yy+9,-7,yy+10+flap,inks.y,3);
-      line(-6,yy+10+flap,-10-(moving?2:0),yy+10,inks.z,3);
+      line(-6,yy+10+flap,-10-(running?5:moving?2:0),yy+(running?8:10),inks.z,3);
       put(-9,yy+11,4,2,inks.y);
     }
     art.forEach((row,j)=>row.forEach((c,i)=>{if(c)put(xx+i,yy+j,1,1,c)}));
     if(p.unarmed){g.restore();return}
-    const grip=art===back?8:art===face?7:7;
-    let handX=grip+(kicking?3:0),handY=yy+15+(kicking?-2:1);
-    if(art===turn) {
-      put(0,yy+12,4,4,inks.e);put(0,yy+12,3,2,inks.h);
-      line(3,yy+14,handX,handY-1,inks.b,3);
-      line(3,yy+13,handX-1,handY-2,inks.f,2);
+    const swing=running?round(step*.22):0;
+    if(art===back){
+      carry(put,-10,yy+10+swing,-.61);
+      put(5,yy+13,4,4,inks.a);put(6,yy+13,3,2,inks.f);put(7,yy+15,2,1,inks.o);
+    }else{
+      const front=art===face;
+      const ax=front?-10:kicking?-3:-2+swing,ay=yy+(kicking?6:front?12:10);
+      const slope=kicking?0:front?-.24:running?-.14:-.2;
+      const hand=(x,y)=>{
+        put(x-1,y,4,3,inks.a);put(x,y,3,2,inks.n);put(x,y,2,1,inks.p);
+      };
+      const wrist=ay+6+round(9*slope);
+      line(front?4:5,yy+15,ax+14,wrist+1,inks.b,3);
+      line(front?4:5,yy+14,ax+14,wrist,inks.f,3);
+      carry(put,ax,ay,slope);
+      hand(ax+14,wrist);
+      const sx=front?-6:0;
+      put(sx,yy+12,4,4,inks.e);put(sx,yy+12,3,2,inks.h);
+      line(sx,yy+15,ax+5,ay+7,inks.b,3);line(sx,yy+14,ax+5,ay+6,inks.f,3);
+      hand(ax+6,ay+6);
     }
-    // Small recurved silhouette and gold tips.
-    let topX=handX-2,lowX=handX-(kicking?2:4);
-    line(topX,handY-8,handX-(kicking?6:3),handY, '#ffefb2');
-    line(lowX,handY+8,handX-(kicking?6:3),handY, '#ffefb2');
-    for(let j=-7;j<=7;j++){
-      let a=handX+round(1.5-j*j*.079-(kicking?0:j*.14));
-      put(a,handY+j,2,1,inks.a);
-      if(abs(j)>2)put(a,handY+j,1,1,inks.n);
-    }
-    put(topX,handY-8,2,2,inks.h);put(lowX,handY+7,2,2,inks.h);
-    put(handX-1,handY-1,4,3,inks.k);put(handX,handY-1,2,1,inks.o);
-    if(kicking){put(1,handY,14,1,inks.w);put(13,handY-1,2,3,inks.w)}
     g.restore();
   }
   // The work pose is assembled from independently animated head, sleeves,
@@ -363,5 +382,95 @@
     put(wrist+1,wy,2,1,'o');put(wrist+2,wy+1,1,1,'p');
     g.restore();
   }
-  window.Hunter={draw,drawWork,inspect};
+  // The hands meet the turning handle, lift a finished joint overhead,
+  // or let it droop as the hunter slumps. The boots stay planted.
+  function cooking(g,c,open,lift){
+    const {sin,round:R,max,min,PI}=Math;
+    const r=(x,y,w,h,k)=>{g.fillStyle=inks[k]||k;g.fillRect(R(x),R(y),w,h)};
+    const stamp=(a,x,y)=>a.forEach((row,j)=>row.forEach((v,i)=>{if(v)r(x+i,y+j,1,1,v)}));
+    function arm(x,y,u,v,w=4){
+      const n=max(1,Math.hypot(u-x,v-y));
+      for(let j=0;j<=n;j++)r(x+(u-x)*j/n-2,y+(v-y)*j/n-1,w,w,'b');
+      for(let j=0;j<=n;j++)r(x+(u-x)*j/n-1,y+(v-y)*j/n-1,w-1,w-1,'e');
+      for(let j=0;j<=n;j++)r(x+(u-x)*j/n-1,y+(v-y)*j/n-1,2,1,'h');
+      r(u-1,v-1,4,3,'k');r(u,v-1,3,2,'o');
+    }
+    const win=c.outcome==='roast',burn=c.outcome==='char',early=c.outcome==='early';
+    const turning=c.stage==='song',cheer=win?lift:0,sad=burn?lift:0;
+    const liftOff=cheer*max(0,sin((c.time-.2)*PI/.49))*(c.time<.71?1:0);
+    const bend=R(4*open*(1-cheer)+sad*2),base=R(-liftOff*4);
+    const x=R(open*(1-cheer)),y=-26+bend+base;
+    r(-5,-1,10,2,'#331e226b');
+    // Feet spread and knees bend when the cook crouches.
+    for(const j of [-1,1]){
+      const a=R(j*(3+open+cheer));
+      r(a-2,base-7,4,6,'b');r(a-2,base-4,4,2,'a');r(a-2,base-4,3,1,'m');
+      r(a-2,base-2,5,2,'x');
+    }
+    if(open>.25&&!cheer){
+      r(-5,-3,5,3,'a');r(3,-6,4,2,'m');
+    }
+    if(cheer>.18){
+      stamp(face,x-8,y);
+      r(-5,y+8,10,2,'p');
+      for(const i of [-3,2]){r(i-1,y+8,3,1,'x');r(i,y+7,1,1,'x')}
+      r(-1,y+9,3,2,'a');r(0,y+10,2,1,'z');
+      arm(-4,y+13,-6-4*cheer,y+15-8*cheer);
+    }else{
+      r(-10,y+10+sin(c.age*5),8,2,'z');
+      stamp(turn.slice(10),x-8,y+10);
+      if(sad>.3||early&&lift>.3){
+        stamp(bowed,x-5,y+1);
+        r(x+5,y+7,3,2,'o');r(x+6,y+8,2,1,'a');
+        r(x+7,y+10,1,1,'b');
+        if(sad>.6){
+          const dy=R((c.time*6)%10);
+          r(x+8,y+9+dy,1,2,'#94dbe0');r(x+7,y+11+dy,2,1,'#d7ebcb');
+          for(let i=0;i<3;i++)r(x-7+i*3,y-4-(i%2)*2,1,4,'#756b8d');
+        }
+      }else stamp(turn.slice(0,10),x-8,y);
+    }
+    const grip=turning?sin(c.time*4.2):0;
+    const handX=R(5+3*open+2*cheer+sad);
+    const handY=R(y+15-8*open+grip-5*cheer+8*sad+(early?lift*5:0));
+    if(lift>.18&&c.outcome){
+      const tilt=win?-.41:burn?1.5:1;
+      const px=handX+(win?3:7),py=handY+(win?-8:burn?1:-1);
+      CampArt.icon(g,early?'raw':c.outcome,px,py,win?.92:.72,tilt);
+      if(cheer>.78){
+        for(let i=0;i<7;i++){
+          const a=i*PI/4.4+c.time*.56;
+          const xx=px+R(14*Math.cos(a)),yy=py+R(12*sin(a));
+          if(sin(c.time*8+i*7)<-.36)continue;
+          r(xx-1,yy,3,1,'h');r(xx,yy-1,1,3,'h');r(xx,yy,1,1,'w');
+        }
+      }
+    }
+    arm(x+(win?5:1),y+13,handX,handY);
+  }
+  function provision(g,p,a){
+    const {min,max,round:R,sin,PI}=Math,t=a.time;
+    const r=(x,y,w,h,c)=>{g.fillStyle=inks[c]||c;g.fillRect(R(x),R(y),w,h)};
+    const filling=a.type==='fill',drink=a.key==='water';
+    const reach=min(1,t/.26,max(0,(a.duration-t)/.24));
+    const swing=.5+.5*sin(t*14);
+    const b=R((filling?4:-swing)*reach);
+    g.save();g.translate(R(p.x),R(p.y));g.scale(p.face,1);
+    draw(g,{x:0,y:0,face:1,down:!filling,up:false,cast:0,moving:false,unarmed:true,sneak:filling},0);
+    const x=R(6+reach*(filling?5:-4)),y=R(-9+reach*(filling?6:-7)+b*.3);
+    const sx=filling?3:5,sy=filling?-9:-12;
+    for(let k=0;k<=6;k++){
+      const xx=R(sx+(x-sx)*k/6),yy=R(sy+(y-sy)*k/6);
+      r(xx-1,yy-1,3,4,'b');r(xx-1,yy-1,3,3,'f');r(xx-1,yy-1,2,1,'h');
+    }
+    CampArt.icon(g,a.key,x+(filling?1:2),y-1,drink?.43:.48,
+      filling?.43:drink?-1.9*reach:reach*-.48);
+    r(x-1,y+1,3,2,'a');r(x-1,y+1,2,1,'o');
+    if(reach>.7)for(let i=0;i<4;i++){
+      const u=(.3*i+t*2.1)%1;
+      r(x+2+sin(i*5)*u*6,y+u*6+(filling?0:1),1,1,drink?'#afe9eb':'h');
+    }
+    g.restore();
+  }
+  window.Hunter={draw,drawWork,inspect,cooking,provision};
 })();

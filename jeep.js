@@ -180,7 +180,7 @@
   }
   function driver(t,x,y,down,moving=false,stride=0,up=false,unarmed=true){
     const stepOff=t>=2.2&&t<2.8?progress(t,2.2,2.8):0;
-    Hunter.draw(ctx,{x,y,face:1,down,moving,stride,up,unarmed,stepOff,cast:0,roll:0},t);
+    Hunter.draw(ctx,{x,y,face:1,down,moving,stride,up,unarmed,stepOff},t);
   }
   function draw(g,t){
     ctx=g;
@@ -249,7 +249,7 @@
     if(inside){
       ctx.save();ctx.beginPath();ctx.rect(-13,-35,27,12);ctx.clip();
       ctx.translate(side*7,-12);ctx.scale(.81,.81);
-      Hunter.draw(ctx,{x:0,y:0,face:side,down:front,up:!front,unarmed:true,cast:0,roll:0},0);
+      Hunter.draw(ctx,{x:0,y:0,face:side,down:front,up:!front,unarmed:true,cast:0},0);
       ctx.restore();
       if(front){p(4,-25,7,1,k);p(3,-24,2,2,k);p(9,-24,2,2,k)}
     }
@@ -331,7 +331,7 @@
       cut(R(xx)-7,R(yy)+1,15,3,'#36292066');
       g.save();g.globalAlpha*=min(1,(.69-amt)*11);
       Hunter.draw(g,{x:xx,y:yy,unarmed:true,up:amt>.42,down:!ride.enter,
-        face:xx>ex?-1:1,stepOff:v,stride:u*PI*3,moving:amt<.45,roll:0,cast:0},t);
+        face:xx>ex?-1:1,stepOff:v,stride:u*PI*3,moving:amt<.45,cast:0},t);
       g.restore();
     }
     g.restore();

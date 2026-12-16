@@ -77,7 +77,6 @@
       }else word('S  ×2      A  ×1.5      B  ×1      C  ×0.5',480,430,16,gold);
     }
     function field(){
-      const p={x:s.hero.x-s.cam.x,y:s.hero.y-s.cam.y};
       if(s.fieldDone){
         cut(266,434,428,39,'#241912e8',5);
         icon('tent',292,453,2);
@@ -112,16 +111,15 @@
           word(label,xx,yy,16,gold);
         }else icon('marker',x,y-50+R(2*sin(s.now*3+b.x)),1.5);
       }
-      if(s.focus>.02&&!s.fieldDone){
-        const x=max(52,min(908,p.x*2)),y=p.y*2-(p.y<74?-28:74);
-        cut(x-43,y-14,86,30,'#1e1d1cda',4);
-        word('숨 참기',x,y-2,16,'#fff3cd');
-        rect(x-33,y+9,66,3,'#786b58');rect(x-33,y+9,s.focus*66,3,'#ffe098');
-      }
       if(s.reward){
         const item=s.reward,grade=Pelts.grade(item.damage);
         const y=(s.fieldDone||s.evening)?393:466;
         g.save();g.globalAlpha=min(1,item.life*3);
+        if(item.meat){
+          cut(391,y-59,178,32,'#261c17ec',4);
+          CampArt.icon(g,'raw',416,y-43,1.25);
+          word('생고기 +1',488,y-43,16,gold);
+        }
         plate(299,y-24,362,49);
         icon('hide',326,y,2);ranks(item,356,y);
         word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',380,y,16,gradeColor[grade],'left');
@@ -156,10 +154,11 @@
       g.shadowColor='#ee3217';g.shadowBlur=12;
       g.beginPath();g.moveTo(-4,-109);g.lineTo(4,-109);g.lineTo(2,-81);g.lineTo(0,-53);g.lineTo(-3,-81);g.closePath();
       g.fillStyle='#ff4025';g.fill();rect(-1,-107,2,23,'#ff9372');g.restore();
-      const color=result?results[result][1]:cream;
+      const color=result?results[result][1]:c.waiting?gold:cream;
       cut(-25,-24,50,48,color,5);cut(-22,-21,44,42,'#362520',4);
-      word('E',0,1,32,color);
+      word(s.pointer.touch?'터치':'E',0,1,s.pointer.touch?17:32,color);
       if(result)word(results[result][0],0,45,20,color);
+      else if(c.waiting)word('지금!',0,44,18,gold);
       g.restore();
     }
     function work(){
@@ -171,7 +170,7 @@
       else if(last&&w.t-last.when<.55)clock(w,last.check,last.result);
       else if(w.t<10&&w.checks.some(c=>!c.result)){
         const x=480+w.side*183;
-        cut(x-78,219,156,40,'#231917cf',4);word('타이밍 대기 중',x,239,16,cream);
+        cut(x-78,219,156,40,'#231917cf',4);word(w.retry>0?'다시 도전!':'타이밍 대기 중',x,239,16,w.retry>0?gold:cream);
       }
       plate(278,397,404,96);
       icon('hide',304,421,2);
@@ -190,8 +189,8 @@
       const grade=Pelts.grade(R(w.damage));
       if(done)word(grade+'등급  ·  주머니에 담는 중',480,473,16,gradeColor[grade]);
       else{
-        word('금색에서 E  ·  흰색 중앙은 완벽',300,473,16,cream,'left');
-        word(w.t.toFixed(1)+' / 10초',661,473,16,gold,'right');
+        word('금색에서 '+(s.pointer.touch?'터치':'E')+'  ·  흰색은 완벽',300,473,16,cream,'left');
+        word(s.tutorial?'성공 '+w.checks.filter(c=>c.result).length+' / 2':w.t.toFixed(1)+' / 10초',661,473,16,gold,'right');
       }
       g.restore();
     }

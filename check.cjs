@@ -57,6 +57,16 @@ async function run(){
     const key=k=>page.keyboard.press(k);
     const tick=seconds=>page.evaluate(seconds=>elapse(seconds),seconds);
     const tap=async k=>{await key(k);await tick(.1)};
+    const hold=async(k,t)=>{await page.keyboard.down(k);await tick(t);await page.keyboard.up(k);await tick(.1)};
+    const click=async(id)=>{await page.locator('#'+id).click();await tick(.1)};
+    const hud=async(x,y)=>{await page.mouse.click(x*2,y*2);await tick(.1)};
+    const quick=async(id,click=false)=>{
+      await page.keyboard.down('Alt');await tick(.1);
+      const p=await page.evaluate(id=>scene.meals.wheel.points.find(a=>a.key===id),id);
+      await page.mouse.move(p.x*2,p.y*2);await tick(.1);
+      if(click)await hud(p.x,p.y);
+      await page.keyboard.up('Alt');await tick(1.4);
+    };
     const arrival=async()=>{
       await tick(.25);
       if(await page.evaluate(()=>scene.awaitDeparture))await tap('Enter');
@@ -89,7 +99,8 @@ async function run(){
     const reload=async()=>{
       const sample=()=>page.evaluate(()=>[scene.day,scene.quest.count,scene.quest.done,scene.hero.x,
         scene.hero.y,scene.marks.length,scene.journey.car.fuel,scene.bodies.length,scene.wallet.gold,
-        scene.runSeed,scene.quest.route,scene.quest.sites.map(a=>[a.x,a.y,a.found,a.note])]);
+        scene.runSeed,scene.quest.route,scene.quest.sites.map(a=>[a.x,a.y,a.found,a.note]),
+        scene.hero.stamina,scene.hero.exhausted,scene.hero.recovery,scene.meals.stock,scene.meals.fullness,scene.meals.hydration]);
       const before=await sample();
       await page.reload();await tick(.1);
       assert(await page.evaluate(()=>scene.paused&&scene.resuming));
@@ -110,7 +121,61 @@ async function run(){
     await page.locator('#sound').click();await hasSound();
     await tap('Escape');
     console.log('Engine, mute, unmute and interrupted playback passed');
-    await arrival();
+    // Play through onboarding with the real inputs, including a missed
+    // check, without repositioning the player or writing to the expedition.
+    await tick(5.5);
+    assert(await page.evaluate(()=>scene.tutorial?.first&&!scene.arriving&&scene.phase===0));
+    await tap('m');
+    assert(await page.evaluate(()=>scene.atlas.opened&&skipLesson.hidden));
+    await tap('m');
+    await tap('v');assert(!await page.evaluate(()=>scene.lens));
+    await tap('q');await hold('d',.7);await tap('e');await tick(1.2);
+    assert.equal(await page.evaluate(()=>scene.quest.count),1);
+    await hold('a',1.9);await hold('w',2.5);await hold('d',.5);
+    await tap('e');await tick(1.4);
+    assert(await page.evaluate(()=>scene.quest.count===2&&!scene.tracking));
+    const [mx,my]=await page.evaluate(()=>{
+      const a=scene.marks[0];return [4*(a.x-scene.cam.x),4*(a.y-a.meta.center-scene.cam.y)];
+    });
+    await page.mouse.move(mx,my);await tap('v');await tick(.7);
+    await page.mouse.click(mx,my);
+    assert(await page.evaluate(()=>scene.lens&&!scene.lens.shot));
+    await tap('Escape');await tap('Escape');
+    await page.keyboard.down('Shift');await tick(1.3);
+    assert(await page.evaluate(()=>scene.focus===1&&!scene.hero.running&&scene.hero.stamina===1));
+    await page.mouse.click(mx,my);await page.keyboard.up('Shift');await tick(2.2);
+    assert(await page.evaluate(()=>scene.bodies.length===1&&!scene.caught&&!scene.quest.done));
+    await hold('w',.5);await hold('d',1.8);await tap('e');await tick(4);
+    const stop=await page.evaluate(()=>scene.work.t);
+    await tick(1.2);assert(await page.evaluate(t=>scene.work.active.waiting&&scene.work.t===t,stop));
+    await tap('e');await tick(5.3);
+    assert(await page.evaluate(()=>scene.work.retry>0&&scene.work.checks[0].result==='perfect'&&!scene.work.damage));
+    await tick(1.6);
+    const wait=await page.evaluate(()=>{
+      const a=scene.work.checks[1];return a.start+a.center*a.sweep-scene.work.t;
+    });
+    await tick(wait-.05);await tap('e');await tick(4.3);
+    assert(await page.evaluate(()=>scene.tutorial?.pelt&&scene.meals.stock.raw===1&&!scene.tutorial.result));
+    await tap('g');await tick(1);await tap('g');await tick(6.3);
+    assert(await page.evaluate(()=>scene.meals.cook.outcome==='char'&&scene.meals.stock.char===1&&scene.meals.stock.raw===1));
+    await tick(.8);await tap('g');await tick(4.9);
+    assert(await page.evaluate(()=>scene.meals.ready));
+    await tap('g');await tick(4.2);
+    assert(await page.evaluate(()=>sounds.includes('scorch')&&sounds.includes('wellDone')&&scene.meals.stock.roast===1));
+    await tap('i');await tap('e');await tick(1.5);
+    assert(await page.evaluate(()=>scene.tutorial.ate&&scene.meals.fullness===77&&!scene.meals.stock.roast));
+    await hold('s',1.4);await tap('f');await tick(1);
+    assert(await page.evaluate(()=>scene.meals.hydration===42&&scene.meals.source==='개울'));
+    await tap('t');await tick(2);
+    assert.equal(await page.evaluate(()=>scene.meals.stock.water),1000);
+    await quick('water');
+    assert(await page.evaluate(()=>scene.meals.stock.water===800&&scene.meals.hydration===62));
+    assert(await page.evaluate(()=>scene.tutorial?.result&&!scene.wallet.items.length&&!scene.wallet.gold
+      &&!scene.phase&&!scene.score&&!scene.atlas.data.habitats.length&&!Expedition.read()));
+    await click('finishLesson');await tap('Enter');
+    assert(await page.evaluate(()=>!scene.tutorial&&scene.quest.count===0&&scene.quest.sites.length===3));
+    assert(await page.evaluate(()=>scene.meals.stock.water===400&&!scene.meals.stock.raw&&!scene.meals.stock.char));
+    console.log('All nine tutorial stages, charcoal retry, practice satchel and restoration passed');
     // Exercise all 8 x 8 start and habitat combinations for each contract.
     const verified=await page.evaluate(()=>{
       let tested=0;
@@ -137,6 +202,71 @@ async function run(){
     });
     console.log(verified,'terrain routes passed');
     assert.deepEqual(await page.evaluate(()=>[game.width,game.height]),[1920,1080]);
+    // Space has no field movement. Only moving on foot consumes stamina.
+    const start=await page.evaluate(()=>[scene.hero.x,scene.hero.y]);
+    await tap('Space');await hold('Shift',1.3);
+    assert.deepEqual(await page.evaluate(()=>[scene.hero.x,scene.hero.y]),start);
+    assert(await page.evaluate(()=>!scene.focus&&scene.hero.stamina===1));
+    await page.keyboard.down('Shift');await page.keyboard.down('d');await tick(.5);
+    assert(await page.evaluate(x=>scene.hero.running&&scene.hero.x>x+40&&scene.hero.stamina<1&&!scene.focus,start[0]));
+    await tick(7.2);await page.keyboard.up('d');await page.keyboard.up('Shift');
+    assert(await page.evaluate(()=>scene.hero.exhausted&&!scene.hero.running&&!scene.hero.stamina));
+    await reload();await tick(9);
+    assert(await page.evaluate(()=>scene.hero.stamina===1&&!scene.hero.exhausted));
+    await place(...start);
+    await page.keyboard.down('c');await page.keyboard.down('Shift');await hold('d',.5);
+    assert(await page.evaluate(()=>scene.hero.sneak&&scene.hero.stamina===1));
+    await page.keyboard.up('Shift');await page.keyboard.up('c');await place(...start);
+    console.log('Sprint, exhaustion, recovery, stealth, and stamina save passed');
+    // A camp can be unpacked with an empty grill. A cancelled selection
+    // must not spend a portion, even if Alt is released after Escape.
+    await tap('g');await tick(1.2);
+    assert(await page.evaluate(()=>scene.meals.cook.stage==='idle'&&!scene.meals.stock.raw));
+    await tap('g');await tick(.65);
+    assert(await page.evaluate(()=>!scene.meals.cook&&!scene.meals.stock.roast));
+    const heldStock=await page.evaluate(()=>scene.meals.stock);
+    await page.keyboard.down('Alt');await tick(.1);
+    await page.mouse.move(960,336);await tap('Escape');await page.keyboard.up('Alt');
+    assert.deepEqual(await page.evaluate(()=>scene.meals.stock),heldStock);
+    assert(await page.evaluate(()=>!scene.meals.modal&&!scene.meals.action));
+    // Force the two boundary values only inside the loot roll. Everything
+    // from deploying the equipment to drinking from the flask uses inputs.
+    assert.deepEqual(await page.evaluate(()=>{
+      const m=scene.meals,random=Math.random;
+      try{
+        return [.749,.75,.31].map(value=>{Math.random=()=>value;return m.harvest()});
+      }finally{Math.random=random}
+    }),[true,false,true]);
+    await page.evaluate(()=>scene.meals.recover({fullness:21,hydration:16}));
+    await tap('g');await tick(1);await tap('g');await tick(.8);await tap('g');
+    assert(await page.evaluate(()=>scene.meals.cook.outcome==='early'&&scene.meals.stock.raw===2));
+    await tick(1);await tap('g');await tick(4.9);await tap('g');await tick(4.3);
+    assert(await page.evaluate(()=>scene.meals.stock.roast===1&&scene.meals.stock.raw===1));
+    await tap('g');await tick(1);await tap('g');await tick(10.1);
+    assert(await page.evaluate(()=>scene.meals.stock.char===1&&!scene.meals.stock.raw));
+    await reload();
+    await tap('i');await hud(229,217);await hud(712,423);await tick(1.4);
+    assert(await page.evaluate(()=>scene.meals.fullness>74&&!scene.meals.stock.roast));
+    await quick('berry',true);
+    assert.equal(await page.evaluate(()=>scene.meals.stock.berry),1);
+    await tap('i');await hud(449,333);await hud(728,342);await hud(715,422);await tick(1.5);
+    assert.equal(await page.evaluate(()=>scene.meals.stock.water),100);
+    await place(299,386);
+    const hydration=await page.evaluate(()=>scene.meals.hydration);
+    await hold('f',.65);await tick(1);
+    assert(Math.abs(await page.evaluate(()=>scene.meals.hydration)-hydration-20)<.2);
+    const falls=await page.evaluate(()=>Terrain.falls.map(f=>[f.x,f.y+f.h+4]));
+    for(const [x,y] of falls){
+      await place(x,y);assert.equal(await page.evaluate(()=>scene.meals.source),'폭포');
+    }
+    await tap('t');await tick(.72);await tap('Escape');
+    const partial=await page.evaluate(()=>scene.meals.stock.water);
+    assert(partial>100&&partial<1000);
+    await tick(2.1);assert.equal(await page.evaluate(()=>scene.meals.stock.water),partial);
+    await tap('Escape');await tick(1.5);await reload();
+    assert.equal(await page.evaluate(()=>scene.meals.stock.water),1000);
+    await place(...start);
+    console.log('Random loot, early, done, burnt, food, quick-use, water and three waterfalls passed');
     // Maps freeze the world. The text editor must own the keyboard.
     await tap('m');
     const t=await page.evaluate(()=>scene.phase);
@@ -149,7 +279,21 @@ async function run(){
     await tap('j');await tap('1');await tick(1);
     await page.keyboard.down('w');await tick(1.4);await page.keyboard.up('w');await tick(.45);
     assert(await page.evaluate(()=>scene.journey.car.driving&&scene.hero.y<360&&scene.journey.car.fuel<1));
+    await tap('m');await tick(.2);
+    assert(await page.evaluate(()=>scene.atlas.opened&&scene.journey.car.driving));
+    await tap('m');
     await reload();
+    await tap('Escape');
+    const beforePractice=await page.evaluate(()=>localStorage.getItem('goldmarsh.expedition.v1'));
+    await click('tutorial');await tick(5.3);
+    assert(await page.evaluate(()=>scene.tutorial&&!scene.journey.mounted));
+    await tap('q');await hold('d',.7);await tap('e');await tick(1.4);await tap('Escape');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('goldmarsh.expedition.v1')),beforePractice);
+    await click('tutorial');await tick(5.3);
+    assert(await page.evaluate(()=>scene.tutorial&&!scene.quest.count));
+    await click('skipLesson');
+    assert(await page.evaluate(()=>!scene.tutorial&&scene.journey.car.driving&&scene.hero.y<360));
+    console.log('Menu replay, restart, skip and suspended jeep passed');
     await tap('j');await tick(1);
     assert(await page.evaluate(()=>!scene.journey.mounted));
     await place(102,-56);await tap('j');await tap('1');await tick(3);
@@ -158,6 +302,7 @@ async function run(){
     assert.equal(await page.evaluate(()=>scene.journey.mornings),1);
     const initial=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
     await tap('Escape');await page.locator('#restart').click();await arrival();
+    assert.equal(await page.evaluate(()=>scene.tutorial),null);
     const reroll=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
     initial.forEach((v,i)=>assert.notDeepEqual(v,reroll[i]));
     console.log('Map, storage, driving and camping passed');

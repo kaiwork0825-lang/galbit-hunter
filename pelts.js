@@ -80,7 +80,8 @@
       const p=s.hero;
       p.face=b.x>=p.x?1:-1;p.up=p.down=p.sneak=p.moving=false;
       p.cool=p.cast=0;
-      s.work={body:b,t:0,checks:schedule(),active:null,feedback:null,damage:0,strokes:0,side:b.x<240?1:-1};
+      s.work={body:b,t:0,checks:s.tutorial?Tutorial.checks():schedule(),active:null,feedback:null,
+        damage:0,strokes:0,side:b.x<240?1:-1};
       s.hintTime=0;s.reward=null;s.focus=0;s.hover=null;
       report(s.species[b.kind].name+' 무두질 시작. 바늘이 표시된 칸에 들어오면 E를 누르세요.');
     }
@@ -89,6 +90,7 @@
       if(!c||c.result)return;
       const diff=abs(c.pos-c.center);
       const result=timedOut||diff>c.zone?'damage':diff<=c.perfect?'perfect':'good';
+      if(s.tutorial&&result==='damage'){Tutorial.retry(w,c,fx);return}
       c.result=result;
       const penalty=result==='perfect'?0:result==='good'?.16+.08*(diff-c.perfect)/(c.zone-c.perfect):1;
       w.damage+=penalty*100/w.checks.length;
@@ -99,7 +101,8 @@
     }
     function workStep(dt){
       const w=s.work;
-      w.t+=dt;
+      w.t+=s.tutorial?Tutorial.workDelta(w,dt):dt;
+      if(w.retry>0)return false;
       const b=w.body;
       for(let c of w.checks){
         if(c.result)continue;
@@ -117,14 +120,19 @@
         w.item={kind:b.kind,coat:b.coat,damage:round(w.damage)};
       }
       if(w.t>=duration+.98&&!w.stored){
-        s.wallet.items.unshift(w.item);
-        save(s.wallet);w.stored=true;s.saveRequested=true;
+        w.item.meat=s.meals.harvest();
+        if(!s.tutorial){
+          s.wallet.items.unshift(w.item);
+          save(s.wallet);s.saveRequested=true;
+        }
+        w.stored=true;
         fx('bag',b.x);
-        report(s.species[b.kind].name+' 가죽 '+grade(w.item.damage)+'등급 획득');
+        report(s.species[b.kind].name+' 가죽 '+grade(w.item.damage)+'등급 획득'+(w.item.meat?', 생고기 한 점 획득':''));
       }
       if(w.t<duration+pack)return false;
       s.bodies.splice(s.bodies.indexOf(b),1);
-      s.reward={...w.item,life:3};
+      if(s.tutorial)s.tutorial.pelt=w.item;
+      else s.reward={...w.item,life:3};
       s.work=null;s.near=null;
       return true;
     }
@@ -145,7 +153,7 @@
       if(count)save(w);
       return count;
     }
-    return {reward,stored,transfer,collect,trade,down,select,step,start,judge,workStep};
+    return {reward,stored,transfer,collect,trade,down,select,step,start,judge,workStep,save:()=>save(s.wallet)};
   }
   window.Pelts={create,grade,price,grades,prices,rates,pageSize,duration,pack};
 })();

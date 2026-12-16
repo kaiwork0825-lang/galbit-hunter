@@ -178,14 +178,14 @@
 
   function setEnvironment(s) {
     if (!ctx || !active || !s.hero) return;
-    menu = s.paused || s.shop || s.atlas?.opened || s.journey.panel || (s.mode !== 'play' && s.mode !== 'ready');
+    menu = s.paused || s.shop || s.atlas?.opened || s.journey.panel || s.meals?.pack || s.meals?.wheel || (s.mode !== 'play' && s.mode !== 'ready');
     const car = s.journey.car;
     const rev = Math.round(unit(car.speed / 155)*28)/28;
     ease(motor.playbackRate, 1 + rev * 1.05, .18);
     ease(throttle.gain, !menu && car.driving && !car.ride ? .56 + rev * .4 : 0, .11);
     const focus = menu ? 0 : Math.round(unit(s.focus || 0) * 40) / 40;
     // Only the outdoor sounds recede. Footfalls, menus and action cues stay clear.
-    ease(outdoors.gain, menu ? .32 : 1 - focus * .66, .13);
+    ease(outdoors.gain, menu ? .32 : s.meals?.cook ? .46 : 1 - focus * .66, .13);
     ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);
     ease(pulse.gain, focus * focus, .075);
     if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;
@@ -477,11 +477,66 @@
     engine.start(ctx.currentTime, elapsed);
   }
 
+  // Sixteen short beats of an original fireside tune. The game clock
+  // advances one beat at a time, so an interruption also stops the melody.
+  const melody=[392,494,587,494,659,0,587,440,349,440,523,659,587,494,440,0,784];
+  function cookBeat(i){
+    if(!active||!ctx||ctx.state!=='running')return;
+    const t=ctx.currentTime,out=volume,f=melody[i];
+    if(i===16){
+      chime(out,t,784,.17,.58);chime(out,t+.02,988,.085,.47);
+      tone(out,t,.6,392,392,.11,'triangle');
+      return;
+    }
+    if(f){
+      tone(out,t,.36,f*1.007,f,.16,'triangle',.011);
+      tone(out,t,.14,f*2,f*2,.043,'sine',.008);
+      tone(out,t+.075,.28,f,f,.042,'sine');
+    }
+    if(i%2===0){
+      const bass=[98,147,110,147,87.3,131,147,110][i/2];
+      tone(out,t,.37,bass*1.05,bass,.17,'triangle',.012);
+      tone(out,t,.19,bass*2,bass*2,.067);
+    }else{
+      rustle(out,t,.083,2650,860,.12);
+      tone(out,t,.05,880,450,.044,'triangle');
+    }
+    rustle(out,t,.29,4900,1950,.052,.045);
+  }
+
   function play(name, pan = 0) {
     if (!active || !ctx || ctx.state === 'closed') return;
     const out = channel(pan);
     const t = ctx.currentTime;
     switch (name) {
+      case 'wellDone':{
+        // A short PC-speaker flourish as the hunter raises the roast.
+        [523,659,784,988,1046,1318,1568].forEach((f,i)=>{
+          tone(out,t+.17+i*.068,i===6?.35:.107,f,f,i===6?.054:.046,'square');
+        });
+        chime(out,t+.62,784,.083,.7);
+        break;
+      }
+      case 'scorch':
+        rustle(out,t,.53,4800,550,.19);
+        [392,330,220].forEach((f,j)=>tone(out,t+.19*j,.45,f,f*.89,.119,'triangle',.026));
+        break;
+      case 'munch':
+        for(let i=0;i<3;i++)rustle(out,t+.158*i,.153,3210,430,.17,.015);
+        tone(out,t+.36,.15,155,90,.044);
+        break;
+      case 'sip':
+        rustle(out,t,.17,660,2050,.114,.034);
+        tone(out,t,.12,310,590,.081);tone(out,t+.085,.13,528,226,.064);
+        break;
+      case 'fill':
+        for(let i=0;i<3;i++)tone(out,t+.043*i,.096,random(355,574),random(650,950),.036);
+        rustle(out,t,.21,1500,660,.107,.028);
+        break;
+      case 'sizzle':
+        rustle(out,t,.38,3770,1990,.115,.087);
+        for(let i=0;i<4;i++)rustle(out,t+random(.03,.26),.07,4340,1570,.13,.002);
+        break;
       case 'thunder':
         rustle(out,t,3.45,158,48,.21,.24);
         rustle(out,t+.64,3.2,232,67,.145,.12);
@@ -641,10 +696,6 @@
         chime(out, t + .035, 523, .17, .65);
         chime(out, t + .17, 784, .14, .88);
         break;
-      case 'dash':
-        rustle(out, t, 0.32, 1750, 195, 0.33, 0.045);
-        tone(out, t, 0.2, 230, 55, 0.095);
-        break;
       case 'tick':
         tone(out, t, 0.072, 1175, 1030, 0.087, 'triangle');
         break;
@@ -663,5 +714,5 @@
   document.addEventListener('visibilitychange', sync);
   window.addEventListener('pageshow', sync);
   window.addEventListener('focus', sync);
-  window.MarshAudio = { unlock, mute, play, setNight, setEnvironment, drive, state };
+  window.MarshAudio = { unlock, mute, play, cookBeat, setNight, setEnvironment, drive, state };
 })();

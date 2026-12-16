@@ -44,11 +44,12 @@
   Object.assign(icons,LeatherUI.iconPack);
   Object.assign(ink,{v:'#9c5834'});
   window.MarshUI=(g,s,actions)=>{
-    let hover='',lastTouch,lastLens,lastTracking,lastSound;
+    let hover='',lastTouch,lastLens,lastTracking,lastSound,lastWork,lastConfirmed,lastMeal;
     const buttons={};
     const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
       depart:[350,398,260,48],sound:[277,116,196,44],expand:[487,116,196,44],
-      pause:[355,401,250,42],restart:[355,453,250,38],next:[369,339,222,40]};
+      pause:[277,401,406,42],tutorial:[277,453,196,40],restart:[487,453,196,40],
+      skipLesson:[830,16,112,38],finishLesson:[348,340,264,44],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
     const nextText=()=>s.mode==='next'?'다음 날로':'다시 사냥하기';
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
@@ -88,6 +89,8 @@
       return w+2;
     }
     const leather=LeatherUI.create(g,s,{rect,word,plate,icon,key,cut,button,hot:id=>hover===id});
+    const meals=Backpack.create(g,s,{rect,word,plate,icon,key,cut});
+    const guide=FieldGuide.create(g,s,{rect,word,plate,icon,key,cut,button,positions,hot:id=>hover===id});
     function introHint(){
       if(s.awaitDeparture){
         const shade=g.createLinearGradient(0,184,0,540);
@@ -99,6 +102,7 @@
         word(buttons.depart.ariaLabel,s.pointer.touch?499:464,422,18,amber);
         if(!s.pointer.touch)key(541,422,'Enter');
         if(s.muted&&!s.pointer.touch)word('Esc  소리 설정',480,469,16);
+        else if(s.tutorialDue&&s.day===1)word('하차 후 튜토리얼이 시작됩니다',480,470,16,light);
         return;
       }
       cut(805,488,137,34,'#211a16ce',4);
@@ -108,12 +112,10 @@
         word('건너뛰기',902,505);
       }
     }
-    const bindings=[['WASD','이동'],['Q','관찰'],['E','추적·무두질'],['C','은신'],
-      ['Shift','숨 참기'],['V','1인칭에서'],['mouse','사격'],['Esc','메뉴']];
     function assignment(){
       const q=s.quest,ready=s.mode==='ready';
       if(s.journey.mounted||!ready&&!s.fieldDone&&q.card<=0||s.tracking||s.focus>.02||s.reward||s.evening||s.fieldDone||s.hintTime>0||s.bodyHover||q.done)return;
-      const y=ready?408:452;
+      const y=452;
       g.save();
       g.globalAlpha=ready?1:min(1,q.card/.6);
       cut(287,y,386,62,'#231b15eb',6);
@@ -126,29 +128,6 @@
       word(Quests.status(q),653,y+18,16,'#f3d39a','right');
       word(Quests.next(q).place+'에서 흔적 찾기',364,y+42,16,light,'left');
       g.restore();
-    }
-    function controls(){
-      if(s.pointer.touch){
-        plate(185,483,590,38,false,true);
-        word('왼쪽 드래그로 이동  ·  동물 터치로 1인칭  ·  원 안은 사격, 밖은 닫기',480,502);
-        return;
-      }
-      g.font='16px Neo,monospace';
-      const widths=bindings.map(([k,label])=>R(g.measureText(label).width)+7+
-        (k==='mouse'?17:k==='WASD'?4*(keyWidth('W')+2):keyWidth(k)+2));
-      const width=widths.reduce((w,n)=>w+n+24,14);
-      let x=R(480-width/2);
-      plate(x,482,width,40,false,true);
-      x+=19;
-      bindings.forEach(([k,label],i)=>{
-        let text=x;
-        if(k==='mouse'){icon('mouse',x+8,501,1.5,false);text+=17}
-        else if(k==='WASD'){for(const c of k)text+=key(text,503,c)}
-        else text+=key(x,503,k);
-        word(label,text+7,502,16,light,'left');
-        x+=widths[i]+24;
-        if(k!=='V'&&i<bindings.length-1)rect(x-12,494,1,16,'#745941');
-      });
     }
     function meters(){
       if(!buttons.atlas.hidden){
@@ -194,32 +173,40 @@
         rect(i<0?277:x,58,109,1,'#805938');
         for(let j=-4;j<=4;j++)rect(x-4+abs(j),58+j,9-2*abs(j),1,'#d59950');
       }
-      word(s.resuming?'탐험 이어하기':'일시정지',480,58,32,amber);
-      word(s.day+'일차',320,94,16,'#edc789');
-      word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
-      icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
+      word(s.tutorial?'튜토리얼':s.resuming?'탐험 이어하기':'일시정지',480,58,32,amber);
+      if(s.tutorial){
+        word('연습 '+(Tutorial.stage(s)+1)+' / 9  ·  '+Tutorial.instruction(s).title,480,94,16,light);
+      }else{
+        word(s.day+'일차',320,94,16,'#edc789');
+        word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
+        icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
+      }
       setting('sound',lastSound==='playing'?'sound':'muted');
       setting('expand',document.fullscreenElement?'shrink':'expand');
       rect(277,177,406,1,'#755338');
       const rows=s.pointer.touch?
-        [['왼쪽 드래그','이동'],['관찰 버튼','흔적 보기 / 숨기기'],['관찰 중 흔적 터치','추적'],['동물 터치','1인칭으로 관찰'],
-         ['1인칭 원 안 / 밖 터치','사격 / 1인칭 종료'],['쓰러진 동물 / 작업 중 터치','무두질 / 타이밍 입력'],
-         ['지프 · 텐트 터치','운전 · 야영 · 본부 거래'],['상단 풍경 터치','일시정지']]:
-        [['WASD · 방향키 / Space','이동 / 구르기'],['Q / M','흔적 관찰 / 지도와 의뢰'],
-         ['E','가까운 흔적 추적 · 무두질 · 타이밍'],['C 길게 / Ctrl 짧게','은신 유지 / 은신 전환'],
-         ['V / Shift 길게','1인칭 전환 / 숨 참기'],['1인칭에서 왼쪽 클릭','사격'],
-         ['J','지프 탑승 · 하차 / 야영'],['R / B','본부 복귀 / 의뢰 완료 후 거래']];
+        [['왼쪽 끌기 / 길게 끌기','이동 / 달리기'],['관찰 버튼 / 흔적 터치','흔적 보기 / 조사'],
+         ['동물 터치','1인칭으로 관찰'],['1인칭 원 안 / 밖 터치','사격 / 1인칭 종료'],
+         ['쓰러진 동물 / 작업 중 터치','무두질 / 타이밍 입력'],['지도 / 상단 풍경','전체 지도 / 일시정지'],
+         ['배낭 / 바로 먹기','음식 보관 / 골라 먹기'],['굽기 버튼','화로 펼치기 · 굽기 · 꺼내기'],
+         ['물가에서 마시기 / 채우기','물 마시기 / 수통 채우기'],['지프 · 텐트 터치','운전 · 야영 · 본부 거래']]:
+        [['WASD · 방향키 / Shift','이동 / 달리기'],['C 길게 / Ctrl 짧게','은신 유지 / 은신 전환'],
+         ['Q / E','관찰 / 조사 · 무두질 · 타이밍'],['V / Shift 길게','1인칭 전환 / 숨 참기'],
+         ['1인칭에서 왼쪽 클릭','사격'],['M / J','전체 지도 / 지프 · 야영'],
+         ['I / Alt 길게','배낭 / 바로 먹기'],['G','화로 펼치기 · 굽기 · 꺼내기'],
+         ['물가에서 F / T','물 마시기 / 수통 채우기'],['R / B','본부 복귀 / 의뢰 완료 후 거래']];
       for(let i=0;i<rows.length;i++){
-        word(rows[i][0],281,196+i*21,16,amber,'left');
-        word(rows[i][1],679,196+i*21,16,light,'right');
+        word(rows[i][0],281,189+i*18,15,amber,'left');
+        word(rows[i][1],679,189+i*18,15,light,'right');
       }
       rect(277,362,406,1,'#755338');
-      const help=s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
+      const help=s.tutorial?'연습하는 동안 실제 탐험은 멈춰 있습니다.':s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
       const audioHelp=lastSound==='failed'?'소리 재생 실패  ·  소리 버튼으로 다시 시도하세요.'
         :lastSound==='blocked'?'소리 버튼을 눌러 다시 켜세요.':'';
       word(s.fullscreenError||audioHelp||help,480,381,16,'#edc789');
-      button('pause','계속하기',true);
-      button('restart','첫날부터 다시 시작');
+      button('pause',s.tutorial?'연습 계속하기':'계속하기',true);
+      button('tutorial',s.tutorial?'연습 다시 하기':'튜토리얼');
+      button('restart',s.tutorial?'연습 끝내기':'첫날부터 다시 시작');
     }
     function panel(){
       rect(0,0,960,540,'#1d1715a1');
@@ -265,7 +252,7 @@
       const [title,detail]=Trails.message(s);
       g.font='16px Neo,monospace';
       const w=max(306,R(g.measureText(title).width)+76,R(g.measureText(detail).width)+66);
-      const x=s.evening?12:R(480-w/2),y=s.evening?371:466;
+      const x=max(269,R(480-w/2)),y=s.evening?371:466;
       const box=[x,y,w,59];
       cut(...box,'#211b16ed',6);
       rect(x+6,y,w-12,1,'#b6945c');
@@ -295,8 +282,10 @@
         if(s.pointer.touch)avoid(positions.observe);
         if(s.placeTime>0)avoid([0,0,290,62]);
         if(s.cold)avoid([413,73,134,30]);
+        avoid([16,s.hero.stamina<1?343:380,242,s.hero.stamina<1?181:144]);
+        if(s.meals.available)avoid(s.meals.source||s.meals.action?[706,376,238,148]:[706,428,238,96]);
         if(s.journey.car.driving)avoid(s.hintTime>0?[244,427,472,91]:[332,475,296,43]);
-        else if(s.mode==='ready')avoid([36,482,888,40]);
+        else if(s.mode==='ready')avoid([287,452,386,62]);
         else if(s.fieldDone||s.evening){
           if(s.reward)avoid([299,369,362,157]);
           else avoid(trackBox?[18,439,612,87]:[330,439,300,87]);
@@ -322,23 +311,19 @@
     function overlay(){
       const p=s.hero,ptr=s.pointer,st=s.stick;
       const cx=s.cam.x,cy=s.cam.y;
-      if(!s.journey.mounted)leather.field();assignment();
-      place();
-      const trackBox=tracking();
-      navigation(trackBox);
-      JourneyUI.field(g,s,{word,rect,key,cut});
-      if(s.mode==='ready'){
-        if(s.focus<=.02)icon('arrow',(p.x-cx)*2,(p.y-cy)*2-73+R(sin(s.now*3)*3),2,false);
-        if(p.sneak)word('은신',(p.x-cx)*2,(p.y-cy)*2+16,16,amber);
-        if(!s.tracking)controls();
+      if(!s.tutorial){
+        if(!s.journey.mounted)leather.field();
+        assignment();
+        place();
+        const trackBox=tracking();
+        navigation(trackBox);
+        JourneyUI.field(g,s,{word,rect,key,cut});
+        if(s.mode==='ready')icon('arrow',(p.x-cx)*2,(p.y-cy)*2-73+R(sin(s.now*3)*3),2,false);
+        guide.controls();
+      }else{
+        guide.lesson();
       }
-      if(s.mode==='play'){
-        if(p.sneak||p.rest>0){
-          const x=(p.x-cx)*2,y=(p.y-cy)*2+11;
-          if(p.sneak)word('은신',x,y+4,16,amber);
-          else{cut(x-17,y-3,34,6,dark,1);rect(x-16,y-2,32*(1-p.rest/1.6),4,amber)}
-        }
-      }
+      if(p.sneak)word('은신',(p.x-cx)*2,(p.y-cy)*2+16,16,amber);
 
       for(let a of s.labels){
         g.globalAlpha=min(1,a.life*4);
@@ -347,7 +332,7 @@
         g.globalAlpha=1;
       }
       const target=s.hover;
-      if(target?.alive&&!ptr.touch){
+      if(target?.alive&&!ptr.touch&&!s.tutorial){
         const x=(target.x-cx)*2,y=(target.y-target.flight-cy)*2,h=Wildlife.sizes[target.kind][1];
         const tag=Quests.title(s,target)+'  '+Roaming.metres(p,target)+' m'
           +(Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
@@ -381,15 +366,22 @@
     function sync(){
       const on=dialog();
       lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;lastSound=MarshAudio.state();
+      const lesson=s.tutorial;
+      lastMeal=!!(s.meals.modal||s.meals.action);
+      lastWork=!!s.work;lastConfirmed=Quests.confirmed(s.quest);
       for(let [id,b] of Object.entries(buttons)){
-        if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
+        if(id==='finishLesson')b.hidden=!lesson?.result||on;
+        else if(id==='skipLesson')b.hidden=!lesson||on||s.arriving||s.atlas.opened||!!lesson.result||!!s.meals.pack||!!s.meals.wheel;
+        else if(lesson?.result)b.hidden=true;
+        else if(lastMeal&&!on)b.hidden=true;
+        else if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
         else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
         else if(id==='depart')b.hidden=on||!s.awaitDeparture;
-        else if(id==='atlas')b.hidden=on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
+        else if(id==='atlas')b.hidden=!!lesson||on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
         else if(id==='menu')b.hidden=on||s.arriving||s.shop||!!s.work;
         else if(id==='observe'){
-          b.hidden=on||s.arriving||s.shop||!!s.work||!s.pointer.touch||s.fieldDone;
+          b.hidden=on||s.arriving||s.shop||!!s.work||!s.pointer.touch||s.fieldDone||!!lesson&&lastConfirmed;
           b.setAttribute('aria-pressed',String(s.tracking));
         }
         else if(id==='next')b.hidden=!on||s.paused;
@@ -397,12 +389,15 @@
         if(b.hidden&&hover===id)hover='';
       }
       buttons.next.ariaLabel=nextText();
-      buttons.pause.ariaLabel='계속하기';
+      buttons.tutorial.ariaLabel=lesson?'튜토리얼 다시 하기':'튜토리얼';
+      buttons.restart.ariaLabel=lesson?'연습 끝내기':'첫날부터 다시 시작';
+      buttons.finishLesson.ariaLabel=lesson?.first?'첫 의뢰 시작':'탐험으로 돌아가기';
+      buttons.pause.ariaLabel=lesson?'연습 계속하기':'계속하기';
       buttons.depart.ariaLabel=s.muted?'음소거로 출발':'소리 켜고 출발';
       buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
         lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone||s.awaitDeparture?'pointer':'none';
+      document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone||s.awaitDeparture?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
@@ -411,7 +406,8 @@
       b.onclick=()=>{b.blur();if(id!=='sound'&&id!=='depart')MarshAudio.play('click');fn()};
     }
     function render(){
-      if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state())sync();
+      meals.reset();
+      if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state()||lastWork!==!!s.work||lastConfirmed!==Quests.confirmed(s.quest)||lastMeal!==!!(s.meals.modal||s.meals.action))sync();
       g.save();g.scale(2,2);
       if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
       else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});
@@ -420,17 +416,33 @@
       else if(s.journey.busy){}
       else if(s.arriving)introHint();
       else if(s.shop)leather.shop();
-      else if(s.work)leather.work();
-      else if(s.lens)Lens.overlay(g,s,{word,icon,rect,cut,key,plate});
+      else if(s.tutorial?.result)guide.complete();
+      else if(s.meals.modal){
+        if(s.meals.pack)meals.pack();
+        else if(s.meals.wheel)meals.wheel();
+        else{
+          meals.kitchen();
+          if(s.tutorial)guide.lesson();
+        }
+        const cursor=s.meals.wheel||s.meals.hot?'pointer':'default';
+        const cv=document.getElementById('game');
+        if(cv.style.cursor!==cursor)cv.style.cursor=cursor;
+      }
+      else if(s.work||s.lens){
+        if(s.work)leather.work();
+        else Lens.overlay(g,s,{word,icon,rect,cut,key,plate});
+        if(s.tutorial)guide.lesson();else guide.controls();
+      }
       else{
         meters();
         overlay();
+        meals.field();
         const cv=document.getElementById('game');
-        const cursor=s.fieldDone||s.bodyHover&&!s.hover?'pointer':'none';
+        const cursor=s.meals.hot||s.fieldDone||s.bodyHover&&!s.hover?'pointer':'none';
         if(cv.style.cursor!==cursor)cv.style.cursor=cursor;
       }
       g.restore();
     }
-    return {sync,render};
+    return {sync,render,mealAt:meals.hit};
   };
 })();
