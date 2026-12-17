@@ -127,7 +127,8 @@
       g.restore();
       word(s.day+'일차  ·  '+s.species[q.kind].name+'  '+q.name,364,y+18,16,amber,'left');
       word(Quests.status(q),653,y+18,16,'#f3d39a','right');
-      word(Quests.next(q).place+'에서 흔적 찾기',364,y+42,16,light,'left');
+      const task='목표  ·  '+(Quests.confirmed(q)?q.name+' 사냥':Quests.next(q).place+'에서 흔적 찾기');
+      word(task,364,y+42,MenuArt.fit(g,task,290,16),light,'left');
       g.restore();
     }
     function meters(){

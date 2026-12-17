@@ -118,12 +118,12 @@
         const stock=s.meals.stock;
         const food=stock.raw?'raw':stock.roast?'roast':null;
         const pay=food==='raw'?'생고기 한 점 건네기':'잘 익은 고기 한 점 건네기';
-        return {...n,food,choices:food?[pay,'대신 노를 손질한다']:['노를 함께 손질한다','고기를 구해 오겠다'],
-          lines:['야영지 쪽으로 배를 띄우려는데 밥도 못 먹고 노까지 부러졌어. 잠시 도와줄 수 있어?',n.lines[1]],
-          answers:food?[n.lines[0],'등짐 끈을 풀어 노를 단단히 감았다. 보리가 땀을 훔치며 노를 받아 든다.']:
-            ['등짐 끈으로 노를 단단히 감았다. 보리가 노를 쥐고 물을 힘껏 밀어 본다.','고마워. 고기는 한 점이면 돼. 이곳에서 기다릴게.']};
+        const fixed='끈으로 감아 주니까 훨씬 튼튼하네. 혼자 붙들고 씨름할 땐 영 안 되더니. 고마워!';
+        return {...n,food,choices:food?[pay,'노 손질 돕기']:['노 손질 돕기','고기를 구하러 가기'],
+          lines:['야영지 얘기 들으러 왔지? 노가 갈라져서 아침도 못 먹고 붙잡고 있었어. 잠깐만 도와줄래?',n.lines[1]],
+          answers:food?[n.lines[0],fixed]:[fixed,'']};
       }
-      if(n.test==='pair')return {...n,lines:['서로 다른 두 마리가 그려졌네요. 도윤 씨가 찾던 범은 어느 쪽인가요?',...n.lines]};
+      if(n.test==='pair')return {...n,lines:['이렇게 나란히 놓고 보니 차이가 나네요. 도윤 씨가 찾던 범은 어느 쪽일까요?',...n.lines]};
       if(n.test)return {...n,lines:n.lines};
       if(n.id==='lair')return t.cat.describe(near());
       return n;

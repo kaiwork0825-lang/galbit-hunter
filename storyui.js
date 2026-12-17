@@ -150,13 +150,15 @@
     rule(518,286,342);
     if(now){
       const a=t.lead(),n=step.id==='lair'?q.visits.length+' / 3':(q.index+1)+' / '+ch.steps.length;
-      text(step.name,518,309,19,green,'left',270);
+      cut(518,297,49,24,green,3);
+      text('목표',542,309,15,cream,'center',44,'ui');
+      text(step.name,577,309,19,green,'left',219);
       text(n,860,309,16,dull,'right');
       const help=t.cat?.help()||step.hint;
       lines(help,518,337,344,16,21,ink);
       const close=t.near();
       const dest=a?.village?a.job+' '+a.name:a?.name||Districts.areas[i].name;
-      const info=close?'가까이 있습니다  ·  E로 살펴보기':a?dest+'  ·  '+Quests.bearing(s.hero,a)+'  '+Roaming.metres(s.hero,a)+' m':'발밑과 바람을 살핀다.';
+      const info=close?detail(s,t,a):a?dest+'  ·  '+Quests.bearing(s.hero,a)+'  '+Roaming.metres(s.hero,a)+' m':'발밑과 바람을 살핀다.';
       text(info,518,414,16,red,'left',342,'ui');
       button(517,438,152,36,t.guided?'길잡이 끄기':'길잡이 켜기',toggle);
       button(677,438,184,36,'지도에서 보기',go,true);
@@ -229,6 +231,8 @@
       const choices=n.choices&&m.at===0&&m.choice===undefined?n.choices:[next];
       Conversation.panel(g,s,brush,{
         person:m.person,line,choices,cursor:m.cursor,page:(m.at+1)+' / '+m.lines.length,
+        tag:(t.q.chapter+1)+'장  ·  '+n.name,
+        objective:end?{title:'다음 목표',text:n.next}:{title:'현재 목표',text:n.hint},
         hit(x,y,w,h,i){m.buttons.push({x,y,w,h,i});return false}
       });
       return;

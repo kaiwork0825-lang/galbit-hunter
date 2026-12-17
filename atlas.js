@@ -880,7 +880,7 @@
       }else if(Requests.ongoing(s)){
         const a=Requests.ongoing(s),food=job.type==='food',ready=Requests.ready(s);
         fitText(job.name,790,111,224,21,brown,'center');
-        print(job.who+'  ·  '+(job.hour==='any'?'언제나':job.time),790,140,16,teal);
+        print(job.who+'  ·  '+Requests.timeLabel(job),790,140,16,teal);
         cut(676,159,228,107,'#9b683420',4);
         g.save();g.translate(790,227);
         const scale=min(3.25,63/Wildlife.sizes[job.kind][1],180/Wildlife.sizes[job.kind][0]);
@@ -890,18 +890,19 @@
           g.scale(scale,scale);Wildlife.draw(g,job.kind,0,0,-1,'idle',s.now,0,0,'idle',job.coat);
         }
         g.restore();
-        fitText(food?'생고기 또는 구운 고기':Requests.trait(job),790,247,220,16,ink,'center');
-        const status=Requests.status(s);
+        fitText(food?'생고기 또는 잘 익은 고기':Requests.trait(job),790,247,220,16,ink,'center');
+        const objective=Requests.objectives(s,job).find(o=>!o.done);
+        fitText('목표  '+objective.text,790,286,225,16,teal,'center');
+        rect(679,301,220,1,'#86563086');
         if(food){
           const {raw,roast}=s.meals.stock;
           for(const [i,name,n] of [[0,'생고기',raw],[1,'잘 익은 고기',roast]]){
-            print(name,685,294+31*i,16,ink,'left');print(n+'점',893,294+31*i,16,brown,'right');
+            print(name,685,319+25*i,16,ink,'left');print(n+'점',893,319+25*i,16,brown,'right');
           }
-          rect(679,348,220,1,'#86563086');
-          print('납품 수량',685,373,16,teal,'left');
-          print((raw+roast)+' / '+job.amount+'점',893,373,17,teal,'right');
+          rect(679,361,220,1,'#86563086');
+          print('납품 수량',685,382,16,teal,'left');
+          print((raw+roast)+' / '+job.amount+'점',893,382,17,teal,'right');
         }else{
-          fitText(status,679,286,223,17,teal);rect(679,301,220,1,'#86563086');
           a.sites.forEach((site,i)=>{
             const y=318+i*25,hot=(site.found||site===goal)&&actionAt(675,y-13,229,25);
             const c=site.found?teal:site===goal?red:muted;
@@ -911,7 +912,7 @@
             if(site.found)print('›',892,y,17,c);
           });
         }
-        const target=ready?'완료 보고  ·  '+job.who:food?'납품처  ·  '+job.who:goal.place;
+        const target=ready||food?job.who+'  ·  '+Districts.areas[job.zone].village:goal.place;
         const range=Roaming.metres(s.hero,goal);
         const hot=actionAt(674,411,232,57);
         cut(674,411,232,57,hot?'#3e7256':teal,4);
@@ -926,7 +927,7 @@
         Wildlife.draw(g,q.kind,0,0,-1,'idle',1.3,0,0,'idle',q.coat);g.restore();
         fitText(q.feature,789,239,232,16,ink,'center');
         rect(676,253,227,1,'#9673487a');
-        print(Quests.status(q),677,274,16,teal,'left');
+        fitText('목표  ·  '+(q.done?'본부로 복귀':Quests.confirmed(q)?q.name+' 사냥':'흔적 조사 '+q.count+'/'+q.sites.length),677,274,224,16,teal);
         for(let i=0;i<q.sites.length;i++){
           const item=q.sites[i],y=299+i*24;
           const c=item.found?teal:item===goal?red:muted;

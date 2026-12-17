@@ -30,20 +30,79 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
       checkRow(residentActors,a.look,64,a.name);
     }
     for(let i=0;i<23;i++)checkRow(doyunSheet,i,80,'Doyun '+i);
+    const checkWidth=(str,width,size)=>{
+      if(MenuArt.width(g,str,MenuArt.fit(g,str,width,size))>width+.25)issues.push('too wide: '+str);
+    };
     for(const q of Contracts.jobs){
-      const meta=q.name+'  ·  '+q.time+'  ·  '+q.gold+' G';
-      if(MenuArt.width(g,meta,MenuArt.fit(g,meta,297,15))>297.25)issues.push(meta);
+      checkWidth(q.name+'  ·  '+Requests.timeLabel(q)+'  ·  '+q.gold+' G',297,15);
+      if(new Set([q.story,q.reminder,q.reply].filter(Boolean)).size!==3||MenuArt.wrap(g,'“'+q.story+'”',343,16).length>3)
+        issues.push(q.name);
     }
-    const lines=Contracts.jobs.map(q=>q.story);
-    for(const c of Storyline.chapters)for(const n of c.steps)if(n.person!==undefined)
-      lines.push(...n.lines,...(n.answers||[]));
-    for(const line of lines)if(MenuArt.wrap(g,line,559,17).length>3)issues.push(line);
+    for(const c of Storyline.chapters)for(const n of c.steps)if(n.person!==undefined){
+      if(!n.next)issues.push(n.name);
+      checkWidth(n.next,452,16);checkWidth(n.hint,452,16);
+      for(const line of [...n.lines,...(n.answers||[])])
+        if(MenuArt.wrap(g,line,559,17).length>2)issues.push(line);
+    }
     return [residentSheet.currentSrc.startsWith('data:'),residentActors.currentSrc.startsWith('data:'),doyunSheet.currentSrc.startsWith('data:'),
       residentSheet.naturalWidth,residentSheet.naturalHeight,residentActors.naturalWidth,residentActors.naturalHeight,
       doyunSheet.naturalWidth,doyunSheet.naturalHeight,
       new Set(portraits).size,new Set(people).size,issues.slice(0,5)];
   });
   assert.deepEqual(assets,[true,true,true,720,1920,4096,1536,1280,1840,24,24,[]]);
+  // Render each resident's real conversation on a throwaway state. Neither
+  // inventory numbers nor receipts from these fixtures enter the test run.
+  const conversations=await ev(()=>{
+    const g=document.createElement('canvas').getContext('2d');
+    const s={pointer:{},conversation:{panel:1},frontier:{permit:7},meals:{stock:{raw:0,roast:0}}};
+    const b=FieldBook.create(s,{}),issues=[];
+    let rows,key,count=0;
+    const brush={cut(){},rect(){},word(str,x,y,size,color,align){
+      const width=MenuArt.width(g,str,size);
+      const l=x-(align==='center'?width/2:align==='right'?width:0),r=l+width;
+      if(size<14||l<265||r>842||y<307||y>480)issues.push([key,'edge',str]);
+      for(const a of rows)if(Math.abs(y-a.y)<(size+a.size)/2&&l<a.r&&r>a.l)issues.push([key,str,a.str]);
+      rows.push({str,l,r,y,size});
+    }};
+    function paint(q,stage){
+      rows=[];key=q.id+' '+stage;count++;
+      b.render(g,brush);
+      const {line,objective,rows:speech}=s.conversation.last;
+      if(speech.length>2||!objective.text||!rows.some(r=>r.str===objective.text&&r.r<=825))
+        issues.push([key,'objective fit',objective.text]);
+      if(stage==='offer'&&line!==q.story||stage==='progress'&&line!==q.reminder||stage==='return'&&line!==q.reply)
+        issues.push([key,'wrong voice',line]);
+      if(stage==='offer'||stage==='return'){
+        const steps=Requests.objectives(s,q).filter(o=>!o.done);
+        if(!steps.every(o=>objective.text.includes(o.text)))issues.push([key,'missing step']);
+      }
+    }
+    for(const touch of [false,true])for(const q of Contracts.jobs){
+      s.pointer.touch=touch;
+      Object.assign(b,{contact:Villagers.spot(q),zone:q.zone,row:q.i,choice:0,tab:0});
+      Object.assign(s.frontier,{active:null,cleared:[]});
+      if(q.legend){
+        paint(q,'locked');
+        s.frontier.cleared=Array.from({length:5},(_,i)=>'quest-'+(q.zone*10+i));
+      }
+      s.meals.stock.raw=0;
+      paint(q,'offer');
+      s.frontier.active={id:q.id,sites:[{found:true},{found:false}]};
+      paint(q,'progress');
+      if(q.type==='pelt'){
+        s.frontier.active.caught=true;
+        paint(q,'skin');
+        if(s.conversation.last.objective.text!=='무두질 › '+q.who+'에게 가죽 전달')issues.push([key,'wrong handoff']);
+      }
+      s.frontier.active.fulfilled=true;s.meals.stock.raw=q.amount;
+      paint(q,'return');
+      s.frontier.active=null;s.frontier.cleared.push(q.id);
+      paint(q,'finished');
+    }
+    return {count,issues:issues.slice(0,10)};
+  });
+  assert.deepEqual(conversations.issues,[]);
+  console.log(conversations.count,'resident dialogue layouts and handoffs passed');
   // Moving one inset over another used to replace the earlier person.
   // Include a branch between the two layers and a camera translation.
   const depth=await ev(()=>{

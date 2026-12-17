@@ -81,20 +81,34 @@
     }
     function talk(g,brush,hit){
       const q=current(),a=Requests.job(s),ready=Requests.ready(s,q);
+      const familiar=['수진','보리','복만','한솔','백준','가을'].includes(q.who);
+      const pending=Requests.objectives(s,q).filter(o=>!o.done);
+      const info={title:'의뢰 목표',text:pending.map(o=>o.text).join(' › ')};
+      if(q.type==='food'&&!ready)info.text+='  ·  생고기나 잘 익은 고기';
       let line=q.story,act='의뢰 수락';
       if(Requests.complete(s,q)){
-        line='부탁한 일을 모두 마쳐 주셨네요. 덕분에 한시름 놓았어요.';act='대화 마치기';
+        line=familiar?'지난번엔 정말 고마웠어. 덕분에 한시름 놓았지.':'지난번에 도와주신 덕분에 한시름 놓았어요. 잘 지내셨죠?';
+        info.title='의뢰 완료';info.text=q.name+'  ·  보상 수령 완료';act='대화 마치기';
       }else if(!Requests.available(s,q)){
-        line='마을 일을 다섯 건 도와주시면 이곳에만 사는 짐승 이야기를 해 드릴게요.';act='대화 마치기';
+        line=familiar?'마을 사람들한테 먼저 다녀오게. 이곳 사정을 좀 알게 되면 그때 얘기하지.':'이곳 지리를 좀 익히고 오세요. 마을 분들 일을 도우면서 둘러보시면 어떨까요?';
+        info.title='시작 조건';info.text='이 지역에서 일반 의뢰 '+(5-Requests.trust(s,q.zone))+'건 더 완료';act='대화 마치기';
       }else if(a&&a!==q){
-        line='지금 맡은 일이 있으시군요. 그 일을 마친 뒤에 다시 들러 주세요.';act='진행 중인 의뢰';
+        line=familiar?'아직 볼일이 남았나 보군. 내 부탁은 그 일이 끝나고 얘기하지.':'먼저 하시던 일부터 마무리하세요. 제 부탁은 그 뒤에 말씀드릴게요.';
+        info.title='진행 중';info.text=a.name+'  ·  '+Requests.objectives(s,a).find(o=>!o.done).text;act='진행 중인 의뢰';
       }else if(ready){
-        line=q.type==='food'?'기다리던 고기네요. 가져오신 고기를 건네주시겠어요?':'돌아오셨군요. 어떻게 됐는지 들려주시겠어요?';act='완료 보고';
-      }else if(a)act='지도에서 보기';
+        line=q.reply;
+        act=Requests.handoff(q);
+        if(act==='보고')act='완료 보고';
+      }else if(a){
+        line=q.reminder;
+        if(s.frontier.active.caught)line=familiar?'잡아 줬구나! 가죽을 벗겨서 가져다주면 돼.':'벌써 잡으셨어요? 이제 가죽을 벗겨서 가져다주시면 돼요.';
+        act='지도에서 보기';
+      }
+      if(b.notice){info.title='안내';info.text=b.notice}
       const prefix=s.pointer.touch?'':'E  ';
       Conversation.panel(g,s,brush,{
-        person:b.contact,line:b.notice||line,cursor:b.choice,
-        tag:q.name+'  ·  '+q.time+'  ·  '+q.gold+' G',
+        person:b.contact,line,cursor:b.choice,objective:info,
+        tag:q.name+'  ·  '+Requests.timeLabel(q)+'  ·  '+q.gold+' G',
         choices:[prefix+act,(s.pointer.touch?'':'Tab  ')+'의뢰 수첩'],
         hit(x,y,w,h,i){
           const hot=hit(x,y,w,h,()=>answer(i));
@@ -309,28 +323,38 @@
       portrait(p,516,102);
       text(q.name,591,119,22,ink,'left',267);
       text(q.who+'  ·  '+q.role,592,154,16,dull,'left',180);
-      const anytime=q.hour==='any',clock=anytime?'언제나':q.time;
+      const anytime=q.hour==='any',clock=Requests.timeLabel(q);
       cut(782,140,78,27,q.hour==='night'?'#3f4953':anytime?'#41644e':'#975329',3);
       text(clock,821,154,15,cream,'center',72);
-      lines('“'+q.story+'”',517,193,343,16,20,ink);
-      cut(517,249,344,74,'#a4763d2c',4);
-      const [w,h]=Wildlife.sizes[q.kind],scale=min(2.35,86/w,53/h);
-      g.save();g.translate(565,307);g.scale(scale,scale);
+      const quote='“'+q.story+'”';
+      const quoteRows=MenuArt.wrap(g,quote,343,16);
+      quoteRows.forEach((row,i)=>text(row,517,205+(i-(quoteRows.length-1)/2)*20,16,ink,'left',343));
+      const steps=Requests.objectives(s,q),now=steps.findIndex(o=>!o.done);
+      cut(517,239,344,100,'#a4763d2c',4);
+      text('의뢰 목표',529,254,16,green);
+      const feature=q.type==='food'?'생고기 또는 잘 익은 고기':Requests.trait(q);
+      text(feature,849,254,15,dull,'right',236);
+      rule(527,266,323);
+      const [w,h]=Wildlife.sizes[q.kind],scale=min(2.35,81/w,51/h);
+      g.save();g.translate(563,325);g.scale(scale,scale);
       if(q.type==='food')CampArt.icon(g,'raw',0,-10,1.25);
       else Wildlife.draw(g,q.kind,0,0,1,'idle',b.time,0,0,'idle',q.coat);
       g.restore();
-      rect(614,260,1,52,'#a07546a0');
-      text(q.legend?Contracts.name(q)+'  ·  '+s.species[q.kind].name:Requests.action(q),628,273,17,green,'left',225);
-      const feature=q.type==='food'?'생고기 또는 구운 고기':Requests.trait(q);
-      text(feature,628,301,15,dull,'left',225);
-      text('보상',518,342,16,red);text(MenuArt.coins(q.gold)+'   ·   목재 +'+q.bonus+'   ·   신뢰 +1',859,342,16,ink,'right',285);
+      rect(610,274,1,58,'#a07546a0');
+      steps.forEach((step,i)=>{
+        const y=R(303+(i-(steps.length-1)/2)*(steps.length===4?17:22));
+        const on=a===q&&i===now,c=step.done?green:on?red:ink;
+        text(step.done?'✓':on?'▶':String(i+1),626,y,14,step.done||on?c:dull,'center');
+        text(step.text,642,y,steps.length===4?15:16,c,'left',209);
+      });
+      text('보상',518,353,16,red);text(MenuArt.coins(q.gold)+'   ·   목재 +'+q.bonus+'   ·   신뢰 +1',859,353,16,ink,'right',285);
       const bonus=q.key===0&&done?'청둥오리 관찰 기록':Gear.reward(q,s);
-      text(bonus,859,366,16,dull,'right',336);
-      rule(516,382,344);
-      const label=done?'보상 수령 완료':locked?'이전 권역 보기':!Requests.available(s,q)?'신뢰 5 필요':a&&a!==q?'진행 중인 의뢰로':a&&!ready?'지도에서 보기':!arrived?'주민 위치 찾기':ready?'완료 보고':'의뢰 수락';
+      text(bonus,859,375,16,dull,'right',336);
+      rule(516,389,344);
+      const label=done?'보상 수령 완료':locked?'이전 권역 보기':!Requests.available(s,q)?'신뢰 5 필요':a&&a!==q?'진행 중인 의뢰로':a&&!ready?'지도에서 보기':!arrived?'주민 위치 찾기':ready?steps.at(-1).text:'의뢰 수락';
       const distance=Quests.bearing(s.hero,p)+'  '+Roaming.metres(s.hero,p)+' m';
       const tip=b.notice||(done?'이 의뢰를 마쳤습니다.':locked?Districts.areas[b.zone-1].name+'의 전설 사냥을 마치세요.':!Requests.available(s,q)?'일반 의뢰 '+(5-count)+'건을 더 마치세요.':
-        a===q?ready?(arrived?q.who+'에게 보고하고 보상을 받으세요.':q.who+'에게 보고  ·  '+distance):Requests.guide(s):
+        a===q?ready?(arrived?'의뢰를 마치고 보상을 받으세요.':steps.at(-1).text+'  ·  '+distance):Requests.guide(s):
         a?'진행 중  ·  '+a.name:arrived?q.who+'에게 의뢰를 받을 수 있습니다.':q.who+' 만나기  ·  '+distance);
       text(tip,518,405,16,b.notice||locked?red:green,'left',341);
       const pause=a===q&&!ready&&!s.frontier.active.caught;

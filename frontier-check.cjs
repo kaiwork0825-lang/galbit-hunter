@@ -117,6 +117,16 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
     for (const q of Contracts.jobs) {
       const person = Villagers.spot(q),
         previous = c.permit;
+      const steps = () => Requests.objectives(s, q);
+      const pending = () => steps().filter(o => !o.done).map(o => o.text);
+      const outline = pending();
+      check(outline.length === (q.type === 'pelt' ? 4 : q.type === 'food' ? 2 : 3), 'missing objective');
+      check(outline.at(-1).startsWith(q.who + '에게'), 'wrong recipient');
+      if (q.type !== 'food') check(outline.join(' ').includes(Contracts.name(q)), 'wrong species or variant');
+      if (q.type === 'watch') check(outline[1].includes('2초 관찰'), 'missing observation time');
+      if (q.type === 'sample') check(outline[1].includes('배설물'), 'missing sample');
+      if (q.type === 'plant') check(outline[1].includes('채취'), 'missing plant');
+      if (q.hunt) check(outline[1].endsWith('사냥'), 'missing hunt');
       function go(b) {
         p.x = b.x;
         p.y = b.y;
@@ -133,8 +143,11 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
         s.meals.stock.raw = q.amount - 1;
         s.meals.stock.roast = 0;
         check(!Requests.ready(s) && !Requests.claim(s), 'too few portions');
+        check(pending()[0].includes((q.amount - 1) + '/' + q.amount), 'wrong portion count');
         s.meals.stock.roast++;
       } else {
+        const sample = q.type === 'plant' || q.type === 'sample';
+        if (!sample) check(outline[0].includes(a.sites.length + '곳'), 'wrong number of sites');
         check(actual && Requests.locked(s, actual), 'could fire before clues');
         check(!Requests.capture(s, { id: actual.id - 1, kind: q.kind }), 'wrong animal');
         const tm = { dawn: 0.075, day: 0.4, dusk: 0.865, night: 1.09, any: 0.38 };
@@ -146,6 +159,8 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
           check(b && b.id === a.target && b.site === i, 'site ' + i + ' missing');
           check(!Marsh.wet(b.x, b.y) && Districts.index(b.x, b.y) === q.zone, 'wet or outside');
           check(Requests.inspect(s, b) && spot.found, 'clue not consumed');
+          if (sample) check(steps()[i].done, 'sample progress');
+          else check(steps()[0].done === (i === a.sites.length - 1), 'trail progress');
         }
         check(Requests.confirm(a), 'all clues');
         if (q.hunt) {
@@ -161,6 +176,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
           actual.alive = false;
           if (q.type === 'pelt') {
             check(!Requests.ready(s), 'skip dressing');
+            check(pending()[0] === '무두질', 'premature hide delivery');
             Requests.pelt(s, { uid: 'wrong' });
             check(!Requests.ready(s), 'any leather');
             check(Requests.pelt(s, { uid: actual.uid, kind: q.kind, damage: 12 }), 'reserve hide');
@@ -170,6 +186,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
           s.lens = {};
           Requests.watch(s, 1);
           check(!Requests.ready(s), 'early watch');
+          check(pending()[0] === outline[1], 'early observation credit');
           s.lens = null;
           Requests.watch(s, 1);
           check(!a.watch, 'did not reset');
@@ -182,7 +199,9 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
         check(!Requests.claim(s), 'remote');
       }
       go(person);
+      check(pending().length === 1 && pending()[0] === outline.at(-1), 'missing final handoff');
       check(Requests.claim(s), 'claim');
+      check(pending().length === 0, 'unfinished checklist after reward');
       check(!Requests.claim(s) && !Requests.accept(s, q), 'double dip');
       if (q.legend) check(c.permit === Math.min(7, previous + 1), 'no permit');
       gold += q.gold;

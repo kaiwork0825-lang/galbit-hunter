@@ -128,11 +128,30 @@
     }
     return d;
   }
+  // A full sentence on each line reads better than a verb left on its own.
+  // An extra word boundary also keeps long lines away from the close button.
+  function speechRows(g,line){
+    const rows=MenuArt.wrap(g,line,559,17);
+    if(rows.length!==2)return rows;
+    let best=Infinity;
+    for(let i=line.indexOf(' ');i>=0;i=line.indexOf(' ',i+1)){
+      const a=line.slice(0,i),b=line.slice(i+1);
+      const left=MenuArt.width(g,a,17),right=MenuArt.width(g,b,17);
+      if(left>559)break;
+      if(right>559)continue;
+      const split=/[.!?…]$/.test(a)?0:a.endsWith(',')?80:155;
+      const score=Math.abs(left-right)+split+max(0,left-530)*4;
+      if(score<best){rows[0]=a;rows[1]=b;best=score}
+    }
+    return rows;
+  }
   // Shared by a chapter conversation and an in-person request. Input stays
   // on the same 960 by 540 grid as the rest of the HUD, even during the zoom.
-  function panel(g,s,{cut,rect,word},{person,line,choices,cursor,tag,page,hit},alpha=s.conversation.panel){
+  function panel(g,s,{cut,rect,word},{person,line,choices,cursor,tag,page,hit,objective},alpha=s.conversation.panel){
     // Keep only the ink during the exit, never the previous buttons' actions.
-    if(hit)s.conversation.last={person,line,choices,cursor,tag,page};
+    const previous=s.conversation.last;
+    const rows=previous?.line===line?previous.rows:speechRows(g,line);
+    if(hit)s.conversation.last={person,line,choices,cursor,tag,page,objective,rows};
     const gold='#ffd783',cream='#ffedca',dark='#271b16';
     function label(str,x,y,size,c,align='left',width=552){
       word(str,x,y,MenuArt.fit(g,str,width,size),c,align,0);
@@ -147,32 +166,41 @@
     }
     g.save();
     g.globalAlpha=alpha;
-    cut(100,313,760,188,'#150e0dd9',9);
-    cut(102,313,756,184,'#71492d',8);
-    cut(103,312,754,183,'#d2a464',7);
-    cut(104,313,752,181,'#2c201a',6);
-    rect(114,317,732,1,'#6a4831');rect(114,489,732,1,'#513520');
+    const top=294;
+    cut(100,top,760,501-top,'#150e0dd9',9);
+    cut(102,top,756,497-top,'#71492d',8);
+    cut(103,top-1,754,495-top,'#d2a464',7);
+    cut(104,top,752,494-top,'#2c201a',6);
+    rect(114,top+4,732,1,'#6a4831');rect(114,489,732,1,'#513520');
     // A cut brass mount carries the same portrait used on the map and in N.
-    cut(119,336,132,134,'#190f0d',6);
-    cut(120,336,130,132,'#946038',5);
-    cut(121,337,128,128,'#ffd68b',4);
-    cut(122,338,126,126,'#593924',3);
-    portrait(g,person,125,341,120);
-    for(const x of [124,243])for(const y of [340,459]){
+    cut(119,330,132,134,'#190f0d',6);
+    cut(120,330,130,132,'#946038',5);
+    cut(121,331,128,128,'#ffd68b',4);
+    cut(122,332,126,126,'#593924',3);
+    portrait(g,person,125,335,120);
+    for(const x of [124,243])for(const y of [334,453]){
       rect(x,y,3,3,'#89562d');rect(x,y,2,2,'#ffe3a1');
     }
-    label(person.name,272,348,23,gold);
-    rect(334,344,2,10,'#98663e');
-    label(person.job,347,349,16,'#d3bd94');
-    if(tag)label(tag,790,349,15,'#b9d7aa','right',297);
-    button(807,333,32,29,'×',-1);
-    const rows=MenuArt.wrap(g,line,559,17);
-    rows.forEach((r,i)=>label(r,272,(rows.length>2?377:385)+i*23,17,cream,'left',561));
+    label(person.name,272,326,23,gold);
+    rect(334,321,2,10,'#98663e');
+    label(person.job,347,327,16,'#d3bd94');
+    if(tag)label(tag,790,327,15,'#b9d7aa','right',297);
+    button(807,314,32,34,'×',-1);
+    const cy=objective?368:384;
+    rows.forEach((r,i)=>label(r,272,cy+(i-(rows.length-1)/2)*22,17,cream,'left',561));
+    if(objective){
+      cut(271,399,564,34,'#1d1612',4);
+      cut(272,400,562,32,'#382e21',3);
+      rect(275,400,556,1,'#655136');
+      label(objective.title,284,416,15,gold,'left',69);
+      rect(360,409,1,14,'#966c41');
+      label(objective.text,372,416,16,'#c0e2b6','left',452);
+    }
     if(choices.length===2){
-      for(let i=0;i<2;i++)button(271+i*287,442,277,36,choices[i],i);
+      for(let i=0;i<2;i++)button(271+i*287,445,277,36,choices[i],i);
     }else{
-      if(page)label(page,273,459,15,'#e0bd8b');
-      button(637,442,198,36,choices[0],0);
+      if(page)label(page,273,462,15,'#e0bd8b');
+      button(637,445,198,36,choices[0],0);
     }
     g.restore();
   }
