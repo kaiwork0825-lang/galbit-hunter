@@ -5,6 +5,8 @@
   const {chapters}=Storyline;
   const pale='#ffeac0',amber='#ffd176',mint='#addeb2',ink='#2b1f19',rust='#94442c';
   const scenes={prologue:'불가의 약속',falls:'폭포의 반달귀',lakeA:'북쪽 물자리',lakeB:'동쪽 물자리',cabin:'산막의 기억',ending:'마지막 장'};
+  const mealGoal=s=>'고기 '+(Requests.meat(s)>0?1:0)+'/1 전달 또는 노 손질 돕기';
+  const hint=(s,step)=>step.id==='meal'?'보리에게 '+mealGoal(s):step.hint;
   function select(s,b,i){
     b.index=(i+s.tale.q.chapter+1)%(s.tale.q.chapter+1);b.page=b.form=0;b.notice='';
   }
@@ -154,7 +156,7 @@
       text('목표',542,309,15,cream,'center',44,'ui');
       text(step.name,577,309,19,green,'left',219);
       text(n,860,309,16,dull,'right');
-      const help=t.cat?.help()||step.hint;
+      const help=t.cat?.help()||hint(s,step);
       lines(help,518,337,344,16,21,ink);
       const close=t.near();
       const dest=a?.village?a.job+' '+a.name:a?.name||Districts.areas[i].name;
@@ -184,15 +186,16 @@
   function field(g,s,t,d){
     if(!t.guided||s.journey.mounted||s.work||s.lens||s.threat||s.reward||s.near||s.peril.status>0||s.journey.busy)return null;
     const {word,cut,rect}=d,a=t.lead(),near=t.near();
-    const x=s.hero.x-s.cam.x<142&&s.hero.y-s.cam.y<88?278:16,y=s.placeTime>0?74:18;
+    const x=!d.below&&s.hero.x-s.cam.x<142&&s.hero.y-s.cam.y<88?278:16,y=d.below?d.below+7:s.placeTime>0?74:18;
     if(s.tracking&&!near&&!s.hintTime&&!s.fieldDone&&(StoryField.sense(s,t)||t.cat?.message()))return;
-    const w=249;
-    cut(x,y,w,57,'#251c16ec',4);rect(x+6,y,w-12,1,'#daa659');
+    const w=249,extra=t.current.id==='meal'?22:0;
+    cut(x,y,w,57+extra,'#251c16ec',4);rect(x+6,y,w-12,1,'#daa659');
     word((t.q.chapter+1)+'장  '+t.current.name,x+12,y+16,16,amber,'left');
     word(s.pointer.touch?'›':'L',x+w-17,y+16,16,pale);
+    if(extra)word(mealGoal(s),x+12,y+40,MenuArt.fit(g,mealGoal(s),w-24,15),mint,'left');
     const line=detail(s,t,a);
-    word(line,x+12,y+40,MenuArt.fit(g,line,w-21,16),near?mint:pale,'left');
-    return [x,y,w,57];
+    word(line,x+12,y+40+extra,MenuArt.fit(g,line,w-21,16),near?mint:pale,'left');
+    return [x,y,w,57+extra];
   }
   function panel(g,s,t,m,brush){
     const {cut,word,rect}=brush;
@@ -232,7 +235,7 @@
       Conversation.panel(g,s,brush,{
         person:m.person,line,choices,cursor:m.cursor,page:(m.at+1)+' / '+m.lines.length,
         tag:(t.q.chapter+1)+'장  ·  '+n.name,
-        objective:end?{title:'다음 목표',text:n.next}:{title:'현재 목표',text:n.hint},
+        objective:end?{title:'다음 목표',text:n.next}:{title:'현재 목표',text:hint(s,n)},
         hit(x,y,w,h,i){m.buttons.push({x,y,w,h,i});return false}
       });
       return;
@@ -274,5 +277,5 @@
     label((m.at+1)+' / '+m.lines.length,265,460,15,'#caab7d','left');
     btn(632,442,191,34,next,0);
   }
-  window.StoryUI={field,book,panel,select,key,vignette};
+  window.StoryUI={field,book,panel,select,key,vignette,hint};
 })();

@@ -1,82 +1,14 @@
-// Context-sensitive keys and tutorial art on the HUD's 960 × 540 pixel grid.
+// Stamina and the current tutorial step. The controls live in PauseMenu.
 (() => {
   'use strict';
   const {round:R,min,max,abs,sin,cos,PI}=Math;
   const ink='#281c16',cream='#ffedc5',gold='#ffcf62',mint='#b9e3b1';
   function create(g,s,d){
     const {rect,cut,word,icon,plate,button,hot}=d;
-    function bindings(touch){
-      const t=s.tutorial,menu=['Esc','메뉴'],walk=['WASD','이동'],look=['rightMouse','1인칭'];
-      const sprint=['Shift','달리기'],map=['M','지도'];
-      const m=s.meals;
-      if(t?.pelt){
-        if(m.action)return [];
-        if(m.cook){
-          const c=m.cook;
-          if(c.stage==='setup'||c.stage==='close')return [];
-          const action=c.stage==='result'?(c.outcome==='roast'?'장비 접기':'다시 굽기'):c.stage==='song'?'꺼내기':'굽기 시작';
-          return touch?[['tap',action]]:[['G',action],['Esc','접기']];
-        }
-        if(touch){
-          return [['drag','이동'],['tap',t.filled?'바로 먹기':t.ate?'물가 이용':t.roasted?'배낭':'굽기']];
-        }
-        if(t.filled)return [['Alt','바로 먹기'],menu];
-        if(t.ate)return [walk,sprint,['F','마시기'],['T','채우기'],map,menu];
-        return [walk,[t.roasted?'I':'G',t.roasted?'배낭':'굽기'],map,menu];
-      }
-      if(s.lens?.glass)return [['Shift','숨 참기'],['Z','접기'],['N','일지'],menu];
-      if(touch){
-        if(s.work)return [['tap','타이밍 맞추기']];
-        if(s.lens)return [['tap','사격'],['out','시야 닫기']];
-        if(s.journey.car.driving)return [['drag','운전'],['tap','하차']];
-        if(t&&s.bodies.length||s.near)return [['drag','이동'],['tap','무두질']];
-        return [['drag','이동'],['tap',s.tracking?'조사':t&&!Quests.confirmed(s.quest)?'관찰':'1인칭']];
-      }
-      if(s.work)return [['E','타이밍'],menu];
-      if(s.lens)return [['Shift','숨 참기'],['mouse',Requests.target(s,s.hover)&&!Requests.job(s).hunt?'보호':'사격'],['rightMouse','닫기'],menu];
-      if(s.journey.car.driving)return [['WASD','운전'],['J','하차'],map,menu];
-      if(s.fieldDone)return [['B','거래'],['Enter','정산'],walk,menu];
-      const dress=s.near||s.bodyHover||s.approach||t&&s.bodies.length;
-      const inspect=['E',dress?'무두질':!t&&!s.tracking&&Villagers.near(s)?'대화':'조사'],sneak=['C','은신'];
-      const observe=['Q',s.tracking?'관찰 중':'관찰'];
-      if(t){
-        if(dress)return [walk,sprint,inspect,['mouse','자동 이동'],map,menu];
-        if(Quests.confirmed(s.quest))return [walk,sneak,['aim','가리키기'],look,map,menu];
-        return [walk,sprint,observe,inspect,map,menu];
-      }
-      const near=s.journey.near();
-      const trip=['J',near===s.journey.car?'지프':near===s.camp?'본부':near?'야영':'지프·야영'];
-      return [walk,sprint,sneak,observe,inspect,look,map,trip,['N','의뢰'],['L','이야기'],['R','복귀'],['I','배낭'],['H','붕대'],menu];
-    }
-    function pressed(label){
-      if(label==='WASD')return s.hero.moving||s.journey.car.driving&&s.journey.car.speed>1;
-      if(label==='Shift')return s.lens?s.focus>.02:s.hero.running;
-      if(label==='C')return s.hero.sneak;
-      if(label==='Q')return s.tracking;
-      if(label==='E')return !!s.reading;
-      return false;
-    }
-    function keycap(label,x,y,lit,active){
-      const mouse=label==='mouse'||label==='rightMouse'||label==='aim';
-      const text=({drag:'끌기',tap:'터치',out:'원 밖'})[label]||label;
-      const size=mouse?16:MenuArt.fit(g,text,40,16);
-      const w=mouse?30:max(25,R(MenuArt.width(g,text,size))+9);
-      const a=x-w/2;
-      cut(a-1,y-10,w+2,22,'#1b1512',2);
-      cut(a,y-10,w,21,lit?'#a65520':active?'#4f765a':'#855f41',2);
-      cut(a,y-10,w,18,lit?'#ffc64f':active?'#bfe3ad':'#eddbb7',2);
-      rect(a+3,y-10,w-6,1,lit?'#ffe694':'#fff2cd');
-      if(mouse){
-        cut(x-6,y-8,12,15,ink,3);
-        rect(x-4,y-6,3,5,label==='mouse'?'#ffb637':'#f4e8d4');rect(x+1,y-6,3,5,label==='rightMouse'?'#ffb637':'#b6a385');
-        cut(x-4,y,8,5,'#f4e8d4',1);
-        if(label==='aim')for(let j=-1;j<=1;j+=2)for(let i=-3;i<=3;i++)rect(x+j*(11-abs(i)),y-2+i,2,2,ink);
-      }else word(text,x,y-1,size,'#322117','center',0);
-      return w;
-    }
-    function energy(x,y){
+    function energy(){
       const p=s.hero;
-      if(p.stamina>=1||s.lens||s.work||s.journey.mounted)return;
+      if(p.stamina>=1||s.lens||s.work||s.journey.mounted||s.meals.modal)return;
+      const x=16,y=490;
       const color=p.exhausted?'#ff986a':p.running||p.recovery>0?gold:mint;
       cut(x,y,242,32,'#281b17eb',4);
       const caption=p.exhausted?'지침':p.running||p.recovery>0?'스태미너':'회복 중';
@@ -88,33 +20,6 @@
       rect(x+86,y+11,w,2,'#ffffdb80');
       rect(x+86,y+18,w,3,'#44231650');
       for(let i=1;i<6;i++)rect(x+85+i*24,y+10,2,12,ink);
-    }
-    function controls(guide){
-      if(s.journey.busy||s.tutorial?.result||s.lens?.shot||s.work?.item)return;
-      if(s.pointer.touch&&s.stick.id!==null){energy(16,490);return}
-      const rows=bindings(s.pointer.touch);
-      if(!rows.length)return;
-      const single=rows.length===1;
-      const x=16,h=14+26*Math.ceil(rows.length/2),y=524-h;
-      const w=single?179:242;
-      const px=(s.hero.x-s.cam.x)*2,py=(s.hero.y-s.cam.y)*2;
-      g.save();
-      if(!s.lens&&!s.work&&px<x+w+20&&py>y-10)g.globalAlpha=.39;
-      energy(x,y-37);
-      cut(x,y+2,w,h,'#140d0996',5);
-      cut(x,y,w,h,'#291d18e8',5);
-      rect(x+7,y,w-14,1,'#eac48498');
-      rect(x+7,y+h-1,w-14,1,'#492c20');
-      if(!single)rect(x+w/2,y+9,1,h-18,'#d3a66850');
-      for(let i=0;i<rows.length;i++){
-        const [k,label]=rows[i],left=x+8+(i%2)*119,mid=y+21+26*(i>>1);
-        const lit=guide?.key===k||!guide&&(k==='E'&&(s.near||s.trace||s.work?.active)||k==='rightMouse'&&s.hover&&!s.lens);
-        const active=pressed(k);
-        keycap(k,left+24,mid,lit,active);
-        const size=MenuArt.fit(g,label,single?105:54,16,12);
-        word(label,left+55,mid,size,lit?gold:active?mint:cream,'left',1);
-      }
-      g.restore();
     }
     function illustration(name,x,y){
       cut(x-28,y-26,56,54,'#211914',4);cut(x-27,y-26,54,51,'#ae7d43',4);
@@ -179,10 +84,10 @@
       if(!a||s.reading||s.approach||s.lens||!s.tracking&&!Quests.confirmed(q))return;
       const actor=a.kind==='deer',alive=actor&&a.alive;
       const x=(a.x-s.cam.x)*2,y=(a.y-s.cam.y)*2;
-      const off=x<25||x>935||y<42||y>523||x<380&&y<(s.tutorial.pelt?176:133)||x<268&&y>422||s.tutorial.pelt&&x>684&&y>406;
+      const off=x<25||x>935||y<42||y>523||x<380&&y<(s.tutorial.pelt?176:133)||s.hero.stamina<1&&x<268&&y>480||s.tutorial.pelt&&x>684&&y>406;
       const pulse=sin(s.now*3),ink='#4e2b13';
       if(off){
-        const xx=min(928,max(32,x)),yy=min(xx<268||s.tutorial.pelt&&xx>684?395:493,max(s.tutorial.pelt?169:152,y));
+        const xx=min(928,max(32,x)),yy=min(s.tutorial.pelt&&xx>684?395:s.hero.stamina<1&&xx<268?456:493,max(s.tutorial.pelt?169:152,y));
         g.save();g.translate(xx,yy);g.rotate(Math.atan2(y-yy,x-xx)-PI/2);
         cut(-16,-16,32,32,'#241811de',6);icon('arrow',0,0,1.5);g.restore();
         return;
@@ -213,7 +118,7 @@
       const line=Tutorial.instruction(s);
       Doyun.prompt(g,s,{word,cut,rect});waypoint();
       if(!s.lens?.shot)card(line);
-      controls(line);
+      energy();
       const [x,y,w,h]=d.positions.skipLesson;
       plate(x,y,w,h,hot('skipLesson'),true);
       word('건너뛰기',x+45,y+19,16,cream,'center',1);
@@ -237,7 +142,7 @@
       word('연습용 가죽과 음식은 여기에 남겨 둡니다.',480,311,16,cream);
       button('finishLesson',t.first?'1장 시작하기':'탐험으로 돌아가기',true);
     }
-    return {controls,lesson,complete};
+    return {energy,lesson,complete};
   }
   window.FieldGuide={create};
 })();

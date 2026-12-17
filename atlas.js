@@ -858,7 +858,7 @@
         print(Districts.areas[t.q.chapter].name,790,141,16,teal);
         g.save();g.translate(677,158);g.scale(2/3,2/3);StoryUI.vignette(g,t.q.chapter,0,0);g.restore();
         fitText(n.name,790,233,218,18,teal,'center');
-        const rows=MenuArt.wrap(g,t.cat?.help()||n.hint,221,15);
+        const rows=MenuArt.wrap(g,t.cat?.help()||StoryUI.hint(s,n),221,15);
         rows.slice(0,4).forEach((r,i)=>fitText(r,790,258+i*18,220,15,ink,'center'));
         const dest=goal?(goal.name||'조사 구역')+'  ·  '+Quests.bearing(s.hero,goal)+' '+Roaming.metres(s.hero,goal)+' m':'근처에서 기다리기';
         fitText(dest,790,334,225,16,brown,'center');
@@ -872,8 +872,10 @@
         g.fillStyle='#8b5b34';g.fillRect(746,158,88,88);
         Conversation.portrait(g,p,748,160,84);
         fitText(chosen.role+'  '+chosen.who,790,260,226,18,ink,'center');
-        fitText(chosen.name,790,286,220,16,brown,'center');
-        print(Quests.bearing(s.hero,p)+'  ·  '+Roaming.metres(s.hero,p)+' m',790,323,17,teal);
+        fitText(chosen.name,790,283,220,16,brown,'center');
+        const entry=Requests.progress(s,chosen);
+        fitText(entry.label+'  '+entry.name+'  '+entry.count,790,306,224,15,ink,'center');
+        print(Quests.bearing(s.hero,p)+'  ·  '+Roaming.metres(s.hero,p)+' m',790,330,16,teal);
         tab(676,351,230,41,'주민 위치 확대',true);
         tab(676,407,230,41,'안내 끄기',false);
         print(s.pointer.touch?'가까이에서 주민을 누르세요.':'가까이에서 E로 대화하세요.',790,469,15,muted);
@@ -881,16 +883,19 @@
         const a=Requests.ongoing(s),food=job.type==='food',ready=Requests.ready(s);
         fitText(job.name,790,111,224,21,brown,'center');
         print(job.who+'  ·  '+Requests.timeLabel(job),790,140,16,teal);
-        cut(676,159,228,107,'#9b683420',4);
-        g.save();g.translate(790,227);
-        const scale=min(3.25,63/Wildlife.sizes[job.kind][1],180/Wildlife.sizes[job.kind][0]);
+        cut(676,154,228,89,'#9b683420',4);
+        g.save();g.translate(790,210);
+        const scale=min(3.25,51/Wildlife.sizes[job.kind][1],180/Wildlife.sizes[job.kind][0]);
         if(food){
-          CampArt.icon(g,'raw',-34,-34,3);CampArt.icon(g,'roast',34,-34,3);
+          CampArt.icon(g,'raw',-34,-26,2.5);CampArt.icon(g,'roast',34,-26,2.5);
         }else{
           g.scale(scale,scale);Wildlife.draw(g,job.kind,0,0,-1,'idle',s.now,0,0,'idle',job.coat);
         }
         g.restore();
-        fitText(food?'생고기 또는 잘 익은 고기':Requests.trait(job),790,247,220,16,ink,'center');
+        fitText(food?'생고기 또는 잘 익은 고기':Requests.trait(job),790,229,220,16,ink,'center');
+        const entry=Requests.progress(s,job);
+        fitText(entry.label+'  '+entry.name,680,260,175,16,brown,'left');
+        print(entry.count,900,260,17,entry.full?teal:red,'right');
         const objective=Requests.objectives(s,job).find(o=>!o.done);
         fitText('목표  '+objective.text,790,286,225,16,teal,'center');
         rect(679,301,220,1,'#86563086');
@@ -900,8 +905,8 @@
             print(name,685,319+25*i,16,ink,'left');print(n+'점',893,319+25*i,16,brown,'right');
           }
           rect(679,361,220,1,'#86563086');
-          print('납품 수량',685,382,16,teal,'left');
-          print((raw+roast)+' / '+job.amount+'점',893,382,17,teal,'right');
+          print('배낭에 있는 고기',685,382,16,teal,'left');
+          print((raw+roast)+'점',893,382,17,teal,'right');
         }else{
           a.sites.forEach((site,i)=>{
             const y=318+i*25,hot=(site.found||site===goal)&&actionAt(675,y-13,229,25);

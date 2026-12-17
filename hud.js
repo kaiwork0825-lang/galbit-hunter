@@ -204,11 +204,11 @@
       }
       button('next',nextText(),true);
     }
-    function place(){
+    function place(y=39){
       if(!s.region||!(s.placeTime>0))return;
       g.save();
       g.globalAlpha=min(1,s.placeTime/.85,max(0,(4.2-s.placeTime)/.6));
-      const half=R(MenuArt.width(g,s.region,24)/2),x=half+74,y=39;
+      const half=R(MenuArt.width(g,s.region,24)/2),x=half+74;
       const mist=g.createRadialGradient(x,y,0,x,y,x);
       mist.addColorStop(0,'#251d15b8');mist.addColorStop(.55,'#251d158a');mist.addColorStop(1,'#251d1500');
       g.save();g.translate(x,y);g.scale(1,.31);g.translate(-x,-y);
@@ -224,6 +224,7 @@
       }
       word(s.region,x,y,24,'#fff3cf');
       g.restore();
+      return [0,y-26,x*2,52];
     }
     function tracking(){
       if(!s.tracking||s.fieldDone||s.reward||s.near||s.approach||s.returning||s.hintTime>0&&!s.evening)return;
@@ -242,7 +243,7 @@
       if(reading||s.reading)rect(x+6,y+56,(w-12)*(reading||s.reading.progress),2,amber);
       return box;
     }
-    function navigation(trackBox,jobBox){
+    function navigation(trackBox,jobBox,storyBox,placeBox){
       s.homeMarker=null;
       const x=(s.camp.x-s.cam.x)*2,y=(s.camp.y-s.cam.y)*2;
       if(x<22||y<60||x>938||y>531){
@@ -263,10 +264,11 @@
         avoid(positions.menu);
         if(s.pointer.touch){avoid(positions.observe);avoid(positions.atlas)}
         if(jobBox)avoid(jobBox);
-        if(s.placeTime>0)avoid([0,0,290,62]);
+        if(storyBox)avoid(storyBox);
+        if(placeBox)avoid(placeBox);
         if(s.cold)avoid([413,73,134,30]);
         if(s.threat||s.frontier.health<100)avoid([700,70,245,105]);
-        avoid([16,s.hero.stamina<1?317:354,242,s.hero.stamina<1?207:170]);
+        if(s.hero.stamina<1&&!s.journey.mounted)avoid([16,490,242,32]);
         if(s.meals.available)avoid(s.meals.source||s.meals.action?[706,376,238,148]:[706,428,238,96]);
         if(s.journey.car.driving)avoid(s.hintTime>0?[244,427,472,91]:[332,475,296,43]);
         else if(s.mode==='ready')avoid([287,452,386,62]);
@@ -309,17 +311,23 @@
     function overlay(){
       const p=s.hero,ptr=s.pointer,st=s.stick;
       const cx=s.cam.x,cy=s.cam.y;
+      let occupied=0;
       if(!s.tutorial){
         if(!s.journey.mounted)leather.field();
         if(!s.tale.guided)assignment();
-        const jobBox=s.tale.guided?s.tale.field(g,{word,cut,key,rect}):s.book.field(g,{word,cut,key,rect});
-        place();
+        const active=Requests.ongoing(s);
+        const jobBox=(!s.tale.guided||active)&&s.book.field(g,{word,cut,key,rect});
+        if(active&&jobBox)occupied=jobBox[1]+jobBox[3];
+        const storyBox=s.tale.guided&&s.tale.field(g,{word,cut,key,rect,below:occupied});
+        if(occupied&&storyBox)occupied=storyBox[1]+storyBox[3];
+        const placeBox=place(occupied?occupied+32:39);
+        if(occupied&&placeBox)occupied=placeBox[1]+placeBox[3];
         const trackBox=s.tale.guided&&s.tale.near()?null:tracking();
-        navigation(trackBox,jobBox);
+        navigation(trackBox,jobBox,storyBox,placeBox);
         JourneyUI.field(g,s,{word,rect,key,cut});
         Villagers.field(g,s,{word,rect,key,cut});Discoveries.field(g,s,{word,rect,key,cut});
         if(s.mode==='ready')icon('arrow',(p.x-cx)*2,(p.y-cy)*2-73+R(sin(s.now*3)*3),2,false);
-        guide.controls();
+        guide.energy();
       }else{
         guide.lesson();
       }
@@ -340,6 +348,7 @@
         let yy=y-2*h-21;
         if(yy<81)yy=max(81,y+23);
         const tx=max(tw/2+3,min(957-tw/2,x));
+        if(occupied&&tx-tw/2<290&&yy<occupied+20)yy=max(occupied+20,y+23);
         cut(tx-tw/2,yy-15,tw,30,'#241b17ef',3);
         word(tag,tx-tw/2+11,yy,16,s.band?.color||light,'left');
         rect(tx+tw/2-82,yy-8,1,16,'#967252');
@@ -453,7 +462,7 @@
       else if(s.work||s.lens){
         if(s.work)leather.work();
         else{Lens.overlay(g,s,{word,icon,rect,cut,key,plate});Threats.overlay(g,s,{word,cut,rect,key})}
-        if(s.tutorial)guide.lesson();else guide.controls();
+        if(s.tutorial)guide.lesson();
       }
       else{
         s.conversation.finish(g,{word,cut,rect});

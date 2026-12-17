@@ -6,6 +6,15 @@
   const paper='#e6c993',ink='#49301f',red='#963f27',dark='#2b201c',dull='#734c2d',
         green='#28553f',mint='#e6f0cc',ochre='#bf843d',cream='#fff0ca';
   const inside=(b,x,y)=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;
+  const tracker={x:16,y:16,w:268,h:85};
+  function progressRow(g,{cut,word},entry,x,y,w,paper){
+    const {label,name,count,full}=entry;
+    const tone=paper?green:'#bce2a5',value=full?tone:paper?red:'#ffda87';
+    cut(x,y-11,46,22,paper?full?green:'#70472a':full?'#385842':'#64472b',3);
+    word(label,x+23,y,14,paper?cream:full?'#d5f3c4':'#ffd487','center',0);
+    word(name,x+56,y,MenuArt.fit(g,name,w-109,16,14),paper?ink:cream,'left',paper?0:1);
+    word(count,x+w,y,17,value,'right',paper?0:1);
+  }
   function create(s,{enter,resume,map}){
     const b={opened:false,contact:null,open,close,render,keyDown,press,move,field,clickField,tick,time:0,seal:0};
     let hits=[],mouse={},trigger,confirm=false;
@@ -19,7 +28,7 @@
       enter();s.focus=0;s.tracking=false;s.hover=s.near=null;
       b.opened=true;b.time=s.now;b.tabs=2+FieldNotes.tabs.length;b.tab=tab;b.page=0;b.index=0;b.form=0;mouse={};
       const a=Requests.job(s),pin=Contracts.jobs[s.frontier.pin];
-      const near=contact||Villagers.near(s);
+      const near=contact||(!a&&Villagers.near(s));
       // Only an explicit conversation stages the pair. The N key, map
       // and chapter links can still consult the same pages anywhere.
       b.contact=contact;b.choice=0;
@@ -103,6 +112,10 @@
         line=q.reminder;
         if(s.frontier.active.caught)line=familiar?'잡아 줬구나! 가죽을 벗겨서 가져다주면 돼.':'벌써 잡으셨어요? 이제 가죽을 벗겨서 가져다주시면 돼요.';
         act='지도에서 보기';
+      }
+      if(!Requests.complete(s,q)&&Requests.available(s,q)){
+        const entry=Requests.progress(s,a||q);
+        if(entry.delivery)info.delivery=entry.name+'  '+entry.count;
       }
       if(b.notice){info.title='안내';info.text=b.notice}
       const prefix=s.pointer.touch?'':'E  ';
@@ -347,29 +360,47 @@
         text(step.done?'✓':on?'▶':String(i+1),626,y,14,step.done||on?c:dull,'center');
         text(step.text,642,y,steps.length===4?15:16,c,'left',209);
       });
-      text('보상',518,353,16,red);text(MenuArt.coins(q.gold)+'   ·   목재 +'+q.bonus+'   ·   신뢰 +1',859,353,16,ink,'right',285);
+      cut(517,341,344,30,'#80512538',3);
+      progressRow(g,d,Requests.progress(s,q),527,356,322,true);
+      text('보상',518,385,16,red);text(MenuArt.coins(q.gold)+'   ·   목재 +'+q.bonus+'   ·   신뢰 +1',859,385,16,ink,'right',285);
       const bonus=q.key===0&&done?'청둥오리 관찰 기록':Gear.reward(q,s);
-      text(bonus,859,375,16,dull,'right',336);
-      rule(516,389,344);
+      text(bonus,859,405,15,dull,'right',336);
+      rule(516,418,344);
       const label=done?'보상 수령 완료':locked?'이전 권역 보기':!Requests.available(s,q)?'신뢰 5 필요':a&&a!==q?'진행 중인 의뢰로':a&&!ready?'지도에서 보기':!arrived?'주민 위치 찾기':ready?steps.at(-1).text:'의뢰 수락';
       const distance=Quests.bearing(s.hero,p)+'  '+Roaming.metres(s.hero,p)+' m';
       const tip=b.notice||(done?'이 의뢰를 마쳤습니다.':locked?Districts.areas[b.zone-1].name+'의 전설 사냥을 마치세요.':!Requests.available(s,q)?'일반 의뢰 '+(5-count)+'건을 더 마치세요.':
         a===q?ready?(arrived?'의뢰를 마치고 보상을 받으세요.':steps.at(-1).text+'  ·  '+distance):Requests.guide(s):
         a?'진행 중  ·  '+a.name:arrived?q.who+'에게 의뢰를 받을 수 있습니다.':q.who+' 만나기  ·  '+distance);
-      text(tip,518,405,16,b.notice||locked?red:green,'left',341);
+      text(tip,518,431,15,b.notice||locked?red:green,'left',341);
       const pause=a===q&&!ready&&!s.frontier.active.caught;
-      if(pause)button(517,429,110,39,confirm?'보류 확정':'보류',()=>{
+      if(pause)button(517,448,110,37,confirm?'보류 확정':'보류',()=>{
         if(confirm){Requests.abandon(s);confirm=false}
         else{confirm=true;b.notice='보류하면 이번 조사 기록이 초기화됩니다.'}
       });
-      button(pause?638:517,429,pause?221:342,39,label,()=>go(q),true,done||!Requests.available(s,q)&&!locked);
+      button(pause?638:517,448,pause?221:342,37,label,()=>go(q),true,done||!Requests.available(s,q)&&!locked);
     }
     const hidden=()=>s.tutorial||s.journey.mounted||s.lens||s.work||s.journey.busy||s.fieldDone||s.threat||s.peril.status>0;
     const blocked=()=>s.tracking||s.returning||s.approach||s.near||s.reward||s.hintTime>0;
     function field(g,d){
-      if(hidden())return;
       const {word,cut,key,rect}=d;
-      const q=Requests.job(s)||Requests.pin(s),contact=Requests.pin(s)&&Villagers.spot(q);
+      const active=Requests.job(s);
+      if(active){
+        const {x,y,w,h}=tracker;
+        const entry=Requests.progress(s,active),detail=Requests.guide(s,true);
+        g.save();
+        if(distanceX(s))g.globalAlpha*=.58;
+        cut(x,y+2,w,h,'#170e095c',5);
+        cut(x,y,w,h,'#281d17ec',5);rect(x+6,y,w-12,1,'#c69858');
+        word(active.name,x+13,y+16,MenuArt.fit(g,active.name,w-56,17,14),'#ffd282','left');
+        if(!s.journey.mounted)word(s.pointer.touch?'›':'N',x+w-19,y+16,16,'#e5bd7b');
+        rect(x+11,y+30,w-22,1,'#b78b555e');
+        progressRow(g,d,entry,x+12,y+46,w-24,false);
+        word(detail,x+13,y+69,MenuArt.fit(g,detail,w-25,15,14),entry.full?'#c0e6b6':'#e7d4ac','left',1);
+        g.restore();
+        return [x,y,w,h];
+      }
+      if(hidden())return;
+      const q=Requests.pin(s),contact=q&&Villagers.spot(q);
       if(!s.pointer.touch&&s.mode!=='ready'&&!q&&!s.frontier.cleared.length&&s.home===false&&Districts.index(s.hero.x,s.hero.y)===0&&s.phase>7&&s.phase<21&&s.hintTime<=0&&!s.tracking&&!s.near&&!s.reward){
         cut(299,462,362,47,'#251a16e8',5);key(313,486,'N');word('주민 의뢰  ·  갈대 나루에서 대화하세요',497,485,16,cream);
         return [299,462,362,47];
@@ -380,16 +411,20 @@
         const item=q.name;
         word(item,x+11,y+17,MenuArt.fit(g,item,196,16,1),'#ffd278','left');
         word(s.pointer.touch?'›':'N',x+236,y+17,16,'#dfb76d');
-        const details=contact?Ecology.dist(contact,s.hero)<32?s.pointer.touch?'주민을 눌러 대화하세요.':'E로 '+q.who+'와 대화하세요.':
-          q.who+' 찾기  ·  '+Quests.bearing(s.hero,contact)+' '+Roaming.metres(s.hero,contact)+' m':Requests.guide(s);
+        const details=Ecology.dist(contact,s.hero)<32?s.pointer.touch?'주민을 눌러 대화하세요.':'E로 '+q.who+'와 대화하세요.':
+          q.who+' 찾기  ·  '+Quests.bearing(s.hero,contact)+' '+Roaming.metres(s.hero,contact)+' m';
         word(details,x+11,y+41,MenuArt.fit(g,details,233,16,1),cream,'left');
         return [x,y,255,59];
       }
     }
     function distanceX(s){return s.hero.x-s.cam.x<136&&s.hero.y-s.cam.y<83}
     function clickField(x,y){
+      if(Requests.ongoing(s)){
+        if(!inside(tracker,x,y)||s.journey.mounted)return false;
+        open();return true;
+      }
       if(hidden()||blocked())return false;
-      if(Requests.ongoing(s)||Requests.pin(s)){
+      if(!s.tale.guided&&Requests.pin(s)){
         const top=s.placeTime>0?74:18,left=distanceX(s)?277:16;
         if(x>=left&&x<=left+255&&y>=top&&y<=top+59){open();return true}
       }

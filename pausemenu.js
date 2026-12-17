@@ -15,7 +15,7 @@
     [['흔적 관찰','Q'],['단서 읽기','E'],['쌍안경','Z'],['조준경 열기 · 닫기','우클릭'],
      ['숨 참기','Shift','조준 중'],['사격','좌클릭','조준 중'],['무두질','E','동물 옆'],['바늘 멈추기','E','무두질 중']],
     [['배낭','I'],['바로 먹기','Alt','길게'],['화로 · 고기 굽기','G'],['물 마시기','F','물가에서 길게'],
-     ['수통 채우기','T','물가에서'],['붕대 감기','H'],['걸어서 본부 복귀','R'],['가죽 거래','B','본부에서']]
+     ['수통 채우기','T','물가에서'],['붕대 감기','H'],['걸어서 본부 복귀','R'],['가죽 거래','B','본부에서'],['하루 정산','Enter','목표 달성 후 본부에서']]
   ];
   const gestures=[
     [['이동','왼쪽 끌기'],['달리기','멀리 끌기'],['조사 · 대화','대상 터치'],['탐험 지도','지도 버튼'],
@@ -67,22 +67,29 @@
     }
     cut(156,110,254,63,'#161310',4);
     Daylight.sky(g,s,160,114,246,55);
-    word(Districts.at(s.hero.x,s.hero.y).name,160,197,19,cream,'left');
-    word(s.weather.name,406,197,16,dim,'right');
+    const regionY=a?189:197;
+    word(Districts.at(s.hero.x,s.hero.y).name,160,regionY,19,cream,'left');
+    word(s.weather.name,406,regionY,16,dim,'right');
     if(t){
       word('연습  '+(Tutorial.stage(s)+1)+' / 9',160,229,15,gold,'left');
       const prompt=Tutorial.instruction(s).title;
       word(prompt,406,229,MenuArt.fit(g,prompt,160,15),cream,'right');
+    }else if(a){
+      const entry=Requests.progress(s,a);
+      word(a.name,160,215,MenuArt.fit(g,a.name,246,16),gold,'left');
+      const goal=entry.label+'  ·  '+entry.name;
+      word(goal,160,238,MenuArt.fit(g,goal,197,15),cream,'left');
+      word(entry.count,406,238,16,entry.full?mint:dim,'right');
     }else if(s.tale?.guided){
       const {q,chapter}=s.tale;
       word((q.chapter+1)+'장  '+chapter.title,160,229,16,gold,'left');
       word((q.index+1)+' / '+chapter.steps.length,406,229,15,mint,'right');
-    }else if(s.frontier.settled&&!a){
+    }else if(s.frontier.settled){
       word('개척한 권역  '+(s.frontier.permit+1)+' / 8',160,229,15,dim,'left');
       word('의뢰 '+s.frontier.cleared.length+'건',406,229,15,mint,'right');
     }else{
-      const name=a?a.name:s.day+'일차  ·  '+s.quest.name;
-      const status=a?Requests.status(s,true):Quests.status(s.quest);
+      const name=s.day+'일차  ·  '+s.quest.name;
+      const status=Quests.status(s.quest);
       const w=MenuArt.width(g,status,15);
       word(name,160,229,MenuArt.fit(g,name,236-w,16),gold,'left');
       word(status,406,229,15,mint,'right');
@@ -103,7 +110,7 @@
     button('pause',t?'연습 계속하기':s.resuming?'이어하기':'계속하기',true);
     button('tutorial',t?'처음부터 연습':'튜토리얼');
     button('restart',t?'연습 끝내기':'새 탐험');
-    word(touch?'터치 안내':'조작 안내',465,80,20,cream,'left');
+    word(touch?'터치 안내':'키 가이드',465,80,20,cream,'left');
     if(!touch)word('←  →  또는  1 ~ 3',801,80,15,dim,'right');
     ids.forEach((id,i)=>{
       const [x,y,w,h]=positions[id],active=page===i;

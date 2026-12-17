@@ -237,6 +237,45 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
   assert.deepEqual(pauseCheck.errors, []);
   console.log(pauseCheck.n, 'pause layouts passed');
 
+  // Measure the top-left tracker on normal, tracking, and ready-to-report
+  // frames. Long directions and item labels must stay inside the same card.
+  const trackerIssues = await ev(() => {
+    const s = scene, c = s.frontier, g = document.createElement('canvas').getContext('2d');
+    const errors = new Set(), rows = [];
+    const saved = [s.pointer.touch, s.tracking, s.hintTime, c.active];
+    const d = {
+      cut() {}, rect() {},
+      word(text, x, y, size, color, align) {
+        const w = MenuArt.width(g, text, size);
+        const l = x - (align === 'right' ? w : align === 'left' ? 0 : w / 2);
+        if (size < 14 || l < 20 || l + w > 280 || y < 25 || y > 93) errors.add('edge ' + text);
+        if (rows.some(a => Math.abs(a.y - y) < (size + a.size) / 2 && l < a.r + 4 && l + w > a.l - 4))
+          errors.add('overlap ' + text);
+        rows.push({ text, y, l, r:l + w, size });
+      }
+    };
+    for (const touch of [false, true]) for (const q of Contracts.jobs) {
+      s.pointer.touch = touch;
+      const site = { x: 4300, y: -2940, sign: '발자국', found: false };
+      c.active = { id: q.id, sites: [site], home: site };
+      for (let step = 0; step < 3; step++) {
+        s.hintTime = step === 0 ? 3 : 0;
+        s.tracking = step === 1;
+        if (step === 1) Object.assign(site, { x: s.hero.x, y: s.hero.y });
+        if (step === 2) site.found = c.active.fulfilled = true;
+        rows.length = 0;
+        s.book.field(g,d);
+        const entry = Requests.progress(s,q);
+        for (const t of [q.name, entry.name, entry.count])
+          if (!rows.some(a => a.text === t)) errors.add('missing ' + q.id + ' ' + t);
+      }
+    }
+    [s.pointer.touch, s.tracking, s.hintTime, c.active] = saved;
+    return [...errors];
+  });
+  assert.deepEqual(trackerIssues, []);
+  console.log('All 80 resident trackers on keyboard and touch passed');
+
   // Use the actual font metrics at 1920x1080. Pages, individual labels
   // and adjacent rows have separate bounds. Exercise every regional job.
   const results = await ev(async () => {
@@ -299,6 +338,9 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
           render('q' + q.id);
           c.active = { id: q.id, sites: [], home: s.hero, watch: 0, fulfilled: false, caught: false };
           render('active' + q.id);
+          const entry = Requests.progress(s, q);
+          if (![entry.label, entry.name, entry.count].every(v => words.some(a => a.t === v && a.left > 515 && a.y > 335)))
+            problems.add('missing progress ' + q.id);
           c.active = null;
           c.cleared.push(q.id);
           Object.assign(b, { receipt: q, extra: Gear.reward(q, s), seal: 1 });

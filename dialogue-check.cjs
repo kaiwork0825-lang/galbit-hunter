@@ -60,7 +60,7 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
     const brush={cut(){},rect(){},word(str,x,y,size,color,align){
       const width=MenuArt.width(g,str,size);
       const l=x-(align==='center'?width/2:align==='right'?width:0),r=l+width;
-      if(size<14||l<265||r>842||y<307||y>480)issues.push([key,'edge',str]);
+      if(size<14||l<265||r>842||y-size/2<(s.conversation.last?.objective?.delivery?282:303)||y>480)issues.push([key,'edge',str]);
       for(const a of rows)if(Math.abs(y-a.y)<(size+a.size)/2&&l<a.r&&r>a.l)issues.push([key,str,a.str]);
       rows.push({str,l,r,y,size});
     }};
@@ -70,6 +70,11 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
       const {line,objective,rows:speech}=s.conversation.last;
       if(speech.length>2||!objective.text||!rows.some(r=>r.str===objective.text&&r.r<=825))
         issues.push([key,'objective fit',objective.text]);
+      const entry=Requests.progress(s,q);
+      if(entry.delivery&&!['locked','finished'].includes(stage)){
+        if(!rows.some(r=>r.str===entry.name+'  '+entry.count&&r.r<=825))
+          issues.push([key,'missing delivery',entry.name,entry.count]);
+      }else if(objective.delivery)issues.push([key,'unexpected delivery']);
       if(stage==='offer'&&line!==q.story||stage==='progress'&&line!==q.reminder||stage==='return'&&line!==q.reply)
         issues.push([key,'wrong voice',line]);
       if(stage==='offer'||stage==='return'){
@@ -244,6 +249,36 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
   assert.deepEqual(await fieldCast(),[[],3,1]);
   await tick(1.2);await click('skipLesson');
   assert(await ev(()=>!scene.tutorial&&scene.frontier.active?.id==='quest-0'));
+  // Read the composited frame. The active card stays put while looking at a
+  // track, standing by another resident, or following the chapter as well.
+  const frame=()=>ev(()=>{
+    const g=document.getElementById('game').getContext('2d'),draw=g.fillText,words=[];
+    g.fillText=function(str,x,y,...args){
+      words.push({str,x,y});return draw.call(this,str,x,y,...args);
+    };
+    try{elapse(.1)}finally{delete g.fillText}
+    return words;
+  });
+  const assertTracker=async()=>{
+    const words=await frame();
+    for(const str of ['첫 물살','청둥오리','0/1'])
+      assert(words.some(w=>w.str===str&&w.x<290&&w.y<110),'missing quest tracker '+str);
+    assert(!words.some(w=>w.str==='WASD'||w.str==='키 가이드'),'field controls still visible');
+  };
+  await tick(1.5);await assertTracker();
+  await tap('q');await assertTracker();await tap('q');
+  await at(2,8,9);
+  await ev(()=>{scene.tale.guide(true);scene.placeTime=3;scene.hintTime=2});
+  await assertTracker();
+  await hud(100,56);
+  assert(await ev(()=>scene.book.opened&&!scene.book.contact&&scene.book.row===0&&scene.book.zone===0));
+  await tap('n');await tap('Escape');
+  const pauseWords=(await frame()).map(w=>w.str);
+  assert(pauseWords.includes('키 가이드')&&pauseWords.includes('WASD / 방향키'));
+  await tap('Escape');await assertTracker();
+  await ev(()=>Requests.abandon(scene));
+  assert(!(await frame()).some(w=>w.str==='첫 물살'&&w.x<290&&w.y<110));
+  console.log('Tracker, concurrent chapter, notebook shortcut and Esc controls passed');
   console.log('Doyun guided, followed and examined tracks in practice, then the field job resumed');
   console.log('24 portraits, 1536 resident frames, 368 Doyun frames, cancellation, close approaches and field jobs passed');
 };

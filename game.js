@@ -1150,11 +1150,10 @@
       return;
     }
     if(!scene.tutorial){
-      if(scene.tale.clickField(x,y))return;
+      if(scene.book.clickField(x,y)||scene.tale.clickField(x,y))return;
       const person=!scene.tracking&&Villagers.at(scene,pointer.x,pointer.y);
       if(person&&person!==scene.tale.near()){scene.book.open(person);return}
       if(scene.tale.interact(pointer.x,pointer.y))return;
-      if(!scene.tale.guided&&scene.book.clickField(x,y))return;
       const point=Discoveries.near(scene);
       if(point&&!scene.tracking&&abs(pointer.x-point.x)<40&&pointer.y<=point.y+14&&pointer.y>=point.y-76&&Discoveries.read(scene,point))return;
       const resident=!scene.tracking&&Villagers.near(scene);

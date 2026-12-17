@@ -166,13 +166,14 @@
     }
     g.save();
     g.globalAlpha=alpha;
-    const top=294;
+    const extra=objective?.delivery?21:0,top=294-extra;
     cut(100,top,760,501-top,'#150e0dd9',9);
     cut(102,top,756,497-top,'#71492d',8);
     cut(103,top-1,754,495-top,'#d2a464',7);
     cut(104,top,752,494-top,'#2c201a',6);
     rect(114,top+4,732,1,'#6a4831');rect(114,489,732,1,'#513520');
     // A cut brass mount carries the same portrait used on the map and in N.
+    g.save();g.translate(0,-Math.round(extra/2));
     cut(119,330,132,134,'#190f0d',6);
     cut(120,330,130,132,'#946038',5);
     cut(121,331,128,128,'#ffd68b',4);
@@ -181,20 +182,25 @@
     for(const x of [124,243])for(const y of [334,453]){
       rect(x,y,3,3,'#89562d');rect(x,y,2,2,'#ffe3a1');
     }
-    label(person.name,272,326,23,gold);
-    rect(334,321,2,10,'#98663e');
-    label(person.job,347,327,16,'#d3bd94');
-    if(tag)label(tag,790,327,15,'#b9d7aa','right',297);
-    button(807,314,32,34,'×',-1);
-    const cy=objective?368:384;
+    g.restore();
+    label(person.name,272,326-extra,23,gold);
+    rect(334,321-extra,2,10,'#98663e');
+    label(person.job,347,327-extra,16,'#d3bd94');
+    if(tag)label(tag,790,327-extra,15,'#b9d7aa','right',297);
+    button(807,314-extra,32,34,'×',-1);
+    const cy=objective?368-extra:384;
     rows.forEach((r,i)=>label(r,272,cy+(i-(rows.length-1)/2)*22,17,cream,'left',561));
     if(objective){
-      cut(271,399,564,34,'#1d1612',4);
-      cut(272,400,562,32,'#382e21',3);
-      rect(275,400,556,1,'#655136');
-      label(objective.title,284,416,15,gold,'left',69);
-      rect(360,409,1,14,'#966c41');
-      label(objective.text,372,416,16,'#c0e2b6','left',452);
+      cut(271,399-extra,564,34+extra,'#1d1612',4);
+      cut(272,400-extra,562,32+extra,'#382e21',3);
+      rect(275,400-extra,556,1,'#655136');
+      label(objective.title,284,416-extra,15,gold,'left',69);
+      rect(360,409-extra,1,14+extra,'#966c41');
+      label(objective.text,372,416-extra,16,'#c0e2b6','left',452);
+      if(objective.delivery){
+        label('납품 물품',284,416,15,gold,'left',69);
+        label(objective.delivery,372,416,16,cream,'left',452);
+      }
     }
     if(choices.length===2){
       for(let i=0;i<2;i++)button(271+i*287,445,277,36,choices[i],i);

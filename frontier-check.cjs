@@ -120,6 +120,17 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
       const steps = () => Requests.objectives(s, q);
       const pending = () => steps().filter(o => !o.done).map(o => o.text);
       const outline = pending();
+      const progress = () => Requests.progress(s, q);
+      const needed = q.type === 'food' ? q.amount : 1;
+      const item = progress();
+      const species = Fauna.species[q.kind].name;
+      check(item.delivery === ['pelt', 'sample', 'plant', 'food'].includes(q.type), 'delivery type');
+      if (q.type === 'pelt') check(item.name === species + ' 가죽', 'hide name');
+      else if (q.type === 'sample') check(item.name === species + ' 배설물', 'sample name');
+      else if (q.type === 'plant') check(/풀|이삭/.test(item.name), 'plant name');
+      else if (q.type === 'food') check(item.name === '고기', 'food name');
+      else check(item.name === Contracts.name(q) && item.label === (q.hunt ? '사냥' : '관찰'), 'target name');
+      if (q.type !== 'food') check(item.count === '0/1', 'wrong initial count');
       check(outline.length === (q.type === 'pelt' ? 4 : q.type === 'food' ? 2 : 3), 'missing objective');
       check(outline.at(-1).startsWith(q.who + '에게'), 'wrong recipient');
       if (q.type !== 'food') check(outline.join(' ').includes(Contracts.name(q)), 'wrong species or variant');
@@ -143,8 +154,11 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
         s.meals.stock.raw = q.amount - 1;
         s.meals.stock.roast = 0;
         check(!Requests.ready(s) && !Requests.claim(s), 'too few portions');
-        check(pending()[0].includes((q.amount - 1) + '/' + q.amount), 'wrong portion count');
-        s.meals.stock.roast++;
+        check(progress().count === (q.amount - 1) + '/' + q.amount && !progress().full, 'partial meat progress');
+        check(pending()[0].includes('1점 더'), 'wrong remaining portions');
+        s.meals.stock.roast += 2;
+        check(progress().count === q.amount + '/' + q.amount, 'too many portions');
+        s.meals.stock.roast--;
       } else {
         const sample = q.type === 'plant' || q.type === 'sample';
         if (!sample) check(outline[0].includes(a.sites.length + '곳'), 'wrong number of sites');
@@ -159,6 +173,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
           check(b && b.id === a.target && b.site === i, 'site ' + i + ' missing');
           check(!Marsh.wet(b.x, b.y) && Districts.index(b.x, b.y) === q.zone, 'wet or outside');
           check(Requests.inspect(s, b) && spot.found, 'clue not consumed');
+          check(progress().full === (sample && i === a.sites.length - 1), 'early credit for clue');
           if (sample) check(steps()[i].done, 'sample progress');
           else check(steps()[0].done === (i === a.sites.length - 1), 'trail progress');
         }
@@ -179,6 +194,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
             check(pending()[0] === '무두질', 'premature hide delivery');
             Requests.pelt(s, { uid: 'wrong' });
             check(!Requests.ready(s), 'any leather');
+            check(progress().count === '0/1', 'unrelated hide counted');
             check(Requests.pelt(s, { uid: actual.uid, kind: q.kind, damage: 12 }), 'reserve hide');
           }
         } else if (q.type === 'watch') {
@@ -199,8 +215,10 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
         check(!Requests.claim(s), 'remote');
       }
       go(person);
+      check(progress().full && progress().count === needed + '/' + needed, 'wrong return count');
       check(pending().length === 1 && pending()[0] === outline.at(-1), 'missing final handoff');
       check(Requests.claim(s), 'claim');
+      check(progress().full && progress().count === needed + '/' + needed, 'completed count lost');
       check(pending().length === 0, 'unfinished checklist after reward');
       check(!Requests.claim(s) && !Requests.accept(s, q), 'double dip');
       if (q.legend) check(c.permit === Math.min(7, previous + 1), 'no permit');
