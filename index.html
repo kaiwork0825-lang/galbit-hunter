@@ -35,12 +35,12 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 #filmSound{left:2.5%}
 #filmSound[aria-pressed=true] .off,#filmSound[aria-pressed=false] .on{display:none}
 #skipFilm{right:2.5%}
-#depart:not([hidden]){display:flex;align-items:center;justify-content:center;gap:1.6cqw;left:64.0625%;top:65.83%;width:41%;height:max(13%,44px);transform:translate(-50%,-50%);font-size:3.125cqw;line-height:1;text-shadow:0 .32cqw #2c1422,0 .16cqw .32cqw #210d1b,0 0 .45cqw #210d1b;background:radial-gradient(ellipse,#2c1422ac,transparent 68%);animation:revealPlay .36s ease-out}
+#depart:not([hidden]){display:flex;align-items:center;justify-content:center;gap:1.6cqw;left:64.0625%;top:65.83%;width:41%;height:max(13%,44px);transform:translate(-50%,-50%);font-size:3.125cqw;line-height:1;text-shadow:0 .31cqw #301522,-.13cqw .17cqw #301522,.13cqw .17cqw #301522;animation:revealPlay .36s ease-out}
 #depart::before,#depart::after{content:"";width:7.5cqw;height:1.05cqw;background:#ffda83;clip-path:polygon(0 50%,7% 0,14% 42%,100% 42%,100% 58%,14% 58%,7% 100%)}
 #depart::after{transform:scaleX(-1)}
 #depart span{display:flex;align-items:center;gap:1.5cqw;transition:transform .14s,color .14s}
 #depart span::before{content:"";width:1.72cqw;height:2.03cqw;background:#ffda63;clip-path:polygon(0 0,100% 50%,0 100%);animation:glimmer 1.1s steps(5) infinite alternate}
-#depart:is(:hover,:focus-visible) span{color:#ffdf75;transform:scale(1.08);text-shadow:0 .32cqw #361622,0 0 .5cqw #381416,0 0 1.4cqw #ff9f3e}
+#depart:is(:hover,:focus-visible) span{color:#ffdf75;transform:scale(1.08)}
 #depart:active span{transform:scale(.98)}
 @keyframes revealPlay{from{opacity:0}to{opacity:1}}
 @keyframes glimmer{from{transform:translateX(-.32cqw);opacity:.76}to{transform:translateX(.32cqw);opacity:1}}
