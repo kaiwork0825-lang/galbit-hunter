@@ -36,9 +36,9 @@
     }
     function close(){
       if(!b.opened)return;
-      b.opened=false;s.pointer.inside=false;resume();MarshAudio.play('page');
+      b.opened=false;hits=[];trigger=null;s.pointer.inside=false;resume();MarshAudio.play('page');
     }
-    function change(n){b.tab=n;b.index=b.page=b.form=0;if(n===4)StoryUI.select(s,b,s.tale.q.chapter);b.notice='';b.receipt=null;confirm=false;MarshAudio.play('page')}
+    function change(n){hits=[];trigger=null;b.tab=n;b.index=b.page=b.form=0;if(n===4)StoryUI.select(s,b,s.tale.q.chapter);b.notice='';b.receipt=null;confirm=false;MarshAudio.play('page')}
     function find(q){
       s.tale.guide(false);s.frontier.pin=q.key;s.saveRequested=true;close();map();
       s.atlas.center(Villagers.spot(q));
@@ -74,7 +74,7 @@
       if(code==='KeyM'){close();map();return}
       if(code==='Tab'){change((b.tab+b.tabs+(reverse?-1:1))%b.tabs);return}
       if(code==='KeyL'){if(b.tab===4)close();else change(4);return}
-      if(b.tab===4){StoryUI.key(s,b,code,trigger);return}
+      if(b.tab===4){StoryUI.key(s,b,code,map);return}
       if(b.tab){window.FieldNotes?.key(s,b,code,trigger);return}
       if(code==='ArrowLeft'||code==='KeyA')jump(b.zone-1);
       else if(code==='ArrowRight'||code==='KeyD')jump(b.zone+1);

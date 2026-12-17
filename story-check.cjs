@@ -59,7 +59,15 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
   assert(await ev(() => scene.arriving && scene.tale.films.includes('prologue')));
   await tick(5.6);
   assert(await ev(() => scene.tale.guided && !scene.arriving && !scene.tutorial));
-  console.log('Prologue, interrupted save and solo return passed');
+  // Send both keys before a new frame has a chance to register its buttons.
+  await tap('l');
+  await page.keyboard.press('ArrowRight'); await tap('Enter');
+  assert(await ev(() => scene.tale.modal?.replay && scene.tale.modal.film === 'prologue'));
+  await tap('Escape');
+  await page.keyboard.press('l'); await tap('e');
+  assert(await ev(() => scene.atlas.opened && !scene.tale.modal && scene.tale.guided));
+  await tap('m');
+  console.log('Prologue, interrupted save, solo return and rapid notebook commands passed');
 
   await to();
   await keys('n e');

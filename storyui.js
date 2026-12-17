@@ -8,7 +8,25 @@
   function select(s,b,i){
     b.index=(i+s.tale.q.chapter+1)%(s.tale.q.chapter+1);b.page=b.form=0;b.notice='';
   }
-  function key(s,b,code,act){
+  // Resolve E from the current page even when L or an arrow was pressed
+  // in the same frame. The previous frame may still show a replay button.
+  function activate(s,b,map){
+    const t=s.tale,q=t.q;
+    if(b.page){
+      if(q.memories.length)t.preview(q.memories[b.form]);
+      else if(q.read.includes('cabin'))rifle(s,b);
+      return;
+    }
+    const i=min(b.index,q.chapter);
+    if(!q.closed&&i===q.chapter){
+      t.guide();b.close();map();s.atlas.focus();return;
+    }
+    const film=chapters[i].steps.at(-1).film;
+    if(film&&q.memories.includes(film))t.preview(film);
+    else if(q.closed)b.page=1;
+    else select(s,b,q.chapter);
+  }
+  function key(s,b,code,map){
     const films=s.tale.films;
     if(b.page&&films.length){
       if(/^Digit[1-6]$/.test(code)){s.tale.preview(films[+code[5]-1]);return}
@@ -18,7 +36,7 @@
     if(code==='ArrowDown'||code==='KeyS')select(s,b,b.index+1);
     if(code==='ArrowUp'||code==='KeyW')select(s,b,b.index-1);
     if(['ArrowLeft','KeyA','ArrowRight','KeyD'].includes(code))b.page=1-b.page;
-    if(['Enter','KeyE'].includes(code))act?.();
+    if(['Enter','KeyE'].includes(code))activate(s,b,map);
     if(code==='KeyR'&&s.tale.q.read.includes('cabin'))rifle(s,b);
   }
   function rifle(s,b){
@@ -82,10 +100,10 @@
     p(0,0,171,1,dark+'77');p(0,37,171,1,dark+'66');g.restore();
   }
   function book(g,s,b,d,map){
-    const {text,lines,hit,button,rule,shortcuts,cut,rect,ink,dull,cream,green,red,action}=d;
+    const {text,lines,hit,button,rule,shortcuts,cut,rect,ink,dull,cream,green,red}=d;
     const t=s.tale,q=t.q,i=min(b.index,q.chapter),ch=chapters[i],now=!q.closed&&i===q.chapter;
     const step=now?t.current:ch.steps[ch.steps.length-1];
-    const showMap=()=>{t.guide();b.close();map();s.atlas.focus()};
+    const go=()=>activate(s,b,map);
     const toggle=()=>{t.guide(!t.guided);b.close()};
     text('마지막 발자국',100,112,24,ink);
     text(q.closed?'완결':(q.chapter+1)+'장  /  8',441,111,16,green,'right');
@@ -113,7 +131,6 @@
       if(!q.relics.length)lines('도윤의 흔적을 찾을 때마다 이곳에 하나씩 담아 둔다.',518,154,320,16,23,dull);
       text('기억 다시 보기',517,324,18,green);rule(517,340,344);
       if(!q.memories.length)text('아직 떠올릴 수 있는 기억이 없다.',517,368,16,dull);
-      if(q.memories.length)action(()=>t.preview(q.memories[b.form]));
       for(const [j,f] of q.memories.entries()){
         if(!scenes[f])continue;
         const key=s.pointer.touch?'':(j+1)+'  ';
@@ -122,7 +139,6 @@
       if(q.read.includes('cabin')){
         button(517,455,345,29,(s.pointer.touch?'':'R   ')+(q.rifle?'내 사냥총으로 교체':'도윤의 엽총으로 교체'),()=>rifle(s,b),true);
         text(b.notice||(q.rifle?'도윤의 엽총':'내 사냥총')+'  ·  사거리 '+(s.range/10)+' m',520,106,15,ink,'left',238,'ui');
-        if(!q.memories.length)action(()=>rifle(s,b));
       }
       return;
     }
@@ -143,14 +159,13 @@
       const info=close?'가까이 있습니다  ·  E로 살펴보기':a?dest+'  ·  '+Quests.bearing(s.hero,a)+'  '+Roaming.metres(s.hero,a)+' m':'발밑과 바람을 살핀다.';
       text(info,518,414,16,red,'left',342,'ui');
       button(517,438,152,36,t.guided?'길잡이 끄기':'길잡이 켜기',toggle);
-      button(677,438,184,36,'지도에서 보기',showMap,true);action(showMap);
+      button(677,438,184,36,'지도에서 보기',go,true);
     }else{
       text('남겨 둔 기록',518,309,18,green);
       lines(step.lines.at(-1),518,337,340,16,21);
       text(ch.reward,518,413,16,red,'left',339);
       const replay=step.film&&q.memories.includes(step.film);
-      const go=()=>{if(replay)t.preview(step.film);else if(q.closed)b.page=1;else select(s,b,q.chapter)};
-      button(517,438,344,36,replay?'기억 다시 보기':q.closed?'간직한 것들':'진행 중인 장으로',go,true);action(go);
+      button(517,438,344,36,replay?'기억 다시 보기':q.closed?'간직한 것들':'진행 중인 장으로',go,true);
     }
   }
   function detail(s,t,a){
