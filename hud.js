@@ -143,7 +143,7 @@
         const [x,y,w,h]=positions.observe;
         plate(x,y,w,h,hover==='observe'||s.tracking);
         icon('paw',x+23,y+h/2,1.5);
-        word(s.tracking?'관찰 중':'관찰',x+69,y+h/2,16,s.tracking?amber:light);
+        word(s.tracking?'추적 중':'추적',x+69,y+h/2,16,s.tracking?amber:light);
       }
       for(let i=0;i<3;i++){
         const x=466+14*i;
@@ -312,6 +312,7 @@
       const p=s.hero,ptr=s.pointer,st=s.stick;
       const cx=s.cam.x,cy=s.cam.y;
       let occupied=0;
+      TrailLight.label(g,s,{word,cut});
       if(!s.tutorial){
         if(!s.journey.mounted)leather.field();
         if(!s.tale.guided)assignment();

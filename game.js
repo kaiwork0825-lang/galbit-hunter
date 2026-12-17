@@ -120,7 +120,7 @@
       cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day,scene.runSeed,plan),caught:0,
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
-    scene.observingJob=null;
+    scene.observingJob=scene.trailGuide=null;
     for(const a of Requests.tickets(scene))if(a.body&&!a.fulfilled)scene.bodies.push({...a.body});
     scene.arriving=false;scene.awaitDeparture=false;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
@@ -201,7 +201,7 @@
     }
     scene.saveRequested=true;
     report(scene.tale.guided?'이야기 수첩은 L, 지도는 M으로 펼칩니다. '+scene.tale.current.hint:
-      scene.day+'일차 의뢰, '+scene.quest.name+'. Q로 관찰하고 E로 흔적을 조사하세요.');
+      scene.day+'일차 의뢰, '+scene.quest.name+'. 붉은 흔적 옆에서 멈추면 조사합니다. Q로 추적 모드를 켜세요.');
     updateAim();ui.sync();
   }
   // Keep the live expedition in memory, including in-progress work and the
@@ -442,12 +442,15 @@
     if(!playMode()||scene.arriving||scene.work||scene.shop||scene.paused||scene.lens)return;
     if(scene.tutorial&&Quests.confirmed(scene.quest))return;
     begin();scene.tracking=!scene.tracking;
-    scene.trace=scene.reading=scene.compared=null;scene.hintTime=0;scene.explanation=0;
+    scene.trace=scene.compared=null;scene.hintTime=0;scene.explanation=0;
+    if(!scene.reading?.auto)scene.reading=null;
     if(scene.tracking){
       scene.returning=false;scene.approach=null;walkTo=null;
-      Trails.step(scene,0);
+      if(scene.tutorial)scene.tutorial.triedTracking=true;
+      Trails.step(scene,0);TrailGuide.recall(scene);
+      if(scene.tale.guided)StoryField.recall(scene,scene.tale);
     }
-    report(scene.tracking?'주변의 흔적을 관찰합니다. 가까운 흔적에서 E로 추적하세요.':'주변 관찰을 마칩니다.');
+    report(scene.tracking?'추적 모드. 걸음이 절반으로 느려집니다. 붉은 흔적 옆에서 잠시 멈추세요.':'추적 모드를 끕니다. 가까운 흔적은 계속 자동으로 조사합니다.');
   }
   function readTrack(b){
     if(Trails.select(scene,b)){
@@ -594,7 +597,7 @@
     const water=Marsh.wet(p.x,p.y);
     const run=(held('Shift')||stick.run)&&!p.exhausted&&!p.sneak&&!scene.lens&&!scene.reading&&!scene.approach;
     let speed=(run?94:p.sneak?26:scene.returning?65:55)*(water?.69:1);
-    if(scene.tracking&&!scene.returning)speed*=.8;
+    if(scene.tracking&&!scene.returning)speed*=.5;
     if(scene.frontier.injury>0)speed*=.82;
     p.running=p.moving=false;p.travelY=y;
     if(x||y){
@@ -921,6 +924,10 @@
       blitField(left,top,width,height);
     }
     if(scene.lens)Lens.paint(main,scene);
+    else if(!w&&!shot){
+      TrailLight.paint(main,scene);
+      if(scene.observation)TrailLight.vignette(main,scene.observation);
+    }
     if(scene.focus||w){
       main.save();main.globalAlpha=w?.65:smooth(scene.focus);
       main.fillStyle=scope;main.fillRect(0,0,1920,1080);main.restore();
@@ -1197,7 +1204,7 @@
     if(!scene.tutorial&&e.button===0&&!target&&scene.tracking){
       const b=roaming.near(pointer.x,pointer.y,pointer.touch?12:8);
       if(b){
-        if(!readTrack(b))hint('흔적 가까이에서 E를 누르세요.',1.6);
+        if(!readTrack(b))hint('붉은 흔적에서 3 m 안쪽에 잠시 멈추세요.',1.8);
         return;
       }
     }

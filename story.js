@@ -252,7 +252,7 @@
     }
     function step(dt,real){
       if(s.tutorial)return;
-      if(t.guided&&!s.journey.mounted)StoryField.read(s,t,dt);
+      if(t.guided)StoryField.read(s,t,real);
       StoryField.encounter(s,t,dt);t.cat?.step(dt,real);
     }
     function field(g,d){box=StoryUI.field(g,s,t,d);return box}

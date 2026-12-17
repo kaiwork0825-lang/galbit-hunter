@@ -15,6 +15,7 @@ async function run(){
     const expansion=process.argv.includes('--frontier'),walk=process.argv.includes('--walk');
     const menus=process.argv.includes('--menus'),story=process.argv.includes('--story');
     const dialogue=process.argv.includes('--dialogue'),multiple=process.argv.includes('--multiple');
+    const tracking=process.argv.includes('--tracking');
     await page.addInitScript(seed=>{
       let now=performance.now(),queue=[];
       // The simulation subdivides every 100 ms sample into 60 Hz updates.
@@ -55,10 +56,10 @@ async function run(){
           }});
         }
       });
-    },walk||menus?917:story?1229:dialogue||multiple?31:expansion?1512:null);
+    },tracking?806:walk||menus?917:story?1229:dialogue||multiple?31:expansion?1512:null);
     const filename=process.argv.includes('--portable')?'갈빛 사냥꾼.html':'index.html';
     await page.goto(pathToFileURL(path.join(__dirname,filename)).href);
-    if(!expansion&&!walk&&!menus&&!story&&!dialogue&&!multiple){
+    if(!expansion&&!walk&&!menus&&!story&&!dialogue&&!multiple&&!tracking){
       // Exercise the actual embedded art with networking disabled. A stale
       // coordinate table can otherwise show a neighbour's head or empty frame.
       await page.evaluate(async()=>{
@@ -144,18 +145,18 @@ async function run(){
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
-    if(expansion||walk||menus||story||dialogue||multiple){
+    if(expansion||walk||menus||story||dialogue||multiple||tracking){
       const ev=(fn,arg)=>page.evaluate(fn,arg);
       const enter=async()=>{
         await arrival();
         if(await ev(()=>!!scene.tutorial))await click('skipLesson');
         await tick(.3);
       };
-      await require(multiple?'./multiple-check.cjs':dialogue?'./dialogue-check.cjs':story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
+      await require(tracking?'./tracking-check.cjs':multiple?'./multiple-check.cjs':dialogue?'./dialogue-check.cjs':story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
         page,ev,enter,tick,key,tap,hold,place,hud,click,reload,right:rightClick
       });
       assert.deepEqual(errors,[]);
-      console.log('Passed',multiple?'concurrent requests':dialogue?'dialogue':story?'story campaign':menus?'menus':walk?'field walk':'regional campaign',filename);
+      console.log('Passed',tracking?'tracking':multiple?'concurrent requests':dialogue?'dialogue':story?'story campaign':menus?'menus':walk?'field walk':'regional campaign',filename);
       return;
     }
     await tick(.8);
@@ -222,10 +223,12 @@ async function run(){
     assert(await page.evaluate(()=>scene.atlas.opened&&skipLesson.hidden));
     await tap('m');
     await page.mouse.move(960,540);await rightClick();assert(!await page.evaluate(()=>scene.lens));
-    await tap('q');await hold('d',.7);await tap('e');await tick(1.2);
+    await tap('q');await hold('d',1.1);await tick(.2);
+    assert(await page.evaluate(()=>scene.reading?.auto&&scene.quest.count===0));
+    await tick(.8);
     assert.equal(await page.evaluate(()=>scene.quest.count),1);
-    await hold('a',1.9);await hold('w',2.5);await hold('d',.5);
-    await tap('e');await tick(1.4);
+    await tap('q');await hold('a',1.5);await hold('w',2.1);await hold('d',.5);
+    await tick(.9);
     assert(await page.evaluate(()=>scene.quest.count===2&&!scene.tracking));
     const [mx,my]=await page.evaluate(()=>{
       const a=scene.marks[0];return [4*(a.x-scene.cam.x),4*(a.y-a.meta.center-scene.cam.y)];

@@ -160,6 +160,7 @@
   }
   function clearTrail(s){
     s.track=s.trace=s.compared=s.reading=null;
+    s.trailGuide=null;
     s.heard='';s.explanation=0;
   }
   function track(s,q){
@@ -191,7 +192,7 @@
   function remove(s,a,reported){
     const c=s.frontier;
     s.roaming.release(a,reported);
-    if(s.track?.id===a.target||s.trace?.id===a.target||s.compared?.id===a.target)clearTrail(s);
+    if(s.trailGuide?.owner===a||s.track?.id===a.target||s.trace?.id===a.target||s.compared?.id===a.target)clearTrail(s);
     if(a===c.active){
       c.active=c.otherJobs.shift()||null;
       c.pin=-1;
@@ -245,7 +246,8 @@
     site.found=true;a.last=b.site;s.saveRequested=true;
     if(confirm(a)&&['sample','plant'].includes(q.type)){
       a.fulfilled=true;show(s,site.sign+' 채취 완료  ·  '+q.who+'에게 돌아가세요.',4);
-    }else show(s,site.note,2.5);
+    }else if(a!==s.frontier.active)show(s,site.note,2.5);
+    else s.hintTime=0;
     MarshAudio.play(confirm(a)?'identify':'leaves');return true;
   }
   function capture(s,animal){
@@ -311,6 +313,15 @@
   }
   function guide(s,brief=false,a=ongoing(s)){
     const q=job(s,a),p=next(s,a);
+    const v=s.trailGuide;
+    if(brief&&a===v?.ticket&&!a.caught&&!ready(s,q)){
+      const hint=TrailGuide.detail(s,v);
+      if(hint)return '흔적 '+a.sites.filter(b=>b.found).length+'/'+a.sites.length+'  ·  '+hint;
+      if(!v.clue&&able(s,q)){
+        if(v.tier==='quiet')return q.type==='watch'?'조준경으로 2초간 관찰':'은신하고 주변 살피기';
+        if(v.tier==='listen')return '멈춰서 소리 듣기';
+      }
+    }
     const where=Quests.bearing(s.hero,p)+' '+Roaming.metres(s.hero,p)+' m';
     if(ready(s,q)){
       if(!brief)return reportTo(q)+'  ·  '+where;
@@ -322,9 +333,9 @@
     if(!able(s,q)&&(confirm(a)||!q.hunt&&p===a.sites.at(-1)))
       return '쉼터에서 '+waitUntil(q)+(brief?'까지 대기':'까지 기다리세요.');
     if(!confirm(a)){
-      const close=dist(s.hero,p)<26;
+      const close=dist(s.hero,p)<=TrailGuide.reach;
       if(brief)return '흔적 '+a.sites.filter(site=>site.found).length+'/'+a.sites.length+'  ·  '+(close?p.sign+' 조사':where);
-      return close?p.sign+(s.pointer.touch?'  ·  눌러서 조사':'  ·  E 조사'):p.sign+' 탐색  ·  '+where;
+      return close?p.sign+(a===s.frontier.active?'  ·  잠시 멈추기':s.pointer.touch?'  ·  눌러서 조사':'  ·  E 조사'):p.sign+' 탐색  ·  '+where;
     }
     if(dist(s.hero,p)>164)return brief?'활동 구역  ·  '+where:where+' 부근에서 흔적 찾기';
     if(q.type==='watch')return (brief?'조준경으로 ':s.pointer.touch?'대상 터치  ·  ':'우클릭  ·  ')+watchSeconds+'초간 관찰';

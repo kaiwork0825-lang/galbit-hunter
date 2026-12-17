@@ -30,7 +30,7 @@
   }
   function evidence(s){
     const a=Quests.next(s.quest);
-    if(s.tracking&&a?.evidence&&distance(s.hero,a)<26)return a.evidence;
+    if(a?.evidence&&distance(s.hero,a)<=TrailGuide.reach)return a.evidence;
   }
   function ready(s,animal,band){
     return Quests.target(s,animal)&&band.chance===1&&(s.pointer.touch||s.focus>=.8);
@@ -93,15 +93,12 @@
       return cue('1인칭으로 보기','사슴을 마우스 오른쪽 버튼으로 누르세요.','rightMouse','deer');
     }
     const first=!q.count,icon=first?'hoof':'fur';
-    if(!s.tracking)return cue('흔적 찾기',touch?'오른쪽 관찰 버튼을 누르세요.':'Q를 눌러 주변을 관찰하세요.','Q','glass');
-    if(s.reading)return cue('흔적 조사 중','게이지가 찰 때까지 잠시 멈춰 있어요.','',icon);
-    if(d>=26){
-      if(!first&&p.y>375)return cue('다리 너머로','나무다리를 건너 금빛 털을 찾아보세요.',go,'fur');
-      const what=first?'발자국':'털 뭉치';
-      return cue(first?'첫 발자국':'두 번째 단서',(touch?'왼쪽을 끌어 ':'WASD로 ')+what+' 가까이 가세요.',go,icon);
-    }
-    if(p.moving)return cue('흔적 살피기','흔적 옆에서 잠시 멈춰 보세요.','',icon);
-    return cue(first?'발자국 조사':'금빛 털 조사',touch?'반짝이는 흔적을 직접 누르세요.':'멈춘 채 E를 한 번 눌러 조사하세요.',action,icon);
+    if(s.reading)return cue('자동 조사 중','붉은 원이 찰 때까지 잠시 기다리세요.','',icon);
+    if(d<=TrailGuide.reach)return cue('흔적 살피기','여기서 0.6초간 멈추면 자동으로 조사해요.','',icon);
+    if(first&&!t.triedTracking&&!p.moving)
+      return cue('붉은 발자국',touch?'오른쪽의 추적 버튼을 눌러 보세요.':'Q를 눌러 추적 모드를 켜 보세요.','Q','glass');
+    if(!first&&p.y>375)return cue('발자국 따라가기','나무다리를 건너 사슴 털을 찾아보세요.',go,'fur');
+    return cue(first?'첫 발자국':'두 번째 단서',(touch?'왼쪽을 끌어 ':'WASD로 ')+(first?'발자국':'털 뭉치')+' 옆에 멈추세요.',go,icon);
   }
 
   function cooking(s,cue,go){
@@ -138,6 +135,11 @@
   // costs the player a timing window or requires dismissing a popup.
   function provisionTip(s){
     const t=s.tutorial,m=s.meals;
+    if(t&&!t.pelt&&!s.lens&&!Quests.confirmed(s.quest)){
+      if(s.tracking)return '걸음이 절반으로 느려져요. '+(s.pointer.touch?'다시 눌러 끄세요.':'Q로 끌 수 있어요.');
+      if(s.quest.count)return (s.pointer.touch?'추적 버튼을':'Q를')+' 누르면 자국이 다시 보여요.';
+      return '발자국에서 3 m 이내에 0.6초간 멈추세요.';
+    }
     if(!t?.pelt||m.cook||m.action)return '';
     if(!t.roasted)return '본편 무두질로 얻을 확률은 '+Math.round(Supplies.dropRate*100)+'%예요.';
     if(!t.ate)return '허기지면 스태미너 회복이 느려져요.';

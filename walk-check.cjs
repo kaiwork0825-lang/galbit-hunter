@@ -125,9 +125,7 @@ module.exports = async ({ enter, ev, tick, page, tap, right, reload }) => {
     const signs = await ev(() => scene.frontier.active.sites);
     for (let i = 0; i < signs.length; i++) {
       steps.push(await walk(signs[i], { slow: i === signs.length - 1, run: false, tol: 16 }));
-      await tick(0.65);
-      await tap('e');
-      await tick(1.2);
+      await tick(.85);
       assert(await ev(i => scene.frontier.active.sites[i].found, i));
     }
     if (await ev(() => scene.tracking)) await tap('q');

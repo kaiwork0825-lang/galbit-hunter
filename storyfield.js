@@ -93,15 +93,52 @@
     }
     return point;
   }
+  function active(s,t){
+    if(!t.guided)return false;
+    const plot=search(s,t);
+    return plot?Ecology.dist(s.hero,plot.area)<285:['charcoal','echo','lair','hunt'].includes(t.current.id);
+  }
+  function recall(s,t){
+    const plot=search(s,t);
+    if(!plot||!t.q.traces.includes(plot.id))return;
+    const p=nearby(s,plot,TrailGuide.range+1);
+    if(p){plot.start=s.now;plot.k=p.k}
+  }
   function read(s,t,dt){
     const plot=search(s,t);
     if(!plot||t.q.traces.includes(plot.id))return;
-    const reading=s.tracking&&!s.hero.moving&&!s.lens&&!s.work&&!s.journey.busy&&!s.threat&&nearby(s,plot,29);
-    plot.progress=reading?min(1,plot.progress+dt/.95):0;
-    if(plot.progress>=1){
+    const ready=TrailGuide.free(s)&&!s.hero.moving&&!s.reading&&!s.near&&!s.threat&&!s.reward;
+    const p=ready&&nearby(s,plot,TrailGuide.reach+.001);
+    if(plot.point!==p)plot.progress=0;
+    plot.point=p;
+    if(!p)return;
+    plot.progress=min(1,plot.progress+dt/TrailGuide.seconds);
+    if(plot.progress>=1-1e-6){
       t.q.traces.push(plot.id);
       s.saveRequested=true;
+      recall(s,t);
       t.events.fx('charcoal',s.hero.x);
+    }
+  }
+  function mark(p,plot){
+    return {x:p.x,y:p.y,dx:-cos(p.theta),dy:-sin(p.theta),type:'print',
+      kind:plot.id==='pack'?'wolf':p.k%2?'tiger':'moon'};
+  }
+  function highlight(g,s,t){
+    const plot=search(s,t);
+    if(!plot)return;
+    if(!t.q.traces.includes(plot.id)){
+      const p=nearby(s,plot,TrailGuide.range+1+28*s.observation);
+      if(!p)return;
+      TrailLight.stamp(g,mark(p,plot),s.now,1,true);
+      if(plot.progress)TrailLight.circle(g,p.x,p.y,plot.progress);
+    }else if(s.now-plot.start<3.6){
+      for(const p of plot.points){
+        const i=plot.k-p.k;
+        if(i<0||i>4)continue;
+        const age=s.now-plot.start-i*.26,alpha=min(1,age*6,(2.5-age)*1.1);
+        if(alpha>0)TrailLight.stamp(g,mark(p,plot),s.now,alpha,age<.58);
+      }
     }
   }
   function sense(s,t){
@@ -112,7 +149,7 @@
     if(t.q.traces.includes(plot.id)||d<42){
       return [plot.sign[0],Quests.bearing(s.hero,a)+' '+Roaming.metres(s.hero,a)+' m  ·  '+t.current.name];
     }
-    if(nearby(s,plot,29))return [plot.sign[1],'잠시 멈춰 발자국의 방향을 읽는다.',plot.progress];
+    if(nearby(s,plot,TrailGuide.reach+.001))return [plot.sign[1],'잠시 멈춰 발자국의 방향을 읽는다.',plot.progress];
     const p=nearby(s,plot,103);
     if(p)return [plot.sign[1],Quests.bearing(s.hero,p)+'에서 희미한 흔적이 보인다'];
     const area=plot.area;
@@ -123,29 +160,15 @@
     if(!plot)return;
     const a=t.mark(),hh=s.hero;
     if(!inFrame(s,a)&&Ecology.dist(hh,a)>475)return;
-    const rng=Ecology.random((a.x*4123^a.y*1767)>>>0);
-    const p=draw(g),wolf=n.id==='pack',ice=n.id==='drift',strong=s.tracking;
+    const wolf=n.id==='pack',ice=n.id==='drift';
     g.save();
-    for(const {x,y,k,theta} of plot.points){
-      if(!inFrame(s,{x,y}))continue;
-      g.save();g.translate(x,y);g.rotate(theta-PI/2);
-      g.globalAlpha=strong?.9-k*.015:ice?.74:.39;
-      const hue=ice?'#647286':strong?'#512f21':'#432e24';
-      p(-3,0,6,3,hue);p(-2,-1,4,4,hue);
-      for(let j=0;j<(wolf?4:3);j++){
-        const y=j===0||j===3?-3:-5,x=j*3-5;
-        p(x,y,2,2,hue);if(wolf)p(x,y-2,1,1,hue);
-      }
-      if(ice){p(-2,3,5,1,'#fffde4');p(3,1,1,3,'#f5f2e4')}
-      if(strong){
-        p(-2,3,5,1,'#ffe098');p(-4,1,1,2,'#fff5bc');p(3,0,1,3,'#fff2a9');
-        for(let i=0;i<3;i++)p(-3+R(rng()*6),-7-R((s.now*8+k*3+i*2)%7),1,1,'#ffe993');
-      }
-      g.restore();
-      if(wolf&&k<6){
-        g.globalAlpha=.55;
-        for(let j=0;j<3;j++)p(a.x-k*11+j*2,a.y+k*3+j%2,2,2,'#2f241c');
-        p(a.x-11*k+1,a.y+3+k*3,4,2,'#2f241c');
+    for(const p of plot.points){
+      if(!inFrame(s,p))continue;
+      g.globalAlpha=s.tracking?.64:ice?.57:.38;
+      const shade=ice?'#5d687d':'#432e24';
+      Footprints.draw(g,mark(p,plot),10,[shade,null,null,ice?'#fffde4':'#e6c88e']);
+      if(wolf&&p.k<6){
+        Footprints.draw(g,{kind:'moon',x:a.x-p.k*11+2,y:a.y+p.k*3+2,dx:1,dy:-.27},10,[shade]);
       }
     }
     g.restore();
@@ -216,5 +239,5 @@
     }else{g.restore();return false}
     g.restore();return true;
   }
-  window.StoryField={encounter,append,prop,scatter,guide,read,sense};
+  window.StoryField={encounter,append,prop,scatter,guide,read,sense,active,highlight,recall};
 })();

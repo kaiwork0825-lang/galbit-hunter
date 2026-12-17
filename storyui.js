@@ -178,8 +178,8 @@
     if(t.cat?.detail())return t.cat.detail();
     if(!a)return 'L  수첩을 펼친다';
     if(s.tracking&&a.village&&Ecology.dist(a,s.hero)<32)
-      return (s.pointer.touch?'관찰 종료 후 ':'Q  관찰을 마치고 ')+a.name+'에게 말 걸기';
-    if(a.search&&Ecology.dist(a,s.hero)<a.radius)return s.pointer.touch?'관찰하며 잠시 멈추기':'Q  관찰하고 잠시 멈추기';
+      return (s.pointer.touch?'추적 종료 후 ':'Q  추적을 끄고 ')+a.name+'에게 말 걸기';
+    if(a.search&&Ecology.dist(a,s.hero)<a.radius)return '붉은 자국 옆에서 0.6초 멈추기';
     const name=a.village?a.name+' 찾기':a.search?'수색 구역':item.clue?'흔적 조사':Districts.areas[t.q.chapter].name;
     return name+'  ·  '+Quests.bearing(s.hero,a)+' '+Roaming.metres(s.hero,a)+' m';
   }

@@ -47,6 +47,7 @@
     const key=(x,y)=>y*96+x;
     const age=b=>max(0,now-b.time);
     const active=b=>!b.covered&&owners.get(b.id)?.alive&&age(b)<b.life;
+    const animal=id=>owners.get(id);
     function scan(x0,y0,x1,y1,visit){
       const maxX=cell(x1),maxY=cell(y1);
       for(let y=cell(y0);y<=maxY;y++)for(let x=cell(x0);x<=maxX;x++){
@@ -61,10 +62,10 @@
       scan(cam.x-pad,cam.y-pad,cam.x+480+pad,cam.y+270+pad,b=>found.push(b));
       return found;
     }
-    function near(x,y,r=26,id=null,siteOnly=false){
+    function near(x,y,r=26,id=null,siteOnly=false,accept=null){
       let nearest=null,best=r*r;
       scan(x-r,y-r,x+r,y+r,b=>{
-        if(id!=null&&b.id!==id||siteOnly&&b.site==null)return;
+        if(id!=null&&b.id!==id||siteOnly&&b.site==null||accept&&!accept(b))return;
         const d=(b.x-x)**2+(b.y-y)**2;
         if(d<best||d===best&&(!nearest||b.time>nearest.time)){best=d;nearest=b}
       });
@@ -91,6 +92,7 @@
       if(old?.sign!=null||old?.site!=null||old?.den)return;
       if(old)old.covered=true;
       const crossing=a.kind!=='crane'&&shore(x,y)<20;
+      if(!type&&a.state==='run')type='print';
       if(!type){
         const n=(a.seq+a.id)%19;
         if(!wet&&n===14)type='scat';
@@ -126,7 +128,7 @@
       while(a.untilPrint<=d){
         const m=a.untilPrint;
         leave(a,a.x+m*dx,a.y+m*dy,dx,dy,now-dt*(1-m/d));
-        a.untilPrint+=habits[a.kind].stride*(a.state==='run'?1.2:1);
+        a.untilPrint+=habits[a.kind].stride*(a.state==='run'?1.65:1);
       }
       a.untilPrint-=d;
       a.x=x;a.y=y;
@@ -450,7 +452,7 @@
       // One calm resident, with real tracks on both banks of the bridge.
       dawn(chosen,q.route.slice(0,-1),20,'forage');
       now=0;chosen.face=-1;
-      return {animals,traces,near,visible,age,
+      return {animals,traces,near,visible,age,animal,
         step(dt){
           now+=dt;
           if(chosen.alive)chosen.state=now%10<6?'graze':'idle';
@@ -638,7 +640,7 @@
       }
       return true;
     }
-    return {animals,traces,step,sentry,spook,near,visible,age,snapshot,restore,pass,advanceRest,settle,assign,release,get now(){return now}};
+    return {animals,traces,animal,step,sentry,spook,near,visible,age,snapshot,restore,pass,advanceRest,settle,assign,release,get now(){return now}};
   }
   window.Roaming={create,metres};
 })();

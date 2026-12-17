@@ -109,7 +109,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
       c = s.frontier,
       p = s.hero;
     let gold = s.wallet.gold,
-      count = 0;
+      count = 0, inspected = 0;
     const answers = {};
     function check(v, desc) {
       if (!v) throw Error(count + ' ' + desc);
@@ -172,7 +172,20 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
           const b = Requests.near(s, p.x, p.y);
           check(b && b.id === a.target && b.site === i, 'site ' + i + ' missing');
           check(!Marsh.wet(b.x, b.y) && Districts.index(b.x, b.y) === q.zone, 'wet or outside');
-          check(Requests.inspect(s, b) && spot.found, 'clue not consumed');
+          // Exercise the same timed route as a stationary player, including
+          // the time gate for the final collection or survey site.
+          if (!q.hunt && i === a.sites.length - 1 && q.hour !== 'any') {
+            const when = s.phase;
+            s.phase = (q.hour === 'night' ? .42 : 1.04) * s.dayLength;
+            Trails.step(s, .8);
+            check(!spot.found && !s.reading, 'investigated outside required time');
+            s.phase = when;
+          }
+          Trails.step(s, .5);
+          check(!spot.found && s.reading?.auto && s.reading.b === b, 'wrong auto-inspection');
+          Trails.step(s, .1);
+          check(spot.found && !s.reading, 'clue not consumed');
+          inspected++;
           check(progress().full === (sample && i === a.sites.length - 1), 'early credit for clue');
           if (sample) check(steps()[i].done, 'sample progress');
           else check(steps()[0].done === (i === a.sites.length - 1), 'trail progress');
@@ -237,6 +250,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, hold, place, hud,
     Expedition.save(s);
     return {
       count,
+      inspected,
       gold,
       answers,
       wood: c.supply.wood,

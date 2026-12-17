@@ -75,33 +75,33 @@
       else{
         const size=MenuArt.fit(g,line.text,w-30,16,1);
         word(line.text,x+16,y+86,size,cream,'left',1);
-        if(tip)word(tip,x+16,y+109,15,'#e6bd83','left',1);
+        if(tip)word(tip,x+16,y+109,MenuArt.fit(g,tip,w-30,15,1),'#e6bd83','left',1);
       }
       g.restore();
     }
     function waypoint(){
       const a=Tutorial.goal(s),q=s.quest;
-      if(!a||s.reading||s.approach||s.lens||!s.tracking&&!Quests.confirmed(q))return;
+      if(!a||s.reading||s.approach||s.lens)return;
       const actor=a.kind==='deer',alive=actor&&a.alive;
       const x=(a.x-s.cam.x)*2,y=(a.y-s.cam.y)*2;
-      const off=x<25||x>935||y<42||y>523||x<380&&y<(s.tutorial.pelt?176:133)||s.hero.stamina<1&&x<268&&y>480||s.tutorial.pelt&&x>684&&y>406;
+      const sign=!actor&&!s.tutorial.pelt;
+      const off=x<25||x>935||y<42||y>523||x<380&&y<(s.tutorial.pelt?176:sign?166:133)||s.hero.stamina<1&&x<268&&y>480||s.tutorial.pelt&&x>684&&y>406;
       const pulse=sin(s.now*3),ink='#4e2b13';
       if(off){
-        const xx=min(928,max(32,x)),yy=min(s.tutorial.pelt&&xx>684?395:s.hero.stamina<1&&xx<268?456:493,max(s.tutorial.pelt?169:152,y));
+        const xx=min(928,max(32,x)),yy=min(s.tutorial.pelt&&xx>684?395:s.hero.stamina<1&&xx<268?456:493,max(sign?174:s.tutorial.pelt?169:152,y));
         g.save();g.translate(xx,yy);g.rotate(Math.atan2(y-yy,x-xx)-PI/2);
         cut(-16,-16,32,32,'#241811de',6);icon('arrow',0,0,1.5);g.restore();
         return;
       }
+      if(sign)return;
       if(!actor){
         const r=22+R(2.5*pulse);
         for(let j=0;j<24;j++){
           const theta=PI*j/12;
-          rect(x+cos(theta)*r-1,y+sin(theta)*r*.53-1,3,3,s.tutorial.pelt?j%3?'#c5fffb':'#34b1cd':j%3?'#fff4b9':'#f3b444');
+          rect(x+cos(theta)*r-1,y+sin(theta)*r*.53-1,3,3,j%3?'#c5fffb':'#34b1cd');
         }
-        if(s.tutorial.pelt){
-          CampArt.icon(g,'drop',x,y-21+R(pulse*3),1.58);
-          return;
-        }
+        CampArt.icon(g,'drop',x,y-21+R(pulse*3),1.58);
+        return;
       }
       const height=alive?Wildlife.sizes.deer[1]*2+17:actor?31:44;
       const bottom=y-height<(x<380?140:75);

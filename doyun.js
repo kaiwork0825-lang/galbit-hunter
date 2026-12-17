@@ -93,12 +93,13 @@
   }
   function prompt(g,s,{word,cut,rect}){
     const a=s.tutorial?.memory||s.tutorial?.buddy;
-    if(!a||s.lens||s.meals.modal||s.work||a.time<=0||s.tracking&&s.reading)return;
+    if(!a||s.lens||s.meals.modal||s.work||a.time<=0||s.reading)return;
     if(s.tutorial.first){
       if(s.meals.action||s.tracking&&s.trace)return;
       const line='“'+memories[a.part]+'”';
       const w=R(MenuArt.width(g,line,17,'journal'))+36,x=R(480-w/2);
       g.save();g.globalAlpha=min(1,a.time*2,(4.6-a.time)*3);
+      if(a.part<2)g.translate(0,28);
       cut(x,413,w,58,'#17151be0',4);
       word('도윤이 하던 말',480,428,14,'#bde2bc','center',1,'journal');
       word(line,480,453,17,'#fff0c9','center',1,'journal');

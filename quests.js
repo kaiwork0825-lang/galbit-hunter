@@ -150,7 +150,7 @@
       if(d>235)return bearing(p,site)+'  ·  '+site.place+'에서 흔적 찾기';
       return '이 일대에 산다. 멈춰서 주변 소리를 들어 보자.';
     }
-    if(d<26)return site.sign+'  ·  '+(s.pointer.touch?'흔적 터치':'E 조사');
+    if(d<=TrailGuide.reach)return site.sign+'  ·  잠시 멈추기';
     if(d<81)return '이 근처에 '+site.sign+' 흔적이 있다.';
     return bearing(p,site)+'  ·  '+site.place+' 탐색';
   }

@@ -244,8 +244,8 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
   assert.deepEqual(await fieldCast(),[[],2,1]);
   await tap('q');await page.keyboard.down('d');await tick(.4);
   assert.deepEqual(await fieldCast(),[[],1,1]);
-  await tick(.2);await page.keyboard.up('d');await tick(.3);
-  await tap('e');await tick(.3);
+  await tick(.7);await page.keyboard.up('d');await tick(.3);
+  assert(await ev(()=>scene.reading?.auto));
   assert.deepEqual(await fieldCast(),[[],3,1]);
   await tick(1.2);await click('skipLesson');
   assert(await ev(()=>!scene.tutorial&&scene.frontier.active?.id==='quest-0'));

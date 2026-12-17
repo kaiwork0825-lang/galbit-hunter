@@ -5,44 +5,17 @@
   const {abs,min,max,atan2,round:R,hypot,sin,cos,PI}=Math;
   const heading=['동','남동','남','남서','서','북서','북','북동'];
   const shapes={
-    bear:['..#..#..#....','..........#..','#.##.##.#....','..##.##.##.##','##......#..##','...######....','..#########..','.###########.','.###########.','..#########..','....#####....','.....###.....'],
-    wolf:['...#.#...','...#.#...','.#.#.#.#.','.#.....#.','...###...','..#####..','..##.##..'],
-    croc:['......#....','.#..#.#..#.','..#.#.#.#..','...##.##..#','#...####.#.','.########..','...#####...','....###....','....##.....'],
-    duck:['...#...','#..#..#','.#####.','.#####.','..###..','...#...'],
-    swan:['....#....','#...#...#','.#######.','.#######.','..#####..','..#####..','...###...','....#....'],
-    pheasant:['...#...','#..#..#','.#.#.#.','..###..','...#...','..#....','.#.....'],
-    tiger:['...##.##...','...##.##...','.##.....##.','.##.###.##.','...#####...','..#######..','..#######..','..##.#.##..'],
-    leopard:['..##.##..','..##.##..','##.....##','##.###.##','..#####..','.#######.','.##.#.##.'],
-    lynx:['..#.#..','..#.#..','#.....#','#.###.#','..###..','.#####.','.#.#.#.'],
-    moose:['...#.#...','..##.##..','.###.###.','.###.###.','####.####','####.####','###...###','.##...##.'],
-    reindeer:['.##...##.','.###.###.','####.####','####.####','###...###','.#.....#.','..#...#..'],
-    buffalo:['..##.##..','.###.###.','####.####','####.####','####.####','###...###','.##...##.','.........','..#...#..'],
-    waterdeer:['..#.#..','.##.##.','.#...#.','.#...#.'],
-    mouflon:['.##.##.','###.###','###.###','.##.##.','..#.#..'],
-    ibex:['.#...#.','.##.##.','.##.##.','.##.##.','..#.#..'],
-    badger:['..#.#.#..','#.......#','..#.#.#..','#.......#','..#####..','.#######.','.#######.','..#####..'],
-    beaver:['....#....','..#.#.#..','#.#####.#','.#######.','.#######.','..######.','...####..','....##...'],
-    otter:['..#.#.#..','#.#.#.#.#','.#######.','..#####..','..#####..','...###...'],
-    raccoon:['..#.#.#..','#.#.#.#..','#.......#','..#####.#','..#####..','...###...','...##....'],
-    squirrel:['.#.#..','.#.#.#','#....#','..##..','.###..','..#...'],
-    snowhare:['.##...##.','###...###','###...###','.##...##.','.........','...##....','....##...'],
     scat:['###....','###.##.','....##.','..##...','..##..#'],
     bed:['..####...','.##...##.','##.###.##','.#.....#.','..#####..'],
     kill:['##.....##','.##...##.','...###...','.##...##.','##.....##'],
     feed:['..####.','.##..##','.#.#.#.','..###..','...#...','...#...'],
-    fox:['.#..#..','...#..#','#.###..','..####.','..###..'],
     fur:['......##','...#.##.','..#.##.#','.#.##.#.','..##.#..','.##.#...','###.....'],
     soil:['..#...#..','###.###..','..###.##.','.#.....##','##.####..','..##..##.'],
     bark:['.#..#..#','.#..#..#','.#.#..#.','#..#..#.','#.#..#..','..#.....'],
-    deer:['..#.#..','.##.##.','.##.##.','.##.##.','.#...#.'],
-    boar:['.##.##.','###.###','###.###','.##.##.','.......','.#...#.'],
-    crane:['...#...','#..#..#','.#.#.#.','..###..','...#...','...#...'],
-    rabbit:['.#...#.','.#...#.','.#...#.','.......','..##...','....##.'],
     branch:['......##','....##..','..##.#..','....#...','..#.....','##.###..'],
     feather:['....###','...####','..####.','..###..','.#.#...','.#.....','#......'],
     grass:['..#..#..#','.#..#..#.','.#..#..#.','#..#..#..']
   };
-  for(const [kind,f] of Object.entries(Fauna.species))shapes[kind]??=shapes[f.bird?'crane':f.form==='hoof'?'deer':f.form==='heavy'?'boar':f.form==='hare'?'rabbit':'fox'];
   const dots={};
   for(const [name,shape] of Object.entries(shapes)){
     dots[name]=shape.flatMap((row,y)=>[...row].flatMap((c,x)=>c==='#'?[[x-(row.length>>1),(shape.length>>1)-y]]:[]));
@@ -75,20 +48,8 @@
   }
   // Same cut of the footprint in the notebook and on the shore. North
   // points up in the book. Ground impressions turn with the actual gait.
-  function imprint(g,kind,x,y,size=40,id=0){
-    const pixels=dots[kind],grid=shapes[kind];
-    const w=Math.max(grid.length,grid[0].length);
-    const step=max(2,Math.floor(size/w));
-    g.save();g.translate(R(x),R(y));
-    for(const [u,v] of pixels){
-      const xx=R(u*step-step/2),yy=R(-v*step-step/2);
-      g.fillStyle='#ffe5a9';g.fillRect(xx,yy+1,step,step);
-    }
-    for(const [u,v] of pixels){
-      g.fillStyle=(u*u+v*7+id)%5===0?'#8e5030':'#70432b';
-      g.fillRect(R(u*step-step/2),R(-v*step-step/2),step,step);
-    }
-    g.restore();
+  function imprint(g,kind,x,y,size=40){
+    Footprints.draw(g,{kind,x,y,dx:0,dy:-1},R(size/2)-1,['#70432b','#ffe5a9','#905531','#512c21'],2);
   }
   function describe(s,b){
     const age=s.roaming.age(b);
@@ -131,9 +92,13 @@
     }
     s.followed.set(key,seen);
     s.track=b;s.compared=null;s.explanation=5;
+    TrailGuide.finish(s,b);
   }
   function select(s,b){
-    if(!b||distance(s.hero,b)>29||s.reading)return false;
+    if(!b||distance(s.hero,b)>TrailGuide.reach)return false;
+    if(s.reading?.b===b)return true;
+    if(s.reading&&!s.reading.auto)return false;
+    s.reading=null;
     s.tracking=true;s.hintTime=0;s.trace=b;s.listening=0;s.heard='';
     s.quest.readTime=0;
     if(b===s.track||b===s.compared){
@@ -165,21 +130,38 @@
   }
   function step(s,real,fx){
     const watching=s.tracking&&!s.lens&&!s.work&&!s.returning&&!s.approach;
-    s.observation=min(1,max(0,s.observation+(watching?real/.68:-real/.42)));
+    s.observation=min(1,max(0,s.observation+(watching?real/.55:-real/.36)));
     s.trace=null;
     s.explanation=max(0,s.explanation-real);
-    if(!watching){s.reading=null;s.listening=0;s.heard='';return}
-    const p=s.hero,r=s.roaming;
-    s.trace=Requests.near(s,p.x,p.y,26)||Quests.near(s,p.x,p.y,26)||r.near(p.x,p.y,25);
+    const automatic=TrailGuide.step(s,real,fx);
+    if(s.reading?.auto&&s.reading.b!==automatic)s.reading=null;
+    if(!watching){
+      s.listening=0;s.heard='';
+      if(!automatic){s.reading=null;return}
+    }
+    const p=s.hero,r=s.roaming,v=s.trailGuide;
+    if(watching){
+      const focused=v&&(v.gap<=TrailGuide.range||!v.clue&&(v.tier==='listen'||v.tier==='quiet'));
+      s.trace=automatic||Requests.near(s,p.x,p.y,TrailGuide.reach)||Quests.near(s,p.x,p.y,TrailGuide.reach)||
+        (focused?null:r.near(p.x,p.y,25));
+    }
+    if(automatic&&!s.reading&&real>0){
+      s.reading={b:automatic,progress:0,auto:true};
+      p.face=automatic.x>p.x?1:-1;
+    }
     if(s.track&&!s.marks.some(a=>a.id===s.track.id&&a.alive))s.track=null;
     if(s.compared&&(distance(p,s.compared)>29||s.explanation<=0))s.compared=null;
     if(s.reading){
       const b=s.reading.b;
-      if(p.moving||distance(p,b)>30)s.reading=null;
-      else if((s.reading.progress+=real/1.08)>=1)finish(s,b);
+      if(p.moving||distance(p,b)>TrailGuide.reach)s.reading=null;
+      else if((s.reading.progress+=real/TrailGuide.seconds)>=1-1e-6)finish(s,b);
     }
+    if(!watching)return;
     if(p.moving||s.reading){
       s.listening=0;s.heard='';
+    }else if(s.trailGuide?.tier==='listen'||s.trailGuide?.tier==='quiet'){
+      s.heard=s.trailGuide.echo?.text||'';
+      s.listening=0;
     }else{
       const last=s.listening;
       s.listening+=real;
@@ -193,12 +175,19 @@
     const button=s.pointer.touch?'터치':'E';
     const q=s.quest;
     if(f)return ['흔적을 살피는 중',sign(f)];
+    const focus=s.trailGuide;
+    if(focus&&!focus.clue&&!focus.flight&&(!b||b.id===focus.id)){
+      const name=focus.job?.name||q.name;
+      if(focus.tier==='quiet')return [name+'  ·  주변 살피기','발소리를 죽이고 주변을 살펴보자.'];
+      if(focus.tier==='listen')return [name+'  ·  귀 기울이기',s.heard||'잠시 멈춰 풀잎과 발소리에 귀를 기울여 보자.'];
+    }
     const ticket=Requests.owner(s,b||t)||Requests.ongoing(s),local=Requests.job(s,ticket);
     const site=b?.site!=null&&b.id===ticket?.target&&ticket.sites[b.site];
-    if(site&&!site.found)return [local.name+'  ·  '+Requests.status(s,ticket),site.sign+'  ·  '+button+' 조사'];
+    if(site&&!site.found)return [local.name+'  ·  '+Requests.status(s,ticket),
+      site.sign+'  ·  '+(ticket===s.frontier.active?'잠시 멈추기':button+' 조사')];
     if(q.readTime>0&&q.last)return [q.name+'  ·  '+q.last.sign+'  ·  '+Quests.status(q),q.last.note];
     if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,
-      q.sites[b.sign].sign+'  ·  '+(s.pointer.touch?'흔적 터치':'E 조사')];
+      q.sites[b.sign].sign+'  ·  '+(!Requests.ongoing(s)&&Quests.next(q)===q.sites[b.sign]?'잠시 멈추기':button+' 조사')];
     if(v)return [describe(s,v),trait(v)+'  ·  다른 개체  ·  '+button+' 추적 변경'];
     if(t&&s.explanation>0&&(!b||b===t||distance(t,s.hero)<15)){
       const n=record(s,t).length;
@@ -215,23 +204,26 @@
     }
     if(b&&b!==t){
       const what=b.type==='print'?'발자국':sign(b);
-      return [(t?trait(t)+' 추적 중':'주변 관찰')+'  ·  '+button+'  '+what+' 조사',
+      return [(t?trait(t)+' 추적 중':'흔적 추적')+'  ·  '+button+'  '+what+' 조사',
         s.heard||(t?'새 흔적의 방향과 남겨진 시간을 비교해 보자.':'흔적 가까이에서 멈춰 자세히 살펴보자.')];
     }
     if(t?.den)return [s.species[t.kind].name+' 보금자리',s.heard||'소리에 귀를 기울여 보자. 어두워지면 포식자가 움직인다.'];
     if(t)return [s.species[t.kind].name+'  ·  '+trait(t)+'  ·  단서 '+record(s,t).length,
       s.heard||(s.roaming.age(t)>=t.life?'흔적이 흐려졌다. 잠시 멈춰 소리를 들어 보자.':t.into?findings(s,t):'마지막 흔적은 '+bearing(t.dx,t.dy)+'으로 이어졌다.')];
-    return ['주변 관찰',s.heard||'잠시 걸음을 멈추고 주변 소리를 들어 보자.'];
+    return ['흔적 추적',s.heard||'잠시 걸음을 멈추고 주변 소리를 들어 보자.'];
   }
   function ink(g,b,color,outline,bright){
-    const pixels=dots[b.type==='print'?b.kind:b.type];
+    if(b.type==='print'){
+      const n=bright?12:9;
+      return Footprints.draw(g,b,n,[color,bright?outline:null,null,bright?null:outline]);
+    }
+    const pixels=dots[b.type];
     const x=R(b.x),y=R(b.y);
     const a=atan2(b.dy,b.dx),dx=cos(a),dy=sin(a);
-    const width=b.type==='print'&&b.kind==='deer'?(b.id%4===1?1.4:b.id%4===0?.72:1):1;
     for(let j=0;j<2;j++){
       g.fillStyle=j?color:outline;
       for(const [u,v] of pixels){
-        const xx=R(x+v*dx-u*dy*width), yy=R(y+v*dy+u*dx*width);
+        const xx=R(x+v*dx-u*dy), yy=R(y+v*dy+u*dx);
         if(j)g.fillRect(xx,yy,1,1);
         else if(bright)g.fillRect(xx-1,yy-1,3,3);
         else g.fillRect(xx,yy+1,1,1);
@@ -239,56 +231,35 @@
     }
   }
   function paint(g,s){
-    const mode=s.observation,cam=s.cam,p=s.hero,sel=s.track;
+    const mode=s.observation,cam=s.cam,p=s.hero,v=s.trailGuide;
     g.save();
-    if(mode){
-      g.globalAlpha=.21*mode;g.fillStyle='#132328';g.fillRect(cam.x,cam.y,480,270);
-    }
     const openings=[];
     for(const b of s.roaming.visible(cam)){
       const d=distance(p,b),fade=min(1,3*(1-s.roaming.age(b)/b.life));
-      const known=record(s,b)?.includes(b);
       if(s.tutorial&&b.sign!=null&&b.sign>s.quest.count)continue;
-      const important=b.site!=null?b.id===Requests.ongoing(s)?.target&&!s.frontier.active.sites[b.site]?.found:
-        !Requests.ongoing(s)&&b.sign!=null&&!s.quest.sites[b.sign].found;
-      const marked=important||b===s.trace||b===s.reading?.b;
+      const chosen=b===v?.clue||b===v?.flight||b===s.reading?.b;
+      if(chosen&&d<=TrailGuide.range+28*mode){
+        openings.push({x:b.x,y:b.y,rx:23,ry:20,amount:.94});
+        continue;
+      }
+      const selected=b.id===v?.id,known=record(s,b)?.includes(b);
       const notable=b.type!=='print'||b.into||b.out||b.seq%3===1;
-      const area=(important?75:b.den?63:38)+min(1,s.listening/1.55)*22+(s.frontier.lessons.includes(b.kind)?14:0);
-      const active=mode*min(1,max(0,(area-d)/16))*(marked?1:known?.88:notable?.59:.06);
+      const area=(b.den?63:40)+min(1,s.listening/1.55)*22+(s.frontier.lessons.includes(b.kind)?14:0);
+      // The main clue and its revealed path are drawn once, after the
+      // weather pass. Do not highlight older or later steps underneath.
+      const dim=selected&&(v.clue||v.wave||v.tier==='quiet'||v.tier==='listen');
+      const strength=dim?0:b===s.trace?1:known?.6:notable?.48:.08;
+      const active=mode*min(1,max(0,(area-d)/16))*strength;
       if(active<.08){
         g.globalAlpha=fade*(b.wet?.21:.32);
         ink(g,b,b.wet?'#354e50':'#453225',b.wet?'#ddf2e9':'#d7bf82',false);
         continue;
       }
-      const x=R(b.x),y=R(b.y);
-      const pulse=.88+.12*sin(s.now*2.8-b.seq*.8);
-      g.globalAlpha=active*fade*pulse;
-      const halo=g.createRadialGradient(x,y,1,x,y,12);
-      halo.addColorStop(0,'#ffac33e5');halo.addColorStop(1,'#ffbb3300');
-      g.fillStyle=halo;g.fillRect(x-12,y-12,24,24);
-      const old=known&&b!==sel;
-      g.globalAlpha=fade*min(1,active+.2)*(old?.58:1);
-      ink(g,b,old?'#ffb355':s.roaming.age(b)<28?'#fffddb':'#ffde74','#683e21',true);
-      if(important){
-        g.globalAlpha=active;
-        for(let i=0;i<3;i++){
-          const u=(s.now*.54+i*.333)%1;
-          g.fillStyle=i===1?'#fffddd':'#ffc34d';g.globalAlpha=active*sin(u*PI);
-          g.fillRect(x+R(sin(i*2.1+.5)*8),y-R(6+u*15),2,2);
-        }
-        g.fillStyle='#fff2b7';g.globalAlpha=active*pulse;
-        for(let i=-3;i<=3;i++)g.fillRect(x-3+abs(i),y-13+i,7-abs(i)*2,1);
-        g.fillStyle='#895921';g.fillRect(x-1,y-14,3,3);
-      }
-      if(active>.28)openings.push({x,y,rx:18,ry:16,amount:active*.85});
-      if(known&&b===s.trace){
-        g.fillStyle='#fff3b9';
-        for(let k=-3;k<=3;k++){
-          const a=10-abs(k);
-          g.fillRect(R(x+b.dx*a-b.dy*k),R(y+b.dy*a+b.dx*k),2,2);
-        }
-      }
+      g.globalAlpha=fade*min(1,active+.18);
+      ink(g,b,selected||!v&&b===s.track?'#ff7165':'#e6cca2','#43242a',true);
+      if(active>.28)openings.push({x:b.x,y:b.y,rx:18,ry:16,amount:active*.85});
     }
+    if(v?.wave)for(const b of v.wave.marks)openings.push({x:b.x,y:b.y,rx:17,ry:16,amount:.83});
     g.restore();
     return openings;
   }

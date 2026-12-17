@@ -611,6 +611,24 @@
       case 'rustle':
         rustle(out,t,.43,1600,520,.13,.058);rustle(out,t+.23,.49,1900,340,.08,.065);
         break;
+      case 'trailStep':
+        for(const offset of [0,.17,.61,.79]){
+          const level=offset<.3?.125:.09;
+          rustle(out,t+offset,.145,580,150,level,.013);
+          rustle(out,t+offset+.04,.2,2460,920,level*.58,.035);
+        }
+        break;
+      case 'snuffle':
+        for(const offset of [0,.34]){
+          rustle(out,t+offset,.27,280,670,.125,.067);
+          tone(out,t+offset,.19,115,73,.045,'triangle',.065);
+        }
+        break;
+      case 'hind':
+        tone(out,t,.51,239,332,.045,'triangle',.15);
+        tone(out,t+.33,.47,331,196,.052,'triangle',.04);
+        rustle(out,t,.82,780,460,.098,.18);
+        break;
       case 'howl':
         for(const n of [1,2,3]){
           tone(out,t,.42,219*n,374*n,.059/n,'sine',.2);

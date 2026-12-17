@@ -63,7 +63,7 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
   assert(await ev(time => scene.paused && scene.resuming && scene.arriving && scene.intro===time, intro));
   await tap('Enter'); await tick(3.6);
   assert(await ev(() => scene.tutorial?.first && !scene.tutorial.buddy && !scene.arriving && !scene.tale.modal));
-  await typeCheck('도윤이 하던 말', '흔적 찾기');
+  await typeCheck('도윤이 하던 말', '붉은 발자국');
   await page.reload(); await tick(.1); await tap('Enter'); await tick(.8);
   assert(await ev(() => scene.tutorial?.first && !scene.arriving && !scene.tale.modal && !sounds.includes('doorOpen')));
   await click('skipLesson');
@@ -100,7 +100,8 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
   const zone = await ev(() => scene.tale.lead());
   assert(zone.search && zone.radius>=90);
   await place(zone.x+6,zone.y+6);
-  await tap('q');await tick(.36);
+  await tick(.2);
+  assert(await ev(() => !scene.tracking && scene.tale.search.progress>0));
   assert(!await ev(() => scene.tale.q.traces.includes('first')));
   await tick(.89);await reload();
   assert(await ev(() => scene.tale.q.traces.includes('first') && !scene.tale.lead().search));
@@ -172,7 +173,7 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
 
   async function walkToSite() {
     let pressed=[];
-    for (let i=0; i<94; i++) {
+    for (let i=0; i<180; i++) {
       const [dx,dy] = await ev(() => {
         const a = scene.tale.mark();
         return [a.x-scene.hero.x, a.y-scene.hero.y];
