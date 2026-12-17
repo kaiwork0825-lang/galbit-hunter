@@ -17,7 +17,7 @@
     function open(contact=null,tab=0,target=null){
       if(b.opened||s.tutorial||s.arriving||s.lens||s.meals.modal||s.meals.action||s.journey.busy||s.journey.panel||s.work||s.paused||s.shop||s.journey.mounted)return;
       enter();s.focus=0;s.tracking=false;s.hover=s.near=null;
-      b.opened=true;b.time=s.now;b.tabs=1+FieldNotes.tabs.length;b.tab=tab;b.page=0;b.index=0;b.form=0;mouse={};
+      b.opened=true;b.time=s.now;b.tabs=2+FieldNotes.tabs.length;b.tab=tab;b.page=0;b.index=0;b.form=0;mouse={};
       const a=Requests.job(s),pin=Contracts.jobs[s.frontier.pin];
       const near=contact||Villagers.near(s);
       const selected=a||pin;
@@ -30,16 +30,17 @@
         first=Contracts.jobs.find(q=>q.zone===zone&&!Requests.complete(s,q))||Contracts.jobs[zone*10];
       }
       jump(first.zone,first.i);
-      if(tab&&target)FieldNotes.locate(b,target);
+      if(tab===4)StoryUI.select(s,b,s.tale.q.chapter);
+      else if(tab&&target)FieldNotes.locate(b,target);
       MarshAudio.play('page');resume();
     }
     function close(){
       if(!b.opened)return;
       b.opened=false;s.pointer.inside=false;resume();MarshAudio.play('page');
     }
-    function change(n){b.tab=n;b.index=b.page=b.form=0;b.notice='';b.receipt=null;confirm=false;MarshAudio.play('page')}
+    function change(n){b.tab=n;b.index=b.page=b.form=0;if(n===4)StoryUI.select(s,b,s.tale.q.chapter);b.notice='';b.receipt=null;confirm=false;MarshAudio.play('page')}
     function find(q){
-      s.frontier.pin=q.key;s.saveRequested=true;close();map();
+      s.tale.guide(false);s.frontier.pin=q.key;s.saveRequested=true;close();map();
       s.atlas.center(Villagers.spot(q));
     }
     function go(q){
@@ -56,7 +57,7 @@
       if(!Requests.available(s,q)){b.notice='이 지역 의뢰 다섯 개를 먼저 마치세요.';return}
       const active=Requests.job(s);
       if(active&&active!==q){jump(active.zone,active.i);return}
-      if(active&&!Requests.ready(s,q)){close();map();s.atlas.focus();return}
+      if(active&&!Requests.ready(s,q)){s.tale.guide(false);close();map();s.atlas.focus();return}
       if(Ecology.dist(s.hero,Villagers.spot(q))>36){find(q);return}
       if(active){
         const extra=Gear.reward(q,s);
@@ -72,6 +73,8 @@
       if(code==='Escape'||code==='KeyN'){close();return}
       if(code==='KeyM'){close();map();return}
       if(code==='Tab'){change((b.tab+b.tabs+(reverse?-1:1))%b.tabs);return}
+      if(code==='KeyL'){if(b.tab===4)close();else change(4);return}
+      if(b.tab===4){StoryUI.key(s,b,code,trigger);return}
       if(b.tab){window.FieldNotes?.key(s,b,code,trigger);return}
       if(code==='ArrowLeft'||code==='KeyA')jump(b.zone-1);
       else if(code==='ArrowRight'||code==='KeyD')jump(b.zone+1);
@@ -183,14 +186,19 @@
       const shortcuts=(items,x=271,y=477)=>{
         if(!s.pointer.touch){MenuArt.shortcuts(g,d,items,x,y,true,14,13);return}
         const hint=['의뢰를 고르고 주민 위치를 확인하세요.','장비를 선택하면 개량 효과가 나타납니다.',
-          '그림 아래 화살표로 빛깔을 살펴보세요.','왼쪽 목록에서 다른 장을 열어 보세요.'][b.tab];
+          '그림 아래 화살표로 빛깔을 살펴보세요.','왼쪽 목록에서 다른 장을 열어 보세요.','장의 제목을 눌러 기록을 확인하세요.'][b.tab];
         text(hint,x,y,15,dull,'center',339);
       };
       const brush={text,lines,hit,button,rule,portrait,shortcuts,word,rect,cut,icon,ink,dull,cream,green,red,ochre,action:f=>trigger=f};
       parchment(g,rect,cut);
-      const tabs=['주민 의뢰',...(window.FieldNotes?.tabs||[])];b.tabs=tabs.length;
-      tabs.forEach((name,i)=>button(96+i*89,51,84,31,name,()=>change(i),b.tab===i));
+      const tabs=['주민 의뢰',...(window.FieldNotes?.tabs||[]),'이야기'];b.tabs=tabs.length;
+      let tx=95;
+      tabs.forEach((name,i)=>{
+        const width=[80,53,80,66,66][i];
+        button(tx,51,width,31,name,()=>change(i),b.tab===i);tx+=width+3;
+      });
       button(824,51,37,31,'×',close);
+      if(b.tab===4){StoryUI.book(g,s,b,brush,map);return}
       if(b.tab){FieldNotes.render(g,s,b,brush);return}
       const q=current(),a=Requests.job(s),o=Districts.areas[b.zone],done=Requests.complete(s,q);
       const count=Requests.trust(s,b.zone),locked=!Districts.open(s,b.zone),ready=Requests.ready(s,q),p=Villagers.spot(q);

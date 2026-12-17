@@ -213,7 +213,8 @@
     }
     function tracking(){
       if(!s.tracking||s.fieldDone||s.reward||s.near||s.approach||s.returning||s.hintTime>0&&!s.evening)return;
-      const [title,detail]=Trails.message(s);
+      const story=StoryField.sense(s,s.tale)||s.tale.cat?.message();
+      const [title,detail,reading]=s.reading||s.explanation>0&&s.track?Trails.message(s):story||Trails.message(s);
       g.font='16px Neo,monospace';
       const tw=g.measureText(title).width,dw=g.measureText(detail).width;
       const w=min(424,max(306,R(tw)+76,R(dw)+66));
@@ -225,7 +226,7 @@
       const font=width=>min(16,Math.floor(16*(w-60)/max(1,width)));
       word(title,x+47,y+17,font(tw),amber,'left');
       word(detail,x+47,y+40,font(dw),light,'left');
-      if(s.reading)rect(x+6,y+56,(w-12)*s.reading.progress,2,amber);
+      if(reading||s.reading)rect(x+6,y+56,(w-12)*(reading||s.reading.progress),2,amber);
       return box;
     }
     function navigation(trackBox,jobBox){
@@ -297,10 +298,10 @@
       const cx=s.cam.x,cy=s.cam.y;
       if(!s.tutorial){
         if(!s.journey.mounted)leather.field();
-        assignment();
-        const jobBox=s.book.field(g,{word,cut,key,rect});
+        if(!s.tale.guided)assignment();
+        const jobBox=s.tale.guided?s.tale.field(g,{word,cut,key,rect}):s.book.field(g,{word,cut,key,rect});
         place();
-        const trackBox=tracking();
+        const trackBox=s.tale.guided&&s.tale.near()?null:tracking();
         navigation(trackBox,jobBox);
         JourneyUI.field(g,s,{word,rect,key,cut});
         Villagers.field(g,s,{word,rect,key,cut});Discoveries.field(g,s,{word,rect,key,cut});
@@ -367,7 +368,7 @@
         else if(id==='skipLesson')b.hidden=!lesson||on||s.arriving||s.atlas.opened||!!lesson.result||!!s.meals.pack||!!s.meals.wheel;
         else if(lesson?.result)b.hidden=true;
         else if(lastMeal&&!on)b.hidden=true;
-        else if(s.atlas.opened||s.book.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
+        else if(s.tale?.modal||s.atlas.opened||s.book.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
         else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
         else if(id==='atlas')b.hidden=!!lesson||on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
@@ -392,7 +393,7 @@
       buttons.sound.setAttribute('aria-pressed',String(lastSound==='playing'));
       buttons.expand.setAttribute('aria-pressed',String(!!document.fullscreenElement));
       helpIndex(helpPage);
-      document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.book.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
+      document.getElementById('game').style.cursor=on||s.tale?.modal||lesson?.result||s.shop||s.atlas.opened||s.book.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
     }
     function positionButton(b,[x,y,w,h]){
       Object.assign(b.style,{left:x/9.6+'%',top:y/5.4+'%',width:w/9.6+'%',height:h/5.4+'%'});
@@ -404,14 +405,15 @@
       b.onpointerenter=()=>{hover=id};b.onpointerleave=()=>{if(hover===id)hover=''};
       b.onclick=()=>{b.blur();if(id!=='sound')MarshAudio.play('click');fn()};
     }
-    const onOverlay=s=>s.atlas.opened||s.journey.panel||s.book.opened||s.lens||s.journey.busy||s.meals.modal||s.shop||dialog()||s.journey.mounted||s.arriving;
+    const onOverlay=s=>s.tale?.modal||s.atlas.opened||s.journey.panel||s.book.opened||s.lens||s.journey.busy||s.meals.modal||s.shop||dialog()||s.journey.mounted||s.arriving;
     function render(){
       meals.reset();
       if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state()||lastWork!==!!s.work||lastConfirmed!==Quests.confirmed(s.quest)||lastMeal!==!!(s.meals.modal||s.meals.action))sync();
       g.save();g.scale(2,2);
       if(s.evening&&!onOverlay(s))buttons.settle.hidden=!leather.visible('settle');
       s.peril.aid=null;
-      if(s.peril.revive&&!s.paused)Threats.overlay(g,s,{word,cut,rect,key});
+      if(s.tale.modal)s.tale.render(g,{word,plate,icon,rect,cut,key});
+      else if(s.peril.revive&&!s.paused)Threats.overlay(g,s,{word,cut,rect,key});
       else if(s.book.opened)s.book.render(g,{word,icon,cut,rect});
       else if(s.atlas.opened){
         s.atlas.render(g,{word,icon,cut,rect});

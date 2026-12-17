@@ -97,7 +97,7 @@
     if(ongoing(s)||!available(s,q)||complete(s,q)||dist(contact(q),s.hero)>36)return false;
     const a=plan(s,q);
     if(!a){s.book.notice='지금은 흔적을 찾을 수 없습니다. 다른 의뢰를 골라 주세요.';return false}
-    s.frontier.active=a;s.frontier.pin=-1;
+    s.frontier.active=a;s.frontier.pin=-1;s.tale?.guide(false);
     s.roaming.assign(a);
     s.quest.card=0;s.track=s.trace=s.compared=null;s.saveRequested=true;
     MarshAudio.play('page');show(s,q.name+'  ·  '+(q.type==='food'?'고기 '+q.amount+'점을 모으세요.':'M 지도에서 첫 단서를 확인하세요.'),4);

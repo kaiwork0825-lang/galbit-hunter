@@ -140,6 +140,13 @@
       owners.set(id,a);animals.push(a);locate(a);
       return a;
     }
+    function sentry(kind,id,x,y){
+      if(owners.has(id))return;
+      const a=add(kind,x,y,id);
+      Ecology.individual(a,Ecology.random(s.runSeed^id));
+      a.calm=0;a.time=52;
+      if(kind==='croc')a.state='submerged';
+    }
     function populate(){
       // Sample habitats once, including both sides of the old map boundary.
       // A mostly aquatic cell is deliberately quieter than a meadow.
@@ -262,7 +269,7 @@
       if(now>alertAt&&distance(a,s.hero)<285){fx('alert',a.x);alertAt=now+1.5}
     }
     function spook(x,y,r){
-      for(const a of animals)if(a.alive&&a.activity!=='flee'&&a.state!=='fly'&&hypot(x-a.x,y-a.y)<r){
+      for(const a of animals)if(a.alive&&!a.storyAnimal&&a.activity!=='flee'&&a.state!=='fly'&&hypot(x-a.x,y-a.y)<r){
         if(a.warning>0){a.direct=true;a.from={x,y};a.warning=min(a.warning,.3)}
         else alert(a,x,y,true);
       }
@@ -418,7 +425,7 @@
       advanceRest();
       now+=dt;Threats.begin(s,dt);
       for(const a of animals){
-        if(!a.alive)continue;
+        if(!a.alive||a.storyAnimal)continue;
         a.debt+=dt;
         if(pendingRest?.group.has(a))continue;
         if(a.debt<1.75&&abs(a.x-s.hero.x)+abs(a.y-s.hero.y)>1150)continue;
@@ -552,6 +559,7 @@
       const local=[],far=new Set();
       tidy();
       for(const a of animals){
+        if(a.storyAnimal)continue;
         const route=a.pursuit?.route||a.retreat;
         if(route?.length&&!Ecology.terrain(a.kind,a.x,a.y))Object.assign(a,route[0]);
         a.pursuit=a.retreat=null;a.hostileWait=0;a.direct=false;
@@ -577,7 +585,7 @@
       const r=n=>Math.round(n*1000)/1000;
       const snap=b=>[b.id,b.seq,b.type,r(b.x),r(b.y),r(b.dx),r(b.dy),r(b.time),b.sign,r(b.life),
         (+b.into)|(+b.out<<1)|(+b.running<<2)|(+b.wet<<3)|(+!!b.den<<4),b.site];
-      const residents=animals.filter(a=>a.alive).map(({meta,...a})=>a);
+      const residents=animals.filter(a=>a.alive&&!a.storyAnimal).map(({meta,...a})=>a);
       return {now,seed,populated,residents,prints:traces.filter(active).map(snap)};
     }
     function restore(state){
@@ -630,7 +638,7 @@
       }
       return true;
     }
-    return {animals,traces,step,spook,near,visible,age,snapshot,restore,pass,advanceRest,settle,assign,release,get now(){return now}};
+    return {animals,traces,step,sentry,spook,near,visible,age,snapshot,restore,pass,advanceRest,settle,assign,release,get now(){return now}};
   }
   window.Roaming={create,metres};
 })();

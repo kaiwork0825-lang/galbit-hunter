@@ -70,7 +70,7 @@
       cam.y=cam.rawY=R(clamp(hero.y-hero.viewY,Y,H-VH));
       scene.region=Land.location(o.x,o.y);scene.placeTime=4.2;
       scene.track=scene.trace=scene.compared=null;scene.labels=[];scene.pointer.inside=false;
-      Weather.reset(scene);scene.roaming.pass(trip.elapsed,true);ui.sync();
+      Weather.reset(scene);scene.roaming.pass(trip.elapsed,true);scene.tale.cat?.pass(trip.elapsed);ui.sync();
     }
   });
   let journey=scene.journey=makeJourney(),car=journey.car,expedition;
@@ -139,6 +139,25 @@
     journey.reset();Frontier.loadCamps(scene);Weather.reset(scene);
     roaming=Roaming.create(scene,makeAnimal,{burst,ripple,fx});
     scene.roaming=roaming;animals=scene.marks=roaming.animals;
+    scene.tale=Tale.create(scene,{enter(){clearInput();begin()},sync(){ui?.sync()},hint,report,fx,burst,ripple,makeAnimal,
+      homecoming(){
+        const elapsed=max(0,Outposts.cycle*scene.dayLength-stageAge);
+        stageAge=scene.phase=0;scene.sun=Daylight.path(0);scene.cold=scene.evening=false;
+        const c=scene.frontier;c.days++;journey.mornings++;c.health=100;c.injury=c.bleed=0;
+        scene.warmth=1;Threats.reset(scene);scene.tracking=false;
+        Object.assign(hero,{x:camp.x,y:camp.y+17,up:false,down:true,stamina:1,sneak:false,exhausted:false,recovery:0});
+        Object.assign(car,{x:camp.x-64,y:camp.y+27,hx:1,hy:0,speed:0,fuel:1,reserve:1,vx:0,vy:0});
+        Object.assign(cam,{x:camp.x-240,y:camp.y-143,rawX:camp.x-240,rawY:camp.y-143});
+        scene.meals.fullness=max(scene.meals.fullness,76);scene.meals.hydration=max(scene.meals.hydration,84);
+        scene.home=true;scene.fieldDone=scene.quest.done&&!c.settled;
+        scene.region=Land.location(hero.x,hero.y);scene.placeTime=4.2;scene.track=scene.trace=scene.compared=null;
+        Weather.reset(scene);roaming.pass(elapsed,true);ui.sync();
+      },
+      returnAlone(skip){
+        if(skip){disembark();begin()}
+        else{scene.arriving=true;scene.intro=0;sound.drive(0);ui.sync()}
+      }
+    },archive!==undefined||day>1);
     if(!scene.tutorial)atlas.reset();
     report(day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
     if(!skipIntro)sound.drive(0);
@@ -162,10 +181,12 @@
     if(!scene.tutorial&&scene.tutorialDue&&scene.day===1){startLesson(true);return}
     if(scene.tutorial){
       scene.mode='play';
-      Tutorial.tick(scene,0,report);
+      Tutorial.tick(scene,0,report);Doyun.tick(scene,0);
       updateAim();ui.sync();return;
     }
-    report(scene.day+'일차 의뢰, '+scene.quest.name+'. Q로 관찰하고 E로 흔적을 조사하세요.');
+    if(scene.day===1&&!scene.tale.films.includes('prologue')){scene.tale.play('prologue');return}
+    report(scene.tale.guided?'이야기 수첩은 L, 지도는 M으로 펼칩니다. '+scene.tale.current.hint:
+      scene.day+'일차 의뢰, '+scene.quest.name+'. Q로 관찰하고 E로 흔적을 조사하세요.');
     updateAim();ui.sync();
   }
   // Keep the live expedition in memory, including in-progress work and the
@@ -182,7 +203,7 @@
   }
   function leaveLesson(){
     if(!scene.tutorial||!expedition)return;
-    const done=!!scene.tutorial.result;
+    const done=!!scene.tutorial.result,first=scene.tutorial.first;
     storage.set('tutorial.v1',done?2:storage.get('tutorial.v1')||1);
     clearInput();sound.drive();
     const {state,camera,gust}=expedition;
@@ -194,7 +215,10 @@
     journey=scene.journey;car=journey.car;
     hero=scene.hero;animals=scene.marks;roaming=scene.roaming;
     pointer.x=pointer.sx+cam.x;pointer.y=pointer.sy+cam.y;pointer.inside=false;
-    if(scene.arriving){
+    if(first&&scene.day===1&&!scene.tale.q.memories.includes('prologue')){
+      scene.awaitDeparture=scene.paused=scene.arriving=false;
+      scene.intro=Arrival.duration;scene.tale.play('prologue');
+    }else if(scene.arriving){
       scene.awaitDeparture=scene.paused=false;
       disembark();
     }else{
@@ -207,7 +231,7 @@
     if(scene.mode==='ready'){scene.mode='play';ui.sync()}
   }
   function toggleMap(){
-    if(scene.tutorial?.result||scene.book?.opened||!playMode()||scene.shop||scene.paused||scene.work||scene.arriving||scene.lens?.shot||journey.panel||journey.busy)return;
+    if(scene.tale.modal||scene.tutorial?.result||scene.book?.opened||!playMode()||scene.shop||scene.paused||scene.work||scene.arriving||scene.lens?.shot||journey.panel||journey.busy)return;
     const close=atlas.opened;
     clearInput();if(close)atlas.close();else atlas.open();
     sound.play('page');report(close?'지도를 접었습니다.':'탐험 지도와 의뢰 수첩');ui.sync();
@@ -228,6 +252,7 @@
     ui.sync();
     if(scene.arriving&&!scene.awaitDeparture)sound.drive(value?undefined:scene.intro);
     report(value?'일시정지':'계속하기');
+    if(!value&&!scene.tutorial&&scene.tale.q.pending==='prologue'&&!scene.tale.modal)scene.tale.play('prologue');
   }
   function proceed(){
     if(scene.paused)pause(false);
@@ -290,22 +315,23 @@
     },
     confirmRestart:()=>{
       if(scene.tutorial||!scene.paused||!scene.resetAsked)return;
-      Expedition.clear();prepare(1);
+      Expedition.clear();scene.tutorialDue=!storage.get('tutorial.v1');prepare(1);
     }
   });
   const restoreGame=()=>{
     const snapshot=Expedition.read();
     if(!snapshot){prepare(1);return}
     try{
-      prepare(snapshot.day+Number(snapshot.next),snapshot.runSeed||(snapshot.next?undefined:0),snapshot.plan,false,snapshot.frontier);
+      prepare(snapshot.day+Number(snapshot.next),snapshot.runSeed||(snapshot.next?undefined:0),snapshot.plan,false,snapshot.frontier||{});
       if(Expedition.restore(scene,snapshot)){
+        scene.tale.cat?.bind();
         stageAge=scene.phase;
         if(!snapshot.next){sound.drive();report(scene.day+'일차  ·  '+scene.quest.name+' 의뢰를 이어갑니다.')}
         ui.sync();return;
       }
     }catch{}
     // Discard only the incompatible expedition, never the map or the wallet.
-    Expedition.clear();prepare(1);
+    Expedition.clear();scene.tutorialDue=!storage.get('tutorial.v1');prepare(1);
   };
   restoreGame();
   // Show the opening on initial launch, never between days or after a
@@ -441,7 +467,7 @@
     if(!animal)return;
     if(scene.tutorial&&!Tutorial.ready(scene,animal,bandFor(animal)))return;
     if(!Districts.allowed(scene,animal.x,animal.y)){hint(Districts.boundary(scene,animal.x,animal.y),2);return}
-    const reason=Requests.locked(scene,animal);
+    const reason=scene.tale.cat?.blocked(animal)||Requests.locked(scene,animal);
     if(reason){hint(reason,3);return}
     if(Quests.locked(scene,animal)){hint('조사하지 않은 의뢰 단서가 남아 있습니다.',2);return}
     const band=bandFor(animal);
@@ -494,8 +520,9 @@
     }
     const x=p.x+dx*8,y=p.y-13+dy*6;
     missiles.push({x,y,sx:x,sy:y,tx:to.x,ty:to.y,age:0,hit:hit?animal:null,
-      duration:.065+min(span,scene.range)/1140,dx,dy,stealth:p.sneak});
-    p.cast=.21;p.cool=.47;
+      duration:.065+min(span,scene.range)/1140,dx,dy,stealth:p.sneak,
+      vital:animal.storyAnimal?Lens.vitals(scene,animal):null});
+    p.cast=.21;p.cool=scene.tale.special?2.38:.47;
     fx('report',p.x);
   }
   function approach(b){
@@ -537,6 +564,7 @@
   function playerStep(dt){
     const p=hero;
     let [x,y]=moveDir();
+    if(p.cool>1&&p.cool-dt<=1)fx('bolt',p.x);
     p.cool=max(0,p.cool-dt);p.cast=max(0,p.cast-dt);p.step-=dt;
     p.sneak=sneaking();
     if(groundHeld)walkTo=Land.route(hero,pointer);
@@ -641,7 +669,7 @@
       p.flash=p.strike=p.grace=p.status=0;scene.home=true;
       scene.fieldDone=scene.quest.done&&!c.settled;scene.hintTime=0;scene.track=scene.trace=scene.compared=null;
       scene.labels=[];scene.meals.fullness=max(35,scene.meals.fullness);scene.meals.hydration=max(40,scene.meals.hydration);
-      Weather.reset(scene);roaming.pass(skipped,true);
+      Weather.reset(scene);roaming.pass(skipped,true);scene.tale.cat?.pass(skipped);
       scene.region=Land.location(hero.x,hero.y);ui.sync();
     }
     if(r.returned)roaming.advanceRest();
@@ -652,6 +680,7 @@
     }
   }
   function update(real){
+    if(scene.tale.modal){scene.tale.tickModal(real);return}
     if(scene.book.opened){scene.book.tick(real);return}
     if(scene.paused||scene.shop||atlas.opened||journey.panel||!playMode())return;
     const meals=scene.meals;
@@ -666,6 +695,7 @@
       return;
     }
     if(scene.tutorial?.result)return;
+    if(scene.tutorial)Doyun.tick(scene,real);
     if(!scene.tutorial&&(scene.peril.revive||scene.frontier.health<=0||scene.warmth<=0)){rescue(real);return}
     if(!scene.tutorial&&!journey.busy&&!scene.work&&!meals.cook)Threats.tick(scene,real);
     if(meals.cook||meals.action){
@@ -744,6 +774,7 @@
     workIfReady();
     if(scene.work)return;
     roaming.step(dt);
+    scene.tale.step(dt,real);
     for(let m of missiles){
       m.age+=real;
       const s=min(1,m.age/m.duration);
@@ -751,7 +782,8 @@
       m.x=m.sx+(m.tx-m.sx)*s;m.y=m.sy+(m.ty-m.sy)*s-5*sin(Math.PI*s);
       if(s>=1){
         const struck=m.hit;
-        if(struck)capture(struck,m.stealth);
+        if(m.vital){scene.tale.cat.resolve(m.vital,m);roaming.spook(hero.x,hero.y,245)}
+        else if(struck)capture(struck,m.stealth);
         else{
           Lens.contact(scene,null,m);fx('miss',m.x);const wet=Marsh.wet(m.x,m.y);
           burst(m.x,m.y,6,wet?'water':'dust');if(wet)ripple(m.x,m.y);
@@ -775,7 +807,9 @@
   function drawActor(a,t){
     const self=a===hero,x=R(a.x),y=R(a.y),wet=Marsh.wet(x,y),fly=a.flight||0,w=self?10:Wildlife.sizes[a.kind][0]/2;
     const kneeling=self&&journey.rest&&!journey.rest.sleep;
-    const draw=()=>self?Threats.hunter(g,scene,()=>scene.meals.action?Hunter.provision(g,a,scene.meals.action):
+    if(self)a.etched=scene.tale.special;
+    const draw=()=>self&&scene.tale.modal?.film==='ending'&&!scene.tale.modal.replay?
+      Afterword.drawActor(g,scene,scene.tale.modal):self?Threats.hunter(g,scene,()=>scene.meals.action?Hunter.provision(g,a,scene.meals.action):
       kneeling?Hunter.inspect(g,a,t,clamp((journey.rest.t-.69)/1.85,0,1)):
       scene.reading?Hunter.inspect(g,a,t,scene.reading.progress):Hunter.draw(g,a,t)):Wildlife.draw(g,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat,a.scale,Wildlife.bare(a));
     if(wet&&!fly){
@@ -817,7 +851,8 @@
     if(a.lair===true)return {x:a.x,y:a.y-8,rx:38,ry:31,amount:.87};
     if(a.village)return {x:a.x,y:a.y-14,rx:a.house?48:19,ry:a.house?48:30,amount:.92};
     if(a.field)return {x:a.x,y:a.y-9,rx:44,ry:32,amount:.65};
-    if(a===Arrival.park||a===camp||a.flight)return;
+    if(a.companion)return {x:a.x,y:a.y-14,rx:19,ry:30,amount:.91};
+    if(a.taleProp||a===Arrival.park||a===camp||a.flight)return;
     const [w,h]=Wildlife.sizes[a.kind];
     const fallen=a.fall!==undefined;
     const focus=a===scene.hover||a===scene.bodyHover||a===scene.near||a===scene.approach;
@@ -832,6 +867,12 @@
       const width=VW/zoom,height=VH/zoom;
       const left=clamp(276+(view.x-cam.x-276)*pull-width/2,0,VW-width);
       main.drawImage(field,left,(VH-height)*pull,width,height,0,0,1920,1080);
+    }else if(scene.tale.modal?.film==='ending'&&scene.tale.q.fallen&&!scene.tale.modal.replay){
+      const film=scene.tale.modal,a=scene.tale.q.fallen;
+      const z=1+1.92*smooth(clamp(film.time/3.45,0,1)),w=480/z,h=270/z;
+      const left=clamp(a.x-cam.x+(film.start.x<a.x?-8:8)-w/2,0,480-w);
+      const top=clamp(a.y-cam.y-h*.56,0,270-h);
+      main.drawImage(field,left,top,w,h,0,0,1920,1080);
     }else if(scene.meals.wheel||scene.meals.cook){
       const v=CampArt.view(scene);
       main.drawImage(field,v.x,v.y,v.w,v.h,0,0,1920,1080);
@@ -860,6 +901,10 @@
     const t=scene.now;
     sound.setNight(scene.sun.night,journey.warmth);
     sound.setEnvironment(scene);
+    // Full-screen memories already paint every pixel. Only the opening
+    // seconds beside the fallen animal still use the live terrain.
+    const m=scene.tale.modal;
+    if(m?.film&&(m.film!=='ending'||m.time>=5.1)){ui.render();return}
     g.save();g.translate(-cam.x,-cam.y);
     Marsh.paint(g,t,cam,scene.sun.p);
     Weather.ground(g,scene);
@@ -869,6 +914,11 @@
     Daylight.shade(g,scene,scene.arriving||journey.mounted||journey.rest||portrait?animals:[hero,...animals]);
     if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-8)Arrival.tracks(g,scene.intro);
     const gaps=scene.arriving||scene.work?[]:Trails.paint(g,scene);
+    scene.tale.ground(g,gaps);
+    if(scene.tale.modal?.film==='ending'&&scene.tale.q.fallen){
+      const a=scene.tale.q.fallen;
+      gaps.push({x:a.x,y:a.y-12,rx:85,ry:48,amount:1});
+    }
     for(let r of rings){
       let w=R(3+(1-r.life/.7)*12);
       g.globalAlpha=max(0,r.life*.95);
@@ -903,16 +953,18 @@
       if(o.x>cam.x-50&&o.x<cam.x+530&&o.y>cam.y-28&&o.y<cam.y+330)actors.push(o);
     }
     actors.push(camp);
-    Villagers.append(scene,actors);Dens.append(scene,actors);Discoveries.append(scene,actors);
+    Doyun.append(scene,actors);scene.tale.append(actors);Villagers.append(scene,actors);Dens.append(scene,actors);Discoveries.append(scene,actors);
     Marsh.depth(g,t,cam,actors,a=>{
       if(a===vehicle){
         g.save();
         const behind=o=>o&&o.y<a.y&&o.y>a.y-44&&abs(o.x-a.x)<44;
         if(!scene.arriving&&!journey.mounted&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
-        if(scene.arriving)Arrival.draw(g,scene.intro);
+        if(scene.arriving)Arrival.draw(g,scene.intro,!!scene.tutorial||scene.day===1&&!scene.tale.films.includes('prologue'));
         else Arrival.vehicle(g,car,t,scene.sun.night+scene.sun.amber*.27);
         g.restore();
-      }else if(a.point===true)Discoveries.draw(g,scene,a);
+      }else if(a.companion){oval(a.x,a.y,10,2,'#35282355');Doyun.draw(g,a.x,a.y,t,a)}
+      else if(a.taleProp)scene.tale.prop(g,a);
+      else if(a.point===true)Discoveries.draw(g,scene,a);
       else if(a.lair===true)Dens.paint(g,scene,a);
       else if(a.village)Villagers.paint(g,scene,a);
       else if(a.field){
@@ -931,6 +983,7 @@
     },opening,scene.arriving||sleeping?null:journey.mounted?car:hero,gaps);
     Marsh.canopy(g,t,scene.day,hero,cam,scene.sun.p);
     Flock.draw(g,scene);
+    scene.tale.cat?.air(g);SnowCabin.air(g,scene);
     if(scene.meals.wheel){
       const {dx,dy}=CampArt.view(scene);
       g.save();g.translate(dx,dy);drawActor(hero,t);g.restore();
@@ -977,6 +1030,7 @@
     if(atlas.opened){e.preventDefault();atlas.wheel(...guiPoint(e),e.deltaY)}
   },{passive:false});
   canvas.addEventListener('pointermove',e=>{
+    if(scene.tale.modal){canvas.style.cursor=scene.tale.move(...guiPoint(e))?'pointer':'default';return}
     if(scene.book.opened){canvas.style.cursor=scene.book.move(...guiPoint(e))?'pointer':'default';return}
     if(journey.panel){canvas.style.cursor=JourneyUI.move(journey,...guiPoint(e))?'pointer':'default';return}
     if(atlas.opened){atlas.move(...guiPoint(e));return}
@@ -1005,6 +1059,7 @@
   canvas.addEventListener('pointerdown',e=>{
     e.preventDefault();
     if(!playMode()||scene.paused||scene.shop||scene.tutorial?.result||scene.peril.revive)return;
+    if(scene.tale.modal){scene.tale.press(...guiPoint(e),e.button);return}
     if(atlas.opened){
       canvas.setPointerCapture(e.pointerId);
       const action=atlas.press(...guiPoint(e),e.button);
@@ -1053,7 +1108,8 @@
       return;
     }
     if(!scene.tutorial){
-      if(scene.book.clickField(x,y))return;
+      if(scene.tale.clickField(x,y)||scene.tale.interact(pointer.x,pointer.y))return;
+      if(!scene.tale.guided&&scene.book.clickField(x,y))return;
       const point=Discoveries.near(scene);
       if(point&&!scene.tracking&&abs(pointer.x-point.x)<40&&pointer.y<=point.y+14&&pointer.y>=point.y-76&&Discoveries.read(scene,point))return;
       const resident=Villagers.near(scene);
@@ -1115,6 +1171,10 @@
   const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'];
   window.addEventListener('keydown',e=>{
     if(scene.awaitDeparture||scene.peril.revive&&!scene.paused)return;
+    if(scene.tale.modal){
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      e.preventDefault();if(!e.repeat)scene.tale.key(e.code);return;
+    }
     if(scene.book.opened){
       if(e.ctrlKey||e.metaKey||e.altKey)return;
       e.preventDefault();if(!e.repeat)scene.book.keyDown(e.code,e.shiftKey);return;
@@ -1124,6 +1184,7 @@
       if(e.altKey||e.metaKey||e.ctrlKey)return;
       e.preventDefault();
       if(!e.repeat&&e.code==='KeyN'){readFromMap();return}
+      if(!e.repeat&&e.code==='KeyL'&&!scene.tutorial&&!journey.mounted){toggleMap();scene.book.open(null,4);return}
       if(!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))toggleMap();
       else atlas.keyDown(e);
       return;
@@ -1148,7 +1209,7 @@
     if(scene.paused&&!scene.resetAsked&&!e.ctrlKey&&!e.repeat&&ui.switchHelp(k)){
       e.preventDefault();return;
     }
-    if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyN','KeyJ','KeyZ','KeyH'].includes(k))return;
+    if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyN','KeyL','KeyJ','KeyZ','KeyH'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
     if(scene.tutorial?.result){
       if(k==='Enter'||k==='Escape'||k==='Space')leaveLesson();
@@ -1168,7 +1229,7 @@
     if(k==='Escape'||k==='KeyP'){pause(!scene.paused);return}
     if(scene.arriving&&!scene.paused){
       disembark();
-      if(k==='Enter'||k==='Space'||k==='KeyE')return;
+      if(scene.tale.modal||k==='Enter'||k==='Space'||k==='KeyE')return;
     }
     if(!scene.paused&&playMode()&&journey.busy)return;
     if(!scene.paused&&playMode()&&car.driving){
@@ -1195,6 +1256,7 @@
       if(movement.includes(k)||k==='KeyR'||k==='KeyB')closeLens();
       else if(!k.startsWith('Shift')&&!k.startsWith('Control')&&k!=='KeyC')return;
     }
+    if(k==='KeyL'){scene.book.open(null,4);return}
     if(k==='KeyN'){scene.book.open();return}
     if(k==='KeyJ'){journey.open();return}
     if(k==='KeyB'){shop(true);return}
@@ -1207,6 +1269,7 @@
         else readTrack(Tutorial.evidence(scene));
         return;
       }
+      if(!body&&scene.tale.interact())return;
       if(!body&&!scene.tracking&&Discoveries.read(scene,Discoveries.near(scene)))return;
       if(!body&&!scene.tracking&&Villagers.near(scene)){scene.book.open(Villagers.near(scene));return}
       if(!body&&!scene.tracking&&!Requests.near(scene,hero.x,hero.y,26)&&!Quests.near(scene,hero.x,hero.y,26)&&journey.near()){journey.open();return}
@@ -1236,7 +1299,7 @@
     }
   });
   function blur(){
-    if(scene.awaitDeparture||atlas.opened||scene.book.opened||journey.panel||scene.tutorial?.result)return;
+    if(scene.awaitDeparture||scene.tale.modal||atlas.opened||scene.book.opened||journey.panel||scene.tutorial?.result)return;
     if(scene.mode==='play'&&!scene.shop)pause(true);
     else clearInput();
   }
@@ -1244,7 +1307,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()});
   document.addEventListener('fullscreenchange',()=>{
     if(scene.awaitDeparture)return;
-    if(!document.fullscreenElement&&!scene.paused&&playMode()&&!scene.shop&&!atlas.opened&&!scene.book.opened&&!journey.panel)pause(true);
+    if(!document.fullscreenElement&&!scene.tale.modal&&!scene.paused&&playMode()&&!scene.shop&&!atlas.opened&&!scene.book.opened&&!journey.panel)pause(true);
     ui.sync();
   });
   // The game clock starts with the first playable frame, independently

@@ -25,7 +25,7 @@
   function boundary(s,x,y){
     const a=at(x,y);
     if(open(s,a.id))return '';
-    return a.name+'  ·  '+areas[a.id-1].name+' 핵심 의뢰로 개방';
+    return a.name+'  ·  이야기 '+a.id+'장 또는 '+areas[a.id-1].name+' 전설 사냥으로 개방';
   }
   function reserve(x,y){
     const a=at(x,y);

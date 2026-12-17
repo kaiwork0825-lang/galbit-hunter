@@ -121,6 +121,7 @@
       get bookTab(){
         if(s.tutorial||s.journey.mounted)return -1;
         if(selected?.point)return 3;
+        if(s.tale?.guided&&!album&&!selected)return 4;
         return album||selected?.kind&&!selected.evidence?2:0;
       },
       get bookTarget(){return detail?{kind:detail[1],coat:detail[0]}:selected}
@@ -197,7 +198,7 @@
       view.x=clamp(view.x,west+w,Land.east-w);
       view.y=clamp(view.y,north+h,Land.south-h);
     }
-    const mapGoal=()=>Requests.pin(s)?Villagers.spot(Requests.pin(s)):Requests.next(s)||Quests.next(s.quest);
+    const mapGoal=()=>s.tale?.guided?s.tale.lead():Requests.pin(s)?Villagers.spot(Requests.pin(s)):Requests.next(s)||Quests.next(s.quest);
     function clue(site){
       const task=Requests.ongoing(s);
       if(!task)return site;
@@ -205,8 +206,8 @@
       return {...site,story:Requests.job(s).name,evidence:evidence||{...site,id:task.target,kind:Requests.job(s).kind}};
     }
     function focus(){
-      const q=Requests.ongoing(s)||(Requests.pin(s)?{sites:[]}:s.quest),site=mapGoal()||s.camp;
-      const points=[s.hero,site,...q.sites.filter(a=>a.found)];
+      const q=s.tale?.guided?{sites:[]}:Requests.ongoing(s)||(Requests.pin(s)?{sites:[]}:s.quest),site=mapGoal()||s.camp;
+      const points=[s.hero,site,...q.sites.filter(a=>a.found),...(s.tale?.cat?.map()||[])];
       const x=points.map(a=>a.x),y=points.map(a=>a.y);
       const left=min(...x),right=max(...x),top=min(...y),bottom=max(...y);
       const zoom=clamp(min(6540/(right-left+540),3620/(bottom-top+490)),1,6.4);
@@ -364,6 +365,11 @@
       }
       if(!album&&!selected){
         const q=s.quest,goal=mapGoal();
+        if(s.tale?.guided&&x>=670){
+          if(inside(x,y,675,407,229,46)){s.tale.guide(false);focus();return}
+          if(inside(x,y,675,351,229,46)){if(goal)center(goal);else focus()}
+          return;
+        }
         if(Requests.pin(s)){
           if(inside(x,y,675,407,229,46)){s.frontier.pin=-1;s.saveRequested=true;focus();return}
           if(inside(x,y,675,351,229,46)){center(goal);return}
@@ -419,9 +425,16 @@
       const pin=pins.find(p=>inLabel(p,x,y))||
         pins.sort((a,b)=>hypot(x-a.x,y-a.y)-hypot(x-b.x,y-b.y)).find(p=>hypot(x-p.x,y-p.y)<7);
       if(pin){locate(pin.ride?'jeep':pin.id);return}
+      if(s.tale?.guided){
+        const site=hit(x,y,s.tale.cat?.map()||[],10);
+        if(site){
+          album=false;detail=selected=null;s.tale.cat.pin(site);center(site);return;
+        }
+      }
       const at=markerAt(x,y);
       if(at&&at.count>1){center(at.o);return}
-      const site=hit(x,y,(Requests.ongoing(s)||s.quest).sites.filter(a=>a.found),10);
+      if(s.tale?.guided&&mapGoal()&&hit(x,y,[mapGoal()],11)){center(mapGoal());return}
+      const site=!s.tale?.guided&&hit(x,y,(Requests.ongoing(s)||s.quest).sites.filter(a=>a.found),10);
       const selectedSpot=(at?.type==='note'?at.o:null)||(site&&clue(site))||at?.o;
       if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
       if(!s.tutorial){album=false;edit(unproject(x,y))}
@@ -587,21 +600,28 @@
         line(g,a,b,x,y,'#662e1980',1);
         rect(x-1,y-1,3,3,'#854927be');
       }
-      const q=s.quest,goal=mapGoal(),job=Requests.job(s),chosen=Requests.pin(s);
-      if(job){
+      const q=s.quest,goal=mapGoal(),job=Requests.job(s),chosen=Requests.pin(s),story=s.tale?.guided;
+      if(story){
+        for(const spot of s.tale.cat?.map()||[]){
+          const [x,y]=xy(spot);reserve(x,y,20,20);
+          if(spot.pinned)cut(x-11,y-11,23,23,'#ffd777',4);
+          cut(x-8,y-8,17,17,spot.seen?teal:red,3);print(spot.pinned?'◆':spot.seen?'✓':'?',x,y,15,cream);
+          if(view.zoom>2.5)zoneNotes.unshift([x,y-21,spot.name]);
+        }
+      }else if(job){
         const sites=Requests.ongoing(s).sites.map((site,step)=>({...site,step}));
         surveyedTrail(g,{plan:true,kind:job.kind,count:sites.length,sites,route:sites.map(o=>[o.x,o.y]),targetId:s.frontier.active.target});
       }else if(!chosen)surveyedTrail(g,q);
       if(goal){
         const [x,y]=xy(goal);
         reserve(x,y,24,24);
-        const radius=clamp(factor()*(Requests.ongoing(s)?goal.habitat?176:62:Quests.confirmed(q)?232:85),16,130);
+        const radius=clamp(factor()*(story?goal.radius||71:Requests.ongoing(s)?goal.habitat?176:62:Quests.confirmed(q)?232:85),16,130);
         g.save();g.translate(x,y);
         g.beginPath();g.ellipse(0,0,radius,radius*.83,-.16,0,PI*2);
         g.fillStyle='#c9601730';g.fill();
         g.strokeStyle=red;g.lineWidth=2;g.setLineDash([6,3]);g.stroke();
         g.restore();
-        if(!chosen)print(goal.contact?'!':'?',x,y,23,red);
+        if(story?goal.id===undefined||!s.tale.cat?.map().length:!chosen)print(goal.contact||goal.village?'!':'?',x,y,23,red);
       }
       for(const {o:p,x,y,type,count} of plotted){
         if(type==='animal'){
@@ -622,13 +642,13 @@
           print(n,x+9,y-8,14,ink);
         }
       }
-      if(!chosen)for(const site of (Requests.ongoing(s)||q).sites)if(site.found){
+      if(!story&&!chosen)for(const site of (Requests.ongoing(s)||q).sites)if(site.found){
         const [x,y]=xy(site);
         reserve(x,y,16,16);cut(x-7,y-7,15,15,teal,3);line(g,x-4,y,x-1,y+3,cream,2);line(g,x-1,y+3,x+4,y-4,cream,2);
       }
       for(const o of Districts.areas)if(Districts.open(s,o.id)&&!s.tutorial){
         const [x,y]=xy(o),pin=Contracts.jobs[s.frontier.pin];
-        const show=pin?.zone===o.id&&!Requests.ongoing(s);
+        const show=!story&&pin?.zone===o.id&&!Requests.ongoing(s);
         if((view.zoom>2.6||show)&&inside(x,y,X,Y,WW,HH)){
           reserve(x,y);cut(x-10,y-10,21,21,show?'#873628':'#3e5a45',4);
           print('!',x+1,y,18,cream);
@@ -729,11 +749,11 @@
         clusters?'숫자 표식 확대  ·  빈 곳에 메모':'빈 곳에 메모  ·  끌어서 이동';
       print(hint,56,481,15,muted,'left');
       if(api.bookTab>=0&&!editing){
-        const label=api.bookTab===3?'숲의 기억 보기':api.bookTab===2?(api.bookTarget?'사냥 일지에서 보기':'사냥 일지 전체 보기'):'주민 의뢰 수첩';
+        const label=api.bookTab===4?'이야기 수첩':api.bookTab===3?'숲의 기억 보기':api.bookTab===2?(api.bookTarget?'사냥 일지에서 보기':'사냥 일지 전체 보기'):'주민 의뢰 수첩';
         tab(329,466,203,28,(s.pointer.touch?'':'N  ')+label,true);
       }
       if(!s.pointer.touch&&!editing)MenuArt.shortcuts(g,{cut,word},[['M','닫기']],595,481,true);
-      print(editing?'표식 메모':selected?'탐사 기록':album?'야생 도감':s.tutorial?'연습 지도':chosen?'주민 위치':'추적 현황',677,58,22,ink,'left');
+      print(editing?'표식 메모':selected?'탐사 기록':album?'야생 도감':s.tutorial?'연습 지도':story?'이야기':chosen?'주민 위치':'추적 현황',677,58,22,ink,'left');
       if(!editing)tab(805,38,66,36,album||selected?'추적':'도감',album);
       tab(881,36,35,36,'×',false,brown);
       rect(675,82,230,1,'#90603989');
@@ -838,6 +858,19 @@
           print('조준경으로 1초간 관찰하세요.',790,429,15,muted);
           if(api.bookTab===2)print('사냥 일지  ·  전체 '+Object.keys(s.species).length+'종',790,466,15,teal);
         }
+      }else if(story){
+        const t=s.tale,n=t.current;
+        fitText((t.q.chapter+1)+'장   '+t.chapter.title,790,111,224,19,brown,'center');
+        print(Districts.areas[t.q.chapter].name,790,141,16,teal);
+        g.save();g.translate(677,158);g.scale(2/3,2/3);StoryUI.vignette(g,t.q.chapter,0,0);g.restore();
+        fitText(n.name,790,233,218,18,teal,'center');
+        const rows=MenuArt.wrap(g,t.cat?.help()||n.hint,221,15);
+        rows.slice(0,4).forEach((r,i)=>fitText(r,790,258+i*18,220,15,ink,'center'));
+        const dest=goal?(goal.name||'조사 구역')+'  ·  '+Quests.bearing(s.hero,goal)+' '+Roaming.metres(s.hero,goal)+' m':'근처에서 기다리기';
+        fitText(dest,790,334,225,16,brown,'center');
+        tab(676,351,230,41,goal?'조사 구역 확대':'내 주변 보기',true);
+        tab(676,407,230,41,job?'주민 의뢰 안내로 전환':'이야기 안내 끄기',false);
+        print(s.pointer.touch?'수첩에서 길잡이를 켜세요.':'L로 이야기 수첩 펼치기',790,469,15,muted);
       }else if(chosen){
         const p=Villagers.spot(chosen),o=Districts.areas[chosen.zone];
         fitText(o.name,790,111,224,16,teal,'center');

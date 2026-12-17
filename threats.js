@@ -244,7 +244,7 @@
       g.globalAlpha=min(1,p.flash+(c.bleed?.22+.08*sin(s.now*5):0));rect(0,0,960,540,grad);g.globalAlpha=1;
     }
     if(a?.alive||p.status>0){
-      const active=a?.alive&&a.pursuit,stage=active?.stage;
+      const active=a?.alive&&(a.storyAnimal?{stage:a.mode==='snarl'?'warn':a.mode}:a.pursuit),stage=active?.stage;
       const danger=stage==='warn'||stage==='rush';
       const str=active?Quests.bearing(s.hero,a)+'  ·  '+a.meta.name+'  '+max(1,Roaming.metres(s.hero,a))+' m':p.report;
       const prompt=danger?'옆으로 피하세요':active?a.kind==='croc'?'물가에서 물러서세요':'짐승이 다가옵니다':'';

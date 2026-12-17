@@ -242,14 +242,15 @@
 
   function setEnvironment(s) {
     if (!ctx || !active || !s.hero) return;
-    menu = s.paused || s.shop || s.atlas?.opened || s.book?.opened || s.journey.panel || s.meals?.pack || s.meals?.wheel || (s.mode !== 'play' && s.mode !== 'ready');
+    menu = s.tale?.modal || s.paused || s.shop || s.atlas?.opened || s.book?.opened || s.journey.panel || s.meals?.pack || s.meals?.wheel || (s.mode !== 'play' && s.mode !== 'ready');
     const car = s.journey.car;
     const rev = Math.round(unit(car.speed / 155)*28)/28;
     ease(motor.playbackRate, 1 + rev * 1.05, .18);
     ease(throttle.gain, !menu && car.driving && !car.ride ? .56 + rev * .4 : 0, .11);
     const focus = menu ? 0 : Math.round(unit(s.focus || 0) * 40) / 40;
     // Only the outdoor sounds recede. Footfalls, menus and action cues stay clear.
-    ease(outdoors.gain, menu ? .32 : s.meals?.cook ? .46 : 1 - focus * .66, .13);
+    const hush=s.tale?.cat?.hush||0;
+    ease(outdoors.gain, menu ? .32 : s.meals?.cook ? .46 : (1-focus*.66)*(1-hush*.78), hush?.51:.17);
     ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);
     ease(pulse.gain, focus * focus, .075);
     if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;
@@ -574,6 +575,42 @@
     const out = channel(pan);
     const t = ctx.currentTime;
     switch (name) {
+      case 'charcoal':
+        for(let i=0;i<7;i++)rustle(out,t+i*.144,.108,2900,1100,.056,.027);
+        break;
+      case 'motor':
+        tone(out,t,4.5,59,89,.052,'triangle',.36);rustle(out,t,4.4,650,270,.052,1.2);
+        for(let i=0;i<22;i++)rustle(out,t+i*.159,.19,330,92,.064,.04);
+        break;
+      case 'bolt':
+        rustle(out,t,.11,3800,900,.12);rustle(out,t+.17,.14,1500,4200,.095);
+        tone(out,t+.19,.13,840,420,.045,'triangle');
+        break;
+      case 'kindle':
+        for(let i=0;i<9;i++)rustle(out,t+i*.3,.42,1350,430,.044,.06);
+        break;
+      case 'memory':
+        [293.66,440,587.33,880].forEach((f,i)=>chime(out,t+i*.32,f,.061,2.4));
+        break;
+      case 'whistleup':case 'whistledown':{
+        const reply=name==='whistledown';
+        for(let i=0;i<2;i++){
+          const f=(reply?[1094,815]:[817,1099])[i],at=t+i*.37;
+          tone(out,at,i?.52:.31,f*.95,f,.075,'sine',.066);
+          tone(out,at,i?.39:.27,f*1.91,f*2,.008,'sine',.04);
+          rustle(out,at,.21,2080,1260,.022,.05);
+        }
+        break;
+      }
+      case 'pulse':
+        tone(out,t,.18,89,44,.132,'sine',.018);tone(out,t+.16,.18,75,39,.077,'sine',.02);
+        break;
+      case 'wings':
+        for(let i=0;i<6;i++)rustle(out,t+i*.125,.14,1480+i*200,570,.091-i*.01,.026);
+        break;
+      case 'rustle':
+        rustle(out,t,.43,1600,520,.13,.058);rustle(out,t+.23,.49,1900,340,.08,.065);
+        break;
       case 'howl':
         for(const n of [1,2,3]){
           tone(out,t,.42,219*n,374*n,.059/n,'sine',.2);

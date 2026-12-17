@@ -26,7 +26,11 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
 
   await tap('n');
   await tap('Shift+Tab');
+  assert.equal(await ev(() => scene.book.tab), 4);
+  await tap('Shift+Tab');
   assert.equal(await ev(() => scene.book.tab), 3);
+  await tap('Tab');
+  assert.equal(await ev(() => scene.book.tab), 4);
   await tap('Tab');
   assert.equal(await ev(() => scene.book.tab), 0);
   await tap('Escape');
@@ -99,7 +103,10 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
   await tap('n');
   await tap('m');
   await hud(412, 480);
-  assert(await ev(() => !scene.atlas.opened && scene.book.opened && scene.book.tab === 0));
+  assert(await ev(() => !scene.atlas.opened && scene.book.opened && scene.book.tab === 4));
+  await tap('n');
+  await tap('n');
+  assert(await ev(() => scene.book.opened && scene.book.tab === 0));
   await tap('n');
   await tap('m');
   await tap('Tab');
@@ -195,6 +202,7 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
         rows.push({ t: v, z, y, left, right });
       },
     };
+    s.tale.guide(false);
     const paint = () => {
       rows = [];
       PauseMenu.draw(g, s, d, n++ % 3, 'playing');
@@ -307,6 +315,30 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
           b.page = i;
           render('place' + i);
         }
+        // Exercise every objective, including the longest hints and the
+        // completed album. These fixture changes stay inside the test page.
+        const story = s.tale.q;
+        const all = Storyline.chapters.flatMap(c => c.steps);
+        Object.assign(story, {closed: false, guide: true, read: [], relics: [], memories: [], visits: []});
+        Object.assign(b, {tab: 4, page: 0, notice: ''});
+        for (const [i,ch] of Storyline.chapters.entries()) {
+          b.index = story.chapter = i;
+          for (const [j,step] of ch.steps.entries()) {
+            story.index = j;
+            render('story ' + step.id);
+            story.read.push(step.id);
+          }
+        }
+        story.closed = true;
+        story.memories = ['prologue',...all.map(a => a.film).filter(Boolean)];
+        story.relics = [...all.map(a => a.relic).filter(Boolean), ...Storyline.keepsakes];
+        for (let i=0; i<8; i++) {
+          b.index = i;
+          render('archive '+i);
+        }
+        b.page=1;
+        render('keepsakes');
+
       }
       return { frames, problems: [...problems].slice(0, 35), small: [...small].slice(0, 4) };
     } finally {
@@ -315,6 +347,6 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
   });
   assert.deepEqual(results.problems, []);
   assert.deepEqual(results.small, []);
-  assert.equal(results.frames, 2 * 293);
+  assert.equal(results.frames, 2 * (293 + 30 + 8 + 1));
   console.log(results.frames, 'notebook layouts passed');
 };

@@ -734,7 +734,8 @@
     if (facing < 0) ctx.scale(-1, 1);
     tones=remap[coat];
     if(scale!==1)ctx.scale(scale,scale);
-    if(fallPose[kind])fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState, bare);
+    if(coat==='halfear')MoonCat.paint(ctx,initialState,.4,progress);
+    else if(fallPose[kind])fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState, bare);
     else ReserveArt.paint(ctx,kind,initialState,.4,coat,progress,bare);
     tones=null;
     if(coat)marking(ctx,coat,Math.round(ease(progress, .12,.62)*(kind==='deer'?8:4)));
@@ -747,7 +748,8 @@
     if (facing < 0) ctx.scale(-1, 1);
     tones=remap[coat];
     if(scale!==1)ctx.scale(scale,scale);
-    if(kind==='deer')deer(ctx,state,t+phase,warnAge,warnFrom==='graze',bare);
+    if(coat==='halfear')MoonCat.paint(ctx,state,t+phase);
+    else if(kind==='deer')deer(ctx,state,t+phase,warnAge,warnFrom==='graze',bare);
     else if(drawAnimal[kind])drawAnimal[kind](ctx, state, t + phase, warnAge, warnFrom === 'graze');
     else ReserveArt.paint(ctx,kind,state,t+phase,coat,0,bare);
     tones=null;

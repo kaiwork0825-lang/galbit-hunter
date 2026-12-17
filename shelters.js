@@ -20,7 +20,7 @@
         const p={x,y},d=Marsh.shore(x,y);
         if(x<Land.west+47||x>Land.east-47||y<Land.north+74||y>Land.south-42||
           d<(water?3:10)||water&&d>14||Districts.index(x,y)!==zone||!Ecology.land(x,y)||
-          denizens.some(b=>Ecology.dist(b,p)<150))continue;
+          denizens.some(b=>Ecology.dist(b,p)<150)||s.frontier.story?.cabin&&Ecology.dist(s.frontier.story.cabin,p)<106)continue;
         const b=leave(a,x,y,cos(angle),sin(angle),now,'bed');
         if(b){b.den=true;b.life=Infinity;denizens.push(mark(a,p))}
         break;

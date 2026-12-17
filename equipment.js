@@ -21,7 +21,7 @@
   const all=specs.map(([id,name,desc,effect],index)=>({id,name,desc,effect,index}));
   const rank=(s,key)=>s.tutorial?0:min(4,max(0,s.frontier?.profile?.[key]|0));
   const power=(s,key)=>1-({scope:.12,boots:.07,knife:.08,pack:.09}[key]||0)*rank(s,key);
-  const range=s=>150+15*rank(s,'rifle');
+  const range=s=>150+15*rank(s,'rifle')+(!s.tutorial&&s.frontier?.story?.rifle?45:0);
   const volume=s=>1000+250*rank(s,'canteen');
   const field=s=>s.home||s.journey.camps.some(o=>o.built&&o.level>=3&&Ecology.dist(s.hero,o)<50);
   function apply(s,item){
@@ -103,5 +103,5 @@
     if(v>=3)chunks.push(a.temperament>1.04?'예민함':a.temperament<.94?'느긋함':'신중함');
     return chunks.join(' · ');
   }
-  window.Gear={all,tiers,permits,costs,rank,power,range,volume,field,cost,reason,fit,reward,pay,study,mark,grade,facts};
+  window.Gear={apply,all,tiers,permits,costs,rank,power,range,volume,field,cost,reason,fit,reward,pay,study,mark,grade,facts};
 })();

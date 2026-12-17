@@ -46,7 +46,7 @@
       }
       const near=s.journey.near();
       const trip=['J',near===s.journey.car?'지프':near===s.camp?'본부':near?'야영':'지프·야영'];
-      return [walk,sprint,sneak,observe,inspect,look,map,trip,['N','의뢰'],['R','복귀'],['I','배낭'],menu];
+      return [walk,sprint,sneak,observe,inspect,look,map,trip,['N','의뢰'],['L','이야기'],['R','복귀'],['I','배낭'],['H','붕대'],menu];
     }
     function pressed(label){
       if(label==='WASD')return s.hero.moving||s.journey.car.driving&&s.journey.car.speed>1;
@@ -219,7 +219,7 @@
     }
     function lesson(){
       const line=Tutorial.instruction(s);
-      waypoint();
+      Doyun.prompt(g,s,{word,cut,rect});waypoint();
       if(!s.lens?.shot)card(line);
       controls(line);
       const [x,y,w,h]=d.positions.skipLesson;
@@ -243,7 +243,7 @@
       word('손상 '+t.result.damage+'%',627,238,16,cream,'right');
       word('요리와 배낭, 수통 사용까지 마쳤어요!',480,282,16,'#ffdc91');
       word('연습용 가죽과 음식은 여기에 남겨 둡니다.',480,311,16,cream);
-      button('finishLesson',t.first?'첫 의뢰 시작':'탐험으로 돌아가기',true);
+      button('finishLesson',t.first?'도윤과 야영하기':'탐험으로 돌아가기',true);
     }
     return {controls,lesson,complete};
   }

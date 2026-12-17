@@ -87,7 +87,8 @@
   }
   function field(g,s,{cut,key,word}){
     if(s.tutorial||s.journey.mounted||s.tracking||s.near||s.hover||s.returning)return;
-    const a=near(s);
+    const next=s.tale?.near();
+    const a=next?.village?next:near(s);
     if(!a)return;
     const x=max(68,min(892,(a.x-s.cam.x)*2)),raw=(a.y-s.cam.y)*2;
     const y=raw<150?raw+34:raw-76;

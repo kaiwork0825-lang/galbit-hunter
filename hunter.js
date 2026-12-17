@@ -91,10 +91,17 @@
     'UssU..UrUUUUUUUU.........',
     'UUU...UU.................'
   ]);
-  function carry(put,x,y,tilt){
+  function carry(put,x,y,tilt,etched=false){
     rifle.forEach((row,j)=>row.forEach((c,i)=>{
       if(c)put(x+i,y+j+Math.round((i-6)*tilt),1,1,c);
     }));
+    if(etched){
+      const dot=(i,j,c)=>put(x+i,y+j+Math.round((i-6)*tilt),1,1,c);
+      for(const i of [0,3]){dot(i,5,'#ffe796');dot(i+1,6,'#c08031');dot(i+2,5,'#ffe796')}
+      for(const i of [16,19,23]){dot(i,3,'#eabd67');dot(i,4,'#a56c39')}
+      for(let i=25;i<29;i++){dot(i,3,inks.U);dot(i,4,inks.G)}
+      dot(28,2,'#facf71');
+    }
   }
   function draw(g,player,t){
     const p=player, {round,sin,abs,max}=Math;
@@ -133,7 +140,7 @@
     if(p.unarmed){g.restore();return}
     const swing=running?round(step*.22):0;
     if(art===back){
-      carry(put,-10,yy+10+swing,-.61);
+      carry(put,-10,yy+10+swing,-.61,p.etched);
       put(5,yy+13,4,4,inks.a);put(6,yy+13,3,2,inks.f);put(7,yy+15,2,1,inks.o);
     }else{
       const front=art===face;
@@ -145,7 +152,7 @@
       const wrist=ay+6+round(9*slope);
       line(front?4:5,yy+15,ax+14,wrist+1,inks.b,3);
       line(front?4:5,yy+14,ax+14,wrist,inks.f,3);
-      carry(put,ax,ay,slope);
+      carry(put,ax,ay,slope,p.etched);
       hand(ax+14,wrist);
       const sx=front?-6:0;
       put(sx,yy+12,4,4,inks.e);put(sx,yy+12,3,2,inks.h);

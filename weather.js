@@ -62,7 +62,10 @@
     w.elapsed+=dt;w.drift+=dt*w.wind*42;
     w.cloud+=dt*(.42+2.46*w.wind);
     s.sun.strength*=1-.72*w.cover;
-    api.gust=w.wind;
+    const air=s.tale?.guided&&s.tale.q.chapter>=6?Moontrail.wind(s):null;
+    w.leafX=(w.leafX||0)+dt*(18+w.wind*80)*(air?.x??1);
+    w.leafY=(w.leafY||0)+dt*(18+w.wind*45)*(air?.y??0);
+    api.gust=w.wind*(air?.x??1);
     w.walk+=dt*(1-.4*s.focus);
     w.fall+=dt*(1-.62*s.focus);
     w.name=w.snow>.21?'산눈':w.rain>.67?'소나기':w.rain>.12?'가랑비':w.fog>.42?'물안개':w.wind>.48?'강바람':w.cover>.42?'흐림':'맑음';
@@ -174,8 +177,8 @@
       const leaves=F(41*min(1,1.3*w.wind)*(1-w.snow));
       for(let i=0;i<leaves;i++){
         const [u,v,z,k]=drops[i+92];
-        const x=mod(u+t*18+w.drift*(1.85+z*.8)-(lens?0:c.x*.9),563)-50;
-        const y=mod(v+10*sin(k+2*t)+t*4-(lens?0:c.y*.92),304)-17;
+        const x=mod(u+(w.leafX??t*18)*(.87+z*.27)-(lens?0:c.x*.9),563)-50;
+        const y=mod(v+10*sin(k+2*t)+t*4+(w.leafY||0)*(.87+z*.27)-(lens?0:c.y*.92),304)-17;
         const tilt=R(2*sin(t*(3+z)+k)),face=cos(t*7+k);
         g.globalAlpha=.82*min(1,(w.wind-.21)*3)*(.58+z*.42);
         ink(g,x-2,y+tilt,3,1,'#5b4d29');

@@ -182,7 +182,7 @@
     const stepOff=t>=2.2&&t<2.8?progress(t,2.2,2.8):0;
     Hunter.draw(ctx,{x,y,face:1,down,moving,stride,up,unarmed,stepOff},t);
   }
-  function draw(g,t){
+  function draw(g,t,companion=false){
     ctx=g;
     const pt=route(t),hop=tween(t,2.2,2.76),open=tween(t,1.89,2.28)-tween(t,2.92,3.18);
     const bounce=R(pt.speed*(sin(t*22)+.7*sin(t*38))+(t>1.48&&t<1.94?.8*sin((t-1.48)*14):0));
@@ -220,6 +220,7 @@
         p(1,-4-lift,2,3,nut);p(1,-4-lift,2,1,'#ffc375');
       }
     }else door(open);
+    if(companion)Doyun.arrival(g,t);
     g.restore();
     dust(t);
   }

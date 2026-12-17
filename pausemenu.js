@@ -11,7 +11,7 @@
   const cancel=[279,389,191,44];
   const keys=[
     [['걷기 · 운전','WASD / 방향키'],['달리기','Shift','이동 중'],['은신','C','길게'],['은신 켜기 · 끄기','Ctrl','짧게'],
-     ['조사 · 대화','E'],['탐험 지도','M'],['주민 의뢰 · 장비','N'],['지프 · 야영지','J']],
+     ['조사 · 대화','E'],['탐험 지도','M'],['이야기 수첩','L'],['주민 의뢰 · 장비','N'],['지프 · 야영지','J']],
     [['흔적 관찰','Q'],['단서 읽기','E'],['쌍안경','Z'],['조준경 열기 · 닫기','우클릭'],
      ['숨 참기','Shift','조준 중'],['사격','좌클릭','조준 중'],['무두질','E','동물 옆'],['바늘 멈추기','E','무두질 중']],
     [['배낭','I'],['바로 먹기','Alt','길게'],['화로 · 고기 굽기','G'],['물 마시기','F','물가에서 길게'],
@@ -19,7 +19,7 @@
   ];
   const gestures=[
     [['이동','왼쪽 끌기'],['달리기','멀리 끌기'],['조사 · 대화','대상 터치'],['탐험 지도','지도 버튼'],
-     ['주민 의뢰','지도 아래 수첩'],['지프 · 야영지','가까이서 터치'],['일시정지','상단 풍경']],
+     ['이야기 · 의뢰','지도 아래 수첩'],['지프 · 야영지','가까이서 터치'],['일시정지','상단 풍경']],
     [['흔적 찾기','관찰 버튼'],['단서 확인','흔적 터치'],['조준경 열기','동물 터치'],['사격','원 안의 동물'],
      ['조준경 닫기','원 밖 터치'],['무두질','사체 터치'],['바늘 멈추기','화면 터치']],
     [['소지품 확인','배낭'],['음식 선택','바로 먹기'],['화로 펼치기','굽기'],['물 마시기','물가에서 마시기'],
@@ -39,7 +39,7 @@
     word('열린 권역  '+(c.permit+1)+' / 8     주민 의뢰  '+c.cleared.length+' / 80',480,145,16,cream);
     MenuArt.line(d,278,170,404);
     for(const [y,head,one,two,color] of [
-      [207,'초기화','현재 사냥과 주민 의뢰, 권역 개척 기록','장비와 개량권, 쉼터와 보관한 식량','#ffb28b'],
+      [207,'초기화','이야기와 사냥, 주민 의뢰, 권역 개척 기록','장비와 개량권, 쉼터와 보관한 식량','#ffb28b'],
       [281,'유지','지도와 기존 희귀종 도감, 골드와 가죽','배낭의 음식과 수통',mint]]){
       cut(279,y-12,70,28,shade,3);
       word(head,314,y+2,16,color);
@@ -73,6 +73,10 @@
       word('연습  '+(Tutorial.stage(s)+1)+' / 9',160,229,15,gold,'left');
       const prompt=Tutorial.instruction(s).title;
       word(prompt,406,229,MenuArt.fit(g,prompt,160,15),cream,'right');
+    }else if(s.tale?.guided){
+      const {q,chapter}=s.tale;
+      word((q.chapter+1)+'장  '+chapter.title,160,229,16,gold,'left');
+      word((q.index+1)+' / '+chapter.steps.length,406,229,15,mint,'right');
     }else if(s.frontier.settled&&!a){
       word('개척한 권역  '+(s.frontier.permit+1)+' / 8',160,229,15,dim,'left');
       word('의뢰 '+s.frontier.cleared.length+'건',406,229,15,mint,'right');
@@ -121,7 +125,10 @@
     const audio=sound==='failed'||sound==='blocked'?'소리 버튼을 눌러 다시 켜세요.':'';
     const alert=s.fullscreenError||audio||(!t&&s.saveError?'브라우저 저장 공간을 확인하세요.':'');
     const notes=alert?MenuArt.wrap(g,alert,335,15):t?
-      ['연습 중에는 탐험 시간이 멈춥니다.','연습을 마치면 원래 위치로 돌아갑니다.']:tips[page];
+      ['연습 중에는 탐험 시간이 멈춥니다.','연습을 마치면 원래 위치로 돌아갑니다.']:
+      !page&&!touch&&!s.tale.q.closed?(s.tale.guided?
+        ['L로 다음 단서를 확인하세요.','N에서는 주민 의뢰를 따로 맡을 수 있어요.']:
+        ['L로 마지막 발자국을 펼쳐 보세요.','길잡이를 켜도 주민 의뢰는 유지됩니다.']):tips[page];
     notes.forEach((v,i)=>word(v,633,notes.length===1?450:440+21*i,MenuArt.fit(g,v,337,15),alert?'#ffa984':i?dim:gold));
   }
   window.PauseMenu={positions,ids,titles,cancel,draw};

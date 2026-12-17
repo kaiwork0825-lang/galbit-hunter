@@ -6,7 +6,7 @@
   function create(prev){
     const c={schema:1,permit:0,cleared:[],lessons:[],active:null,profile:{},gear:[],camps:{},places:[],dens:[],
       vouchers:0,supply:{bandage:3,wood:3},health:100,bleed:0,injury:0,skills:{},records:{},log:[],
-      album:[],collection:[],witnessed:[],days:0,rescues:0,settled:false,trophy:'',pin:-1};
+      album:[],collection:[],witnessed:[],days:0,rescues:0,settled:false,story:null,trophy:'',pin:-1};
     if(!prev||prev.schema!==1)return c;
     for(const [key,value] of Object.entries(c)){
       const stored=prev[key];
@@ -37,6 +37,6 @@
   }
   const has=(s,key)=>!s.tutorial&&!!s.frontier?.gear.includes(key);
   const identity=(s,id)=>s.runSeed.toString(36)+'-'+(id>=10000?'q':s.day)+'-'+id;
-  const canTrade=s=>!s.tutorial&&s.home&&(s.fieldDone||s.frontier.settled||s.frontier.cleared.length>0);
+  const canTrade=s=>!s.tutorial&&s.home&&(s.fieldDone||s.frontier.settled||s.frontier.story?.closed||s.frontier.cleared.length>0);
   window.Frontier={create,saveCamps,loadCamps,has,identity,canTrade};
 })();

@@ -149,7 +149,7 @@
     let best=185,source;
     for(const a of s.marks){
       const tracked=(a.id===s.track?.id||Requests.target(s,a))&&Gear.grade(s,a.kind)>=1;
-      if(!a.alive||a.activity==='rest'&&!tracked||a.warning>0)continue;
+      if(!a.alive||a.storyAnimal||a.activity==='rest'&&!tracked||a.warning>0)continue;
       const d=distance(p,a);
       if(tracked&&d<(a.activity==='rest'?111:221)){best=d;source=a;break}
       if(d<best){best=d;source=a}
@@ -204,6 +204,10 @@
       const n=record(s,t).length;
       const a=s.marks.find(o=>o.id===t.id),extra=a?Gear.facts(s,a):'';
       return [extra?s.species[t.kind].name+'  ·  '+extra:describe(s,t),(n>1?'일치  ·  ':'')+findings(s,t)];
+    }
+    if(s.tale.guided&&!b&&!t){
+      const a=s.tale.lead();
+      return ['주변 관찰',s.heard||(a?s.tale.current.name+'  ·  '+Quests.bearing(s.hero,a)+' '+Roaming.metres(s.hero,a)+' m':'잠시 멈춰 주변 소리를 듣는다.')];
     }
     if(local&&(!b||b===t||b.id===s.frontier.active.target))return [local.name+'  ·  '+Requests.status(s),s.heard||Requests.guide(s)];
     if(!q.done&&(!b||b===t)&&(!t||Quests.target(s,t))){

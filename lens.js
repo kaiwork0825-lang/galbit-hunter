@@ -182,6 +182,10 @@
     const l=s.lens;
     l.shot={time:0,contact:null,pose:faceAt(l,a),target:a,point:{...l.position},fade:1};
   }
+  function vitals(s,a){
+    const l=s.lens,p=project(l,a.x,a.y),k=p.k*a.scale;
+    return {u:(l.position.x-p.u)*l.shot.pose/k,v:(p.y-l.position.y)/k,focus:s.focus};
+  }
   function contact(s,body,miss){
     const l=s.lens,f=l?.shot;
     if(!f)return;
@@ -332,7 +336,7 @@
     const y=p.touch?p.sy-135:(p.sy-l.startY)*.67;
     const k=min(1,108/(hypot(x,y)||1));
     const t=s.now;
-    const drift=clamp((l.distance-64)/87,.16,1)*15*(1-s.focus)*(l.glass?.21:Gear.power(s,'scope'));
+    const drift=clamp((l.distance-64)/87,.16,1)*15*(1-s.focus)*(s.tale?.special&&!l.glass?1-.73*s.focus:1)*(l.glass?.21:Gear.power(s,'scope'));
     const u=l.position.x=240+x*k+drift*(.73*sin(2.34*t)+.3*cos(t*1.38));
     const v=l.position.y=135+y*k+drift*(.69*cos(2.1*t)+.36*sin(t*1.34));
     let best=Infinity,subject=null;
@@ -357,7 +361,9 @@
       if(light>-.4)box(g,x+light*4,y,w*(.55+.45*light),1,light>.9?'#fffadcba':'#e6efe69a');
     }
     const list=l.woods.slice();
-    for(const a of s.marks.concat(s.bodies)){
+    const visible=s.marks.concat(s.bodies);
+    if(s.tale?.q.fallen)visible.push(s.tale.q.fallen);
+    for(const a of visible){
       if(a.alive===false)continue;
       const p=project(l,a.x,a.y);
       if(p&&p.u>-80&&p.u<560)list.push({...p,l,a});
@@ -471,7 +477,7 @@
       if(f.contact!=null&&f.time>f.contact+.17){
         const hit=!!f.body;
         word(Quests.title(s,f.target),122,251,22,'#fff1d0');
-        word(hit?'명중':'빗나감',122,281,16,hit?'#efc278':'#c3b9a5');
+        word(f.outcome||(hit?'명중':'빗나감'),122,281,16,hit?'#efc278':'#c3b9a5');
         if(hit&&!s.tutorial){
           if(Quests.target(s,f.target))word('의뢰 완료',833,268,20,'#ffdc8d');
           else if(Requests.target(s,f.target))word(Requests.status(s),833,268,16,'#ffdc8d');
@@ -494,6 +500,11 @@
         if(mission.type==='watch'&&Requests.confirm(active)){
           rect(65,348,114,7,'#453825');rect(65,348,R(114*min(1,active.watch/2)),7,'#b2d490');
         }
+      }else if(s.hover.storyAnimal){
+        const a=s.hover,ready=s.tale.current.id==='hunt';
+        const seen={listen:'고개를 들었다',stalk:'기척을 눈치챘다',escape:'멀어지고 있다',snarl:'몸을 낮췄다',rush:'달려든다'};
+        word(!ready?'관찰 중':seen[a.mode]||(a.injured?'상처를 입었다':'반달 모양의 왼쪽 귀'),122,208,16,'#f7d47f');
+        if(!l.glass&&ready&&!s.threat)word('앞다리 바로 위를 노린다',122,340,15,'#dcb98c');
       }else if(s.tutorial)word('연습 대상',122,210,16,'#f7d47f');
       else if(Quests.target(s,s.hover))word(Quests.locked(s,s.hover)?'의뢰 · '+Quests.status(s.quest):'의뢰 대상 확인',122,210,16,'#f7d47f');
       else if(Trails.matches(s,s.hover))word('추적 중',122,210,16,'#f7d47f');
@@ -514,5 +525,5 @@
     if(s.hintTime>0){g.font='16px Neo';const w=g.measureText(s.alert).width+26;rect(480-w/2,449,w,30,'#181312d9');word(s.alert,480,464,16,'#fff0c8')}
     g.restore();
   }
-  window.Lens={enter,aim,release,contact,advance,paint,overlay};
+  window.Lens={vitals,enter,aim,release,contact,advance,paint,overlay};
 })();
