@@ -14139,7 +14139,9 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
         const wave=v.wave,brush=wave.style==='brush';
         wave.marks.forEach((p,i)=>{
           const age=t-wave.start-i*(brush?.35:.26);
-          const k=smooth((age+.03)/.2)*smooth((2.56-age)/1.12);
+          // Let the hunter pass in front of the trail on the ground.
+          const gap=Math.hypot((p.x-s.hero.x)/11,(p.y-s.hero.y+11)/17);
+          const k=smooth((age+.03)/.2)*smooth((2.56-age)/1.12)*smooth((gap-.38)/.8);
           if(k<=0)return;
           const type=brush&&i?(i%2?'grass':'branch'):i?'print':p.type;
           if(brush&&i&&p.wet){stir(g,p,age);return}
@@ -14158,8 +14160,8 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
   }
   function label(g,s,{word,cut}){
     const v=s.trailGuide;
-    if(!v||!TrailGuide.free(s)||s.threat||s.near||s.tale.near()||s.hover)return;
-    let spot=s.reading?.b||v.clue||v.flight,alpha=1,caption;
+    if(!v||!TrailGuide.free(s)||s.threat||s.near||s.tale.near()||s.hover||s.reading)return;
+    let spot=v.clue||v.flight,alpha=1,caption;
     if(spot&&dist(s.hero,spot)<76){
       alpha=smooth((76-dist(s.hero,spot))/16);
       caption=TrailGuide.title(s,spot);
@@ -14170,7 +14172,10 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
       spot=v.echo;caption=spot.text;alpha=smooth((2.1-s.now+spot.at)/.52);
     }else return;
     const w=R(MenuArt.width(g,caption,15))+22,px=(spot.x-s.cam.x)*2,py=(spot.y-s.cam.y)*2;
-    const x=R(min(944-w/2,max(16+w/2,px))),y=R(py<155?py+43:py-69);
+    const x=R(min(944-w/2,max(16+w/2,px)));
+    const hx=(s.hero.x-s.cam.x)*2,hy=(s.hero.y-s.cam.y)*2,base=py<155?py+43:py-69;
+    const overlap=smooth((w/2+48-abs(x-hx))/24)*smooth((hy+50-base)/30);
+    const y=R(base+min(0,hy-84-base)*overlap);
     g.save();g.globalAlpha*=alpha;
     cut(R(x-w/2)-1,y-14,w+2,29,'#cd765e',4);
     cut(R(x-w/2),y-13,w,27,'#2b1a19f5',3);
