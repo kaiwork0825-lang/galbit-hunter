@@ -123,6 +123,10 @@
   function depart(){
     if(!scene.awaitDeparture)return;
     scene.awaitDeparture=false;
+    storage.set('opening.v1',1);
+    sound.unlock();
+    requestAnimationFrame(frame);
+    if(scene.resuming){pause(false);return}
     sound.drive(0);
     report('남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
     ui.sync();
@@ -206,14 +210,18 @@
     else if(scene.mode==='next')prepare(scene.day+1);
     else if(!playMode())prepare(1);
   }
-  function toggleSound(){
-    scene.muted=sound.state()==='playing';
+  function setMuted(value){
+    scene.muted=value;
     sound.mute(scene.muted);
+    storage.set('mute',+scene.muted);
+  }
+  function toggleSound(){
+    setMuted(sound.state()==='playing');
     if(!scene.muted){
       sound.unlock();
       sound.play('soundOn');
     }
-    storage.set('mute',+scene.muted);ui.sync();
+    ui.sync();
     report(scene.muted?'음소거 중입니다.':'소리를 켭니다.');
   }
   function hint(msg,sec=1.45){scene.alert=msg;scene.hintTime=sec}
@@ -240,7 +248,7 @@
     backPage:()=>{scene.page--;ui.sync()},forwardPage:()=>{scene.page++;ui.sync()},
     ...Object.fromEntries([0,1,2,3].map(i=>['sell'+i,()=>sell(scene.page*Pelts.pageSize+i)])),
     all:()=>sell(-1),
-    depart,sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
+    sound:toggleSound,menu:()=>pause(true),pause:()=>pause(false),expand:fullscreen,
     tutorial:()=>startLesson(),skipLesson:leaveLesson,finishLesson:leaveLesson,
     next:proceed,restart:()=>{if(scene.tutorial)leaveLesson();else{Expedition.clear();prepare(1)}}
   });
@@ -259,13 +267,18 @@
     Expedition.clear();prepare(1);
   };
   restoreGame();
-  if(scene.arriving){
-    // Keep the marsh alive, but start the jeep and its audio together.
+  // Show the opening on initial launch, never between days or after a
+  // restart from the pause menu. Older saves get the new film once.
+  const seenOpening=!!storage.get('opening.v1');
+  if(scene.arriving||!seenOpening){
     scene.awaitDeparture=true;
-    report('화면을 누르거나 Enter로 출발하세요. Esc로 소리를 설정합니다.');
     ui.sync();
+    showOpening({
+      muted:scene.muted,still:scene.day>1&&seenOpening,
+      onMute:setMuted,onPlay:depart,report
+    });
   }
-  window.addEventListener('pagehide',()=>Expedition.save(scene));
+  window.addEventListener('pagehide',()=>{if(!scene.awaitDeparture)Expedition.save(scene)});
   function remember(){
     if(scene.score<=scene.best)return;
     scene.record=true;scene.best=scene.score;storage.set('best',scene.best);
@@ -550,7 +563,6 @@
     const meals=scene.meals;
     if(meals.pack||meals.wheel)return;
     if(scene.arriving){
-      if(scene.awaitDeparture){scene.now+=real;return}
       const before=scene.intro;
       scene.intro+=real;scene.now+=real;
       for(const [at,event] of Arrival.cues){
@@ -876,7 +888,6 @@
   canvas.addEventListener('pointerdown',e=>{
     e.preventDefault();
     if(!playMode()||scene.paused||scene.shop||scene.tutorial?.result)return;
-    if(scene.awaitDeparture){aimEvent(e);depart();return}
     if(atlas.opened){
       canvas.setPointerCapture(e.pointerId);
       if(atlas.press(...guiPoint(e),e.button)==='close')toggleMap();
@@ -965,6 +976,7 @@
   canvas.addEventListener('pointercancel',release);
   const movement=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'];
   window.addEventListener('keydown',e=>{
+    if(scene.awaitDeparture)return;
     if(atlas.opened){
       if(atlas.editing){atlas.keyDown(e);return}
       if(e.altKey||e.metaKey||e.ctrlKey)return;
@@ -995,10 +1007,6 @@
     if(scene.tutorial?.result){
       if(k==='Enter'||k==='Escape'||k==='Space')leaveLesson();
       return;
-    }
-    if(scene.awaitDeparture&&!scene.paused&&k!=='Escape'&&k!=='KeyP'){
-      depart();
-      if(k==='Enter'||k==='Space')return;
     }
     if(k==='KeyM'){if(scene.arriving&&!scene.paused)disembark();toggleMap();return}
     if(scene.shop){
@@ -1070,23 +1078,26 @@
     }
   });
   function blur(){
-    if(atlas.opened||journey.panel||scene.tutorial?.result)return;
+    if(scene.awaitDeparture||atlas.opened||journey.panel||scene.tutorial?.result)return;
     if(scene.mode==='play'&&!scene.shop)pause(true);
     else clearInput();
   }
   window.addEventListener('blur',blur);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)blur()});
   document.addEventListener('fullscreenchange',()=>{
+    if(scene.awaitDeparture)return;
     if(!document.fullscreenElement&&!scene.paused&&playMode()&&!scene.shop&&!atlas.opened&&!journey.panel)pause(true);
     ui.sync();
   });
-  let prev=performance.now();
+  // The game clock starts with the first playable frame, independently
+  // of how long the film was loading or the title was on screen.
+  let prev;
   function frame(now){
-    let dt=min(.12,max(0,(now-prev)/1000));prev=now;
+    let dt=prev===undefined?0:min(.12,max(0,(now-prev)/1000));prev=now;
     while(dt>.00001){const part=min(dt,1/60);update(part);dt-=part}
     if(scene.saveRequested)Expedition.save(scene);
     paint();requestAnimationFrame(frame);
   }
   document.fonts.load('32px Neo').catch(()=>{});
-  requestAnimationFrame(frame);
+  if(!scene.awaitDeparture)requestAnimationFrame(frame);
 })();

@@ -103,13 +103,29 @@ async function run(){
         scene.hero.stamina,scene.hero.exhausted,scene.hero.recovery,scene.meals.stock,scene.meals.fullness,scene.meals.hydration]);
       const before=await sample();
       await page.reload();await tick(.1);
-      assert(await page.evaluate(()=>scene.paused&&scene.resuming));
+      assert(await page.evaluate(()=>scene.paused&&scene.resuming&&opening.hidden&&!scene.awaitDeparture));
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
     await tick(.8);
-    assert(await page.evaluate(()=>scene.awaitDeparture&&scene.intro===0));
-    await page.locator('#depart').click();await tick(.2);
+    const waitFor = f=>page.waitForFunction(f,null,{polling:40,timeout:16000});
+    await waitFor(()=>film.currentTime>0 && !film.paused);
+    assert(await page.evaluate(()=>!opening.hidden&&depart.hidden&&film.duration===10&&playfield.inert));
+    await tap('w');await tap('v');
+    assert(await page.evaluate(()=>scene.awaitDeparture&&scene.intro===0&&scene.phase===0&&!scene.lens));
+    await tap('Escape');
+    await waitFor(()=>!titleArt.hidden && !depart.hidden);
+    assert(await page.evaluate(()=>scene.awaitDeparture&&film.paused));
+    await tap('Enter');await tick(.1);
+    assert(await page.evaluate(()=>opening.hidden&&!scene.awaitDeparture&&scene.arriving&&scene.intro>0));
+    await page.reload();
+    await waitFor(()=>film.currentTime>=7.54&&!depart.hidden);
+    await waitFor(()=>film.ended&&!titleArt.hidden);
+    await tick(12);
+    assert(await page.evaluate(()=>scene.awaitDeparture&&scene.intro===0&&scene.now===0&&scene.phase===0));
+    await page.getByRole('button',{name:'지금 플레이'}).click();await tick(.2);
+    assert(await page.evaluate(()=>opening.hidden&&!playfield.inert&&!scene.awaitDeparture&&!scene.paused&&film.paused));
+    console.log('10s intro, shortcut, idle title and one-click start passed');
     const hasSound=()=>page.waitForFunction(()=>MarshAudio.state()==='playing'&&level()>.0006,null,{polling:35,timeout:3500});
     await hasSound();
     assert(await page.evaluate(()=>scene.arriving&&scene.intro>0));
@@ -320,7 +336,10 @@ async function run(){
       }
       if(day===1){
         // A different deer can be taken but cannot finish the assignment.
-        const other=await page.evaluate(()=>scene.marks.find(a=>a.kind==='deer'&&a.id!==scene.quest.targetId).id);
+        // E skins a nearby carcass before inspecting tracks. In some routes
+        // (e.g. seed 6) the crossing deer rests on the first clue.
+        const other=await page.evaluate(()=>scene.marks.find(a=>a.kind==='deer'&&a.id!==scene.quest.targetId&&
+          scene.quest.sites.every(b=>Math.hypot(a.x-b.x,a.y-b.y)>50)).id);
         await look(other);await tick(1.9);
         assert.equal(await page.evaluate(()=>scene.caught),1);assert(!await done());
         await place(265,233);await tap('b');assert(!await page.evaluate(()=>scene.shop));

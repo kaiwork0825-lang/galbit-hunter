@@ -705,6 +705,7 @@
   // The first accepted activation varies across touch, keyboard and mouse.
   // Retry a suspended context on the next gesture, including on menu screens.
   function activate(e) {
+    if (!document.getElementById('opening').hidden) return;
     if (e.repeat || e.target?.id === 'sound' || muted || state() === 'playing') return;
     unlock();
   }

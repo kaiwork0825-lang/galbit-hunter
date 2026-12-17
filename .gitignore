@@ -1,5 +1,6 @@
 # Local screenshots and recordings
 *.mp4
+!opening/intro.mp4
 *.webm
 *.png
 !미리보기.png

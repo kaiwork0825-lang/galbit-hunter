@@ -47,7 +47,7 @@
     let hover='',lastTouch,lastLens,lastTracking,lastSound,lastWork,lastConfirmed,lastMeal;
     const buttons={};
     const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
-      depart:[350,398,260,48],sound:[277,116,196,44],expand:[487,116,196,44],
+      sound:[277,116,196,44],expand:[487,116,196,44],
       pause:[277,401,406,42],tutorial:[277,453,196,40],restart:[487,453,196,40],
       skipLesson:[830,16,112,38],finishLesson:[348,340,264,44],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
@@ -92,19 +92,6 @@
     const meals=Backpack.create(g,s,{rect,word,plate,icon,key,cut});
     const guide=FieldGuide.create(g,s,{rect,word,plate,icon,key,cut,button,positions,hot:id=>hover===id});
     function introHint(){
-      if(s.awaitDeparture){
-        const shade=g.createLinearGradient(0,184,0,540);
-        shade.addColorStop(0,'#24181100');shade.addColorStop(1,'#21130cd9');
-        rect(0,184,960,356,shade);
-        word('갈빛 사냥꾼',480,341,56,'#ffedb0','center',5);
-        plate(...positions.depart,hover==='depart');
-        icon(s.muted?'muted':'sound',s.pointer.touch?409:378,421,1.5);
-        word(buttons.depart.ariaLabel,s.pointer.touch?499:464,422,18,amber);
-        if(!s.pointer.touch)key(541,422,'Enter');
-        if(s.muted&&!s.pointer.touch)word('Esc  소리 설정',480,469,16);
-        else if(s.tutorialDue&&s.day===1)word('하차 후 튜토리얼이 시작됩니다',480,470,16,light);
-        return;
-      }
       cut(805,488,137,34,'#211a16ce',4);
       if(s.pointer.touch)word('터치로 건너뛰기',874,505);
       else{
@@ -376,7 +363,6 @@
         else if(lastMeal&&!on)b.hidden=true;
         else if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
         else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
-        else if(id==='depart')b.hidden=on||!s.awaitDeparture;
         else if(id==='atlas')b.hidden=!!lesson||on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
         else if(id==='menu')b.hidden=on||s.arriving||s.shop||!!s.work;
@@ -393,17 +379,16 @@
       buttons.restart.ariaLabel=lesson?'연습 끝내기':'첫날부터 다시 시작';
       buttons.finishLesson.ariaLabel=lesson?.first?'첫 의뢰 시작':'탐험으로 돌아가기';
       buttons.pause.ariaLabel=lesson?'연습 계속하기':'계속하기';
-      buttons.depart.ariaLabel=s.muted?'음소거로 출발':'소리 켜고 출발';
       buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
         lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone||s.awaitDeparture?'pointer':'none';
+      document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
       Object.assign(b.style,{left:x/9.6+'%',top:y/5.4+'%',width:w/9.6+'%',height:h/5.4+'%'});
       b.onpointerenter=()=>{hover=id};b.onpointerleave=()=>{if(hover===id)hover=''};
-      b.onclick=()=>{b.blur();if(id!=='sound'&&id!=='depart')MarshAudio.play('click');fn()};
+      b.onclick=()=>{b.blur();if(id!=='sound')MarshAudio.play('click');fn()};
     }
     function render(){
       meals.reset();
