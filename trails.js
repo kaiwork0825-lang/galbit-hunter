@@ -123,7 +123,7 @@
       s.compared=b;s.explanation=6;
       return;
     }
-    if(b.den&&(b.site==null||s.frontier.active?.sites[b.site]?.found))Dens.inspect(s,b);
+    if(b.den&&(b.site==null||Requests.owner(s,b)?.sites[b.site]?.found))Dens.inspect(s,b);
     const key=s.day+'-'+b.id,seen=record(s,b)||[];
     // One patch of soil gives one clue, even if it contains several steps.
     if(seen.every(c=>distance(c,b)>32)){
@@ -193,9 +193,9 @@
     const button=s.pointer.touch?'터치':'E';
     const q=s.quest;
     if(f)return ['흔적을 살피는 중',sign(f)];
-    const local=Requests.job(s);
-    if(local&&b?.site!=null&&!s.frontier.active.sites[b.site]?.found)return [local.name+'  ·  '+Requests.status(s),
-      s.frontier.active.sites[b.site].sign+'  ·  '+button+' 조사'];
+    const ticket=Requests.owner(s,b||t)||Requests.ongoing(s),local=Requests.job(s,ticket);
+    const site=b?.site!=null&&b.id===ticket?.target&&ticket.sites[b.site];
+    if(site&&!site.found)return [local.name+'  ·  '+Requests.status(s,ticket),site.sign+'  ·  '+button+' 조사'];
     if(q.readTime>0&&q.last)return [q.name+'  ·  '+q.last.sign+'  ·  '+Quests.status(q),q.last.note];
     if(b?.sign!=null&&!q.sites[b.sign].found)return [q.name+'  ·  의뢰 단서  '+(q.count+1)+' / '+q.sites.length,
       q.sites[b.sign].sign+'  ·  '+(s.pointer.touch?'흔적 터치':'E 조사')];
@@ -209,7 +209,7 @@
       const a=s.tale.lead();
       return ['주변 관찰',s.heard||(a?s.tale.current.name+'  ·  '+Quests.bearing(s.hero,a)+' '+Roaming.metres(s.hero,a)+' m':'잠시 멈춰 주변 소리를 듣는다.')];
     }
-    if(local&&(!b||b===t||b.id===s.frontier.active.target))return [local.name+'  ·  '+Requests.status(s),s.heard||Requests.guide(s)];
+    if(local&&(!b||b===t||b.id===ticket.target))return [local.name+'  ·  '+Requests.status(s,ticket),s.heard||Requests.guide(s,false,ticket)];
     if(!q.done&&(!b||b===t)&&(!t||Quests.target(s,t))){
       return [q.name+'  ·  '+Quests.status(q),s.heard||Quests.guide(s)];
     }
@@ -249,7 +249,7 @@
       const d=distance(p,b),fade=min(1,3*(1-s.roaming.age(b)/b.life));
       const known=record(s,b)?.includes(b);
       if(s.tutorial&&b.sign!=null&&b.sign>s.quest.count)continue;
-      const important=b.site!=null?Requests.target(s,b)&&!s.frontier.active.sites[b.site]?.found:
+      const important=b.site!=null?b.id===Requests.ongoing(s)?.target&&!s.frontier.active.sites[b.site]?.found:
         !Requests.ongoing(s)&&b.sign!=null&&!s.quest.sites[b.sign].found;
       const marked=important||b===s.trace||b===s.reading?.b;
       const notable=b.type!=='print'||b.into||b.out||b.seq%3===1;

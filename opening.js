@@ -1,5 +1,5 @@
-// The film ends on a clean title plate. The live play button takes the
-// place of the lettering in the standalone trailer, even after playback.
+// The final landscape carries on under the live play button. Keep the
+// still available while sprites load or if a browser can't draw the scene.
 (() => {
   'use strict';
   window.showOpening = ({muted, still, onMute, onPlay, report}) => {
@@ -7,12 +7,40 @@
     const field = document.getElementById('playfield');
     const film = document.getElementById('film');
     const art = document.getElementById('titleArt');
+    const canvas = document.getElementById('titleVista');
+    const planes = document.getElementById('titlePlanes');
+    const hunter = document.getElementById('hunterSheet');
     const audio = document.getElementById('filmSound');
     const skip = document.getElementById('skipFilm');
     const play = document.getElementById('depart');
     const events = new AbortController();
     const listen = (el, name, fn) => el.addEventListener(name, fn, {signal:events.signal});
-    let atTitle = false, timeout;
+    let atTitle = false, timeout, draw, animation, lastFrame, seconds=0;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    function animate(now) {
+      if (!atTitle || root.hidden || document.hidden) return;
+      if (lastFrame==null || now-lastFrame>=1000/30-.5) {
+        if (lastFrame!=null) seconds+=Math.min(120,now-lastFrame)*(reduced.matches ? .00028 : .001);
+        lastFrame=now;
+        draw(seconds);
+        canvas.hidden=false;
+      }
+      animation=requestAnimationFrame(animate);
+    }
+    function resumeTitle() {
+      if (!atTitle || root.hidden || document.hidden || animation!=null) return;
+      if (!planes.naturalWidth || !hunter.naturalWidth || !window.TitleVista) return;
+      draw??=TitleVista(canvas,planes);
+      if (!draw) return;
+      root.querySelector('h1').hidden=true;
+      draw(seconds);
+      canvas.hidden=false;
+      animation=requestAnimationFrame(animate);
+    }
+    function stopTitle() {
+      if (animation!=null) cancelAnimationFrame(animation);
+      animation=lastFrame=null;
+    }
 
     field.inert = true;
     root.hidden = false;
@@ -38,10 +66,14 @@
       art.hidden = !art.naturalWidth;
       root.querySelector('h1').hidden = !art.hidden;
       reveal();
+      resumeTitle();
     }
     function start() {
       if (root.hidden) return;
       events.abort();
+      stopTitle();
+      canvas.hidden=true;
+      draw=null;
       clearTimeout(timeout);
       film.pause();
       film.removeAttribute('src');
@@ -99,15 +131,18 @@
       art.hidden = false;
       root.querySelector('h1').hidden = true;
     });
+    listen(planes, 'load', resumeTitle);
+    listen(hunter, 'load', resumeTitle);
+    listen(document, 'visibilitychange', () => {
+      if (document.hidden) { clearTimeout(timeout); film.pause(); stopTitle() }
+      else if (atTitle) resumeTitle();
+      else run();
+    });
     art.src = art.dataset.src;
     if (still) { title(); return }
     listen(film, 'error', title);
     listen(film, 'ended', title);
     listen(film, 'timeupdate', progress);
-    listen(document, 'visibilitychange', () => {
-      if (document.hidden) { clearTimeout(timeout); film.pause() }
-      else run();
-    });
     soundLabel();
     film.poster = film.dataset.poster;
     film.src = film.dataset.src;

@@ -342,8 +342,9 @@
       const target=s.hover;
       if(target?.alive&&!ptr.touch&&!s.tutorial){
         const x=(target.x-cx)*2,y=(target.y-target.flight-cy)*2,h=Wildlife.sizes[target.kind][1];
+        const ticket=Requests.owner(s,target);
         const tag=Quests.title(s,target)+'  '+Roaming.metres(p,target)+' m'
-          +(Requests.target(s,target)?'  ·  '+Requests.status(s):Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
+          +(ticket?'  ·  '+Requests.status(s,ticket):Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
         const tw=R(MenuArt.width(g,tag,16))+105;
         let yy=y-2*h-21;
         if(yy<81)yy=max(81,y+23);

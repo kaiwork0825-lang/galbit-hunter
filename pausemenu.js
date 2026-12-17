@@ -133,6 +133,9 @@
     const alert=s.fullscreenError||audio||(!t&&s.saveError?'브라우저 저장 공간을 확인하세요.':'');
     const notes=alert?MenuArt.wrap(g,alert,335,15):t?
       ['연습 중에는 탐험 시간이 멈춥니다.','연습을 마치면 원래 위치로 돌아갑니다.']:
+      !page&&Requests.tickets(s).length>1?(touch?
+        ['왼쪽 위 의뢰를 누르면 수첩이 열립니다.','받은 의뢰를 고르고 추적하기를 누르세요.']:
+        ['N으로 수첩을 열고 의뢰를 고르세요.','Q로 목록 전환  ·  T로 추적하기']):
       !page&&!touch&&!s.tale.q.closed?(s.tale.guided?
         ['L로 다음 단서를 확인하세요.','N에서는 주민 의뢰를 따로 맡을 수 있어요.']:
         ['L로 마지막 발자국을 펼쳐 보세요.','길잡이를 켜도 주민 의뢰는 유지됩니다.']):tips[page];

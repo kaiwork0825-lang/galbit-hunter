@@ -4,9 +4,21 @@
   'use strict';
   const {abs,hypot,min,max,cos,sin,round:R}=Math;
   const {dist}=Ecology;
-  const ongoing=s=>!s.tutorial&&s.frontier.active;
-  const pin=s=>!s.tutorial&&!ongoing(s)?Contracts.jobs[s.frontier.pin]:null;
-  const job=s=>ongoing(s)?Contracts.find(ongoing(s).id):null;
+  // The selected ticket supplies the map and field guide. Interactions use
+  // the actual owner of a print, animal, or hide, regardless of selection.
+  const ongoing=(s,q)=>{
+    if(s.tutorial)return null;
+    const c=s.frontier;
+    return !q||c.active?.id===q.id?c.active:c.otherJobs?.find(a=>a.id===q.id);
+  };
+  const tickets=s=>ongoing(s)?[s.frontier.active,...(s.frontier.otherJobs||[])]:[];
+  const pin=s=>s.tutorial?null:Contracts.jobs[s.frontier.pin];
+  const job=(s,a=ongoing(s))=>a?Contracts.find(a.id):null;
+  const owner=(s,b)=>{
+    if(!(b?.id>=10000)||s.tutorial)return null;
+    const c=s.frontier;
+    return c.active?.target===b.id?c.active:c.otherJobs?.find(a=>a.target===b.id);
+  };
   const trust=(s,zone)=>Contracts.jobs.filter(q=>q.zone===zone&&s.frontier.cleared.includes(q.id)).length;
   const complete=(s,q)=>s.frontier.cleared.includes(q.id);
   const available=(s,q)=>Districts.open(s,q.zone)&&(!q.legend||trust(s,q.zone)>=5);
@@ -15,11 +27,11 @@
   const timeLabel=q=>q.hour==='day'?'새벽~낮':q.hour==='any'?'언제나':q.time;
   const waitUntil=q=>q.hour==='day'?'새벽':q.time;
   const confirm=a=>a.sites.every(b=>b.found);
-  const target=(s,a)=>a&&a.id===ongoing(s)?.target;
+  const target=(s,b)=>!!owner(s,b);
   const meat=s=>s.meals.stock.raw+s.meals.stock.roast;
   const ready=(s,q=job(s))=>{
-    const a=ongoing(s);
-    return !!a&&a.id===q?.id&&(q.type==='food'?meat(s)>=q.amount:!!a.fulfilled);
+    const a=q&&ongoing(s,q);
+    return !!a&&(q.type==='food'?meat(s)>=q.amount:!!a.fulfilled);
   };
   const show=(s,msg,t=3)=>{s.alert=msg;s.hintTime=t;document.getElementById('notice').textContent=msg};
   const trait=q=>q.legend?Fauna.legends[q.zone].feature:q.coat?Contracts.name(q):
@@ -58,7 +70,7 @@
   // A single checklist for the conversation, paper notebook and map. Read
   // existing saves from their actual sites, even when browsing another job.
   function objectives(s,q){
-    const a=ongoing(s)?.id===q.id?s.frontier.active:null;
+    const a=ongoing(s,q);
     const done=complete(s,q),report=done||ready(s,q),steps=[];
     const add=(text,met)=>steps.push({text,done:done||!!met});
     const kind=Fauna.species[q.kind].name;
@@ -90,11 +102,14 @@
     const a={id:q.id,target:10000+q.key,sites:[],caught:false,fulfilled:false,watch:0};
     if(q.type==='food')return a;
     const signs=signsFor(q);
-    const prior=s.frontier.log.filter(v=>v.home&&Contracts.find(v.id)?.zone===q.zone);
+    const prior=[...s.frontier.log,...tickets(s)].filter(v=>v.home&&Contracts.find(v.id)?.zone===q.zone);
     const radius=q.zone?Math.min(Math.hypot(o.r-o.l,o.b-o.t)*.7,665+q.i*157+(q.legend?390:0)):460+q.i*107;
     // Give return trips a different approach and hunting ground. A narrow
     // shoreline may have fewer options, so relax spacing before terrain.
-    const recent=(p,gap)=>prior.some(v=>dist(v.home,p)<gap||v.first&&dist(v.first,p)<gap*.74);
+    const recent=(p,gap)=>prior.some(v=>{
+      const first=v.first||v.sites?.[0];
+      return dist(v.home,p)<gap||first&&dist(first,p)<gap*.74;
+    });
     const wantsDen=signs.at(-1)==='bed';
     // Work backwards from a valid den or waterline, bending the spoor around
     // cliffs. Keep the site on the actual route rather than pinning a live NPC.
@@ -143,56 +158,87 @@
     }
     return null;
   }
+  function clearTrail(s){
+    s.track=s.trace=s.compared=s.reading=null;
+    s.heard='';s.explanation=0;
+  }
+  function track(s,q){
+    const c=s.frontier,a=ongoing(s,q);
+    if(!a)return false;
+    if(c.active!==a){
+      c.otherJobs.splice(c.otherJobs.indexOf(a),1);
+      c.otherJobs.unshift(c.active);c.active=a;
+      clearTrail(s);
+    }
+    c.pin=-1;s.tale?.guide(false);s.saveRequested=true;
+    return true;
+  }
   function accept(s,q){
-    if(ongoing(s)||!available(s,q)||complete(s,q)||dist(contact(q),s.hero)>36)return false;
+    if(s.tutorial||ongoing(s,q)||!available(s,q)||complete(s,q)||dist(contact(q),s.hero)>36)return false;
     const a=plan(s,q);
     if(!a){s.book.notice='지금은 흔적을 찾을 수 없습니다. 다른 의뢰를 골라 주세요.';return false}
-    s.frontier.active=a;s.frontier.pin=-1;s.tale?.guide(false);
+    const c=s.frontier,extra=!!c.active;
+    if(extra)c.otherJobs.push(a);
+    else{c.active=a;clearTrail(s);s.tale?.guide(false)}
+    c.pin=-1;
     s.roaming.assign(a);
-    s.quest.card=0;s.track=s.trace=s.compared=null;s.saveRequested=true;
-    const hint=q.type==='food'?objectives(s,q).find(o=>!o.done).text:
+    s.quest.card=0;s.saveRequested=true;
+    const hint=extra?(s.pointer.touch?'수첩에서 추적 선택':'N 수첩에서 추적 선택'):q.type==='food'?objectives(s,q).find(o=>!o.done).text:
       (s.pointer.touch?'지도':'M 지도')+'에서 첫 단서를 확인하세요.';
     MarshAudio.play('page');show(s,q.name+'  ·  '+hint,4);
     return true;
   }
-  function abandon(s){
-    const a=ongoing(s);
-    if(!a||a.caught||ready(s))return;
-    s.roaming.release(a);s.frontier.active=null;s.saveRequested=true;
-    s.track=s.trace=s.compared=null;show(s,'의뢰를 보류했습니다. 주민에게 다시 받을 수 있습니다.');
+  function remove(s,a,reported){
+    const c=s.frontier;
+    s.roaming.release(a,reported);
+    if(s.track?.id===a.target||s.trace?.id===a.target||s.compared?.id===a.target)clearTrail(s);
+    if(a===c.active){
+      c.active=c.otherJobs.shift()||null;
+      c.pin=-1;
+    }else c.otherJobs.splice(c.otherJobs.indexOf(a),1);
+    s.saveRequested=true;
   }
-  function claim(s){
-    const q=job(s),c=s.frontier;
+  function abandon(s,q=job(s)){
+    const a=ongoing(s,q);
+    if(!a||a.caught||ready(s,q))return false;
+    remove(s,a,false);
+    show(s,'의뢰를 보류했습니다. 주민에게 다시 받을 수 있습니다.');
+    return true;
+  }
+  function claim(s,q=job(s)){
+    const c=s.frontier,a=ongoing(s,q);
     if(!q||!ready(s,q)||complete(s,q)||dist(s.hero,contact(q))>36)return false;
     if(q.type==='food'){
       const st=s.meals.stock,raw=min(q.amount,st.raw);
       st.raw-=raw;st.roast-=q.amount-raw;
     }
     c.cleared.push(q.id);c.supply.wood+=q.bonus;
-    const home=c.active.home,first=c.active.sites[0];
+    const home=a.home,first=a.sites[0];
     c.log.unshift({id:q.id,day:c.days+1,weather:s.weather.name,home,first:first&&{x:first.x,y:first.y}});
     if(q.type==='sample'||q.type==='plant'||q.type==='watch'){
       if(!c.lessons.includes(q.kind))c.lessons.push(q.kind);
     }
     if(q.legend){
       c.permit=min(7,max(c.permit,q.zone+1));s.roaming.settle();
-      if(q.zone<7)c.pin=(q.zone+1)*10;
     }
-    Gear.pay(s,q);s.roaming.release(c.active,true);c.active=null;
+    Gear.pay(s,q);remove(s,a,true);
+    if(!c.active&&q.legend&&q.zone<7)c.pin=(q.zone+1)*10;
     s.wallet.gold+=q.gold;s.meals.persist();s.saveRequested=true;
     MarshAudio.play(q.legend?'win':'identify');
     show(s,q.name+' 완료  ·  +'+q.gold+' G  ·  목재 +'+q.bonus,4);return true;
   }
   function locked(s,animal){
-    if(!target(s,animal))return '';
-    const q=job(s);
+    const a=owner(s,animal);
+    if(!a)return '';
+    const q=job(s,a);
     if(!q.hunt)return '조사 대상입니다. 쏘지 않고 기록하세요.';
-    if(!confirm(ongoing(s)))return '먼저 지정된 흔적을 조사하세요.';
+    if(!confirm(a))return '먼저 지정된 흔적을 조사하세요.';
     return able(s,q)?'':'사냥 시간  ·  '+timeLabel(q);
   }
   function inspect(s,b){
-    if(!target(s,b)||b.site==null)return false;
-    const a=ongoing(s),q=job(s),site=a.sites[b.site];
+    const a=owner(s,b);
+    if(!a||b.site==null)return false;
+    const q=job(s,a),site=a.sites[b.site];
     if(!site||site.found)return true;
     if(site!==a.sites.find(o=>!o.found)){show(s,'앞에서 놓친 흔적을 먼저 확인하세요.');return true}
     if(!able(s,q)&&!q.hunt&&b.site===a.sites.length-1){show(s,'쉼터에서 '+waitUntil(q)+'까지 기다렸다가 조사하세요.');return true}
@@ -203,41 +249,37 @@
     MarshAudio.play(confirm(a)?'identify':'leaves');return true;
   }
   function capture(s,animal){
-    if(!target(s,animal))return false;
-    const a=ongoing(s),q=job(s);
+    const a=owner(s,animal);
+    if(!a||a.caught)return false;
+    const q=job(s,a);
     if(!q.hunt||!confirm(a))return false;
     a.caught=true;a.fulfilled=q.type!=='pelt';
     show(s,a.fulfilled?'사냥 완료  ·  '+reportTo(q):s.pointer.touch?'쓰러진 동물을 눌러 가죽을 벗기세요.':'쓰러진 동물 옆에서 E로 무두질하세요.',5);
     return true;
   }
   function pelt(s,item){
-    const a=ongoing(s);
-    if(a?.caught&&item.uid===Frontier.identity(s,a.target)){
-      a.fulfilled=true;s.saveRequested=true;
-      if(job(s).type==='pelt'){
-        a.hide={...item};a.body=null;
-        return true;
-      }
-    }
-    return false;
+    const a=tickets(s).find(v=>v.caught&&!v.fulfilled&&item.uid===Frontier.identity(s,v.target));
+    if(!a||job(s,a).type!=='pelt')return false;
+    a.fulfilled=true;a.hide={...item};a.body=null;s.saveRequested=true;
+    return true;
   }
   function watch(s,dt){
-    const a=ongoing(s);
+    const a=s.lens&&owner(s,s.hover);
+    // Continuous observation cannot be split between animals.
+    if(s.observingJob&&s.observingJob!==a&&!s.observingJob.fulfilled)s.observingJob.watch=0;
+    s.observingJob=a||null;
     if(!a||a.fulfilled)return;
-    if(!s.lens){a.watch=0;return}
-    const q=job(s);
+    const q=job(s,a);
     if(q.type!=='watch'||!confirm(a)||!able(s,q)){a.watch=0;return}
-    if(!target(s,s.hover)){a.watch=0;return}
     if((a.watch+=dt)>=watchSeconds){
       a.fulfilled=true;s.saveRequested=true;MarshAudio.play('identify');
       show(s,'관찰 완료  ·  '+q.who+'에게 관찰 결과를 전하세요.',5);
     }
   }
-  function next(s){
-    const a=ongoing(s);
+  function next(s,a=ongoing(s)){
     if(!a)return null;
-    const q=job(s);
-    if(ready(s)||q.type==='food')return {...contact(q),place:q.who+'에게 가기',contact:true};
+    const q=job(s,a);
+    if(ready(s,q)||q.type==='food')return {...contact(q),place:q.who+'에게 가기',contact:true};
     if(a.caught){
       const p=s.bodies.find(b=>b.uid===Frontier.identity(s,a.target));
       if(p)return {x:p.x,y:p.y,place:'무두질',contact:true};
@@ -245,22 +287,32 @@
     return a.sites.find(b=>!b.found)||{...a.home,place:'마지막 활동 구역',habitat:true};
   }
   function near(s,x,y,r=26){
-    const a=ongoing(s),b=a?.sites?.find(u=>!u.found);
-    return b&&hypot(x-b.x,y-b.y)<=r?s.roaming.near(x,y,r,a.target,true):null;
+    if(!ongoing(s))return null;
+    let chosen=null,best=r;
+    for(const a of tickets(s)){
+      const b=a.sites.find(u=>!u.found);
+      if(!b)continue;
+      const d=hypot(x-b.x,y-b.y);
+      if(d<=best){
+        chosen=a;best=d;
+        if(a===s.frontier.active)break;
+      }
+    }
+    return chosen?s.roaming.near(x,y,r,chosen.target,true):null;
   }
-  function status(s){
-    const q=job(s),a=ongoing(s);
+  function status(s,a=ongoing(s)){
+    const q=job(s,a);
     if(!q)return '';
-    if(ready(s))return reportTo(q);
+    if(ready(s,q))return reportTo(q);
     if(q.type==='food')return '고기  '+progress(s,q).count;
     if(a.caught)return s.pointer.touch?'동물 터치  ·  무두질':'E  무두질';
     if(!confirm(a))return '단서  '+a.sites.filter(b=>b.found).length+' / '+a.sites.length;
     return !able(s,q)?waitUntil(q)+'까지 휴식':q.hunt?'지정 개체 사냥':watchSeconds+'초간 관찰';
   }
-  function guide(s,brief=false){
-    const a=ongoing(s),q=job(s),p=next(s);
+  function guide(s,brief=false,a=ongoing(s)){
+    const q=job(s,a),p=next(s,a);
     const where=Quests.bearing(s.hero,p)+' '+Roaming.metres(s.hero,p)+' m';
-    if(ready(s)){
+    if(ready(s,q)){
       if(!brief)return reportTo(q)+'  ·  '+where;
       if(dist(s.hero,p)<=36)return reportTo(q);
       return q.who+'에게 '+(progress(s,q).delivery?'전달':'보고')+'  ·  '+where;
@@ -278,6 +330,6 @@
     if(q.type==='watch')return (brief?'조준경으로 ':s.pointer.touch?'대상 터치  ·  ':'우클릭  ·  ')+watchSeconds+'초간 관찰';
     return brief?'추적한 개체 사냥  ·  '+timeLabel(q):Contracts.name(q)+'  ·  추적한 개체 사냥';
   }
-  window.Requests={ongoing,pin,job,trust,complete,available,contact,able,confirm,target,ready,meat,timeLabel,handoff,progress,objectives,trait,plan,
+  window.Requests={ongoing,tickets,track,owner,pin,job,trust,complete,available,contact,able,confirm,target,ready,meat,timeLabel,handoff,progress,objectives,trait,plan,
     accept,claim,abandon,locked,inspect,capture,pelt,watch,next,near,status,guide,show};
 })();

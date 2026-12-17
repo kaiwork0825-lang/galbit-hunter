@@ -206,7 +206,7 @@
       return {...site,story:Requests.job(s).name,evidence:evidence||{...site,id:task.target,kind:Requests.job(s).kind}};
     }
     function focus(){
-      const q=s.tale?.guided?{sites:[]}:Requests.ongoing(s)||(Requests.pin(s)?{sites:[]}:s.quest),site=mapGoal()||s.camp;
+      const q=s.tale?.guided||Requests.pin(s)?{sites:[]}:Requests.ongoing(s)||s.quest,site=mapGoal()||s.camp;
       const points=[s.hero,site,...q.sites.filter(a=>a.found),...(s.tale?.cat?.map()||[])];
       const x=points.map(a=>a.x),y=points.map(a=>a.y);
       const left=min(...x),right=max(...x),top=min(...y),bottom=max(...y);
@@ -434,7 +434,7 @@
       const at=markerAt(x,y);
       if(at&&at.count>1){center(at.o);return}
       if(s.tale?.guided&&mapGoal()&&hit(x,y,[mapGoal()],11)){center(mapGoal());return}
-      const site=!s.tale?.guided&&hit(x,y,(Requests.ongoing(s)||s.quest).sites.filter(a=>a.found),10);
+      const site=!s.tale?.guided&&!Requests.pin(s)&&hit(x,y,(Requests.ongoing(s)||s.quest).sites.filter(a=>a.found),10);
       const selectedSpot=(at?.type==='note'?at.o:null)||(site&&clue(site))||at?.o;
       if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
       if(!s.tutorial){album=false;edit(unproject(x,y))}
@@ -608,7 +608,7 @@
           cut(x-8,y-8,17,17,spot.seen?teal:red,3);print(spot.pinned?'◆':spot.seen?'✓':'?',x,y,15,cream);
           if(view.zoom>2.5)zoneNotes.unshift([x,y-21,spot.name]);
         }
-      }else if(job){
+      }else if(job&&!chosen){
         const sites=Requests.ongoing(s).sites.map((site,step)=>({...site,step}));
         surveyedTrail(g,{plan:true,kind:job.kind,count:sites.length,sites,route:sites.map(o=>[o.x,o.y]),targetId:s.frontier.active.target});
       }else if(!chosen)surveyedTrail(g,q);
@@ -648,7 +648,7 @@
       }
       for(const o of Districts.areas)if(Districts.open(s,o.id)&&!s.tutorial){
         const [x,y]=xy(o),pin=Contracts.jobs[s.frontier.pin];
-        const show=!story&&pin?.zone===o.id&&!Requests.ongoing(s);
+        const show=!story&&pin?.zone===o.id;
         if((view.zoom>2.6||show)&&inside(x,y,X,Y,WW,HH)){
           reserve(x,y);cut(x-10,y-10,21,21,show?'#873628':'#3e5a45',4);
           print('!',x+1,y,18,cream);

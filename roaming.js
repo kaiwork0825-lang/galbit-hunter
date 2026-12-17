@@ -549,7 +549,7 @@
       }
       a.face=sites.at(-1).dx>0?1:-1;
     }
-    assign(s.frontier.active);
+    for(const ticket of Requests.tickets(s))assign(ticket);
     function pass(elapsed,spread=false){
       finishRest();
       // Age forgotten prints in a single pass, then model the last minute

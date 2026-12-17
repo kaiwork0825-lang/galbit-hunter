@@ -109,7 +109,12 @@
   const target=(s,a)=>!!a&&s.quest.targetId===a.id;
   const locked=(s,a)=>target(s,a)&&!confirmed(s.quest);
   const status=q=>q.done?'의뢰 완료':confirmed(q)?'개체 확인':'단서 '+q.count+' / '+q.sites.length;
-  const title=(s,a)=>a.coat==='halfear'?'반달귀':target(s,a)?s.quest.name:Requests.target(s,a)?Contracts.name(Requests.job(s)):coats[a.coat]||s.species[a.kind].name;
+  function title(s,a){
+    if(a.coat==='halfear')return '반달귀';
+    if(target(s,a))return s.quest.name;
+    const ticket=Requests.owner(s,a);
+    return ticket?Contracts.name(Requests.job(s,ticket)):coats[a.coat]||s.species[a.kind].name;
+  }
   function inspect(s,b){
     const q=s.quest,site=q.sites[b.sign];
     if(!site||!target(s,b)||q.done)return false;

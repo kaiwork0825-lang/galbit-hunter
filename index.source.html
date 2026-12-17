@@ -28,7 +28,8 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 #notice{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
 #playfield{width:100%;height:100%}
 #opening{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:linear-gradient(#452333,#cf7042 50%,#331e2b)}
-#opening video,#opening img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#opening video,#opening img,#titleVista{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#titleVista[hidden]{display:none}
 #opening h1{position:absolute;left:64.0625%;top:41%;transform:translate(-50%,-50%);margin:0;font:700 8cqw/1 Galmuri11,sans-serif;white-space:nowrap;color:#ffdc87;text-shadow:0 .7cqw #4a1e16}
 #opening button{font-family:inherit;color:#fff8d5;white-space:nowrap}
 .filmTool:not([hidden]){display:flex;align-items:center;justify-content:center;gap:.68cqw;bottom:4.4%;height:max(6.1%,32px);padding:0 1.25cqw;font-size:clamp(12px,1.66cqw,28px);color:#fff0cf;background:#201622bd;text-shadow:0 2px #22141a;box-shadow:inset 0 0 0 max(1px,.1cqw) #ffd98b44;clip-path:polygon(0 12%,4% 12%,4% 0,96% 0,96% 12%,100% 12%,100% 88%,96% 88%,96% 100%,4% 100%,4% 88%,0 88%)}
@@ -52,7 +53,7 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 <body>
 <main id="stage" aria-label="갈빛 사냥꾼">
 <div id="playfield">
-<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. 첫 하차 후 튜토리얼 시작, WASD나 방향키로 이동, 이동 중 Shift로 달리기, M으로 내 위치와 지프 및 본부가 표시되는 전체 지도와 의뢰 수첩, N으로 주민 의뢰 수첩 열기, 주민 근처에서 E로 대화, Z로 쌍안경 관찰, H로 붕대 사용, J로 지프 운전과 야영 및 빠른 이동, Q로 흔적 관찰, E나 흔적 클릭으로 추적, 우클릭으로 1인칭 관찰 및 종료, 1인칭에서 Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 빈 땅을 왼쪽 클릭해 이동. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, G로 화로 펼치기와 굽기 및 음악 끝에 고기 꺼내기, I로 배낭을 열어 방향키와 Enter로 사용, Alt를 누른 채 음식을 가리킨 후 떼면 바로 먹기, 물가에서 F로 물 마시기, T로 수통 채우기, 목표 달성 후 야영지에서 B로 가죽 거래, R 본부 복귀, Esc 일시정지와 키 가이드 및 튜토리얼 다시 하기. 수락한 의뢰는 왼쪽 위에 이름과 목표 수량이 표시됩니다.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
+<canvas id="game" width="1920" height="1080" aria-label="갈빛 사냥꾼. 첫 하차 후 튜토리얼 시작, WASD나 방향키로 이동, 이동 중 Shift로 달리기, M으로 내 위치와 지프 및 본부가 표시되는 전체 지도와 의뢰 수첩, N으로 주민 의뢰 수첩 열기, 주민 근처에서 E로 대화, Z로 쌍안경 관찰, H로 붕대 사용, J로 지프 운전과 야영 및 빠른 이동, Q로 흔적 관찰, E나 흔적 클릭으로 추적, 우클릭으로 1인칭 관찰 및 종료, 1인칭에서 Shift를 누르는 동안 숨 참기, 1인칭에서만 왼쪽 클릭으로 사격, 빈 땅을 왼쪽 클릭해 이동. 터치 화면에서는 동물을 눌러 1인칭으로 전환하고 원 안을 눌러 사격하거나 원 밖을 눌러 닫습니다. C를 누르는 동안 은신, Ctrl을 짧게 눌러 은신 전환, E로 무두질과 타이밍 맞추기, G로 화로 펼치기와 굽기 및 음악 끝에 고기 꺼내기, I로 배낭을 열어 방향키와 Enter로 사용, Alt를 누른 채 음식을 가리킨 후 떼면 바로 먹기, 물가에서 F로 물 마시기, T로 수통 채우기, 목표 달성 후 야영지에서 B로 가죽 거래, R 본부 복귀, Esc 일시정지와 키 가이드 및 튜토리얼 다시 하기. 의뢰를 여러 건 받을 수 있습니다. 수첩에서 Q로 목록 전환, T로 추적할 의뢰 선택. 추적 중인 의뢰는 왼쪽 위에 이름과 목표 수량이 표시됩니다.">이 게임을 플레이하려면 캔버스를 지원하는 브라우저가 필요합니다.</canvas>
 <textarea id="mapnote" aria-label="지도 표식 메모" hidden maxlength="45" placeholder="장소에 대한 메모를 남기세요"></textarea>
 <button id="tutorial" hidden aria-label="튜토리얼"></button>
 <button id="skipLesson" hidden aria-label="튜토리얼 건너뛰기"></button>
@@ -85,6 +86,8 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 <h1 hidden>갈빛 사냥꾼</h1>
 <video id="film" playsinline preload="none" disablepictureinpicture aria-hidden="true" data-src="opening/intro.mp4" data-poster="opening/start.webp"></video>
 <img id="titleArt" alt="" hidden data-src="opening/title.webp">
+<img id="titlePlanes" alt="" hidden src="opening/planes.webp">
+<canvas id="titleVista" width="640" height="360" aria-hidden="true" hidden></canvas>
 <button class="filmTool" id="filmSound" aria-pressed="false" aria-label="인트로 소리">
   <svg aria-hidden="true" viewBox="0 0 16 16" shape-rendering="crispEdges">
     <path d="M1 6h3V5h1V4h1V3h2v10H6v-1H5v-1H4v-1H1Z"/>
@@ -164,7 +167,8 @@ button:focus-visible{outline:3px dashed #ffdf61;outline-offset:2px}
 <script src="story.js"></script>
 <script src="pausemenu.js"></script>
 <script src="hud.js?v=8.1"></script>
-<script src="opening.js?v=7.4"></script>
+<script src="titlevista.js"></script>
+<script src="opening.js?v=8.3"></script>
 <script src="game.js?v=8.1"></script>
 </body>
 </html>

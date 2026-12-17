@@ -442,13 +442,13 @@
     word('갈빛 관측소',480,27,20,tag);
     word('쌍안경  ×'+l.mag.toFixed(1),93,243,16,tag);word('Z  접기',93,271,16,lit);
     if(a){
-      const name=Quests.title(s,a),subject=Requests.target(s,a);
+      const name=Quests.title(s,a),subject=Requests.owner(s,a);
       word(name,864,216,min(19,F(150/name.length)),lit);
       word(Roaming.metres(s.hero,a)+' m',864,245,18,tag);
       word(a.warning?'경계 중':a.activity==='rest'?'쉬는 중':a.activity==='flee'?'도주 중':a.activity==='drink'?'물을 마시는 중':a.state==='walk'?'이동 중':'먹이 활동',864,274,15,'#e0dcb3');
       if(a.journalled)word('일지에 기록됨',864,307,16,'#bad6a2');
-      if(subject&&Requests.job(s).type==='watch'){
-        const t=s.frontier.active.watch;
+      if(subject&&Requests.job(s,subject).type==='watch'){
+        const t=subject.watch;
         rect(389,60,182,5,'#674423');rect(389,60,R(182*min(1,t/2)),5,'#d3eabb');
       }
       const info=Gear.facts(s,a,true);
@@ -480,7 +480,7 @@
         word(f.outcome||(hit?'명중':'빗나감'),122,281,16,hit?'#efc278':'#c3b9a5');
         if(hit&&!s.tutorial){
           if(Quests.target(s,f.target))word('의뢰 완료',833,268,20,'#ffdc8d');
-          else if(Requests.target(s,f.target))word(Requests.status(s),833,268,16,'#ffdc8d');
+          else if(Requests.target(s,f.target))word(Requests.status(s,Requests.owner(s,f.target)),833,268,16,'#ffdc8d');
         }
       }
       g.restore();return;
@@ -494,9 +494,10 @@
     rect(u-3,v-3,6,6,'#321c12');rect(u-2,v-2,4,4,color);
 
     if(s.band&&s.hover){
-      if(Requests.target(s,s.hover)){
-        const mission=Requests.job(s),active=s.frontier.active;
-        word(Requests.status(s),122,209,16,'#ffdc89');
+      const active=Requests.owner(s,s.hover);
+      if(active){
+        const mission=Requests.job(s,active);
+        word(Requests.status(s,active),122,209,16,'#ffdc89');
         if(mission.type==='watch'&&Requests.confirm(active)){
           rect(65,348,114,7,'#453825');rect(65,348,R(114*min(1,active.watch/2)),7,'#b2d490');
         }

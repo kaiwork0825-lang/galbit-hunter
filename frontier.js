@@ -4,7 +4,7 @@
   'use strict';
   const copy=x=>structuredClone(x);
   function create(prev){
-    const c={schema:1,permit:0,cleared:[],lessons:[],active:null,profile:{},gear:[],camps:{},places:[],dens:[],
+    const c={schema:1,permit:0,cleared:[],lessons:[],active:null,otherJobs:[],profile:{},gear:[],camps:{},places:[],dens:[],
       vouchers:0,supply:{bandage:3,wood:3},health:100,bleed:0,injury:0,skills:{},records:{},log:[],
       album:[],collection:[],witnessed:[],days:0,rescues:0,settled:false,story:null,trophy:'',pin:-1};
     if(!prev||prev.schema!==1)return c;
@@ -18,7 +18,17 @@
     }
     c.health=Math.min(c.health,100);
     c.permit=Math.min(7,Math.floor(c.permit));
-    if(c.active&&(!Contracts.find(c.active.id)||!Array.isArray(c.active.sites)))c.active=null;
+    // Pre-existing expeditions have just "active". Keep that ticket selected
+    // and store each additional contract once, with its own trail and hide.
+    const seen=new Set(c.cleared);
+    const accepted=[c.active,...c.otherJobs].filter(a=>{
+      const q=a&&Contracts.find(a.id);
+      if(!q||seen.has(a.id)||!Array.isArray(a.sites)||a.target!==10000+q.key)return false;
+      // Loading an expedition interrupts an unfinished sighting.
+      if(q.type==='watch'&&!a.fulfilled)a.watch=0;
+      seen.add(a.id);return true;
+    });
+    c.active=accepted.shift()||null;c.otherJobs=accepted;
     return c;
   }
   function saveCamps(s){

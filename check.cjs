@@ -14,7 +14,7 @@ async function run(){
     await page.context().setOffline(true);
     const expansion=process.argv.includes('--frontier'),walk=process.argv.includes('--walk');
     const menus=process.argv.includes('--menus'),story=process.argv.includes('--story');
-    const dialogue=process.argv.includes('--dialogue');
+    const dialogue=process.argv.includes('--dialogue'),multiple=process.argv.includes('--multiple');
     await page.addInitScript(seed=>{
       let now=performance.now(),queue=[];
       // The simulation subdivides every 100 ms sample into 60 Hz updates.
@@ -55,10 +55,10 @@ async function run(){
           }});
         }
       });
-    },walk||menus?917:story?1229:dialogue?31:expansion?1512:null);
+    },walk||menus?917:story?1229:dialogue||multiple?31:expansion?1512:null);
     const filename=process.argv.includes('--portable')?'갈빛 사냥꾼.html':'index.html';
     await page.goto(pathToFileURL(path.join(__dirname,filename)).href);
-    if(!expansion&&!walk&&!menus&&!story&&!dialogue){
+    if(!expansion&&!walk&&!menus&&!story&&!dialogue&&!multiple){
       // Exercise the actual embedded art with networking disabled. A stale
       // coordinate table can otherwise show a neighbour's head or empty frame.
       await page.evaluate(async()=>{
@@ -144,28 +144,41 @@ async function run(){
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
-    if(expansion||walk||menus||story||dialogue){
+    if(expansion||walk||menus||story||dialogue||multiple){
       const ev=(fn,arg)=>page.evaluate(fn,arg);
       const enter=async()=>{
         await arrival();
         if(await ev(()=>!!scene.tutorial))await click('skipLesson');
         await tick(.3);
       };
-      await require(dialogue?'./dialogue-check.cjs':story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
+      await require(multiple?'./multiple-check.cjs':dialogue?'./dialogue-check.cjs':story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
         page,ev,enter,tick,key,tap,hold,place,hud,click,reload,right:rightClick
       });
       assert.deepEqual(errors,[]);
-      console.log('Passed',dialogue?'dialogue':story?'story campaign':menus?'menus':walk?'field walk':'regional campaign',filename);
+      console.log('Passed',multiple?'concurrent requests':dialogue?'dialogue':story?'story campaign':menus?'menus':walk?'field walk':'regional campaign',filename);
       return;
     }
     await tick(.8);
     const waitFor = f=>page.waitForFunction(f,null,{polling:40,timeout:16000});
+    const checkMotion=async()=>{
+      await waitFor(()=>!titleVista.hidden&&!depart.hidden);
+      const changed=await page.evaluate(()=>{
+        const ctx=titleVista.getContext('2d');
+        const read=([x,y,w,h])=>new Uint32Array(ctx.getImageData(x,y,w,h).data.buffer);
+        const areas=[[202,227,273,71],[30,222,50,41],[104,127,55,108]];
+        const before=areas.map(read);
+        elapse(.9);
+        return areas.map((area,i)=>read(area).reduce((n,p,j)=>n+(p!==before[i][j]),0));
+      });
+      assert(changed.every(n=>n>15),'Still lake, fire or hunter: '+changed);
+    };
     await waitFor(()=>film.currentTime>0 && !film.paused);
     assert(await page.evaluate(()=>!opening.hidden&&depart.hidden&&film.duration===10&&playfield.inert));
     await tap('w');await tap('v');
     assert(await page.evaluate(()=>scene.awaitDeparture&&scene.intro===0&&scene.phase===0&&!scene.lens));
     await tap('Escape');
     await waitFor(()=>!titleArt.hidden && !depart.hidden);
+    await checkMotion();
     assert(await page.evaluate(()=>scene.awaitDeparture&&film.paused));
     await tap('Enter');await tick(.1);
     assert(await page.evaluate(()=>opening.hidden&&!scene.awaitDeparture&&scene.tale.modal?.film==='prologue'
@@ -176,11 +189,13 @@ async function run(){
     await page.reload();
     await waitFor(()=>film.currentTime>=7.54&&!depart.hidden);
     await waitFor(()=>film.ended&&!titleArt.hidden);
+    await checkMotion();
     await tick(12);
+    await checkMotion();
     assert(await page.evaluate(()=>scene.awaitDeparture&&scene.intro===0&&scene.now===0&&scene.phase===0));
     await page.getByRole('button',{name:'지금 플레이'}).click();await tick(.2);
-    assert(await page.evaluate(()=>opening.hidden&&!playfield.inert&&!scene.awaitDeparture&&!scene.paused&&film.paused));
-    console.log('10s intro, shortcut, idle title and one-click start passed');
+    assert(await page.evaluate(()=>opening.hidden&&titleVista.hidden&&!playfield.inert&&!scene.awaitDeparture&&!scene.paused&&film.paused));
+    console.log('10s intro, shortcut, animated title and one-click start passed');
     const hasSound=()=>page.waitForFunction(()=>MarshAudio.state()==='playing'&&level()>.0006,null,{polling:35,timeout:3500});
     assert(await page.evaluate(()=>scene.tale.modal?.film==='prologue'&&!scene.arriving&&!scene.tutorial));
     await tick(.6);

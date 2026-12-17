@@ -70,12 +70,13 @@
       const rest=a.person===1?-32:32,attention=min(1,max(0,(108-distance)/54));
       g.fillStyle='#32202955';g.beginPath();g.ellipse(0,0,7,1.8,0,0,2*Math.PI);g.fill();
       draw(g,a,rest+(dx-rest)*attention,idle(a,s.now),s.now);
-      const active=s.frontier.active,contact=Requests.job(s)||Requests.pin(s);
+      const contact=Requests.pin(s)||Requests.job(s);
       const mark=contact&&spot(contact)===a;
-      const offer=!active&&!contact&&Contracts.jobs.some(q=>spot(q)===a&&!Requests.complete(s,q)&&Requests.available(s,q));
-      if((offer||mark)&&!s.work&&!s.conversation.person&&distance>34){
+      const ready=Requests.tickets(s).some(t=>{const q=Requests.job(s,t);return spot(q)===a&&Requests.ready(s,q)});
+      const offer=Contracts.jobs.some(q=>spot(q)===a&&!Requests.ongoing(s,q)&&!Requests.complete(s,q)&&Requests.available(s,q));
+      if((offer||mark||ready)&&!s.work&&!s.conversation.person&&distance>34){
         const p=pixel(g),v=R(sin(s.now*2+a.look))-39;
-        const hue=mark?'#a2f0c9':'#ffe183';
+        const hue=mark||ready?'#a2f0c9':'#ffe183';
         p(-2,v,5,9,'#422a22');p(-1,v+1,3,4,hue);p(-1,v+6,3,2,hue);
       }
     }

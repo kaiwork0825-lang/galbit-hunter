@@ -120,7 +120,8 @@
       cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day,scene.runSeed,plan),caught:0,
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
-    if(scene.frontier.active?.body&&!scene.frontier.active.fulfilled)scene.bodies.push({...scene.frontier.active.body});
+    scene.observingJob=null;
+    for(const a of Requests.tickets(scene))if(a.body&&!a.fulfilled)scene.bodies.push({...a.body});
     scene.arriving=false;scene.awaitDeparture=false;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
     scene.tracking=false;scene.lens=null;scene.track=null;scene.region=Land.location(hero.x,hero.y);
@@ -250,7 +251,7 @@
   }
   function readFromMap(){
     if(atlas.bookTab<0||atlas.editing)return;
-    const tab=atlas.bookTab,target=atlas.bookTarget;
+    const tab=atlas.bookTab,target=tab===0?Requests.pin(scene):atlas.bookTarget;
     toggleMap();scene.book.open(null,tab,target);
   }
   function pause(value) {
@@ -374,8 +375,9 @@
       scene.frontier.settled=scene.day===3;
       if(!scene.frontier.settled){
         scene.frontier.days++;
-        const a=Requests.ongoing(scene);
-        if(a?.caught&&!a.fulfilled)a.body=scene.bodies.find(b=>b.uid===Frontier.identity(scene,a.target));
+        for(const a of Requests.tickets(scene)){
+          if(a.caught&&!a.fulfilled)a.body=scene.bodies.find(b=>b.uid===Frontier.identity(scene,a.target));
+        }
       }
     }
     scene.bonus=win&&!scene.cold?300:0;
