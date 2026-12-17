@@ -57,6 +57,36 @@ async function run(){
     },walk||menus?917:story?1229:expansion?1512:null);
     const filename=process.argv.includes('--portable')?'갈빛 사냥꾼.html':'index.html';
     await page.goto(pathToFileURL(path.join(__dirname,filename)).href);
+    if(!expansion&&!walk&&!menus&&!story){
+      // Exercise the actual embedded art with networking disabled. A stale
+      // coordinate table can otherwise show a neighbour's head or empty frame.
+      await page.evaluate(async()=>{
+        const image=document.getElementById('hunterSheet');
+        await image.decode();
+        if(!image.currentSrc.startsWith('data:image/webp'))throw Error('External hunter sheet');
+        const {clips,rects}=HunterFrames;
+        const width=image.naturalWidth,height=image.naturalHeight;
+        const g=Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');
+        g.drawImage(image,0,0);
+        const pixels=g.getImageData(0,0,width,height).data;
+        let index=0;
+        for(const [name,c] of Object.entries(clips)){
+          if(c.start!==index)throw Error('Bad clip offset '+name);
+          for(let j=0;j<c.n*c.views*c.variants;j++){
+            const a=rects[index++],[x,y,w,h]=a;
+            if(a.length!==10||!a.every(Number.isInteger)||x<1||y<1||x+w>=width||y+h>=height)
+              throw Error('Invalid hunter frame '+name+' '+j);
+            const occupied=(x,y)=>pixels[(y*width+x)*4+3]!==0;
+            let l=w,r=-1,t=h,b=-1;
+            for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)if(occupied(x+dx,y+dy)){
+              l=Math.min(l,dx);r=Math.max(r,dx);t=Math.min(t,dy);b=Math.max(b,dy);
+            }
+            if(l||t||r!==w-1||b!==h-1)throw Error('Unmatched hunter pixels '+name+' '+j);
+          }
+        }
+        if(index!==rects.length)throw Error('Unindexed hunter frames');
+      });
+    }
     const key=k=>page.keyboard.press(k);
     const tick=seconds=>page.evaluate(seconds=>elapse(seconds),seconds);
     const rightClick=async()=>{await page.mouse.down({button:'right'});await page.mouse.up({button:'right'});await tick(.1)};

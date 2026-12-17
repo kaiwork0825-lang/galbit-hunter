@@ -157,7 +157,7 @@
     const y=clamp(py+dy-h*.61,0,270-h);
     return {x,y,w,h,z,dx,dy};
   }
-  function draw(g,s){
+  function draw(g,s,hunterLayer){
     const p=s.hero,c=s.meals.cook,t=c.age;
     const unfold=c.stage==='close'?1-smooth(c.time/.52):smooth(t/.81);
     const result=c.stage==='result',late=c.outcome==='char',song=c.stage==='song';
@@ -260,8 +260,11 @@
       r(-17,-3,12,6,'#373024');r(-16,-4,10,6,'#7a7440');r(-15,-4,8,2,'#b3a25b');
       for(const x of [-14,-9]){r(x,-4,2,7,'#58331f');r(x,-3,2,1,'#e59843')}
     }
-    Hunter.cooking(g,c,open,raise);
     g.restore();
+    const actor=hunterLayer(X,Y,40,52);
+    actor.save();actor.translate(X,Y);actor.scale(c.face,1);
+    Hunter.cooking(actor,c,open,raise);
+    actor.restore();
   }
   window.CampArt={draw,view,icon};
 })();

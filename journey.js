@@ -251,7 +251,7 @@
       const xx=o.x+(r.sleep?-2:7),yy=o.y+(r.sleep?3:1);
       p.x=r.from.x+(xx-r.from.x)*a;p.y=r.from.y+(yy-r.from.y)*a;
       p.face=r.sleep?-1:1;p.moving=u<1;p.stride=u*PI*4;
-      p.up=r.sleep;p.down=false;
+      p.up=r.sleep;p.down=p.diagonal=false;
       if(r.sleep){
         // The sunset fades through a short night instead of skipping the whole scene.
         if(t>.92&&t<3.1){
@@ -298,7 +298,7 @@
         if(r.t>=1){
           s.saveRequested=true;car.ride=null;car.driving=r.enter;noise=0;fx('doorClose',car.x);
           const p=r.enter?car:r;
-          Object.assign(s.hero,{x:p.x,y:p.y,moving:false,up:false,down:true,viewY:154});
+          Object.assign(s.hero,{x:p.x,y:p.y,moving:false,up:false,down:true,diagonal:false,viewY:154});
           if(!car.driving&&car.fuel<=0)hint('연료가 떨어졌습니다. J로 보충하거나 R로 복귀하세요.',4.5);
           resume();
         }

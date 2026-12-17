@@ -165,7 +165,7 @@
       else if(u<28)StoryFilm.campsite(b,u,{empty:true,night:1,dawn:ease(u,21.8,28),close:.24-.22*ease(u,15,28),
         noFire:ease(u,17,27),call:u>19.36&&u<20.68});
       else depart(b,u);
-      g.drawImage(b.canvas,0,0,960,540);
+      StoryFilm.present(g);
       if(u<14){
         d.word('도윤의 그림',285,128,20,ink,'center',0,'journal');
         d.word('오른쪽 앞발  ·  바깥 발가락이 없다',285,389,16,faint,'center',0,'journal');

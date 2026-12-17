@@ -6,6 +6,25 @@
   const {draw,oval}=StoryArt;
   const {layer,stamp,ease,backdrop,clearing,radiance,fire,chair,thicket}=StoryVista;
   const canvas=layer(),light='#fff0c2',gold='#ffc276',mint='#bdeec4';
+  const stage=layer(960,540);
+  let staged=false;
+  // Preserve the original grid for the scenery and Doyun. The hunter
+  // and additive firelight need an opaque backdrop at the finer scale.
+  function composite(){
+    const m=canvas.getTransform();
+    stage.resetTransform();
+    if(!staged)stage.clearRect(0,0,960,540);
+    stage.drawImage(canvas.canvas,0,0,960,540);
+    canvas.save();canvas.resetTransform();canvas.clearRect(0,0,480,270);canvas.restore();
+    stage.scale(2,2);stage.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+    staged=true;
+    return stage;
+  }
+  function present(g){
+    if(staged)g.drawImage(stage.canvas,0,0);
+    g.drawImage(canvas.canvas,0,0,960,540);
+    staged=false;
+  }
   const play=(name,pan=0)=>MarshAudio.play(name,pan);
   const script=[
     [.7,3.89,'도윤','커피가 식겠어. 오늘도 두 잔이야.'],
@@ -17,6 +36,7 @@
     [25.2,29.45,'','그날 밤, 나는 혼자 돌아왔다.']
   ];
   function player(g,x,y,t,opt={}){
+    if(g===canvas&&!staged)g=composite();
     const h={x,y,face:1,cast:0,moving:false,stride:t*8,...opt};
     if(opt.kneel)Hunter.inspect(g,h,t,opt.kneel);
     else Hunter.draw(g,h,t);
@@ -58,13 +78,8 @@
     shade(198,201,18);
     g.save();g.translate(R(199+walk*137),R(197-12*walk));g.scale(1.48,1.48);
     if(!walk){
-      g.beginPath();g.rect(-19,-45,50,45);g.clip();
-      player(g,0,4,t,{unarmed:true});
-      p(-1,-9,7,6,'#834126');p(3,-9,6,3,'#a3552c');
-      p(7,-7,4,8,'#402632');p(7,-3,6,3,'#4f2826');
-      const lift=call?3:-3;
-      p(1,-13-lift,7,4,'#d57526');p(6,-14-lift,4,4,'#f2ad43');p(9,-14-lift,3,3,'#fbc581');
-      if(call)p(10,-17,3,2,'#ffd686');
+      player(g,0,0,t,{unarmed:true,seated:true,
+        call:call?ease(t,8.77,9.04)-ease(t,9.68,9.95):0});
     }else player(g,0,0,t,{moving:true,stride:t*9});
     g.restore();
     if(!empty){
@@ -78,7 +93,7 @@
       p(299,190,2,4,'#e27b35');p(304,190,2,2,'#e27b35');
     }
     if(night>.1)p(0,0,480,270,'rgba(7,12,33,'+(.28*night*(1-dawn))+')');
-    fire(g,fx,fy,t,1-noFire);
+    fire(g===canvas?composite():g,fx,fy,t,1-noFire);
     shade(209,211,10);shade(283,211,10);
     mug(g,207,210,t,!noFire);mug(g,282,210,t+.56,!empty);
     for(let j=0;j<27;j++){
@@ -163,7 +178,7 @@
     if(m.film!=='prologue'){director(m).render(g,s,t,m,d);return}
     const time=m.time;
     const line=prologue(canvas,m);
-    g.drawImage(canvas.canvas,0,0,960,540);
+    present(g);
     d.rect(0,0,960,32,'#100f14');d.rect(0,508,960,32,'#100f14');
     caption(g,d,line,time);
     g.save();g.globalAlpha=max(1-ease(time,0,1.3),ease(time,20.15,20.28)*(1-ease(time,22.13,23.48)),ease(time,28.18,29.57));
@@ -175,5 +190,5 @@
     }
     button(g,d,m,801,9,147,30,s.pointer.touch?'건너뛰기':'Esc  건너뛰기',1);
   }
-  window.StoryFilm={start,key,move,press,tick,render,leave,finish,caption,button,canvas,player,campsite,mug};
+  window.StoryFilm={start,key,move,press,tick,render,leave,finish,caption,button,canvas,present,player,campsite,mug};
 })();

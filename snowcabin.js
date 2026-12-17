@@ -278,14 +278,14 @@
     const b=StoryFilm.canvas,btn=(x,y,w,h,str,i)=>StoryFilm.button(g,d,m,x,y,w,h,str,i);
     if(m.memory){
       StoryFilm.campsite(b,7.6+m.age*.06,{close:.45,night:.36});
-      g.drawImage(b.canvas,0,0,960,540);d.rect(0,0,960,540,'#fcd28925');
+      StoryFilm.present(g);d.rect(0,0,960,540,'#fcd28925');
       d.rect(0,0,960,31,'#1c1312');d.rect(0,505,960,35,'#1c1312');
       const row=m.age<4?[0,4,'도윤','한 호흡만 더 기다려. 발소리가 한 번 더 들릴 거야.']:[4,8.6,'나','그날 저녁, 넌 내 뒤의 소리를 먼저 들었구나.'];
       StoryFilm.caption(g,d,row,m.age);btn(788,10,143,30,'기억 접기  ›',8);return;
     }
     room(b,s,t,m);
     if(m.detail)illustration(b,m);
-    g.drawImage(b.canvas,0,0,960,540);
+    StoryFilm.present(g);
     if(m.detail){
       d.cut(484,118,363,286,'#281d18f7',5);d.rect(491,118,349,1,'#d6a065');
       d.word(names[m.index],509,155,22,gold,'left',2,'journal');

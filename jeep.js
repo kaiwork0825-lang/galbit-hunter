@@ -180,7 +180,8 @@
   }
   function driver(t,x,y,down,moving=false,stride=0,up=false,unarmed=true){
     const stepOff=t>=2.2&&t<2.8?progress(t,2.2,2.8):0;
-    Hunter.draw(ctx,{x,y,face:1,down,moving,stride,up,unarmed,stepOff},t);
+    const closing=t>=2.8&&t<3.24?progress(t,2.8,3.24):null;
+    Hunter.draw(ctx,{x,y,face:1,down,moving,stride,up,unarmed,stepOff,closing,driver:t<1.94},t);
   }
   function draw(g,t,companion=false){
     ctx=g;
@@ -196,7 +197,6 @@
     if(t<2.2){
       g.save();g.beginPath();g.rect(-8,-30,17,20);g.clip();
       driver(t,0,-3,t>1.94);
-      if(t<1.94){p(2,-19,5,2,brass);p(5,-21,2,3,honey);p(6,-21,2,2,'#ffd18c')}
       g.restore();
     }
     hood(t<1.84);
@@ -213,12 +213,6 @@
       if(t>=2.86)door(open);
       driver(t,x,y,t<2.86,walk>0&&walk<1,walk*PI*6,walk>.7,t<3.24);
       if(t<2.86)door(open);
-      if(t>=2.86&&t<3.19){
-        const lift=R(tween(t,2.91,3.15)*5);
-        p(-1,-2,4,3,brass);p(0,-3,3,2,honey);
-        p(1,-3-lift,2,2+lift,brass);
-        p(1,-4-lift,2,3,nut);p(1,-4-lift,2,1,'#ffc375');
-      }
     }else door(open);
     if(companion)Doyun.arrival(g,t);
     g.restore();
@@ -317,7 +311,7 @@
       chassis();g.translate(0,bob);cabin();
       if(inside){
         g.save();g.beginPath();g.rect(-8,-30,17,20);g.clip();
-        driver(0,0,-3,false);p(2,-19,5,2,brass);p(5,-21,2,3,honey);p(6,-21,2,2,'#ffd18c');
+        driver(0,0,-3,false);
         g.restore();
       }
       hood(lit);door(open);
@@ -332,7 +326,7 @@
       cut(R(xx)-7,R(yy)+1,15,3,'#36292066');
       g.save();g.globalAlpha*=min(1,(.69-amt)*11);
       Hunter.draw(g,{x:xx,y:yy,unarmed:true,up:amt>.42,down:!ride.enter,
-        face:xx>ex?-1:1,stepOff:v,stride:u*PI*3,moving:amt<.45,cast:0},t);
+        face:xx>ex?-1:1,stepOff:v>0?1-v:0,stride:u*PI*3,moving:amt<.45,cast:0},t);
       g.restore();
     }
     g.restore();

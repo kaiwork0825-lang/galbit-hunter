@@ -2,9 +2,8 @@
   'use strict';
   const canvas=document.getElementById('game'), main=canvas.getContext('2d',{alpha:false});
   const field=Object.assign(document.createElement('canvas'),{width:480,height:270});
-  // Composite the many small CPU-backed sprite slices locally, then send
-  // a single low-resolution field to the full-size display each frame.
-  const g=field.getContext('2d',{alpha:false,willReadFrequently:true});
+  const g=field.getContext('2d',{willReadFrequently:true});
+  const {at:hunterLayer,blit}=Hunter.layer(g);
   main.imageSmoothingEnabled=g.imageSmoothingEnabled=false;
   const {hypot,abs,min,max,sin,cos,round:R,ceil,floor:F,random}=Math;
   const clamp=(x,lo,hi)=>min(hi,max(lo,x));
@@ -130,7 +129,7 @@
     scene.meals=Supplies.create(scene,{fx,report,save:pelts.save,sync:()=>ui?.sync(),
       stop(){
         clearInput();begin();scene.focus=0;scene.hintTime=0;scene.reward=null;
-        hero.up=hero.sneak=false;hero.down=true;
+        hero.up=hero.diagonal=hero.sneak=false;hero.down=true;
       }
     });
     scene.book=FieldBook.create(scene,{
@@ -145,7 +144,7 @@
         stageAge=scene.phase=0;scene.sun=Daylight.path(0);scene.cold=scene.evening=false;
         const c=scene.frontier;c.days++;journey.mornings++;c.health=100;c.injury=c.bleed=0;
         scene.warmth=1;Threats.reset(scene);scene.tracking=false;
-        Object.assign(hero,{x:camp.x,y:camp.y+17,up:false,down:true,stamina:1,sneak:false,exhausted:false,recovery:0});
+        Object.assign(hero,{x:camp.x,y:camp.y+17,up:false,down:true,diagonal:false,stamina:1,sneak:false,exhausted:false,recovery:0});
         Object.assign(car,{x:camp.x-64,y:camp.y+27,hx:1,hy:0,speed:0,fuel:1,reserve:1,vx:0,vy:0});
         Object.assign(cam,{x:camp.x-240,y:camp.y-143,rawX:camp.x-240,rawY:camp.y-143});
         scene.meals.fullness=max(scene.meals.fullness,76);scene.meals.hydration=max(scene.meals.hydration,84);
@@ -504,6 +503,7 @@
   function pointFace(vx,vy) {
     if(abs(vx)>.08)hero.face=vx>0?1:-1;
     hero.up=vy<-.37;hero.down=vy>.68;
+    hero.diagonal=abs(vx)>.38&&abs(vy)>.38;
   }
   // The only release path is a click inside the first-person view.
   function shoot(animal,band){
@@ -664,7 +664,7 @@
       r.returned=true;c.rescues++;c.days++;journey.mornings++;c.health=72;c.bleed=c.injury=0;
       const skipped=max(0,Outposts.cycle*scene.dayLength-stageAge);
       stageAge=scene.phase=0;scene.sun=Daylight.path(0);scene.evening=scene.cold=false;scene.warmth=1;
-      Object.assign(hero,{x:camp.x,y:camp.y+14,up:false,down:true,sneak:false,stamina:1,exhausted:false});
+      Object.assign(hero,{x:camp.x,y:camp.y+14,up:false,down:true,diagonal:false,sneak:false,stamina:1,exhausted:false});
       Object.assign(cam,{x:camp.x-240,y:camp.y-143,rawX:camp.x-240,rawY:camp.y-143});
       p.flash=p.strike=p.grace=p.status=0;scene.home=true;
       scene.fieldDone=scene.quest.done&&!c.settled;scene.hintTime=0;scene.track=scene.trace=scene.compared=null;
@@ -808,22 +808,30 @@
     const self=a===hero,x=R(a.x),y=R(a.y),wet=Marsh.wet(x,y),fly=a.flight||0,w=self?10:Wildlife.sizes[a.kind][0]/2;
     const kneeling=self&&journey.rest&&!journey.rest.sleep;
     if(self)a.etched=scene.tale.special;
-    const draw=()=>self&&scene.tale.modal?.film==='ending'&&!scene.tale.modal.replay?
-      Afterword.drawActor(g,scene,scene.tale.modal):self?Threats.hunter(g,scene,()=>scene.meals.action?Hunter.provision(g,a,scene.meals.action):
-      kneeling?Hunter.inspect(g,a,t,clamp((journey.rest.t-.69)/1.85,0,1)):
-      scene.reading?Hunter.inspect(g,a,t,scene.reading.progress):Hunter.draw(g,a,t)):Wildlife.draw(g,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat,a.scale,Wildlife.bare(a));
+    const ending=self&&scene.tale.modal?.film==='ending'&&!scene.tale.modal.replay;
+    function draw(ctx){
+      if(!self)return Wildlife.draw(ctx,a.kind,x,y-fly,a.face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat,a.scale,Wildlife.bare(a));
+      if(ending)return Afterword.drawActor(ctx,scene,scene.tale.modal);
+      Threats.hunter(ctx,scene,()=>{
+        if(scene.meals.action)Hunter.provision(ctx,a,scene.meals.action);
+        else if(kneeling)Hunter.inspect(ctx,a,t,clamp((journey.rest.t-.69)/1.85,0,1));
+        else if(scene.reading)Hunter.inspect(ctx,a,t,scene.reading.progress);
+        else Hunter.draw(ctx,a,t,scene.lens);
+      });
+    }
     if(wet&&!fly){
-      g.save();g.translate(0,y*1.6);g.scale(1,-.6);g.globalAlpha=.19;draw();g.restore();
+      g.save();g.translate(0,y*1.6);g.scale(1,-.6);g.globalAlpha=.19;draw(g);g.restore();
       box(x-w*.84,y,R(w*1.72),1,'#f9f8ddbf');
       box(x-w*.5,y+2,R(w*.85),1,'#f9f8ddaf');
     }
     oval(x+2,y,w,2,wet?'#27434c40':'#372c274a');
     if(!fly)oval(x,y-1,w*.62,1,wet?'#34444c40':'#34262460');
-    g.save();
-    if(a.spawn)g.globalAlpha=min(1,1-a.spawn/.36);
-    if(wet&&!fly){g.beginPath();g.rect(X,Y,W-X,y-Y-1);g.clip()}
-    if(a.sneak)g.globalAlpha=.79;
-    draw();g.restore();
+    const ctx=ending?hunterLayer(cam.x+240,cam.y+135,240,135):self?hunterLayer(x,y):g;
+    ctx.save();
+    if(a.spawn)ctx.globalAlpha=min(1,1-a.spawn/.36);
+    if(wet&&!fly){ctx.beginPath();ctx.rect(X,Y,W-X,y-Y-1);ctx.clip()}
+    if(a.sneak)ctx.globalAlpha=.79;
+    draw(ctx);ctx.restore();
     if(a.warning>0&&scene.hover!==a){
       const top=y-Wildlife.sizes[a.kind][1]-15;
       const color=a.direct||a.worry>1?'#ff935c':'#ffdf75';
@@ -858,6 +866,9 @@
     const focus=a===scene.hover||a===scene.bodyHover||a===scene.near||a===scene.approach;
     return {x:a.x,y:a.y-(fallen?5:h*.45),rx:w+7,ry:fallen?20:h+8,amount:focus?.92:fallen?.76:.64};
   }
+  function blitField(x,y,w,h){
+    blit(main,1920,1080,x,y,w,h);
+  }
   function drawView(){
     const w=scene.work;
     if(scene.arriving){
@@ -866,30 +877,30 @@
       const zoom=1.2+(view.zoom-1.2)*pull;
       const width=VW/zoom,height=VH/zoom;
       const left=clamp(276+(view.x-cam.x-276)*pull-width/2,0,VW-width);
-      main.drawImage(field,left,(VH-height)*pull,width,height,0,0,1920,1080);
+      blitField(left,(VH-height)*pull,width,height);
     }else if(scene.tale.modal?.film==='ending'&&scene.tale.q.fallen&&!scene.tale.modal.replay){
       const film=scene.tale.modal,a=scene.tale.q.fallen;
       const z=1+1.92*smooth(clamp(film.time/3.45,0,1)),w=480/z,h=270/z;
       const left=clamp(a.x-cam.x+(film.start.x<a.x?-8:8)-w/2,0,480-w);
       const top=clamp(a.y-cam.y-h*.56,0,270-h);
-      main.drawImage(field,left,top,w,h,0,0,1920,1080);
+      blitField(left,top,w,h);
     }else if(scene.meals.wheel||scene.meals.cook){
       const v=CampArt.view(scene);
-      main.drawImage(field,v.x,v.y,v.w,v.h,0,0,1920,1080);
+      blitField(v.x,v.y,v.w,v.h);
     }else if(journey.rest){
       const {o,t,sleep}=journey.rest;
       const z=1+(sleep?1.36:.68)*smooth(clamp(min(t/.9,((sleep?5.36:2.6)-t)/.7),0,1));
       const w=480/z,h=270/z;
       const left=clamp(o.x-cam.x-w/2,0,480-w),top=clamp(o.y-cam.y-h*.57,0,270-h);
-      main.drawImage(field,left,top,w,h,0,0,1920,1080);
+      blitField(left,top,w,h);
     }else if(!w){
-      main.drawImage(field,0,0,1920,1080);
+      blitField(0,0,VW,VH);
     }else{
       const zoom=1+2.25*smooth(clamp(min(w.t/.56,(11.4-w.t)/.26),0,1));
       const width=480/zoom,height=270/zoom;
       const left=clamp(hero.x-cam.x-(.5-.19*w.side)*width,0,480-width);
       const top=clamp(hero.y-cam.y-height*.585,0,270-height);
-      main.drawImage(field,left,top,width,height,0,0,1920,1080);
+      blitField(left,top,width,height);
     }
     if(scene.lens)Lens.paint(main,scene);
     if(scene.focus||w){
@@ -959,8 +970,8 @@
         g.save();
         const behind=o=>o&&o.y<a.y&&o.y>a.y-44&&abs(o.x-a.x)<44;
         if(!scene.arriving&&!journey.mounted&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
-        if(scene.arriving)Arrival.draw(g,scene.intro,!!scene.tutorial||scene.day===1&&!scene.tale.films.includes('prologue'));
-        else Arrival.vehicle(g,car,t,scene.sun.night+scene.sun.amber*.27);
+        if(scene.arriving)Arrival.draw(hunterLayer(a.x-54,a.y,171,92),scene.intro,!!scene.tutorial||scene.day===1&&!scene.tale.films.includes('prologue'));
+        else Arrival.vehicle(journey.mounted?hunterLayer(a.x,a.y,90,82):g,car,t,scene.sun.night+scene.sun.amber*.27);
         g.restore();
       }else if(a.companion){oval(a.x,a.y,10,2,'#35282355');Doyun.draw(g,a.x,a.y,t,a)}
       else if(a.taleProp)scene.tale.prop(g,a);
@@ -988,11 +999,11 @@
       const {dx,dy}=CampArt.view(scene);
       g.save();g.translate(dx,dy);drawActor(hero,t);g.restore();
     }
-    if(scene.meals.cook)CampArt.draw(g,scene);
+    if(scene.meals.cook)CampArt.draw(g,scene,hunterLayer);
     if(scene.work){
       drawBody(scene.work.body);
       oval(hero.x,hero.y,10,2,'#36292066');
-      Hunter.drawWork(g,hero,scene.work.t);
+      Hunter.drawWork(hunterLayer(hero.x,hero.y),hero,scene.work.t);
     }
     for(let m of missiles){
       for(let j=13;j>=0;j--){
