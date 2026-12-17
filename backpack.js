@@ -256,13 +256,19 @@
         art(g,id,x+51,y+40,3);
         g.restore();
         const label=id==='water'?n+' mL':n?'× '+n:'없음';
-        const w=id==='water'?74:52;
+        const w=max(52,Math.ceil(MenuArt.width(g,label,14))+16);
         cut(x+51-w/2,y+72,w,21,'#291b16de',3);
         word(label,x+51,y+83,14,!n?'#c39873':id==='water'?aqua:cream,'center',1);
       }
       const x=591,center=730;
       plate(x,71,279,397);
-      word(t?'튜토리얼  7 / 9':'소지품',611,98,17,gold,'left');
+      if(t)word('연습  ·  배낭',611,98,17,gold,'left');
+      else{
+        const balance=MenuArt.coins(s.wallet.gold);
+        icon('hide',619,99,1.5);word(s.wallet.items.length+'장',637,100,16,cream,'left');
+        icon('coin',698,99,1.5);
+        word(balance,715,100,MenuArt.fit(g,balance,99,16),gold,'left');
+      }
       const close=area('close',819,82,36,35);
       cut(819,82,36,35,close?'#995935':'#543425',4);icon('cross',837,99,1.5,false);
       rect(608,125,244,1,'#845735');
@@ -273,25 +279,30 @@
       const refill=item==='water',raw=item==='raw';
       if(refill){
         word(num+' / '+m.capacity+' mL',center,280,16,aqua);
-        gauge(621,298,219,num/10,aqua);
+        gauge(621,298,219,100*num/m.capacity,aqua);
         ['100 mL','300 mL','필요량'].forEach((name,i)=>{
           const x=612+i*80,selected=b.portion===i;
           const hot=area('size-'+i,x,324,77,31);
           cut(x,324,77,31,selected?'#abdfd0':hot?'#a97542':'#55382b',3);
           word(name,x+38,340,15,selected?ink:cream,'center',selected?0:1);
         });
-        word(b.message||'100 mL마다 수분 +10',center,377,15,b.message?red:aqua);
+        const sip=m.sipAmount(m.portion);
+        const next=min(100,R(m.hydration+sip/10));
+        const effect=sip?sip+' mL  ·  수분 '+R(m.hydration)+' → '+next:num?'수분이 충분해요.':'수통이 비었습니다.';
+        word(b.message||effect,center,376,15,b.message?red:aqua);
       }else{
-        const text=raw?'화로에서 굽기':'포만감 +'+selected.food+(selected.drink?'   수분 +'+selected.drink:'');
-        word(text,center,283,16,raw?gold:mint);
-        word(selected.note,center,315,15,'#eed3a6');
-        rect(610,338,241,1,'#845735');
-        if(b.message)word(b.message,center,365,15,red);
-        else if(t)word('고기를 고른 뒤 먹어 보세요.',center,365,16,gold);
-        else{
-          icon('hide',631,365,1.5);word('가죽 '+s.wallet.items.length+'장',652,365,16,cream,'left');
-          icon('coin',748,365,1.5);word(s.wallet.gold+' G',765,365,16,cream,'left');
-        }
+        const text=raw?'요리 재료':'포만감 +'+selected.food+(selected.drink?'   수분 +'+selected.drink:'');
+        word(text,center,280,16,raw?gold:mint);
+        word(selected.note,center,311,MenuArt.fit(g,selected.note,238,15),'#eed3a6');
+        rect(610,334,241,1,'#845735');
+        if(b.message)word(b.message,center,364,MenuArt.fit(g,b.message,235,15),red);
+        else if(t)word('잘 익은 고기를 먹어 보세요.',center,364,16,gold);
+        else if(num&&!raw){
+          const after=min(100,R(m.fullness+selected.food)),water=min(100,R(m.hydration+selected.drink));
+          const gain='포만감 '+R(m.fullness)+' → '+after;
+          word(gain,center,selected.drink?353:364,16,mint);
+          if(selected.drink)word('수분 '+R(m.hydration)+' → '+water,center,377,16,aqua);
+        }else word(num?'화로를 펼치면 요리를 시작합니다.':raw?'사냥한 동물을 무두질해 보세요.':'다른 음식을 골라 보세요.',center,364,15,'#e6c293');
       }
       if(num)tag('use',611,399,238,46,refill?'마시기':raw?'화로 펼치기':'먹기',true,'E');
       else{
@@ -299,8 +310,11 @@
         word(refill?'물가에서 수통을 채우세요.':raw?'무두질로 획득':'남은 음식이 없어요.',730,423,15,'#c7a47e');
       }
       if(!s.pointer.touch){
-        cut(251,494,460,32,'#201713d9',4);
-        word('방향키  선택     E  사용     I / Esc  배낭 닫기',481,510,16,cream);
+        const w=refill?446:340;
+        cut(480-w/2,493,w,35,'#201713e8',4);
+        const controls=[['방향키','선택'],['E','사용'],['I / Esc','닫기']];
+        if(refill)controls.splice(1,0,['1 ~ 3','마실 양']);
+        MenuArt.shortcuts(g,d,controls,480,511,false,15);
       }
     }
     function wheel(){
@@ -351,18 +365,22 @@
           sparkle(p.x+26,p.y-29,6,gold);
         }
       }
+      // Keep the lower item circles clear, even with five choices.
       const title=info?.name||'바로 먹기';
-      const detail=!info?'선택 취소':selected==='water'?
-        min(m.stock.water,200,Math.ceil((100-m.hydration)*10))+' mL':'포만 +'+info.food+(info.drink?'  수분 +'+info.drink:'');
-      const width=max(114,18*title.length+20);
-      cut(x-width/2,y+30,width,45,'#2a1c17f5',5);
-      word(title,x,y+42,16,info?gold:cream,'center',1);
-      word(detail,x,y+62,14,info?selected==='water'?aqua:mint:'#caac87','center',1);
-      const hint=s.tutorial?(w.hold?'수통을 가리키고 Alt를 놓으세요.':'물방울이 그려진 수통을 누르세요.'):
-        w.hold?'가리킨 뒤 Alt 놓기  ·  클릭으로 바로 먹기':'음식을 눌러 먹기  ·  가운데를 눌러 취소';
-      const hy=y>284?y-199:y+205,xx=clamp(x,183,777);
-      cut(xx-175,hy-18,350,36,'#2b1d16eb',5);
-      word(hint,xx,hy,16,cream,'center',1);
+      const width=max(102,Math.ceil(MenuArt.width(g,title,16))+16);
+      cut(x-width/2,y+26,width,25,'#2a1c17f5',4);
+      word(title,x,y+39,16,info?gold:cream,'center',1);
+      const sip=m.sipAmount();
+      const detail=!info?'':selected==='water'?
+        sip?sip+' mL  ·  수분 '+R(m.hydration)+' → '+min(100,R(m.hydration+sip/10)):'수분이 충분해요.':
+        '포만감 '+R(m.fullness)+' → '+min(100,R(m.fullness+info.food))+
+        (info.drink?'    수분 '+R(m.hydration)+' → '+min(100,R(m.hydration+info.drink)):'');
+      const hint=s.tutorial?(w.hold?'수통을 가리키고 Alt를 놓으세요.':'물방울이 그려진 수통을 누르세요.') :
+        w.hold?'Alt를 놓아 사용  ·  가운데에서 취소':'눌러서 사용  ·  가운데에서 취소';
+      const hy=y>284?y-204:y+207,xx=clamp(x,183,777);
+      cut(xx-174,hy-(info?29:18),348,info?58:36,'#2b1d16ed',5);
+      if(info)word(detail,xx,hy-11,16,selected==='water'?aqua:mint,'center',1);
+      word(hint,xx,hy+(info?12:0),15,cream,'center',1);
     }
     return {field,reset,hit,pack,wheel,kitchen};
   }

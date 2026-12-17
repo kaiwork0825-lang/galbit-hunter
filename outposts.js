@@ -10,7 +10,7 @@
   const managed=(j,o)=>o!==j.car&&o.field;
   const linked=(s,o)=>o===s.camp||o.built&&o.level>=4;
   const hubs=(s,o)=>[s.camp,...s.journey.camps].filter(c=>linked(s,c)&&c!==o);
-  const subs={time:'시간 보내기',cabin:'쉼터 가꾸기',chest:'짐과 도구',food:'야외 조리대',trip:'빠른 이동',display:'전리품 전시',base:'본부 보급소'};
+  const subs={time:'시간 보내기',cabin:'쉼터 가꾸기',chest:'가죽과 제작',food:'야외 조리대',trip:'빠른 이동',display:'전리품 전시',base:'본부 보급소'};
   function menu(s,j,o,pelts){
     const c=s.frontier,w=c.supply.wood,lv=o.level||0,stock=s.meals.stock;
     const bag=s.wallet.items.length,n=pelts.stored(o.id),meat=stock.roast+stock.raw;
@@ -45,11 +45,11 @@
         option('display','전리품 전시',c.collection.length+'종',!c.collection.length,'사냥한 동물의 전리품을 모아 보세요.'),
         option('food','식량과 요리',lv>=2?'조리대':'2단계',lv<2,'먼저 야외 조리대를 지으세요.'),
         option('chest','가죽과 제작',lv>=3?'작업대':'3단계',lv<3,'먼저 보관 창고를 지으세요.'),
-        option('decor','천막과 깃발 색', ['솔잎','단풍','물안개','황금빛'][o.decor||0])];
+        option('decor','천막 · 깃발 색', ['솔잎','단풍','물안개','황금빛'][o.decor||0])];
     }
     if(j.sub==='base')return [
-      Frontier.canTrade(s)?option('trade','가죽 모아 거래',bag+pelts.stored()+'장'):
-        option('all','가죽 모두 찾기',pelts.stored()+'장',!pelts.stored()),
+      Frontier.canTrade(s)?option('trade','가죽 거래',bag+pelts.stored()+'장'):
+        option('all','맡긴 가죽 찾기',pelts.stored()+'장',!pelts.stored()),
       option('buyWood','목재 보충','20 G',s.wallet.gold<20,'지역 의뢰로 목재도 받을 수 있습니다.'),
       option('refill','수통 채우기','보급'),
       option('display','전리품 전시',c.collection.length+'종',!c.collection.length,'사냥한 동물의 전리품을 모아 보세요.')
@@ -59,7 +59,7 @@
       !ready?'시설을 4단계 정착 야영지로 키워 보세요.':'4단계 쉼터를 지으면 이동할 수 있습니다.');
     if(o===s.camp)return [option('time','시간 보내기','휴식'),option('recover','지프 회수 · 주유','본부 서쪽'),option('base','본부 보급소','보관 · 전시'),travel];
     return [
-      option('fire',o.built?'장작 더 놓기':'텐트 치고 불 피우기','난방'),
+      option('fire',o.built?'장작 넣기':'텐트 치고 불 피우기','난방'),
       option('time','시간 보내기',o.built?'휴식':'텐트 필요',!o.built,'먼저 텐트를 치세요.'),
       option('cabin','쉼터 가꾸기',o.built?lv+'단계':'텐트 필요',!o.built,'먼저 텐트를 치세요.'),travel];
   }
@@ -75,7 +75,7 @@
         if(o.level>=5||c.supply.wood<costs[o.level])return true;
         c.supply.wood-=costs[o.level];o.level++;o.fire=240;
         j.message=o.level+'단계  ·  '+perks[o.level];fx('identify');break;
-      case 'decor':o.decor=((o.decor||0)+1)%4;j.message='야영지의 색을 바꿨습니다.';break;
+      case 'decor':o.decor=((o.decor||0)+1)%4;j.message='천막과 깃발 색을 바꿨습니다.';break;
       case 'mount':o.trophy=item.key;if(o===s.camp)c.trophy=item.key;j.message='전시대에 올려 두었습니다.';break;
       case 'clear':o.trophy=null;if(o===s.camp)c.trophy=null;j.message='전시대를 비웠습니다.';break;
       case 'refill':stock.water=s.meals.capacity||Supplies.capacity;j.message='수통을 가득 채웠습니다.';break;

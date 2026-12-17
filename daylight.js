@@ -17,7 +17,7 @@
   // Render at the same low pixel density as the grass and trees.
   const ribbon=Object.assign(document.createElement('canvas'),{width:96,height:24});
   const h=ribbon.getContext('2d');
-  function sky(ctx,s){
+  function sky(ctx,s,left=396,top=20,width=168,height=36){
     const {p,amber,night}=s.sun;
     const t=s.now;
     const box=(x,y,w,H,color)=>{h.fillStyle=color;h.fillRect(R(x),R(y),w,H)};
@@ -65,7 +65,7 @@
       }
     }
     Weather.ribbon(h,s);
-    ctx.drawImage(ribbon,396,20,168,36);
+    ctx.drawImage(ribbon,left,top,width,height);
   }
   function shade(g,s,objects){
     const sun=s.sun,c=s.cam;

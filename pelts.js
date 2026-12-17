@@ -45,7 +45,7 @@
       s.wallet.gold+=amount;
       save(s.wallet);
       s.page=min(s.page,max(0,floor((bag.length-1)/pageSize)));
-      s.receipt='가죽 '+sold.length+'장 판매   +'+amount+' G';
+      s.receipt='가죽 '+sold.length+'장 판매   +'+amount.toLocaleString('ko-KR')+' G';
       fx('sell');report(s.receipt);
     }
     function down(a){

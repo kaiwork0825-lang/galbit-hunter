@@ -214,5 +214,5 @@
     button(583,427,211,39,(p.id+1)+' / 8   다음 풍경',flip,true);
     button(803,427,56,39,'›',flip);action(flip);
   }
-  window.Discoveries={list,near,read,draw,append,field,found,spread};
+  window.Discoveries={list,near,read,draw,paint,append,field,found,spread};
 })();

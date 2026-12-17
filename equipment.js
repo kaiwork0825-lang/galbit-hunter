@@ -52,13 +52,12 @@
     return item.name+'  ·  '+item.effect(rank(s,item.id))+' 적용';
   }
   const research=q=>['sample','plant','watch'].includes(q.type);
-  function reward(q){
-    if(q.key===0)return '쌍안경  ·  보유 시 개량권 1장';
-    if(q.legend)return '장비 개량권 1장  ·  전설 기록';
-    if(research(q))return '생태 수업  ·  '+Fauna.species[q.kind].name+' 추적 숙련 +2';
-    if(q.type==='food')return '답례품  ·  주먹밥 1개와 붕대 1개';
-    if(q.type==='pelt')return '무두질 연습  ·  장비 개량권 1장';
-    return '사냥 보상  ·  '+Fauna.species[q.kind].name+' 추적 숙련 +1';
+  function reward(q,s){
+    if(q.type==='food')return '주먹밥 1개  ·  붕대 1개';
+    const skill='추적 숙련 +'+(research(q)?2:1);
+    if(q.key===0)return (s&&rank(s,'glass')?'장비 개량권 1장':'쌍안경')+'  ·  '+skill;
+    if(q.legend||q.type==='pelt')return '장비 개량권 1장  ·  '+skill;
+    return Fauna.species[q.kind].name+'  '+skill;
   }
   function pay(s,q){
     const c=s.frontier;

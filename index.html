@@ -176,6 +176,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="sound" hidden aria-label="소리 끄기"></button>
 <button id="pause" hidden aria-label="계속하기"></button>
 <button id="expand" hidden aria-label="전체 화면"></button>
+<button id="keysField" hidden aria-label="탐험 조작"></button>
+<button id="keysHunt" hidden aria-label="사냥 조작"></button>
+<button id="keysCamp" hidden aria-label="생존 조작"></button>
 <button id="next" hidden> </button>
 <button id="restart" hidden aria-label="첫날부터 다시 시작"></button>
 <button id="confirmRestart" hidden aria-label="개척 기록을 지우고 첫날부터 시작"></button>
@@ -2641,7 +2644,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // Render at the same low pixel density as the grass and trees.
   const ribbon=Object.assign(document.createElement('canvas'),{width:96,height:24});
   const h=ribbon.getContext('2d');
-  function sky(ctx,s){
+  function sky(ctx,s,left=396,top=20,width=168,height=36){
     const {p,amber,night}=s.sun;
     const t=s.now;
     const box=(x,y,w,H,color)=>{h.fillStyle=color;h.fillRect(R(x),R(y),w,H)};
@@ -2689,7 +2692,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     }
     Weather.ribbon(h,s);
-    ctx.drawImage(ribbon,396,20,168,36);
+    ctx.drawImage(ribbon,left,top,width,height);
   }
   function shade(g,s,objects){
     const sun=s.sun,c=s.cam;
@@ -3410,7 +3413,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     button(583,427,211,39,(p.id+1)+' / 8   다음 풍경',flip,true);
     button(803,427,56,39,'›',flip);action(flip);
   }
-  window.Discoveries={list,near,read,draw,append,field,found,spread};
+  window.Discoveries={list,near,read,draw,paint,append,field,found,spread};
 })();
 
 </script>
@@ -3469,13 +3472,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     return item.name+'  ·  '+item.effect(rank(s,item.id))+' 적용';
   }
   const research=q=>['sample','plant','watch'].includes(q.type);
-  function reward(q){
-    if(q.key===0)return '쌍안경  ·  보유 시 개량권 1장';
-    if(q.legend)return '장비 개량권 1장  ·  전설 기록';
-    if(research(q))return '생태 수업  ·  '+Fauna.species[q.kind].name+' 추적 숙련 +2';
-    if(q.type==='food')return '답례품  ·  주먹밥 1개와 붕대 1개';
-    if(q.type==='pelt')return '무두질 연습  ·  장비 개량권 1장';
-    return '사냥 보상  ·  '+Fauna.species[q.kind].name+' 추적 숙련 +1';
+  function reward(q,s){
+    if(q.type==='food')return '주먹밥 1개  ·  붕대 1개';
+    const skill='추적 숙련 +'+(research(q)?2:1);
+    if(q.key===0)return (s&&rank(s,'glass')?'장비 개량권 1장':'쌍안경')+'  ·  '+skill;
+    if(q.legend||q.type==='pelt')return '장비 개량권 1장  ·  '+skill;
+    return Fauna.species[q.kind].name+'  '+skill;
   }
   function pay(s,q){
     const c=s.frontier;
@@ -6619,6 +6621,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const m={stock,fullness:t?22:82,hydration:t?32:76,pack:null,wheel:null,cook:null,action:null,
       notice:'',noticeTime:0,hot:'',held:false,source:'',persist:changed,step,act,bandage,keyDown,release,point,recover,harvest,interrupt,
       get capacity(){return Gear.volume(s)},
+      get portion(){return [100,300,m.capacity][m.pack?.portion||0]},
+      sipAmount(amount=200){return min(stock.water,amount,ceil((100-m.hydration)*10))},
       get modal(){return !!(m.pack||m.wheel||m.cook)},
       get thirsty(){return m.hydration<=20},get hungry(){return m.fullness<=20},
       get unlocked(){return !t||!!t.pelt},
@@ -6698,7 +6702,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(t&&!t.ate&&key!=='roast'){mistake('먼저 잘 익은 고기를 골라 보세요.');return}
       if(t&&t.ate&&key!=='water'){mistake('물방울이 그려진 수통을 골라 보세요.');return}
       const water=key==='water';
-      const sip=water?min(stock.water,amount,ceil((100-m.hydration)*10)):0;
+      const sip=water?m.sipAmount(amount):0;
       if(water&&!sip){mistake('수분이 충분해요.');return}
       if(!water&&m.fullness>=99.95&&(!food.drink||m.hydration>=99.95)){mistake('지금은 배가 불러요.');return}
       dismiss();stop();
@@ -6843,7 +6847,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           b.key=id.slice(5);b.message='';fx('tick');
         }else if(id.startsWith('size-')){
           b.portion=Number(id.slice(5));b.message='';fx('tick');
-        }else if(id==='use')use(b.key,'pack',[100,300,m.capacity][b.portion]);
+        }else if(id==='use')use(b.key,'pack',m.portion);
         return;
       }
       if(c){
@@ -7170,6 +7174,62 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </script>
 <script>
+// Canvas typography shared by the field menus. All dimensions are HUD units.
+(() => {
+  'use strict';
+  const coins=n=>n.toLocaleString('en-US')+' G';
+  function width(g,value,size){
+    g.font=size+'px Neo,monospace';
+    return g.measureText(String(value)).width;
+  }
+  function fit(g,value,space,size,floor=14){
+    let n=size;
+    if(width(g,value,n)>space)n=Math.max(Math.min(size,floor),Math.floor(n*space/width(g,value,n)));
+    return n;
+  }
+  // Break at a word boundary first. Player notes can also be a single long word.
+  function wrap(g,value,space,size=16){
+    const result=[];
+    for(const paragraph of String(value).split('\n')){
+      let row='';
+      for(const part of paragraph.trim().split(/\s+/)){
+        const trial=row?row+' '+part:part;
+        if(width(g,trial,size)<=space){row=trial;continue}
+        if(row)result.push(row);
+        row='';
+        for(const ch of part){
+          if(row&&width(g,row+ch,size)>space){result.push(row);row=''}
+          row+=ch;
+        }
+      }
+      result.push(row);
+    }
+    return result;
+  }
+  // A row of keys in the margin uses the same spacing as the field prompts.
+  function shortcuts(g,d,items,cx,y,paper=false,size=14,gap=15){
+    const {cut,word}=d;
+    const parts=items.map(([key,action])=>{
+      const w=Math.max(19,Math.ceil(width(g,key,size))+10);
+      return {key,action,w,len:w+6+Math.ceil(width(g,action,size))};
+    });
+    let x=Math.round(cx-(parts.reduce((sum,a)=>sum+a.len+gap,0)-gap)/2);
+    for(const {key,action,w,len} of parts){
+      cut(x,y-10,w,20,paper?'#a97743':'#513521',2);
+      cut(x+1,y-9,w-2,17,paper?'#f5ddaa':'#f3d69b',2);
+      word(key,x+w/2,y-1,size,'#462b1c','center',0);
+      word(action,x+w+6,y,size,paper?'#593d28':'#f4dfba','left',paper?0:1);
+      x+=len+gap;
+    }
+  }
+  function line(d,x,y,w){
+    d.rect(x,y,w,1,'#896443');d.rect(x,y+1,w,1,'#221811');
+  }
+  window.MenuArt={coins,width,fit,wrap,shortcuts,line};
+})();
+
+</script>
+<script>
 // Satchel, quick-use wheel and cooking on the same 960 × 540 HUD grid.
 (() => {
   'use strict';
@@ -7428,13 +7488,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         art(g,id,x+51,y+40,3);
         g.restore();
         const label=id==='water'?n+' mL':n?'× '+n:'없음';
-        const w=id==='water'?74:52;
+        const w=max(52,Math.ceil(MenuArt.width(g,label,14))+16);
         cut(x+51-w/2,y+72,w,21,'#291b16de',3);
         word(label,x+51,y+83,14,!n?'#c39873':id==='water'?aqua:cream,'center',1);
       }
       const x=591,center=730;
       plate(x,71,279,397);
-      word(t?'튜토리얼  7 / 9':'소지품',611,98,17,gold,'left');
+      if(t)word('연습  ·  배낭',611,98,17,gold,'left');
+      else{
+        const balance=MenuArt.coins(s.wallet.gold);
+        icon('hide',619,99,1.5);word(s.wallet.items.length+'장',637,100,16,cream,'left');
+        icon('coin',698,99,1.5);
+        word(balance,715,100,MenuArt.fit(g,balance,99,16),gold,'left');
+      }
       const close=area('close',819,82,36,35);
       cut(819,82,36,35,close?'#995935':'#543425',4);icon('cross',837,99,1.5,false);
       rect(608,125,244,1,'#845735');
@@ -7445,25 +7511,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const refill=item==='water',raw=item==='raw';
       if(refill){
         word(num+' / '+m.capacity+' mL',center,280,16,aqua);
-        gauge(621,298,219,num/10,aqua);
+        gauge(621,298,219,100*num/m.capacity,aqua);
         ['100 mL','300 mL','필요량'].forEach((name,i)=>{
           const x=612+i*80,selected=b.portion===i;
           const hot=area('size-'+i,x,324,77,31);
           cut(x,324,77,31,selected?'#abdfd0':hot?'#a97542':'#55382b',3);
           word(name,x+38,340,15,selected?ink:cream,'center',selected?0:1);
         });
-        word(b.message||'100 mL마다 수분 +10',center,377,15,b.message?red:aqua);
+        const sip=m.sipAmount(m.portion);
+        const next=min(100,R(m.hydration+sip/10));
+        const effect=sip?sip+' mL  ·  수분 '+R(m.hydration)+' → '+next:num?'수분이 충분해요.':'수통이 비었습니다.';
+        word(b.message||effect,center,376,15,b.message?red:aqua);
       }else{
-        const text=raw?'화로에서 굽기':'포만감 +'+selected.food+(selected.drink?'   수분 +'+selected.drink:'');
-        word(text,center,283,16,raw?gold:mint);
-        word(selected.note,center,315,15,'#eed3a6');
-        rect(610,338,241,1,'#845735');
-        if(b.message)word(b.message,center,365,15,red);
-        else if(t)word('고기를 고른 뒤 먹어 보세요.',center,365,16,gold);
-        else{
-          icon('hide',631,365,1.5);word('가죽 '+s.wallet.items.length+'장',652,365,16,cream,'left');
-          icon('coin',748,365,1.5);word(s.wallet.gold+' G',765,365,16,cream,'left');
-        }
+        const text=raw?'요리 재료':'포만감 +'+selected.food+(selected.drink?'   수분 +'+selected.drink:'');
+        word(text,center,280,16,raw?gold:mint);
+        word(selected.note,center,311,MenuArt.fit(g,selected.note,238,15),'#eed3a6');
+        rect(610,334,241,1,'#845735');
+        if(b.message)word(b.message,center,364,MenuArt.fit(g,b.message,235,15),red);
+        else if(t)word('잘 익은 고기를 먹어 보세요.',center,364,16,gold);
+        else if(num&&!raw){
+          const after=min(100,R(m.fullness+selected.food)),water=min(100,R(m.hydration+selected.drink));
+          const gain='포만감 '+R(m.fullness)+' → '+after;
+          word(gain,center,selected.drink?353:364,16,mint);
+          if(selected.drink)word('수분 '+R(m.hydration)+' → '+water,center,377,16,aqua);
+        }else word(num?'화로를 펼치면 요리를 시작합니다.':raw?'사냥한 동물을 무두질해 보세요.':'다른 음식을 골라 보세요.',center,364,15,'#e6c293');
       }
       if(num)tag('use',611,399,238,46,refill?'마시기':raw?'화로 펼치기':'먹기',true,'E');
       else{
@@ -7471,8 +7542,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         word(refill?'물가에서 수통을 채우세요.':raw?'무두질로 획득':'남은 음식이 없어요.',730,423,15,'#c7a47e');
       }
       if(!s.pointer.touch){
-        cut(251,494,460,32,'#201713d9',4);
-        word('방향키  선택     E  사용     I / Esc  배낭 닫기',481,510,16,cream);
+        const w=refill?446:340;
+        cut(480-w/2,493,w,35,'#201713e8',4);
+        const controls=[['방향키','선택'],['E','사용'],['I / Esc','닫기']];
+        if(refill)controls.splice(1,0,['1 ~ 3','마실 양']);
+        MenuArt.shortcuts(g,d,controls,480,511,false,15);
       }
     }
     function wheel(){
@@ -7523,18 +7597,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           sparkle(p.x+26,p.y-29,6,gold);
         }
       }
+      // Keep the lower item circles clear, even with five choices.
       const title=info?.name||'바로 먹기';
-      const detail=!info?'선택 취소':selected==='water'?
-        min(m.stock.water,200,Math.ceil((100-m.hydration)*10))+' mL':'포만 +'+info.food+(info.drink?'  수분 +'+info.drink:'');
-      const width=max(114,18*title.length+20);
-      cut(x-width/2,y+30,width,45,'#2a1c17f5',5);
-      word(title,x,y+42,16,info?gold:cream,'center',1);
-      word(detail,x,y+62,14,info?selected==='water'?aqua:mint:'#caac87','center',1);
-      const hint=s.tutorial?(w.hold?'수통을 가리키고 Alt를 놓으세요.':'물방울이 그려진 수통을 누르세요.'):
-        w.hold?'가리킨 뒤 Alt 놓기  ·  클릭으로 바로 먹기':'음식을 눌러 먹기  ·  가운데를 눌러 취소';
-      const hy=y>284?y-199:y+205,xx=clamp(x,183,777);
-      cut(xx-175,hy-18,350,36,'#2b1d16eb',5);
-      word(hint,xx,hy,16,cream,'center',1);
+      const width=max(102,Math.ceil(MenuArt.width(g,title,16))+16);
+      cut(x-width/2,y+26,width,25,'#2a1c17f5',4);
+      word(title,x,y+39,16,info?gold:cream,'center',1);
+      const sip=m.sipAmount();
+      const detail=!info?'':selected==='water'?
+        sip?sip+' mL  ·  수분 '+R(m.hydration)+' → '+min(100,R(m.hydration+sip/10)):'수분이 충분해요.':
+        '포만감 '+R(m.fullness)+' → '+min(100,R(m.fullness+info.food))+
+        (info.drink?'    수분 '+R(m.hydration)+' → '+min(100,R(m.hydration+info.drink)):'');
+      const hint=s.tutorial?(w.hold?'수통을 가리키고 Alt를 놓으세요.':'물방울이 그려진 수통을 누르세요.') :
+        w.hold?'Alt를 놓아 사용  ·  가운데에서 취소':'눌러서 사용  ·  가운데에서 취소';
+      const hy=y>284?y-204:y+207,xx=clamp(x,183,777);
+      cut(xx-174,hy-(info?29:18),348,info?58:36,'#2b1d16ed',5);
+      if(info)word(detail,xx,hy-11,16,selected==='water'?aqua:mint,'center',1);
+      word(hint,xx,hy+(info?12:0),15,cream,'center',1);
     }
     return {field,reset,hit,pack,wheel,kitchen};
   }
@@ -7590,7 +7668,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       s.wallet.gold+=amount;
       save(s.wallet);
       s.page=min(s.page,max(0,floor((bag.length-1)/pageSize)));
-      s.receipt='가죽 '+sold.length+'장 판매   +'+amount+' G';
+      s.receipt='가죽 '+sold.length+'장 판매   +'+amount.toLocaleString('ko-KR')+' G';
       fx('sell');report(s.receipt);
     }
     function down(a){
@@ -7775,9 +7853,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const bronze='#d8b584',cream='#fff2ce',gold='#ffd15c',brown='#271c1b';
   const positions={
     campTrade:[266,479,208,42],endDay:[486,479,208,42],settle:[364,479,232,42],
-    closeShop:[693,85,37,35],all:[508,411,213,40],backPage:[241,413,34,34],forwardPage:[353,413,34,34]
+    closeShop:[746,69,40,39],all:[493,419,287,45],backPage:[180,422,40,38],forwardPage:[310,422,40,38]
   };
-  for(let i=0;i<4;i++)positions['sell'+i]=[648,201+i*47,68,32];
+  for(let i=0;i<4;i++)positions['sell'+i]=[694,187+i*54,80,37];
   const iconPack={
     coin:['...aaabaa...','..bdeeeecb..','.bdeccbbcca.','bdecbbaccbba','beccadaacbba','beccadaacbba','bdccadaacbba','bdccadaacbba','abccbaaccbaa','.abcccccbba.','..abbbbaaa..','...aaaaaa...'],
     bag:['...skkkks.....','...acdbas.....','....abass.....','..arrrrrrsa...','..bbbbaabsac..','.brccaabbsaca.','.rccccbbassaa.','rcccccbbasssaa','rcccdbbbbaassa','bccdeecbaaasss','abccddbaaaasss','.abbbbaaaasss.','..asssssssss..'],
@@ -7804,45 +7882,69 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       cut(x-14,y-14,28,28,color,3);cut(x-12,y-12,24,24,'#382c27',3);
       word(v,x,y,22,color);
     }
-    function shop(){
-      rect(0,0,960,540,'#1813189f');
-      plate(214,65,532,408);
-      cut(232,83,69,68,'#1f1c18');
-      window.drawMerchant(g,266,117,2);
-      word('야영지 거래',319,102,24,gold,'left');
-      word(s.receipt||'가죽의 등급이 높을수록 값을 더 쳐드려요.',319,136,16,s.receipt?gold:cream,'left');
-      icon('coin',545,101,2);
-      word(s.wallet.gold.toLocaleString('en-US')+' G',673,102,20,gold,'right');
-      plate(...positions.closeShop,hot('closeShop'));icon('cross',711,102,1.5);
-      rect(238,159,484,1,'#8b5e39');
-      const bag=s.wallet.items;
-      word('가죽 주머니  '+bag.length+'장',248,179,16,bronze,'left');
-      word('등급',419,179,16,bronze);word('손상률',494,179,16,bronze);word('매입가',591,179,16,bronze);
-      if(!bag.length){
-        cut(240,201,480,178,'#261d19');
-        icon('hide',480,251,4);
-        word('주머니가 비어 있습니다',480,305,20);
-        word('쓰러진 동물 옆에서 E를 눌러 가죽을 얻으세요.',480,342,16,bronze);
+    function itemName(item){
+      const normal=s.species[item.kind].name,coat=Quests.coats[item.coat];
+      return coat&&!coat.includes(normal)?coat+'  ·  '+normal:coat||normal;
+    }
+    const totalPrice=()=>s.wallet.items.reduce((sum,item)=>sum+Pelts.price(item),0);
+    function saleLabels(buttons){
+      for(let i=0;i<Pelts.pageSize;i++){
+        const item=s.wallet.items[s.page*Pelts.pageSize+i];
+        if(item)buttons['sell'+i].ariaLabel=itemName(item)+' 가죽 '+Pelts.grade(item.damage)+'등급, '+MenuArt.coins(Pelts.price(item))+'에 판매';
       }
-      for(let i=0;i<4;i++){
-        const item=bag[4*s.page+i];if(!item)break;
-        const y=217+i*47;
-        cut(240,y-20,480,41,i%2?'#2a201a':'#433126');
-        icon('hide',262,y,2);
-        word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',284,y,16,cream,'left');
-        ranks(item,419,y);
-        word(item.damage+'%',494,y,16,item.damage>50?'#fc9573':cream);
-        word(Pelts.price(item)+' G',619,y,18,gold,'right');
+      buttons.all.ariaLabel='가죽 '+s.wallet.items.length+'장 모두 판매, '+MenuArt.coins(totalPrice());
+    }
+    function shop(){
+      const {coins,width,line}=MenuArt;
+      const bag=s.wallet.items,pages=ceil(bag.length/Pelts.pageSize);
+      rect(0,0,960,540,'#17130fbb');
+      plate(154,46,652,441);
+      cut(177,66,68,65,'#1f1916');window.drawMerchant(g,211,100,2);
+      word('본부 가죽 거래',265,84,24,gold,'left');
+      const money=coins(s.wallet.gold),mw=width(g,money,19);
+      icon('coin',718-mw-18,86,1.5);
+      word(money,718,86,19,gold,'right');
+      plate(...positions.closeShop,hot('closeShop'));icon('cross',766,88,1.5);
+      word(s.receipt||'등급이 높은 가죽은 값을 더 쳐드려요.',265,117,16,s.receipt?gold:cream,'left');
+      line(d,179,141,602);
+      if(!bag.length){
+        cut(179,160,602,226,'#261d19');
+        icon('hide',480,216,4);
+        word('가죽 주머니가 비었습니다',480,270,21);
+        word(s.pointer.touch?'쓰러진 동물을 터치해 무두질하세요.':'쓰러진 동물 옆에서 E를 눌러 무두질하세요.',480,307,16,bronze);
+        word('주민에게 전달할 가죽은 따로 보관합니다.',480,339,15,bronze);
+        line(d,179,405,602);
+        word('등급별 가격',198,442,16,bronze,'left');
+        ['S','A','B','C'].forEach((grade,i)=>{
+          const x=356+i*113;
+          word(grade,x,442,19,gradeColor[grade]);
+          word('× '+[2,1.5,1,.5][i],x+20,442,16,cream,'left');
+        });
+        return;
+      }
+      word('가죽  '+bag.length+'장',190,163,15,bronze,'left');
+      for(const [label,x] of [['등급',454],['손상률',540],['매입가',640]])word(label,x,163,15,bronze);
+      // Keep colour and name in the first column. Grade, damage and price
+      // have reserved columns even for the longest of the regional species.
+      for(let i=0;i<Pelts.pageSize;i++){
+        const item=bag[Pelts.pageSize*s.page+i],y=205+i*54;
+        cut(179,y-23,602,47,item?hot('sell'+i)?'#563d29':i%2?'#2a201a':'#433126':'#2c211c');
+        if(!item)continue;
+        const name=itemName(item);
+        icon('hide',200,y,1.5);
+        word(name,221,y,MenuArt.fit(g,name,203,16),Quests.coats[item.coat]?'#ffe3a0':cream,'left');
+        ranks(item,454,y);
+        word(item.damage+'%',540,y,16,item.damage>50?'#ffab86':cream);
+        word(coins(Pelts.price(item)),674,y,17,gold,'right');
         button('sell'+i,'판매');
       }
-      rect(238,394,484,1,'#795437');
-      if(bag.length){
-        if(visible('backPage'))button('backPage','<');
-        if(visible('forwardPage'))button('forwardPage','>');
-        word((s.page+1)+' / '+ceil(bag.length/4),314,430,16);
-        const total=bag.reduce((sum,item)=>sum+Pelts.price(item),0);
-        button('all','모두 판매  '+total+' G',true);
-      }else word('S  ×2      A  ×1.5      B  ×1      C  ×0.5',480,430,16,gold);
+      line(d,179,405,602);
+      for(const [id,label] of [['backPage','‹'],['forwardPage','›']]){
+        g.globalAlpha=visible(id)?1:.36;
+        button(id,label);g.globalAlpha=1;
+      }
+      word((s.page+1)+' / '+pages,265,442,16);
+      button('all','모두 판매  ·  '+coins(totalPrice()),true);
     }
     function field(){
       if(s.fieldDone){
@@ -7962,7 +8064,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       g.restore();
     }
-    return {shop,field,work,visible};
+    return {shop,field,work,visible,saleLabels};
   }
   window.LeatherUI={positions,iconPack,create};
 })();
@@ -8384,7 +8486,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const west=Land.west,north=Land.north,unit=(Land.east-west)/W;
   const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
   const key='goldmarsh.survey.v1';
-  const paper='#e4c890',ink='#513825',brown='#764128',muted='#825d3d',cream='#ffedbc',red='#aa4523',teal='#395e53';
+  const paper='#e4c890',ink='#4a3221',brown='#724026',muted='#6f4a31',cream='#ffedbc',red='#9d3e1f',teal='#28553f';
   function random(seed){return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}
   const pen=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
   function line(g,x,y,u,v,c,w=1){
@@ -8493,7 +8595,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     let full,blank,layer=canvas(W,H),mask=canvas(W,H),dirty=true,pending=false;
     let view={x:0,y:0,zoom:1},drag=null,selected=null,editing=null,hover=null;
     const api={opened:false,data,open,close,center,focus,step,render,press,move,drop,wheel,record,keyDown,flush,reset,
-      observe,get editing(){return !!editing}};
+      observe,get editing(){return !!editing},
+      get bookTab(){
+        if(s.tutorial||s.journey.mounted)return -1;
+        if(selected?.point)return 3;
+        return album||selected?.kind&&!selected.evidence?2:0;
+      },
+      get bookTarget(){return detail?{kind:detail[1],coat:detail[0]}:selected}
+    };
     function save(){pending=true}
     function flush(){
       if(!pending)return;
@@ -8629,9 +8738,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       view={x:o.x,y:o.y,zoom:7.2};fit();MarshAudio.play('page');
     }
     const shortcuts=[
-      {id:'self',text:'내 위치',x:53,w:104,color:'#ef7134'},
-      {id:'jeep',text:'지프',x:163,w:81,color:'#92cbac'},
-      {id:'base',text:'본부',x:250,w:81,color:'#ffcf5a'}
+      {id:'self',text:'내 위치',x:53,w:98,color:'#ef7134'},
+      {id:'jeep',text:'지프',x:156,w:76,color:'#92cbac'},
+      {id:'base',text:'본부',x:237,w:76,color:'#ffcf5a'}
     ];
     function locate(id){
       const o=id==='self'?s.hero:id==='base'?s.camp:s.journey.car;
@@ -8639,7 +8748,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     // Each dot stays exactly on its geographic location. The label has
     // its own hit box, especially important at the southern car park.
-    function waypoints(){
+    // Keep the field notes at their surveyed coordinates. Close landmarks
+    // share a numbered pin at wide zoom and separate on the next view.
+    let plotted=[];
+    function landmarks(){
+      const all=[];
+      const add=(type,o)=>{
+        const [x,y]=xy(o);
+        if(!inside(x,y,X-10,Y-10,WW+20,HH+20))return;
+        const group=view.zoom<5&&all.find(p=>abs(p.x-x)<24&&abs(p.y-y)<21);
+        if(group){group.count++;return}
+        all.push({type,o,x,y,count:1});
+      };
+      for(const o of data.notes)add('note',o);
+      for(const o of s.journey.camps)if(data.camps.has(o.id))add('camp',o);
+      if(!s.tutorial){
+        for(const p of Discoveries.list)if(Discoveries.found(s,p))add('place',p);
+        for(const p of s.frontier.dens)add('den',p);
+      }
+      for(const o of habitatPins())add('animal',o);
+      return all;
+    }
+    function markerAt(x,y){
+      let best,distance=14;
+      for(const p of plotted){
+        const d=hypot(x-p.x,y-p.y);
+        if(d<distance||p.count>1&&hypot(x-p.x-10,y-p.y+7)<10){
+          best=p;distance=d;
+        }
+      }
+      return best;
+    }
+    function waypoints(points=plotted){
       const car=s.journey.car;
       const spots=[s.hero,car,s.camp];
       const pins=shortcuts.map((a,i)=>{
@@ -8671,6 +8811,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           for(const pt of obstacles){
             if(abs(a-pt.x)<w/2+12&&abs(b-pt.y)<23)cost+=400;
           }
+          for(const m of points)if(abs(a-m.x)<w/2+11&&abs(b-m.y)<25)cost+=85;
           for(const placed of pins){
             if(placed===pin)break;
             if(abs(a-placed.a)<(w+placed.w)/2+6&&abs(b-placed.b)<33)cost+=1000;
@@ -8683,7 +8824,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     function inLabel(p,x,y){return inside(x,y,p.a-p.w/2,p.b-14,p.w,28)}
     function press(x,y,button){
-      if(!s.tutorial&&!editing&&inside(x,y,325,464,218,36))return 'book';
+      if(!editing&&api.bookTab>=0&&inside(x,y,329,466,203,28))return 'book';
       if(inside(x,y,881,36,35,36))return 'close';
       if(editing){
         if(inside(x,y,675,412,110,41))hideEditor();
@@ -8694,7 +8835,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         album=selected?false:!album;detail=selected=null;MarshAudio.play('page');return;
       }
       if(album){
-        if(!detail&&!s.tutorial&&inside(x,y,673,456,235,29))return 'journal';
         if(detail&&inside(x,y,676,412,230,41)){detail=null;return}
         if(!detail&&inside(x,y,674,127,232,290)){
           detail=guide[F((y-127)/58)];MarshAudio.play('page');return;
@@ -8708,8 +8848,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         }else if(Requests.ongoing(s)){
           const a=Requests.ongoing(s);
           if(inside(x,y,674,411,232,57)){center(goal);return}
-          if(inside(x,y,675,317,229,79)){
-            const item=a.sites[F((y-318)/19)];
+          if(inside(x,y,675,305,229,100)){
+            const item=a.sites[F((y-305)/25)];
             if(item?.found){selected=clue(item);center(item)}
             else if(item===goal)center(item);
             return;
@@ -8722,7 +8862,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           return;
         }
         if(inside(x,y,674,411,232,57)){
-          if(s.frontier.settled&&!s.tutorial&&!Requests.pin(s))return 'book';
+          if(s.frontier.settled&&api.bookTab>=0&&!Requests.pin(s))return 'book';
           center(goal||s.camp);return
         }
       }
@@ -8757,11 +8897,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const pin=pins.find(p=>inLabel(p,x,y))||
         pins.sort((a,b)=>hypot(x-a.x,y-a.y)-hypot(x-b.x,y-b.y)).find(p=>hypot(x-p.x,y-p.y)<7);
       if(pin){locate(pin.ride?'jeep':pin.id);return}
-      const note=hit(x,y,data.notes,16);
-      const habitat=hit(x,y,Discoveries.list.filter(p=>Discoveries.found(s,p)),12)||hit(x,y,s.frontier.dens,12)||hit(x,y,habitatPins(),11);
-      const camp=hit(x,y,s.journey.camps.filter(c=>data.camps.has(c.id)),14);
+      const at=markerAt(x,y);
+      if(at&&at.count>1){center(at.o);return}
       const site=hit(x,y,(Requests.ongoing(s)||s.quest).sites.filter(a=>a.found),10);
-      const selectedSpot=note||(site&&clue(site))||camp||habitat;
+      const selectedSpot=(at?.type==='note'?at.o:null)||(site&&clue(site))||at?.o;
       if(selectedSpot){album=false;selected=selectedSpot;MarshAudio.play('page');return}
       if(!s.tutorial){album=false;edit(unproject(x,y))}
     }
@@ -8841,8 +8980,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const fitText=(a,x,y,w,z=16,c=ink,align='left')=>{
         g.font=z+'px Neo,monospace';print(a,x,y,min(z,F(z*w/max(1,g.measureText(a).width))),c,align);
       };
+      const over=(x,y,w,h)=>hover&&inside(hover.x,hover.y,x,y,w,h);
+      let clickable=false;
+      const actionAt=(x,y,w,h)=>{
+        if(!over(x,y,w,h))return false;
+        clickable=true;return true;
+      };
       const tab=(x,y,w,h,text,active=false,clr=teal)=>{
-        const hot=hover&&inside(hover.x,hover.y,x,y,w,h);
+        const hot=actionAt(x,y,w,h);
         cut(x,y,w,h,hot?brown:clr,3);
         cut(x+1,y+1,w-2,h-2,active?hot?brown:clr:hot?'#fed796':'#e4bd7b',3);
         print(text,x+w/2,y+h/2,16,active?cream:ink);
@@ -8853,12 +8998,51 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         rect(x-2,y-2,3,3,'#fff4d3');
       };
       binding(g,rect,cut);
-      print('탐험 지도',58,59,24,ink,'left');print('•',172,59,16,muted);
-      fitText(s.region+'  ·  '+s.weather.name,188,60,236,16,teal);
-      tab(434,43,70,33,'전체',view.zoom===1);
-      tab(510,43,47,33,'의뢰');tab(560,43,32,33,'−');tab(597,43,32,33,'+');
+      print('탐험 지도',56,59,24,ink,'left');
+      rect(179,47,1,23,'#96634398');
+      fitText(s.region+'  ·  '+s.weather.name,196,60,225,16,teal);
+      if(!editing){
+        tab(434,43,70,33,'전체',view.zoom===1);
+        tab(510,43,47,33,'목표');tab(560,43,32,33,'−');tab(597,43,32,33,'+');
+      }
       rect(X-5,Y-5,WW+10,HH+10,'#8b6034');rect(X-4,Y-4,WW+8,HH+8,'#f8e4b6');rect(X-2,Y-2,WW+4,HH+4,brown);
       g.save();g.beginPath();g.rect(X,Y,WW,HH);g.clip();
+      plotted=landmarks();
+      const pins=waypoints(),zones=[],zoneNotes=[];
+      const reserved=pins.map(p=>[p.a,p.b,p.w,28]);
+      const reserve=(x,y,w=22,h=20)=>reserved.push([x,y,w,h]);
+      const clear=(x,y,w,h)=>!reserved.some(([u,v,a,b])=>abs(x-u)<(w+a)/2+3&&abs(y-v)<(h+b)/2+2);
+      function labelBox(x,y,w,area,h=21){
+        const [l,t,r,b]=area||[X,Y,X+WW,Y+HH];
+        const left=max(X,l)+w/2+2,right=min(X+WW,r)-w/2-2;
+        const pad=Math.ceil(h/2)+1,top=max(Y,t)+pad,bottom=min(Y+HH,b)-pad;
+        if(left>right||top>bottom)return;
+        const u=clamp(x,left,right),v=clamp(y,top,bottom);
+        for(const [dx,dy] of [[0,0],[0,-23],[0,23],[-26,0],[26,0],[-30,-23],[30,-23],[-30,23],[30,23],[0,-46],[0,46],[-62,0],[62,0]]){
+          const a=R(clamp(u+dx,left,right)),z=R(clamp(v+dy,top,bottom));
+          if(clear(a,z,w,h)){reserve(a,z,w,h);return [a,z]}
+        }
+        // A full map with many discoveries can leave only a narrow gap along
+        // a border. Try the nearest open rectangle within the district.
+        if(!area)return;
+        const xs=[Math.ceil(left),Math.floor(right),R(u)],ys=[Math.ceil(top),Math.floor(bottom),R(v)];
+        for(const [a,b,ww,hh] of reserved){
+          const dx=(ww+w)/2+3,dy=(hh+h)/2+2;
+          if(a+dx<left||a-dx>right||b+dy<top||b-dy>bottom)continue;
+          if(a-dx>=left)xs.push(Math.floor(a-dx));
+          if(a+dx<=right)xs.push(Math.ceil(a+dx));
+          if(b-dy>=top)ys.push(Math.floor(b-dy));
+          if(b+dy<=bottom)ys.push(Math.ceil(b+dy));
+        }
+        let best,dist=Infinity;
+        for(const a of xs)for(const b of ys){
+          const d=(a-u)**2+(b-v)**2;
+          if(d<dist&&clear(a,b,w,h)){dist=d;best=[a,b]}
+        }
+        if(best){reserve(...best,w,h);return best}
+      }
+      for(const p of pins)reserve(p.x,p.y,13,13);
+      for(const p of plotted)reserve(p.x,p.y,p.count>1?31:21,p.count>1?25:18);
       const x0=(view.x-west)/unit-W/(2*view.zoom),y0=(view.y-north)/unit-H/(2*view.zoom);
       g.imageSmoothingEnabled=false;g.drawImage(layer,x0,y0,W/view.zoom,H/view.zoom,X,Y,WW,HH);
       if(!s.tutorial)for(const o of Districts.areas){
@@ -8871,13 +9055,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const label=o.name;
         const [x,y]=xy({x:(o.l+o.r)*.5,y:o.t+(o.id?(o.b-o.t)*.47:220)});
         if((view.zoom<1.8||locked)&&x>X+44&&x<X+WW-44&&y>Y+10&&y<Y+HH-9){
-          const w=R(label.length*15.5)+(locked?20:5);
-          cut(x-w/2,y-10,w,21,locked?'#402d20db':'#fce3aacc',3);
-          print(label,x+(locked?9:0),y+1,15,locked?'#fbeabd':ink);
-          if(locked){
-            rect(x-w/2+8,y-6,6,6,'#efc679');rect(x-w/2+9,y-5,4,5,ink);
-            rect(x-w/2+6,y-1,10,7,'#efc679');rect(x-w/2+10,y+1,2,3,ink);
-          }
+          zones.push({label,x,y,locked,area:[left,top,right,bottom]});
         }
       }
       for(let i=1;!s.tutorial&&i<tail.length;i++){
@@ -8894,6 +9072,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }else if(!chosen)surveyedTrail(g,q);
       if(goal){
         const [x,y]=xy(goal);
+        reserve(x,y,24,24);
         const radius=clamp(factor()*(Requests.ongoing(s)?goal.habitat?176:62:Quests.confirmed(q)?232:85),16,130);
         g.save();g.translate(x,y);
         g.beginPath();g.ellipse(0,0,radius,radius*.83,-.16,0,PI*2);
@@ -8902,39 +9081,62 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         g.restore();
         if(!chosen)print(goal.contact?'!':'?',x,y,23,red);
       }
-      const habitats=habitatPins();
-      for(const b of habitats){
-        const [x,y]=xy(b);
-        cut(x-9,y-9,18,18,'#3c5944',4);icon('paw',x,y,1,false);
-      }
-      if(!s.tutorial)for(const p of Discoveries.list)if(Discoveries.found(s,p)){
-        const [x,y]=xy(p);cut(x-9,y-9,19,19,'#74412a',4);print('★',x,y+1,14,'#ffe4a5');
-        if(view.zoom>4)print(p.name,x,y-21,14,brown);
-      }
-      if(!s.tutorial)for(const p of s.frontier.dens){
-        const [x,y]=xy(p);
-        cut(x-11,y-9,23,17,'#f8dd9f',4);cut(x-10,y-8,21,15,'#663e2d',4);
-        cut(x-5,y-4,11,11,'#31221f',3);rect(x-6,y+5,13,2,'#d49750');
-        if(view.zoom>4)print(s.species[p.kind].name+' 보금자리',x,y-21,15,brown);
+      for(const {o:p,x,y,type,count} of plotted){
+        if(type==='animal'){
+          cut(x-9,y-9,18,18,teal,4);icon('paw',x,y,1,false);
+        }else if(type==='camp'){
+          cut(x-12,y-9,25,18,ink,4);icon('tent',x,y-1,1.5,false);
+        }else if(type==='place'){
+          cut(x-9,y-9,19,19,'#74412a',4);print('★',x,y+1,14,'#ffe4a5');
+          if(view.zoom>4)zoneNotes.push([x,y-22,p.name]);
+        }else if(type==='den'){
+          cut(x-11,y-9,23,17,'#f8dd9f',4);cut(x-10,y-8,21,15,'#663e2d',4);
+          cut(x-5,y-4,11,11,'#31221f',3);rect(x-6,y+5,13,2,'#d49750');
+          if(view.zoom>4)zoneNotes.push([x,y-22,s.species[p.kind].name+' 보금자리']);
+        }else marker(x,y,red);
+        if(count>1){
+          const n=count>99?'99+':String(count),w=10+7*n.length;
+          cut(x+9-w/2,y-16,w,16,ink,3);cut(x+10-w/2,y-15,w-2,14,'#ffdc7e',3);
+          print(n,x+9,y-8,14,ink);
+        }
       }
       if(!chosen)for(const site of (Requests.ongoing(s)||q).sites)if(site.found){
         const [x,y]=xy(site);
-        cut(x-7,y-7,15,15,teal,3);line(g,x-4,y,x-1,y+3,cream,2);line(g,x-1,y+3,x+4,y-4,cream,2);
-      }
-      for(const c of s.journey.camps.filter(c=>data.camps.has(c.id))){
-        const [x,y]=xy(c);cut(x-12,y-9,25,18,ink,4);icon('tent',x,y-1,1.5,false);
+        reserve(x,y,16,16);cut(x-7,y-7,15,15,teal,3);line(g,x-4,y,x-1,y+3,cream,2);line(g,x-1,y+3,x+4,y-4,cream,2);
       }
       for(const o of Districts.areas)if(Districts.open(s,o.id)&&!s.tutorial){
         const [x,y]=xy(o),pin=Contracts.jobs[s.frontier.pin];
         const show=pin?.zone===o.id&&!Requests.ongoing(s);
-        if(view.zoom>2.6||show){
-          cut(x-10,y-10,21,21,show?'#873628':'#3e5a45',4);
+        if((view.zoom>2.6||show)&&inside(x,y,X,Y,WW,HH)){
+          reserve(x,y);cut(x-10,y-10,21,21,show?'#873628':'#3e5a45',4);
           print('!',x+1,y,18,cream);
-          if(view.zoom>3||show)print(o.village,x,y-21,15,ink);
+          if(view.zoom>3||show&&view.zoom>=1.8)zoneNotes.unshift([x,y-23,o.village]);
         }
         if(show){const [u,v]=xy(Villagers.spot(pin));cut(u-4,v-4,9,9,red,2)}
       }
-      for(const pin of data.notes){const [x,y]=xy(pin);marker(x,y,red)}
+      for(const [x,y,title] of zoneNotes){
+        const w=Math.ceil(MenuArt.width(g,title,15))+12,p=labelBox(x,y,w);
+        if(!p||hypot(p[0]-x,p[1]-y)>40)continue;
+        cut(p[0]-w/2,p[1]-10,w,21,'#fbe7b7ed',3);print(title,p[0],p[1],15,ink);
+      }
+      for(const z of zones){
+        const {label,locked}=z,padding=locked?30:14;
+        let w=Math.ceil(MenuArt.width(g,label,15))+padding,rows=[label],h=21;
+        let p=labelBox(z.x,z.y,w,z.area);
+        if(!p&&label.includes(' ')){
+          rows=label.split(' ');h=21+16*(rows.length-1);
+          w=Math.ceil(max(...rows.map(row=>MenuArt.width(g,row,15))))+padding-4;
+          p=labelBox(z.x,z.y,w,z.area,h);
+        }
+        if(!p)continue;
+        const [x,y]=p;
+        cut(x-w/2,y-F(h/2),w,h,locked?'#402d20eb':'#fce3aae8',3);
+        rows.forEach((row,i)=>print(row,x+(locked?8:0),y+1+16*i-8*(rows.length-1),15,locked?'#fbeabd':ink));
+        if(locked){
+          rect(x-w/2+9,y-6,6,6,'#efc679');rect(x-w/2+10,y-5,4,5,ink);
+          rect(x-w/2+7,y-1,10,7,'#efc679');rect(x-w/2+11,y+1,2,3,ink);
+        }
+      }
       if(editing){const [x,y]=xy(editing);marker(x,y,red)}
       function symbol(id,x,y){
         if(id==='self'){
@@ -8957,15 +9159,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           line(g,x-9,y-1,x,y-9,'#ffdc89',2);line(g,x+1,y-9,x+10,y-1,'#ffc35e',2);
         }
       }
-      const pins=waypoints();
-      if(!pins.some(p=>p.a+p.w/2>X+WW-90&&p.b<Y+113||p.x>X+WW-88&&p.y<Y+100))compass(g,X+WW-41,Y+57,print);
+      if(clear(X+WW-41,Y+50,60,82))compass(g,X+WW-41,Y+57,print);
       for(const {x,y,a,b} of pins){
         line(g,x-1,y-1,a-1,b-1,'#3f291e',3);line(g,x,y,a,b,cream);
       }
       let onLabel=false;
       for(const p of pins){
         const {id,x,y,w,a,b,color,ride}=p,left=R(a-w/2);
-        const hot=hover&&inLabel(p,hover.x,hover.y);
+        const hot=!editing&&hover&&inLabel(p,hover.x,hover.y);
         if(hot)onLabel=true;
         cut(left,b-11,w,27,'#44241470',5);
         cut(left,b-14,w,28,hot?'#fffbcc':'#392419',4);
@@ -8979,35 +9180,46 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         cut(x-r+2,y-r+2,2*r-3,2*r-3,id==='self'?red:id==='jeep'?teal:'#de8823',2);
         rect(x-1,y-1,3,3,color);
       }
-      const hoverSpot=hover&&!onLabel&&inside(hover.x,hover.y,X,Y,WW,HH)&&hit(hover.x,hover.y,[...data.notes,...s.frontier.dens,...habitats],12);
-      if(hoverSpot){
-        const label=hoverSpot.text||s.species[hoverSpot.kind].name+(hoverSpot.lair?' 보금자리':' 서식지');
-        const [x,y]=xy(hoverSpot),w=180,xx=clamp(x,X+93,X+WW-93),yy=clamp(y-29,Y+14,Y+HH-14);
-        cut(xx-w/2,yy-13,w,26,'#462d1bf1',4);fitText(label.slice(0,13),xx,yy,166,15,cream,'center');
+      const focusPin=!editing&&hover&&!onLabel&&inside(hover.x,hover.y,X,Y,WW,HH)&&markerAt(hover.x,hover.y);
+      if(focusPin&&(focusPin.o!==selected||focusPin.count>1)){
+        const {o,x,y,count}=focusPin;
+        const label=count>1?'표식 '+count+'개  ·  확대':o.text||o.name||(s.species[o.kind]?s.species[o.kind].name+(o.lair?' 보금자리':' 서식지'):'내 표식');
+        const clean=label.replace(/\s+/g,' '),short=clean.length>14?clean.slice(0,13)+'…':clean;
+        const w=min(224,Math.ceil(MenuArt.width(g,short,15))+22);
+        const xx=clamp(x,X+w/2+4,X+WW-w/2-4),yy=y<Y+46?y+32:y-32;
+        cut(xx-w/2,yy-13,w,26,'#462d1bf1',4);fitText(short,xx,yy,w-14,15,cream,'center');
       }
       g.restore();
       for(const {id,x,w,text} of shortcuts){
-        const hot=hover&&inside(hover.x,hover.y,x,427,w,30);
+        const hot=!editing&&actionAt(x,427,w,30);
         cut(x,427,w,30,hot?brown:ink,4);
         cut(x+1,428,w-2,28,hot?'#98683d':'#573e2c',4);
         symbol(id,x+19,442);print(text,x+36,442,16,cream,'left');
       }
-      print('?',350,442,21,red);print('탐색지',362,442,16,ink,'left');
-      icon('tent',425,440,1.3);print('야영지',439,442,16,ink,'left');
-      cut(495,433,18,18,teal,4);icon('paw',504,442,1,false);
-      print('서식지',517,442,16,ink,'left');marker(582,439,red);print('메모',594,442,16,ink,'left');
+      rect(325,433,1,19,'#9663439b');
+      print('?',342,442,20,red);print('목표',355,442,15,ink,'left');
+      icon('tent',411,441,1.35);print('쉼터',427,442,15,ink,'left');
+      cut(478,433,18,18,teal,4);icon('paw',487,442,1,false);
+      print('서식지',501,442,15,ink,'left');marker(577,440,red);print('메모',592,442,15,ink,'left');
       rect(52,464,577,1,'#95704386');
-      print(s.tutorial?'연습 지도  ·  아래 위치 버튼으로 확대해 보세요.':'빈 곳에 메모  ·  끌어서 이동',56,481,16,muted,'left');
-      if(!s.tutorial&&!editing)tab(329,466,203,28,'N  주민 의뢰 수첩',true);
-      print('M  접기',623,481,16,teal,'right');
-      print(editing?'표식 메모':selected?'탐사 기록':album?'야생 도감':s.tutorial?'연습 수첩':'의뢰 수첩',677,59,23,ink,'left');
-      if(!editing)tab(805,38,66,36,album||selected?'의뢰':'도감',album);
+      const clusters=plotted.some(p=>p.count>1);
+      const hint=editing?'메모를 저장하면 지도에 표식이 남습니다.':s.tutorial?'내 위치나 지프, 본부를 눌러 확대하세요.':
+        clusters?'숫자 표식 확대  ·  빈 곳에 메모':'빈 곳에 메모  ·  끌어서 이동';
+      print(hint,56,481,15,muted,'left');
+      if(api.bookTab>=0&&!editing){
+        const label=api.bookTab===3?'숲의 기억 보기':api.bookTab===2?(api.bookTarget?'사냥 일지에서 보기':'사냥 일지 전체 보기'):'주민 의뢰 수첩';
+        tab(329,466,203,28,(s.pointer.touch?'':'N  ')+label,true);
+      }
+      if(!s.pointer.touch&&!editing)MenuArt.shortcuts(g,{cut,word},[['M','닫기']],595,481,true);
+      print(editing?'표식 메모':selected?'탐사 기록':album?'야생 도감':s.tutorial?'연습 지도':chosen?'주민 위치':'추적 현황',677,58,22,ink,'left');
+      if(!editing)tab(805,38,66,36,album||selected?'추적':'도감',album);
       tab(881,36,35,36,'×',false,brown);
       rect(675,82,230,1,'#90603989');
       if(editing){
         print('지도에 기억할 장소',789,128,19,teal);
         print(Land.location(editing.x,editing.y),789,164,16,brown);
-        print('메모는 45자까지 남길 수 있어요.',789,333,14,muted);
+        print(memo.value.length+' / 45자',898,331,15,muted,'right');
+        if(!s.pointer.touch)MenuArt.shortcuts(g,{cut,word},[['Esc','취소'],['Enter','저장']],790,373,true);
         tab(675,412,110,41,'취소');tab(796,412,109,41,'저장',true);
       }else if(selected?.evidence){
         const b=selected.evidence;
@@ -9026,25 +9238,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           else lines.push(token);
         }
         lines.forEach((line,i)=>print(line,790,326+i*24,16,ink));
-        tab(676,412,230,41,'의뢰 수첩으로',true);
+        tab(676,412,230,41,'추적 현황으로',true);
       }else if(selected){
         const note=data.notes.includes(selected),camp=selected===s.camp;
         print(note?'내 표식':selected.point?'숲의 기억':selected.lair?'보금자리':selected.kind?'서식지 기록':selected===s.journey.car?'지프':camp?'본부':'야영지',790,123,18,muted);
         print(Land.location(selected.x,selected.y),790,160,22,teal);
         if(note){
-          const text=[...selected.text];
-          for(let i=0;i<4&&text.length;i++)fitText(text.splice(0,12).join(''),690,210+28*i,205,16,ink);
+          const lines=MenuArt.wrap(g,selected.text.replace(/\s+/g,' '),205,16);
+          const spacing=min(28,133/max(1,lines.length-1));
+          lines.forEach((line,i)=>print(line,690,201+i*spacing,16,ink,'left'));
           if(!s.tutorial){tab(675,355,110,39,'수정');tab(796,355,109,39,'지우기',false,red)}
         }else{
           if(selected.point){
             g.save();g.translate(790,286);g.scale(1.8,1.8);Discoveries.paint(g,selected,s.now,s.sun.night);g.restore();
             print(selected.name,790,324,18,brown);
-            fitText('N  ·  길잡이에서 다시 보기',790,365,220,16,teal,'center');
+            fitText(api.bookTab<0?'내린 뒤 길잡이에서 확인하세요.':'길잡이  ·  숲의 기억',790,365,220,16,teal,'center');
           }else if(selected.kind){
             g.save();g.translate(790,268);g.scale(2.2,2.2);Wildlife.draw(g,selected.kind,0,0,1,'idle',0,0,0,'idle',selected.coat);g.restore();
             print(s.species[selected.kind].name,790,286,19,ink);
             print(selected.lair?selected.name:'흔적과 관찰을 기록한 일대',790,323,16,brown);
-            if(selected.lair)print(selected.kind==='croc'?'한낮의 물결에 주의하세요.':s.species[selected.kind].nocturnal?'해가 지면 활동합니다.':'새벽에 발자국을 찾아보세요.',790,358,16,teal);
+            if(selected.lair)fitText(selected.kind==='croc'?'한낮의 물결에 주의하세요.':s.species[selected.kind].nocturnal?'해가 지면 활동합니다.':'새벽에 발자국을 찾아보세요.',790,358,223,16,teal,'center');
           }else if(selected===s.journey.car){
             g.save();g.translate(790,272);g.scale(1.9,1.9);
             Arrival.vehicle(g,{...selected,x:0,y:0,hx:1,hy:0},0);g.restore();
@@ -9056,11 +9269,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             else Campsite.outpost(g,{...selected,x:0,y:0},.8,.1);
             g.restore();
             fitText(camp?'본부  ·  의뢰 보상과 거래':selected.name,790,290,222,16,ink,'center');
-            print(camp?'R  야영지로 복귀':selected.fire>0?'모닥불이 타는 중':selected.built?'텐트 설치됨':'빈 야영지',790,328,16,brown);
-            if(!camp)print('보관한 가죽 '+(s.wallet.stores[selected.id]?.length||0)+'장',790,359,16,muted);
+            fitText(camp?s.pointer.touch?'본부에서 쉬어 가세요.':'지도를 닫고 R로 복귀':selected.built?selected.level+'단계  ·  '+Outposts.levels[selected.level]:'빈 야영지',790,328,222,16,brown,'center');
+            if(!camp)fitText((selected.fire>0?'모닥불  ·  ':'')+'맡긴 가죽 '+(s.wallet.stores[selected.id]?.length||0)+'장',790,359,222,16,muted,'center');
           }
         }
-        tab(676,412,230,41,'의뢰 수첩으로',true);
+        tab(676,412,230,41,'추적 현황으로',true);
       }else if(album){
         const status=['미발견','흔적 조사','관찰 완료','사냥 기록'];
         const habitat=entry=>{
@@ -9094,38 +9307,66 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           print(n+' / '+guide.length,900,106,17,teal,'right');
           guide.forEach((entry,i)=>{
             const [coat,kind]=entry,r=data.journal[coat],level=r?.level||0,y=127+58*i;
-            const hot=hover&&inside(hover.x,hover.y,674,y,232,53);
+            const hot=actionAt(674,y,232,53);
             cut(674,y,232,53,hot?'#d39958a0':level>=2?'#8f9c5f45':'#caa06e62',3);
             portrait(coat,kind,708,y+44,1.25,level>=2);
             print(Quests.coats[coat],743,y+16,17,ink,'left');
             fitText(level?status[level]+'  ·  '+r.place:habitat(entry)+' 일대',743,y+37,154,15,level?teal:muted);
           });
-          print('우클릭 후 1초간 바라보세요.',790,443,15,muted);
-          print('N  ·  사냥 일지에서 전 종 보기',790,470,15,teal);
+          print('조준경으로 1초간 관찰하세요.',790,429,15,muted);
+          if(api.bookTab===2)print('사냥 일지  ·  전체 '+Object.keys(s.species).length+'종',790,466,15,teal);
         }
       }else if(chosen){
         const p=Villagers.spot(chosen),o=Districts.areas[chosen.zone];
-        print('만날 주민',790,112,17,teal);
-        fitText(o.village,790,146,218,21,brown,'center');
+        fitText(o.name,790,111,224,16,teal,'center');
+        fitText(o.village,790,143,218,21,brown,'center');
         g.save();g.translate(790,236);g.scale(2.7,2.7);Villagers.portrait(g,p,s.now,-1);g.restore();
         fitText(chosen.role+'  '+chosen.who,790,260,226,18,ink,'center');
         fitText(chosen.name,790,286,220,16,brown,'center');
         print(Quests.bearing(s.hero,p)+'  ·  '+Roaming.metres(s.hero,p)+' m',790,323,17,teal);
         tab(676,351,230,41,'주민 위치 확대',true);
         tab(676,407,230,41,'안내 끄기',false);
-        print('가까이에서 E로 대화하세요.',790,469,15,muted);
+        print(s.pointer.touch?'가까이에서 주민을 누르세요.':'가까이에서 E로 대화하세요.',790,469,15,muted);
       }else if(Requests.ongoing(s)){
-        const a=Requests.ongoing(s);
-        fitText(job.name,790,115,224,22,brown,'center');
-        print(job.who+'  ·  '+job.time,790,148,16,teal);
-        g.save();g.translate(790,242);const scale=min(3.4,74/Wildlife.sizes[job.kind][1]);
-        g.scale(scale,scale);Wildlife.draw(g,job.kind,0,0,-1,'idle',s.now,0,0,'idle',job.coat);g.restore();
-        fitText(Requests.trait(job),790,268,227,16,ink,'center');
-        rect(679,282,220,1,'#86563086');print(Requests.status(s),790,303,16,teal);
-        a.sites.forEach((site,i)=>print((site.found?'◆ ':site===goal?'? ':'· ')+(site.found||site===goal?site.sign:'미확인'),687,328+i*19,16,site.found?teal:site===goal?red:muted,'left'));
-        cut(674,411,232,57,'#c79e618c',4);
-        print(goal.place,790,425,16,brown);
-        fitText(Quests.bearing(s.hero,goal)+'  ·  '+Roaming.metres(s.hero,goal)+' m  ·  확대',790,451,220,16,ink,'center');
+        const a=Requests.ongoing(s),food=job.type==='food',ready=Requests.ready(s);
+        fitText(job.name,790,111,224,21,brown,'center');
+        print(job.who+'  ·  '+(job.hour==='any'?'언제나':job.time),790,140,16,teal);
+        cut(676,159,228,107,'#9b683420',4);
+        g.save();g.translate(790,227);
+        const scale=min(3.25,63/Wildlife.sizes[job.kind][1],180/Wildlife.sizes[job.kind][0]);
+        if(food){
+          CampArt.icon(g,'raw',-34,-34,3);CampArt.icon(g,'roast',34,-34,3);
+        }else{
+          g.scale(scale,scale);Wildlife.draw(g,job.kind,0,0,-1,'idle',s.now,0,0,'idle',job.coat);
+        }
+        g.restore();
+        fitText(food?'생고기 또는 구운 고기':Requests.trait(job),790,247,220,16,ink,'center');
+        const status=Requests.status(s);
+        if(food){
+          const {raw,roast}=s.meals.stock;
+          for(const [i,name,n] of [[0,'생고기',raw],[1,'잘 익은 고기',roast]]){
+            print(name,685,294+31*i,16,ink,'left');print(n+'점',893,294+31*i,16,brown,'right');
+          }
+          rect(679,348,220,1,'#86563086');
+          print('납품 수량',685,373,16,teal,'left');
+          print((raw+roast)+' / '+job.amount+'점',893,373,17,teal,'right');
+        }else{
+          fitText(status,679,286,223,17,teal);rect(679,301,220,1,'#86563086');
+          a.sites.forEach((site,i)=>{
+            const y=318+i*25,hot=(site.found||site===goal)&&actionAt(675,y-13,229,25);
+            const c=site.found?teal:site===goal?red:muted;
+            if(hot)cut(675,y-12,229,24,'#98683d30',3);
+            print(site.found?'✓':site===goal?'?':'·',689,y,17,c);
+            fitText(site.found||site===goal?site.sign:'미확인',708,y,169,16,c);
+            if(site.found)print('›',892,y,17,c);
+          });
+        }
+        const target=ready?'완료 보고  ·  '+job.who:food?'납품처  ·  '+job.who:goal.place;
+        const range=Roaming.metres(s.hero,goal);
+        const hot=actionAt(674,411,232,57);
+        cut(674,411,232,57,hot?'#3e7256':teal,4);
+        fitText(target,790,428,218,16,cream,'center');
+        fitText((range?Quests.bearing(s.hero,goal)+'  '+range+' m':'바로 근처')+'  ·  확대',790,451,218,15,'#fbd794','center');
       }else{
         print(s.day+'일차',901,104,16,muted,'right');
         print(q.name,679,110,25,brown,'left');
@@ -9139,7 +9380,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         for(let i=0;i<q.sites.length;i++){
           const item=q.sites[i],y=299+i*24;
           const c=item.found?teal:item===goal?red:muted;
-          if((item.found||item===goal)&&hover&&inside(hover.x,hover.y,675,y-12,229,24))cut(675,y-12,229,24,'#98683d23',2);
+          if((item.found||item===goal)&&actionAt(675,y-12,229,24))cut(675,y-12,229,24,'#98683d23',2);
           if(item.found){
             line(g,680,y,684,y+4,c,2);line(g,684,y+4,691,y-5,c,2);
           }else if(item===goal)print('?',686,y,18,red);
@@ -9147,11 +9388,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           fitText(item.found?item.sign:item===goal?item.place:'미확인',704,y,181,16,c);
           if(item.found)print('>',892,y,16,c);
         }
-        const hot=hover&&inside(hover.x,hover.y,674,411,232,57);
+        const hot=actionAt(674,411,232,57);
         cut(674,411,232,57,hot?'#cb965d':'#caa16a80',4);
         print(s.frontier.settled?'세 마리의 발자취 완료':q.done?'야영지에서 의뢰 정산':Quests.confirmed(q)?'마지막 목격지':'다음 탐색지',790,425,15,brown);
         fitText(s.frontier.settled?'N  주민 의뢰 살펴보기':goal?.place||'R  야영지로 복귀',790,450,217,17,ink,'center');
       }
+      const onMap=over(X,Y,WW,HH);
+      api.cursor=drag?.moved?'grabbing':clickable||onLabel||focusPin?'pointer':
+        !editing&&onMap?view.zoom>1?'grab':'crosshair':'default';
     }
     return api;
   }
@@ -9172,7 +9416,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const managed=(j,o)=>o!==j.car&&o.field;
   const linked=(s,o)=>o===s.camp||o.built&&o.level>=4;
   const hubs=(s,o)=>[s.camp,...s.journey.camps].filter(c=>linked(s,c)&&c!==o);
-  const subs={time:'시간 보내기',cabin:'쉼터 가꾸기',chest:'짐과 도구',food:'야외 조리대',trip:'빠른 이동',display:'전리품 전시',base:'본부 보급소'};
+  const subs={time:'시간 보내기',cabin:'쉼터 가꾸기',chest:'가죽과 제작',food:'야외 조리대',trip:'빠른 이동',display:'전리품 전시',base:'본부 보급소'};
   function menu(s,j,o,pelts){
     const c=s.frontier,w=c.supply.wood,lv=o.level||0,stock=s.meals.stock;
     const bag=s.wallet.items.length,n=pelts.stored(o.id),meat=stock.roast+stock.raw;
@@ -9207,11 +9451,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         option('display','전리품 전시',c.collection.length+'종',!c.collection.length,'사냥한 동물의 전리품을 모아 보세요.'),
         option('food','식량과 요리',lv>=2?'조리대':'2단계',lv<2,'먼저 야외 조리대를 지으세요.'),
         option('chest','가죽과 제작',lv>=3?'작업대':'3단계',lv<3,'먼저 보관 창고를 지으세요.'),
-        option('decor','천막과 깃발 색', ['솔잎','단풍','물안개','황금빛'][o.decor||0])];
+        option('decor','천막 · 깃발 색', ['솔잎','단풍','물안개','황금빛'][o.decor||0])];
     }
     if(j.sub==='base')return [
-      Frontier.canTrade(s)?option('trade','가죽 모아 거래',bag+pelts.stored()+'장'):
-        option('all','가죽 모두 찾기',pelts.stored()+'장',!pelts.stored()),
+      Frontier.canTrade(s)?option('trade','가죽 거래',bag+pelts.stored()+'장'):
+        option('all','맡긴 가죽 찾기',pelts.stored()+'장',!pelts.stored()),
       option('buyWood','목재 보충','20 G',s.wallet.gold<20,'지역 의뢰로 목재도 받을 수 있습니다.'),
       option('refill','수통 채우기','보급'),
       option('display','전리품 전시',c.collection.length+'종',!c.collection.length,'사냥한 동물의 전리품을 모아 보세요.')
@@ -9221,7 +9465,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       !ready?'시설을 4단계 정착 야영지로 키워 보세요.':'4단계 쉼터를 지으면 이동할 수 있습니다.');
     if(o===s.camp)return [option('time','시간 보내기','휴식'),option('recover','지프 회수 · 주유','본부 서쪽'),option('base','본부 보급소','보관 · 전시'),travel];
     return [
-      option('fire',o.built?'장작 더 놓기':'텐트 치고 불 피우기','난방'),
+      option('fire',o.built?'장작 넣기':'텐트 치고 불 피우기','난방'),
       option('time','시간 보내기',o.built?'휴식':'텐트 필요',!o.built,'먼저 텐트를 치세요.'),
       option('cabin','쉼터 가꾸기',o.built?lv+'단계':'텐트 필요',!o.built,'먼저 텐트를 치세요.'),travel];
   }
@@ -9237,7 +9481,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if(o.level>=5||c.supply.wood<costs[o.level])return true;
         c.supply.wood-=costs[o.level];o.level++;o.fire=240;
         j.message=o.level+'단계  ·  '+perks[o.level];fx('identify');break;
-      case 'decor':o.decor=((o.decor||0)+1)%4;j.message='야영지의 색을 바꿨습니다.';break;
+      case 'decor':o.decor=((o.decor||0)+1)%4;j.message='천막과 깃발 색을 바꿨습니다.';break;
       case 'mount':o.trophy=item.key;if(o===s.camp)c.trophy=item.key;j.message='전시대에 올려 두었습니다.';break;
       case 'clear':o.trophy=null;if(o===s.camp)c.trophy=null;j.message='전시대를 비웠습니다.';break;
       case 'refill':stock.water=s.meals.capacity||Supplies.capacity;j.message='수통을 가득 채웠습니다.';break;
@@ -9585,19 +9829,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   'use strict';
   const {round:R,min,max,ceil}=Math;
   const amber='#ffd379',cream='#ffefd0',dim='#cca97b',ink='#211816';
+  const choices={x:423,y:147,w:348,h:53,step:61};
+  const backButton=[737,83,39,38];
   function hit(x,y){
-    if(x>=690&&x<=730&&y>=111&&y<150)return 4;
-    const row=Math.floor((y-171)/54);
-    return x>=438&&x<723&&row>=0&&row<4&&(y-171)%54<47?row:-1;
+    const [left,top,w,h]=backButton;
+    if(x>=left&&x<left+w&&y>=top&&y<top+h)return 4;
+    const b=choices,row=Math.floor((y-b.y)/b.step);
+    return x>=b.x&&x<b.x+b.w&&row>=0&&row<4&&(y-b.y)%b.step<b.h?row:-1;
+  }
+  function move(j,x,y){
+    let row=hit(x,y);
+    if(row!==4&&row>=j.buttons().length)row=-1;
+    if(row>=0&&row<4&&row!==j.choiceIndex)j.message='';
+    j.hover=row;return row!==-1;
   }
   function keydown(j,k){
     if(k==='Escape'||k==='KeyJ'){k==='KeyJ'?j.close():j.back();return}
     if(k==='ArrowUp'||k==='KeyW'||k==='ArrowDown'||k==='KeyS'){
-      j.hover=-1;
+      j.hover=-1;j.message='';
       const len=j.buttons().length;
       j.choiceIndex=(j.choiceIndex+(k==='ArrowUp'||k==='KeyW'?len-1:1))%len;
-    }else if(k==='Enter'||k==='Space'||k==='KeyE')j.choice(j.choiceIndex);
-    else if(k.startsWith('Digit')&&+k[5]>0&&+k[5]<=4)j.choice(+k[5]-1);
+    }else if(k==='Enter'||k==='Space'||k==='KeyE'){
+      const row=j.hover>=0&&j.hover<4?j.hover:j.choiceIndex;
+      j.hover=-1;j.choice(row);
+    }else if(k.startsWith('Digit')&&+k[5]>0&&+k[5]<=4){j.hover=-1;j.choice(+k[5]-1)}
   }
   function press(j,x,y){
     const i=hit(x,y);
@@ -9612,78 +9867,133 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       rect(x+3+i*w,y+2,w-1,5,i>=ceil(c.fuel*10)?'#674737':c.fuel<.18?'#fa7750':'#ffc460');
     }
   }
-  function panel(g,s,d){
-    const {word,plate,icon,rect,cut,key}=d;
-    const j=s.journey,o=j.panel,car=o===j.car,base=o===s.camp;
-    rect(0,0,960,540,'#1a140fc0');
-    plate(216,96,528,348);
-    const title=Outposts.subs[j.sub]||(car?'야영 지프':base?'남쪽 야영지':o.name);
-    word(title,241,133,24,amber,'left');
-    if(car){icon('hide',520,132,1.5);word('주머니  '+s.wallet.items.length+'장',541,132,16,cream,'left')}
-    else word('목재 '+s.frontier.supply.wood+'   ·   '+s.wallet.gold+' G',672,132,16,amber,'right');
-    cut(692,113,36,36,j.hover===4?'#815134':ink,4);if(j.sub)word('↩',710,130,20,cream);else icon('cross',710,130,1.5);
-    rect(237,156,484,1,'#956940');
-    cut(235,171,190,209,'#241a16',6);
-    // A vignette of the actual vehicle or camp, including its current fire.
-    const sky=g.createLinearGradient(240,174,240,293);
-    const hour=j.sub==='time'?(j.hover>=0&&j.hover<4?j.hover:j.choiceIndex):-1;
-    const tones=[['#7c94a4','#ffd584'],['#47818e','#d7dfb7'],['#8e4a49','#ffa23c'],['#132039','#44436d']][hour];
-    sky.addColorStop(0,tones?.[0]||'#51443a');sky.addColorStop(1,tones?.[1]||'#79633e');
-    cut(238,174,184,123,sky,4);
-    for(let i=0;i<85;i++){
-      const x=243+(i*137)%171,y=186+(i*19)%105;
-      rect(x,y,i%5+1,1,i%2?'#edc68928':'#30201a30');
+  // The card shows the current sky, or the light at the selected wake time.
+  function postcard(g,s,d,o,when){
+    const {cut,rect}=d,car=o===s.journey.car,base=o===s.camp;
+    const hour=when==null?s.phase/s.dayLength:when;
+    const night=hour>=.962,twilight=hour>=.78&&!night;
+    const tint=night?['#2d3a44','#313840','#45535e','#747378']:twilight?
+      ['#754c2e','#8a5b2e','#b07940','#ffc25e']:['#77713c','#918044','#bea55e','#eed087'];
+    cut(189,147,215,236,ink,5);
+    g.save();g.beginPath();g.rect(193,151,207,135);g.clip();
+    Daylight.sky(g,when==null?s:{...s,sun:Daylight.path(hour)},193,151,207,86);
+    rect(193,234,207,52,tint[0]);
+    for(let i=0;i<69;i++){
+      const x=193+3*i,y=232+R(4*Math.sin(i*.23)+Math.sin(i*1.2)*2);
+      rect(x,y,3,282-y,tint[0]);
+      rect(x,y,3,4,tint[2]);
+      rect(x,y+4,3,8+(i%2),tint[1]);
     }
-    if(tones){
-      const x=269+hour*38,y=[214,193,213,194][hour];
-      for(let j=-9;j<=9;j++){
-        const a=R(Math.sqrt(88-j*j)),b=hour===3?Math.min(a,R(Math.sqrt(Math.max(0,84-(j+4)**2)))):0;
-        rect(x-a,y+j,Math.max(1,a*2+1-(hour===3?Math.min(a*2,b*2):0)),1,hour===3?'#fffae5':'#ffe890');
-      }
-      for(let i=0;i<181;i++){
-        const top=R(240+9*Math.sin(i*.047)+5*Math.cos(i*.14)+Math.sin(i*.63)*3);
-        rect(240+i,top,1,274-top,hour===3?'#28303e':'#544c38');
-        rect(240+i,top,1,7,hour===3?'#333955':'#72704b');
-      }
-      if(hour===3)for(let i=0;i<20;i++)rect(242+i*61%172,180+i*19%42,2,1,'#fffbdb');
+    for(let i=0;i<128;i++){
+      const x=193+i*137%207,y=246+i*19%40;
+      rect(x,y,2+i%7,i%2+1,tint[1+(i%6===0?2:i%2)]);
     }
-    g.save();g.translate(330,276);
+    g.translate(296,264);
     if(car){
-      g.scale(2,2);
-      Arrival.vehicle(g,{...o,x:0,y:0,hx:1,hy:0},0);
+      g.scale(2.25,2.25);Arrival.vehicle(g,{...o,x:0,y:0,hx:1,hy:0},0);
     }else{
-      const scale=o.level>=4?1.86:2.08;
+      const scale=o.level>=4?1.96:2.15;
       g.scale(scale,scale);
-      if(base){Campsite.draw(g,0,0,s.now,.28);Campsite.trophy(g,s.frontier.trophy,-33,0)}
-      else Campsite.outpost(g,{...o,x:0,y:0},s.now,hour===3?1:.28);
+      if(base){Campsite.draw(g,0,0,s.now,night?1:.2);Campsite.trophy(g,s.frontier.trophy,-33,0)}
+      else Campsite.outpost(g,{...o,x:0,y:0},s.now,night?1:.2);
     }
     g.restore();
+    rect(193,285,207,1,'#a57947');
+  }
+  function advice(s,j,b){
+    if(!b)return '';
+    const o=j.panel;
+    if(b.off)return b.why||({
+      fuel:j.car.fuel>=.999?'연료가 가득 찼습니다.':'야영지에 지프를 세우면 주유할 수 있습니다.',
+      drive:'연료를 보충한 뒤 탑승하세요.',take:'이곳에 맡긴 가죽이 없습니다.',
+      put:'가죽 주머니가 비었습니다.',all:'맡겨 둔 가죽이 없습니다.'
+    })[b.id]||'';
+    const notes={
+      drive:'움직이는 지프를 보면 동물이 달아납니다.',fuel:'야영지에서는 예비 연료통도 채울 수 있습니다.',
+      time:'새벽부터 밤까지 쉴 시간을 고를 수 있습니다.',
+      rest:'쉬는 동안 동물도 이동하고 오래된 흔적은 흐려집니다.',
+      recover:'지프를 본부 서쪽으로 가져와 연료를 채웁니다.',
+      base:Frontier.canTrade(s)?'맡겨 둔 가죽을 한 번에 불러와 거래할 수 있습니다.':'의뢰를 마친 뒤 이곳에서 가죽을 거래할 수 있습니다.',
+      trade:'주민에게 건넬 가죽은 판매 목록에서 빠집니다.',
+      trip:'본부와 4단계 이상 쉼터 사이를 이동합니다.',
+      cross:'이동 중에도 시간이 흐릅니다. 지프는 두고 갑니다.',
+      more:j.sub==='display'?'다음 전리품 목록을 펼칩니다.':'다른 쉼터와 거리를 확인합니다.',
+      mount:'선택한 전리품을 이곳에 전시합니다.',clear:'전리품을 치워도 수집 기록은 유지됩니다.',
+      fire:o.built?'장작을 얹어 모닥불을 다시 피웁니다.':'첫 텐트는 목재 없이도 설치할 수 있습니다.',
+      cabin:'목재로 쉼터를 키우고 천막과 깃발의 색을 바꿉니다.',
+      upgrade:'다음 단계  ·  '+Outposts.perks[Math.min(5,(o.level||0)+1)],
+      put:'주머니에 든 가죽을 이곳에 모두 맡깁니다.',
+      take:'이곳에 보관한 가죽을 모두 주머니로 옮깁니다.',
+      all:'지프와 모든 쉼터에 맡긴 가죽을 가져옵니다.',
+      food:'고기를 보관하거나 꺼내서 구울 수 있습니다.',chest:'가죽을 보관하고 붕대를 만들 수 있습니다.',
+      decor:'천막과 깃발의 색을 한 가지씩 바꿔 봅니다.',
+      craft:'가지고 있는 붕대  '+s.frontier.supply.bandage+'개',
+      buyWood:'목재 한 묶음을 삽니다. 주민 의뢰로도 얻을 수 있습니다.',
+      display:'사냥한 동물 중 전시할 전리품을 고르세요.',
+      refill:'수통  '+s.meals.stock.water+' / '+s.meals.capacity+' mL',
+      grill:'가락이 끝날 때 고기를 꺼내세요.',pantryPut:'생고기와 구운 고기를 모두 상자에 맡깁니다.',
+      pantryTake:'보관한 고기를 모두 배낭으로 옮깁니다.'
+    };
+    return notes[b.id]||'';
+  }
+  function panel(g,s,d){
+    const {word,plate,icon,rect,cut,key}=d,{fit,width,coins,line,shortcuts}=MenuArt;
+    const j=s.journey,o=j.panel,car=o===j.car,base=o===s.camp,rows=j.buttons();
+    const hovered=j.hover>=0&&j.hover<rows.length?j.hover:j.choiceIndex;
+    const selected=rows[hovered];
+    const title=Outposts.subs[j.sub]||(car?'야영 지프':base?'남쪽 본부':o.name);
+    rect(0,0,960,540,'#1a140fb0');
+    plate(165,61,630,399);
+    word(title,191,101,24,amber,'left');
+    const balance=coins(s.wallet.gold),walletX=709-width(g,balance,17);
     if(car){
-      word('연료  '+ceil(o.fuel*100)+'%',247,315,16,cream,'left');
-      word('예비 '+o.reserve,410,315,16,dim,'right');
-      fuel(o,247,330,166,d);word('짐칸  '+(s.wallet.stores.jeep?.length||0)+'장',330,360,16,dim);
+      icon('hide',walletX-143,101,1.5);
+      word('가죽 '+s.wallet.items.length+'장',walletX-44,101,16,cream,'right');
+    }else word('목재 '+s.frontier.supply.wood, walletX-43,101,16,cream,'right');
+    rect(walletX-31,92,1,18,'#896441');
+    icon('coin',walletX-13,100,1.5);word(balance,709,101,17,amber,'right');
+    cut(...backButton,j.hover===4?'#855333':ink,4);
+    if(j.sub)word('↩',756,102,21,cream);else icon('cross',756,102,1.5);
+    line(d,189,130,582);
+    postcard(g,s,d,o,selected?.when);
+    if(car){
+      word('연료  '+ceil(o.fuel*100)+'%',201,306,16,cream,'left');
+      word('예비 '+o.reserve+'통',391,306,16,dim,'right');
+      fuel(o,202,323,190,d);
+      word('짐칸의 가죽  '+(s.wallet.stores.jeep?.length||0)+'장',297,356,16,dim);
     }else{
-      word(base?'본부':o.built?o.level+'단계 · '+Outposts.levels[o.level]:'빈 야영지',330,320,16,amber);
-      word('체온',251,354,16,cream,'left');
+      word(j.sub?(base?'남쪽 본부':o.name):base?'남쪽 야영지':o.built?o.level+'단계  ·  '+Outposts.levels[o.level]:'빈 야영지',297,311,16,amber);
+      rect(206,331,181,1,'#604430');
+      word('체온',209,354,16,cream,'left');
       for(let i=0;i<5;i++){
-        g.globalAlpha=s.warmth*5>i?1:.27;icon('heart',302+i*24,353,1.5);
+        g.globalAlpha=s.warmth*5>i?1:.27;icon('heart',270+i*27,353,1.5);
       }
       g.globalAlpha=1;
     }
-    j.buttons().forEach((b,i)=>{
-      const y=171+i*54,hot=(j.hover<0?j.choiceIndex:j.hover)===i;
-      cut(438,y,285,47,hot?'#e5a964':'#62442e',4);
-      cut(440,y+2,281,43,hot?'#785138':'#432e23',4);
-      g.globalAlpha=b.off?.56:1;
-      key(451,y+24,String(i+1));
-      g.font='16px Neo,monospace';
-      const size=min(16,Math.floor(16*215/max(1,g.measureText(b.extra+b.text).width)));
-      word(b.text,484,y+24,size,cream,'left');word(b.extra,709,y+24,size,amber,'right');
-      g.globalAlpha=1;
+    const {x,y:top,w,h,step}=choices;
+    rows.forEach((b,i)=>{
+      const y=top+i*step,hot=hovered===i;
+      cut(x,y,w,h,hot?'#f3bb66':'#684932',4);
+      cut(x+2,y+2,w-4,h-4,hot?'#674429':'#402c21',3);
+      if(hot)rect(x+2,y+5,3,h-10,'#ffcb70');
+      if(!s.pointer.touch){
+        g.globalAlpha=b.off?.62:1;
+        key(x+15,y+27,String(i+1));g.globalAlpha=1;
+      }
+      const labelX=x+(s.pointer.touch?16:50);
+      const extra=b.id==='rest'?(Outposts.trip(s,b).newDay?'다음 날':'오늘'):b.extra;
+      const right=x+w-17;
+      const space=right-labelX-width(g,extra,16)-14;
+      word(b.text,labelX,y+27,fit(g,b.text,space,17),b.off?'#bea487':cream,'left',1);
+      word(extra,right,y+27,16,b.off?'#c5a889':amber,'right',1);
     });
-    rect(237,393,484,1,'#805c3d');
-    const help=j.sub==='cabin'?Outposts.perks[Math.min(5,o.level+1)]:j.sub==='trip'?'이동 중 시간이 흐릅니다. 지프는 그대로 남습니다.':j.sub==='time'?'쉬는 동안 동물이 이동하고 오래된 흔적이 흐려집니다.':car?'지프 소리에 놀란 동물은 멀리 달아납니다.':base?'의뢰를 마치고 돌아오면 거래할 수 있습니다.':'4단계부터 정착한 쉼터끼리 빠른 이동이 가능합니다.';
-    word(j.message||help,480,416,16,j.message?amber:dim);
+    line(d,189,401,582);
+    const msg=j.message||advice(s,j,selected);
+    word(msg,480,427,fit(g,msg,574,16),j.message?amber:selected?.off?'#ffb08c':dim);
+    if(!s.pointer.touch){
+      cut(295,472,370,34,'#1c1513e8',4);
+      shortcuts(g,d,[['↑ ↓','선택'],['E','확인'],['Esc',j.sub?'뒤로':'닫기'],['J','나가기']],480,489,false,15);
+    }
   }
   function field(g,s,d){
     const {word,key,rect,cut}=d,j=s.journey,car=j.car;
@@ -9722,7 +10032,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     cut(347,469,266,38,'#221912dc',5);
     word(label,480,488,16,cream);
   }
-  window.JourneyUI={panel,field,rest,keydown,press,hit};
+  window.JourneyUI={panel,field,rest,keydown,press,hit,move};
 })();
 
 </script>
@@ -10010,14 +10320,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const a=ongoing(s),b=a?.sites?.find(u=>!u.found);
     return b&&hypot(x-b.x,y-b.y)<=r?s.roaming.near(x,y,r,a.target,true):null;
   }
-  function status(s){
+  function status(s,compact=false){
     const q=job(s),a=ongoing(s);
     if(!q)return '';
     if(ready(s))return q.who+'에게 보고';
     if(q.type==='food')return '고기  '+meat(s)+' / '+q.amount+'점';
-    if(a.caught)return 'E  무두질';
+    if(a.caught)return s.pointer.touch?'동물 터치  ·  무두질':'E  무두질';
     if(!confirm(a))return '단서  '+a.sites.filter(b=>b.found).length+' / '+a.sites.length;
-    return !able(s,q)?q.time+'까지 휴식':q.hunt?'지정 개체 사냥':'2초간 관찰';
+    return !able(s,q)?q.time+(compact?' 대기':'까지 휴식'):q.hunt?'지정 개체 사냥':'2초간 관찰';
   }
   function guide(s){
     const a=ongoing(s),q=job(s),p=next(s);
@@ -10025,10 +10335,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(ready(s))return q.who+'에게 보고  ·  '+dir+' '+distance;
     if(q.type==='food')return '생고기 또는 구운 고기  ·  '+meat(s)+' / '+q.amount;
     if(a.caught)return '쓰러진 동물  ·  '+dir+' '+distance;
-    if(!confirm(a))return dist(s.hero,p)<26?p.sign+'  ·  E 조사':p.sign+' 탐색  ·  '+dir+' '+distance;
+    if(!confirm(a))return dist(s.hero,p)<26?p.sign+(s.pointer.touch?'  ·  눌러서 조사':'  ·  E 조사'):p.sign+' 탐색  ·  '+dir+' '+distance;
     if(!able(s,q))return '쉼터에서 '+q.time+'까지 기다리세요.';
     if(dist(s.hero,p)>164)return dir+' '+distance+' 부근에서 흔적 찾기';
-    return q.type==='watch'?'우클릭으로 대상을 2초간 관찰하세요.':'가까이 있어요. '+Contracts.name(q)+'의 발소리를 들어 보세요.';
+    return q.type==='watch'?s.pointer.touch?'대상을 눌러 2초간 관찰하세요.':'우클릭으로 대상을 2초간 관찰하세요.':Contracts.name(q)+'  ·  가까이 있어요.';
   }
   window.Requests={ongoing,pin,job,trust,complete,available,contact,able,confirm,target,ready,action,trait,plan,
     accept,claim,abandon,locked,inspect,capture,pelt,watch,next,near,status,guide,show};
@@ -12168,34 +12478,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const kinds=Object.keys(Fauna.species);
   const hours={dawn:'새벽',day:'낮',dusk:'해질녘',night:'밤'};
   const pages=[
-    ['길을 여는 법','의뢰와 신뢰',[
-      'N을 눌러 주민 의뢰에서 하나를 고르세요. 주민 위치 찾기로 지도를 펼친 뒤, 마을에서 그 사람을 만나 E로 수락합니다.',
-      '첫 의뢰는 갈대 나루 연구원 윤호의 청둥오리 관찰입니다. 사격 없이 조준경으로 2초간 바라보세요.',
-      '같은 권역의 의뢰를 다섯 건 마치면 전설 개체를 추적할 수 있습니다. 주민에게 보고하면 다음 권역으로 가는 길이 열립니다.']],
+    ['길을 여는 법','주민 의뢰와 신뢰',[
+      ['의뢰 찾기','N으로 수첩을 펴고 의뢰를 고르세요. 주민 위치를 지도에 표시한 뒤 마을에서 E로 대화합니다.','지도 아래의 수첩에서 의뢰를 고르세요. 주민 위치를 표시한 뒤 마을에서 주민을 누르세요.'],
+      ['첫 물살','갈대 나루의 윤호를 만나세요. 청둥오리의 흔적을 읽고 조준경으로 2초간 관찰하세요.'],
+      ['다음 권역 열기','일반 의뢰 다섯 건을 마치면 전설 사냥이 열립니다. 사냥한 뒤 주민에게 보고하세요.']]],
     ['흔적을 읽는 법','발자국부터 보금자리까지',[
-      'Q로 관찰을 켭니다. 표시된 첫 흔적 옆에서 멈춰 E로 살핀 뒤 자국이 향하는 곳을 따라갑니다.',
-      '단서가 서로 다른 동물을 가리키면 E를 한 번 더 눌러 추적 대상을 바꿉니다. 멈춰 서면 발소리와 울음이 잘 들립니다.',
-      '같은 종의 새로운 흔적을 읽거나 다른 개체를 관찰할 때 숙련이 오릅니다. 2, 5, 9점에 성별과 몸무게, 성향을 차례로 구별합니다.']],
-    ['사격과 관찰','바람과 호흡',[
-      'C로 살금살금 걷습니다. 달리면 먼 곳의 동물도 놀랍니다. 경계하면 다가가지 말고 잠시 기다려 보세요.',
-      '동물을 가리키고 우클릭하면 조준경이 열립니다. Shift로 숨을 고른 뒤 왼쪽 클릭으로 쏘세요. 초록은 확정, 노랑은 반반, 빨강은 사거리 밖입니다.',
-      'Z로 쌍안경을 들면 총소리 없이 기록합니다. 특정 개체 의뢰는 해당 개체의 단서를 모두 확인해야 사냥할 수 있습니다.']],
-    ['가죽과 거래','사냥이 끝나면',[
-      '쓰러진 동물에게 다가가 E를 누릅니다. 무두질 중 바늘이 흰 칸을 지날 때 E를 누르면 가죽이 상하지 않습니다.',
-      '의뢰를 마치고 본부에서 B를 누르거나 J로 보급소를 열어 거래합니다. 의뢰용 가죽 한 장은 주민에게 전달할 때까지 따로 둡니다.',
-      '본부와 3단계 이상 쉼터에서 N의 장비 탭을 여세요. 골드나 개량권으로 장비를 한 단계씩 키울 수 있습니다.']],
-    ['식량과 수통','긴 여정을 위한 준비',[
-      'I로 배낭을 엽니다. Alt를 누른 채 마우스로 음식이나 수통을 골라 바로 먹거나 마실 수 있습니다.',
-      '무두질을 하면 가끔 고기가 나옵니다. G로 야영 장비를 펴고 G를 눌러 굽습니다. 가락이 막 끝나는 순간 G를 누르세요.',
-      '물가에서 F를 길게 누르면 물을 마십니다. T로 수통을 채웁니다. 허기가 지면 기운이 더디게 돌아오고 갈증이 나면 금세 지칩니다.']],
+      ['단서 읽기','Q로 흔적을 살피세요. 자국 옆에서 멈춰 E로 조사하고 발끝이 향한 곳을 따라가세요.','관찰을 켜고 흔적 가까이 가세요. 자국을 눌러 조사하고 발끝이 향한 곳을 따라가세요.'],
+      ['목표 구별하기','다른 동물의 흔적이라면 E를 한 번 더 눌러 대상을 바꿉니다. 발소리와 울음도 단서입니다.','다른 동물의 흔적이라면 근처의 다른 자국을 누르세요. 발소리와 울음에도 귀를 기울이세요.'],
+      ['추적 숙련','새 흔적이나 개체를 기록하세요. 숙련 2에 성별, 5에 몸무게, 9에 성향을 알아봅니다.']]],
+    ['사격과 관찰','은신과 호흡',[
+      ['소리 낮추기','C를 누른 채 살금살금 다가가세요. 동물이 경계하면 잠깐 멈춰 기다리세요.','화면 왼쪽을 짧게 끌어 걸으세요. 동물이 경계하면 잠시 멈춰 기다리세요.'],
+      ['숨을 고르고 사격하기','우클릭으로 조준하고 Shift로 숨을 참습니다. 초록은 명중, 노랑은 반반, 빨강은 사거리 밖입니다. 좌클릭으로 쏘세요.','동물을 누르면 조준경이 열립니다. 초록은 명중, 노랑은 반반, 빨강은 사거리 밖입니다. 원 안의 동물을 눌러 쏘세요.','조준하고 사격하기'],
+      ['쌍안경으로 관찰하기','Z로 총을 들지 않고 관찰합니다. 사냥 의뢰에서는 지정 개체의 단서를 모두 읽으세요.','관찰할 때는 조준경으로 동물을 지켜보세요. 원 밖을 누르면 시야를 닫습니다.','조준경으로 관찰하기']]],
+    ['가죽과 거래','사냥을 마친 뒤',[
+      ['가죽 벗기기','쓰러진 동물 옆에서 E를 누릅니다. 바늘이 흰 칸을 지날 때 E를 누르면 가죽이 상하지 않습니다.','쓰러진 동물을 누르면 다가가 무두질합니다. 바늘이 흰 칸을 지날 때 화면을 누르세요.'],
+      ['본부에서 거래하기','의뢰를 마치고 본부에서 B를 누르세요. 주민에게 전달할 가죽은 따로 보관합니다.','의뢰를 마친 뒤 본부를 누르고 보급소에서 거래하세요. 주민에게 줄 가죽은 따로 보관합니다.'],
+      ['장비 개량하기','본부나 3단계 이상 쉼터에서 N으로 장비 탭을 엽니다. 개량권이 있으면 골드보다 먼저 씁니다.','본부나 3단계 이상 쉼터에서 수첩의 장비 탭을 여세요. 개량권이 있으면 골드보다 먼저 씁니다.']]],
+    ['식량과 수통','여행에 필요한 식량',[
+      ['배낭과 바로 먹기','I로 배낭을 엽니다. Alt를 누른 채 음식이나 수통을 가리키고 키를 놓으면 바로 먹거나 마십니다.','배낭에서 음식을 골라 먹을 수 있습니다. 바로 먹기를 누르면 음식과 수통이 주위에 펼쳐집니다.'],
+      ['고기 굽기','무두질을 하면 가끔 고기가 나옵니다. G로 화로를 펼치고 다시 눌러 구우세요. 가락이 끝날 때 G로 꺼냅니다.','무두질하면 가끔 고기를 얻습니다. 굽기를 눌러 화로를 펼치고 고기를 구우세요. 가락이 끝날 때 꺼내세요.'],
+      ['물 보충하기','물가에서 F를 길게 누르면 물을 마십니다. T로 수통을 채우세요. 목이 마르면 더 빨리 지칩니다.','물가에서 마시기를 길게 누르면 물을 마십니다. 채우기를 눌러 수통을 채우세요.']]],
     ['쉼터와 이동','숲에 두고 온 집',[
-      'M으로 지도를 펼치고 텐트 자리를 찾으세요. J로 텐트를 치면 불을 피우고 새벽, 한낮, 해질녘, 밤까지 쉴 수 있습니다.',
-      '목재 1개씩 써서 2단계 조리대와 3단계 창고를 지으세요. 창고에 가죽을 맡기거나 붕대를 만듭니다.',
-      '목재 1개를 더 써서 4단계로 키우면 본부와 빠른 이동이 열립니다. 5단계 오두막은 목재 3개가 들며 전리품을 전시합니다.']],
+      ['텐트 치기','M으로 야영지를 찾아 J로 텐트를 칩니다. 모닥불 곁에서 원하는 시간대까지 쉴 수 있습니다.','지도에서 야영지를 찾아가세요. 빈터를 눌러 텐트를 치고 모닥불 곁에서 쉬세요.'],
+      ['조리대와 창고','목재 한 묶음씩으로 2단계 조리대와 3단계 창고를 지으세요. 창고에서 붕대도 만들 수 있습니다.'],
+      ['빠른 이동과 전시','4단계는 목재 하나가 들고 본부와 다른 쉼터로 이동할 수 있습니다. 목재 세 개로 5단계 오두막을 지어 전리품을 전시하세요.']]],
     ['밤과 부상','불가로 돌아올 시간',[
-      '여울강과 범바위 늪에서는 물 위의 눈과 잔물결을 살피세요. 물을 마실 때 악어가 가까이 있을 수 있습니다.',
-      '밤에 짐승이 몸을 낮추며 으르렁거리면 옆으로 달려 피합니다. 불이 켜진 쉼터나 마을로 물러서세요.',
-      'H로 붕대를 감으면 출혈이 멎습니다. 쉼터에서 쉬면 부상과 체온이 회복됩니다. 체력이 다하면 구조대가 본부로 옮깁니다.']],
+      ['강기슭의 악어','여울강과 범바위 늪에서 물을 마실 때는 물 위로 드러나는 눈과 잔물결을 살피세요.'],
+      ['밤에 피할 곳','짐승이 몸을 낮추면 옆으로 달려 피하세요. 불을 피운 쉼터나 가까운 마을로 물러서세요.'],
+      ['부상과 구조','H로 붕대를 감아 출혈을 멎게 하세요. 쉼터에서 쉬면 부상이 낫습니다. 쓰러지면 구조대가 본부로 옮깁니다.','붕대를 눌러 출혈을 멎게 하세요. 쉼터에서 쉬면 부상이 낫습니다. 쓰러지면 구조대가 본부로 옮깁니다.']]],
     ['탐험 기록','걷고 만난 곳들',[]],
     ['숲의 기억','풍경 기록',[]]
   ];
@@ -12283,40 +12593,43 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function gear(g,s,b,d){
     const {text,lines,rule,button,action,rect,cut,green,dull,cream,red,ink}=d,c=s.frontier;
     const value=Gear.all.reduce((v,it)=>v+Gear.rank(s,it.id),0);
-    text('장비 개량',100,112,23);text(value+' / 40 단계',441,113,16,green,'right');
+    text('장비 개량',100,112,23);text(value+' / 40',441,113,16,green,'right');
     rule(100,132,341);
     Gear.all.forEach((it,i)=>{
       const y=139+31*i,n=Gear.rank(s,it.id);
       const color=left(b,d,i,y,30),on=b.index===i;
       tool(g,it.id,116,y+14,1);
       text(it.name,140,y+16,16,color);
-      text(!n&&i===0?'미보유':Gear.tiers[n],303,y+16,15,on?'#f8d890':dull,'right');
+      text(!n&&i===0?'없음':Gear.tiers[n],303,y+16,15,on?'#f8d890':dull,'right');
       for(let j=0;j<4;j++){
         cut(318+j*29,y+9,24,12,on?'#20362a':'#946038',2);
         rect(320+j*29,y+11,20,8,n>j?on?'#ffd071':green:on?'#748373':'#cda869');
         rect(320+j*29,y+11,20,2,n>j?'#fff1b095':'#f5d49e68');
       }
     });
-    rule(100,458,341);text('↑ ↓ 선택     E 개량     Tab 다음 쪽',271,478,14,dull,'center');
+    rule(100,458,341);d.shortcuts([['↑ ↓','선택'],['E','개량'],['Tab','다음 탭'],['N','닫기']]);
     const item=Gear.all[b.index],n=Gear.rank(s,item.id),price=Gear.cost(s,item),err=Gear.reason(s,item);
     text(Gear.field(s)?'작업대':'장비 목록',515,68,18,green);
-    text(s.wallet.gold+' G   ·   개량권 '+c.vouchers,800,68,16,dull,'right',188);
+    text(MenuArt.coins(s.wallet.gold)+'  ·  개량권 '+c.vouchers+'장',802,68,16,dull,'right',197);
     rule(516,91,345);
     cut(517,110,95,94,'#ae7540',6);cut(519,112,91,90,'#f6dfad',5);cut(521,114,87,86,'#cea875',5);
     tool(g,item.id,565,157,3);
-    text(item.name,632,135,24);text(!n&&!item.index?'보유하지 않음':Gear.tiers[n]+'  ·  '+n+' / 4',632,171,17,green);
+    text(item.name,632,135,24);text(!n&&!item.index?'미보유':Gear.tiers[n]+'  ·  '+n+' / 4',632,171,17,green);
     lines(item.desc,519,233,341,16,21);
-    rule(516,298,345);
-    text('현재',520,320,16,dull);text(item.effect(n),858,320,17,ink,'right');
-    text(n===4?'완성':'다음 단계',520,350,16,green);text(n===4?'모든 개량을 마쳤습니다.':item.effect(n+1),858,350,17,green,'right');
-    rule(516,369,345);
-    text(b.notice||err||'개량 시 새 장비를 바로 착용합니다.',688,398,16,b.notice?green:err?red:dull,'center',337);
-    const doFit=()=>{b.notice=Gear.fit(s,item)};
+    cut(517,292,344,79,'#95653320',4);
+    text('현재 효과',530,313,16,dull);text(item.effect(n),847,313,16,ink,'right',215);
+    rule(530,331,318);
+    text(n===4?'개량 완료':'다음 단계',530,351,16,green);
+    text(n===4?'최고 단계':item.effect(n+1),847,351,17,green,'right',215);
+    const message=b.notice||(n===4?'모든 개량을 마쳤습니다.':err||'개량한 장비는 바로 착용합니다.');
+    text(message,688,398,16,b.notice||n===4?green:err?red:dull,'center',337);
+    const doFit=()=>{if(!err)b.notice=Gear.fit(s,item)};
     action(doFit);
     button(517,427,343,41,n===4?'개량 완료':(n===0&&!item.index?'마련하기':'한 단계 개량')+'  ·  '+(price?price+' G':'개량권 1장'),doFit,true,!!err);
   }
   // Render the animal at an integer pixel scale on a little habitat card.
-  function plate(g,b,d,k,coat){
+  function habitat(g,d,k,coat,time,left=517,top=106){
+    g.save();g.translate(left-517,top-106);
     const {cut,rect}=d,water=Fauna.species[k].water,snow=Fauna.species[k].areas==='5';
     cut(517,106,344,124,'#ab784b',4);cut(519,108,340,120,'#ffe6b5',4);
     const sky=snow?'#bec9bb':water?'#bfc5a0':'#e0c690';
@@ -12340,32 +12653,44 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const [w,h]=Wildlife.sizes[k],z=min(4,198/w,91/h);
     const blob=R(w*z*.43);
     rect(689-blob,209,blob*2,4,'#50432751');rect(695-blob,213,blob*2-11,2,'#50432730');
-    g.translate(689,211);g.scale(z,z);Wildlife.draw(g,k,0,0,-1,'idle',b.time*.45,0,0,'idle',coat);
-    g.restore();
+    g.translate(689,211);g.scale(z,z);Wildlife.draw(g,k,0,0,-1,'idle',time*.45,0,0,'idle',coat);
+    g.restore();g.restore();
   }
   const special={deer:['star'],boar:['ash'],fox:['moon'],rabbit:['soot'],crane:['silk']};
+  const formsFor=k=>[k,...(special[k]||[]),...Fauna.archive.filter(v=>v[1]===k).map(v=>v[0])];
+  function locate(b,target){
+    if(b.tab===3&&target.point){b.index=8;b.page=target.id;return}
+    const i=kinds.indexOf(target.kind);
+    if(b.tab!==2||i<0)return;
+    b.index=i%9;b.page=F(i/9);
+    b.form=Math.max(0,formsFor(target.kind).indexOf(target.coat));
+  }
   function journal(g,s,b,d){
     const {text,lines,button,rule,action,green,dull,red,ink,cream}=d;
     const c=s.frontier;
     button(99,95,33,30,'‹',()=>changePage(b,-1));button(409,95,33,30,'›',()=>changePage(b,1));
     text('사냥 일지   '+(b.page+1)+' / 3',271,111,21,ink,'center');
-    text('기록한 종  '+Object.keys(c.records).length+' / '+kinds.length,100,145,16,green);
-    text('빛깔  '+c.album.filter(k=>Quests.coats[k]).length+'종',440,145,16,dull,'right');
+    text('기록 '+Object.keys(c.records).length+' / '+kinds.length+'  ·  빛깔 '+c.album.filter(k=>Quests.coats[k]).length+'종',102,145,15,green,'left',209);
+    text('관찰',344,145,15,dull,'center');text('사냥',411,145,15,dull,'center');
     rule(100,160,341);
     const list=kinds.slice(9*b.page,9*b.page+9);
     list.forEach((k,i)=>{
       const y=165+i*32,col=left(b,d,i,y,31),on=b.index===i,entry=c.records[k];
       text(String(9*b.page+i+1).padStart(2,'0'),113,y+16,15,on?'#f6d682':red);
       text(Fauna.species[k].name,146,y+16,16,col,'left',160);
-      const value=entry?'관찰 '+entry.observed+'  사냥 '+entry.hunted:c.skills[k]?'흔적 확인':'미기록';
-      text(value,430,y+16,15,on?cream:entry?green:dull,'right');
+      const color=on?cream:entry?green:dull;
+      if(!entry&&c.skills[k])text('흔적 확인',378,y+16,15,color,'center');
+      else{
+        text(entry?entry.observed:'-',344,y+16,16,color,'center',62);
+        text(entry?entry.hunted:'-',411,y+16,16,color,'center',62);
+      }
     });
-    rule(100,458,341);text('← → 쪽 이동     ↑ ↓ 선택     E 빛깔',271,477,14,dull,'center');
+    rule(100,458,341);d.shortcuts([['← →','쪽'],['↑ ↓','선택'],['E','빛깔'],['N','닫기']]);
     const k=list[b.index],entry=c.records[k],a=Fauna.species[k];
-    const forms=[k,...(special[k]||[]),...Fauna.archive.filter(v=>v[1]===k).map(v=>v[0])];
+    const forms=formsFor(k);
     const j=b.form||0,form=forms[j]||k,seen=c.album.includes(form)||s.atlas.data.journal[form]?.level>=2;
     text(a.name,518,67,21,green);text((a.water?'물가  ·  ':'')+(a.nocturnal?'야행성':'주행성'),800,68,16,dull,'right');rule(516,91,345);
-    plate(g,b,d,k,!j||!seen?null:form);
+    habitat(g,d,k,!j||!seen?null:form,b.time);
     const turn=n=>{b.form=(j+forms.length+n)%forms.length};
     button(517,238,33,27,'‹',()=>turn(-1));button(828,238,33,27,'›',()=>turn(1));
     text((j?seen?Quests.coats[form]:'미발견 빛깔':'기본형')+'  ·  '+(j+1)+' / '+forms.length,689,253,17,ink,'center',266);
@@ -12374,20 +12699,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const lv=Gear.grade(s,k),skill=c.skills[k]||0;
     text('추적 숙련  '+skill,518,298,17,green);
     text(['발자국','성별 구분','몸무게 추정','성향 판별'][lv],858,298,16,green,'right');
-    text('최대 몸무게',518,324,16,dull);text(entry?entry.best+' kg':'기록 대기',858,324,17,ink,'right');
-    text('최근 만남',518,350,16,dull);text(entry?hours[entry.period]+'  ·  '+entry.last:'조준경 또는 쌍안경으로 관찰',858,350,16,ink,'right',247);
+    text('최대 몸무게',518,324,16,dull);text(entry?entry.best+' kg':'미확인',858,324,17,ink,'right');
+    text('최근 만남',518,350,16,dull);text(entry?hours[entry.period]+'  ·  '+entry.last:'아직 관찰하지 않음',858,350,16,ink,'right',247);
     rule(516,371,345);
     const areas=[...a.areas].map(v=>Districts.areas[+v].name);
     lines('서식지   '+areas.join(' · '),518,393,342,15,20,dull);
     const facts=a.water?'새벽과 해 질 무렵 물가에 남은 자국을 살피세요.':a.predator?'사냥감의 잔해 뒤에 보금자리가 있을 수 있습니다.':a.bird?'떨어진 깃털 근처에서 날갯소리를 들어 보세요.':'풀잎이 누운 방향을 따라 먹이 터를 찾아보세요.';
     d.cut(518,425,51,50,'#ae814a',4);d.cut(520,427,47,46,'#d7b579',3);
     Trails.imprint(g,k,543,450,38);
-    lines(c.lessons.includes(k)||lv?facts:'이 발자국을 찾으면 근처에서 멈춰 E로 흔적을 조사하세요.',583,440,274,15,21,green);
+    lines(c.lessons.includes(k)||lv?facts:s.pointer.touch?'관찰을 켜고 발자국 옆에서 자국을 눌러 보세요.':'발자국 옆에서 멈춘 뒤 E를 눌러 흔적을 조사하세요.',583,440,274,15,21,green);
   }
   function guide(g,s,b,d){
     const {text,lines,rule,green,dull,red,ink,cream,cut,rect}=d,c=s.frontier;
     text('야외 길잡이',100,112,23);
-    text('제 '+(b.index+1)+' 장',441,113,16,green,'right');
+    text('제'+(b.index+1)+'장',441,113,16,green,'right');
     rule(100,135,341);
     pages.forEach(([name],i)=>{
       const y=141+i*31,color=left(b,d,i,y,30);
@@ -12401,12 +12726,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     text('갈빛 사냥꾼',517,68,18,green);rule(516,91,345);
     text(name,517,125,24,ink);
     if(paras.length){
-      let y=162;
-      for(const p of paras){
-        cut(518,y-4,8,8,red,3);
-        y=lines(p,539,y,318,16,21,ink)+21;
-      }
-      rule(516,441,345);text('↑ ↓ 장 이동    Tab 다음 쪽    N 닫기',689,465,15,dull,'center');
+      paras.forEach(([title,body,touchBody,touchTitle],i)=>{
+        const touch=s.pointer.touch;
+        const y=161+95*i;
+        cut(517,y-10,21,20,green,3);text(String(i+1),527,y,15,cream,'center');
+        text(touch&&touchTitle||title,547,y,17,green);
+        lines(touch&&touchBody||body,519,y+26,340,16,20,ink);
+      });
+      rule(516,441,345);
+      d.shortcuts([['↑ ↓','선택'],['Tab','다음 탭'],['N','닫기']],689,465);
     }else{
       const sites=s.journey.camps,built=sites.filter(o=>o.built).length;
       const recent=c.log.slice(0,3);
@@ -12429,7 +12757,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(b.tab===2)journal(g,s,b,d);
     if(b.tab===3)guide(g,s,b,d);
   }
-  window.FieldNotes={tabs,render,key,reward:Gear.reward};
+  window.FieldNotes={tabs,render,key,habitat,locate,reward:Gear.reward};
 })();
 
 </script>
@@ -12439,8 +12767,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 (() => {
   'use strict';
   const {round:R,floor:F,min,max,abs}=Math;
-  const paper='#e6c993',ink='#513727',red='#963f27',dark='#2b201c',dull='#855733',
-        green='#305845',mint='#e6f0cc',ochre='#bf843d',cream='#fff0ca';
+  const paper='#e6c993',ink='#49301f',red='#963f27',dark='#2b201c',dull='#734c2d',
+        green='#28553f',mint='#e6f0cc',ochre='#bf843d',cream='#fff0ca';
   const inside=(b,x,y)=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;
   function create(s,{enter,resume,map}){
     const b={opened:false,open,close,render,keyDown,press,move,field,clickField,tick,time:0,seal:0};
@@ -12450,7 +12778,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       b.zone=(zone+8)%8;b.row=(row+10)%10;
       b.notice='';b.receipt=null;confirm=false;
     }
-    function open(contact=null,tab=0){
+    function open(contact=null,tab=0,target=null){
       if(b.opened||s.tutorial||s.arriving||s.lens||s.meals.modal||s.meals.action||s.journey.busy||s.journey.panel||s.work||s.paused||s.shop||s.journey.mounted)return;
       enter();s.focus=0;s.tracking=false;s.hover=s.near=null;
       b.opened=true;b.time=s.now;b.tabs=1+FieldNotes.tabs.length;b.tab=tab;b.page=0;b.index=0;b.form=0;mouse={};
@@ -12465,7 +12793,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const zone=Districts.index(s.hero.x,s.hero.y);
         first=Contracts.jobs.find(q=>q.zone===zone&&!Requests.complete(s,q))||Contracts.jobs[zone*10];
       }
-      jump(first.zone,first.i);MarshAudio.play('page');resume();
+      jump(first.zone,first.i);
+      if(tab&&target)FieldNotes.locate(b,target);
+      MarshAudio.play('page');resume();
     }
     function close(){
       if(!b.opened)return;
@@ -12493,17 +12823,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(active&&!Requests.ready(s,q)){close();map();s.atlas.focus();return}
       if(Ecology.dist(s.hero,Villagers.spot(q))>36){find(q);return}
       if(active){
-        if(Requests.claim(s)){b.receipt=q;b.seal=0;b.notice='';confirm=false}
+        const extra=Gear.reward(q,s);
+        if(Requests.claim(s)){b.receipt=q;b.extra=extra;b.seal=0;b.notice='';confirm=false}
       }else if(Requests.accept(s,q))close();
     }
     function press(x,y){
       for(const btn of hits.slice().reverse())if(inside(btn,x,y)){btn.run();return}
     }
-    function move(x,y){mouse={x,y}}
-    function keyDown(code){
+    function move(x,y){mouse={x,y};return hits.some(btn=>inside(btn,x,y))}
+    function keyDown(code,reverse=false){
+      mouse={};
       if(code==='Escape'||code==='KeyN'){close();return}
       if(code==='KeyM'){close();map();return}
-      if(code==='Tab'){change((b.tab+1)%b.tabs);return}
+      if(code==='Tab'){change((b.tab+b.tabs+(reverse?-1:1))%b.tabs);return}
       if(b.tab){window.FieldNotes?.key(s,b,code,trigger);return}
       if(code==='ArrowLeft'||code==='KeyA')jump(b.zone-1);
       else if(code==='ArrowRight'||code==='KeyD')jump(b.zone+1);
@@ -12589,34 +12921,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const {word,rect,cut,icon}=d;
       hits=[];trigger=null;
       function text(str,x,y,n=16,color=ink,align='left',width=345){
-        g.font=n+'px Neo,monospace';
-        n=min(n,F(n*width/max(1,g.measureText(str).width)));
+        n=MenuArt.fit(g,str,width,n);
         word(str,x,y,n,color,align,0);
       }
       function lines(str,x,y,width,n=16,line=21,c=ink){
-        g.font=n+'px Neo,monospace';let last='';
-        for(const token of str.split(' ')){
-          const trial=last?last+' '+token:token;
-          if(g.measureText(trial).width>width){text(last,x,y,n,c,'left',width);y+=line;last=token}
-          else last=trial;
+        for(const row of MenuArt.wrap(g,str,width,n)){
+          text(row,x,y,n,c,'left',width);y+=line;
         }
-        if(last)text(last,x,y,n,c,'left',width);return y+line;
+        return y;
       }
       function hit(x,y,w,h,run){
         const p={x,y,w,h,run};hits.push(p);return inside(p,mouse.x,mouse.y);
       }
       function button(x,y,w,h,label,run,selected=false,off=false){
-        const hot=hit(x,y,w,h,run),chosen=selected&&!off;
-        cut(x,y+2,w,h,chosen?dark:'#915632',3);cut(x,y,w,h,off?'#cbb07b':chosen?(hot?'#42775a':green):hot?'#ffdd95':'#dfa960',3);
+        const hot=!off&&hit(x,y,w,h,run),chosen=selected&&!off;
+        cut(x,y+2,w,h,chosen?dark:'#915632',3);cut(x,y,w,h,off?'#ccab73':chosen?(hot?'#42775a':green):hot?'#ffdd95':'#dfa960',3);
         rect(x+4,y,w-8,1,chosen?'#709470':'#ffedba');
-        text(label,x+w/2,y+h/2+1,16,off?dull:chosen?cream:ink,'center',w-12);
+        text(label,x+w/2,y+h/2+1,16,off?'#624327':chosen?cream:ink,'center',w-12);
       }
       function rule(x,y,w){rect(x,y,w,1,'#825437a8');rect(x,y+1,w,1,'#fff0b373')}
       function portrait(p,x,y){
         cut(x,y,62,70,'#986239',4);cut(x+2,y+2,58,66,'#ecd9a1',3);cut(x+4,y+4,54,62,'#af925e',3);
         g.save();g.translate(x+30,y+59);g.scale(2,2);Villagers.portrait(g,p,b.time);g.restore();
       }
-      const brush={text,lines,hit,button,rule,portrait,word,rect,cut,icon,ink,dull,cream,green,red,ochre,action:f=>trigger=f};
+      const shortcuts=(items,x=271,y=477)=>{
+        if(!s.pointer.touch){MenuArt.shortcuts(g,d,items,x,y,true,14,13);return}
+        const hint=['의뢰를 고르고 주민 위치를 확인하세요.','장비를 선택하면 개량 효과가 나타납니다.',
+          '그림 아래 화살표로 빛깔을 살펴보세요.','왼쪽 목록에서 다른 장을 열어 보세요.'][b.tab];
+        text(hint,x,y,15,dull,'center',339);
+      };
+      const brush={text,lines,hit,button,rule,portrait,shortcuts,word,rect,cut,icon,ink,dull,cream,green,red,ochre,action:f=>trigger=f};
       parchment(g,rect,cut);
       const tabs=['주민 의뢰',...(window.FieldNotes?.tabs||[])];b.tabs=tabs.length;
       tabs.forEach((name,i)=>button(96+i*89,51,84,31,name,()=>change(i),b.tab===i));
@@ -12625,68 +12959,85 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const q=current(),a=Requests.job(s),o=Districts.areas[b.zone],done=Requests.complete(s,q);
       const count=Requests.trust(s,b.zone),locked=!Districts.open(s,b.zone),ready=Requests.ready(s,q),p=Villagers.spot(q);
       const arrived=Ecology.dist(p,s.hero)<=36;
+      const pinned=Requests.pin(s);
       button(99,95,33,30,'‹',()=>jump(b.zone-1));button(409,95,33,30,'›',()=>jump(b.zone+1));
       text(o.name,270,111,24,ink,'center',248);
-      text(locked?'미개척  ·  '+Districts.areas[b.zone-1].name+' 핵심 의뢰 필요':o.village,101,145,16,dull,'left',220);
-      if(!locked)text('신뢰  '+count+' / 10',440,145,16,green,'right');
-      rule(101,160,340);
+      text(o.village,101,144,16,dull,'left',208);
+      text(locked?'미개척':'신뢰  '+count+' / 10',440,144,16,locked?red:green,'right');
+      rule(101,159,340);
       for(let i=0;i<10;i++){
-        const row=Contracts.jobs[b.zone*10+i],y=166+i*29;
-        const hot=hit(98,y,348,27,()=>jump(b.zone,i)),current=row===q;
+        const row=Contracts.jobs[b.zone*10+i],y=164+i*29+(i===9?3:0);
+        const hot=hit(98,y,348,27,()=>jump(b.zone,i)),on=row===q;
         const ok=Requests.complete(s,row),blocked=!Requests.available(s,row);
-        if(current||hot)cut(98,y,348,27,current?green:'#d8ae6e',3);
-        const c=current?cream:blocked?dull:ok?green:ink;
+        if(row.legend)rule(101,y-3,340);
+        if(on||hot||i%2===0)cut(98,y,348,27,on?green:hot?'#dfb875':'#93643312',3);
+        const c=on?cream:blocked?dull:ok?green:ink;
         const label=ok?'✓':a===row?'▶':row.legend?'★':String(i+1).padStart(2,'0');
-        text(label,119,y+14,16,current?'#ffe19a':ok?green:red,'center');
-        text(row.name,141,y+14,16,c,'left',203);
-        text(blocked?'잠김':ok?'완료':row.label,430,y+14,15,current?mint:row.hunt?dull:green,'right');
+        text(label,119,y+14,16,on?'#ffdb88':ok?green:red,'center');
+        text(row.name,141,y+14,16,c,'left',205);
+        const state=ok?'완료':blocked?'잠김':a===row?Requests.ready(s,row)?'보고 가능':'진행 중':pinned===row?'위치 표시':row.label;
+        text(state,432,y+14,15,on?mint:row===a||row===pinned?red:ok||!row.hunt&&!blocked?green:dull,'right',77);
       }
-      rule(100,460,341);text('← → 권역   ↑ ↓ 선택    E 결정    N 닫기',271,478,14,dull,'center');
-      text(q.legend?'권역 핵심 의뢰':q.label+' 의뢰',516,68,18,green);
-      text((q.key+1)+' / 80',802,68,16,dull,'right');rule(516,91,345);
+      rule(100,460,341);
+      shortcuts([['← →','권역'],['↑ ↓','선택'],['E','결정'],['N','닫기']]);
+      text(q.legend?'전설 사냥':q.label+' 의뢰',517,68,19,green);
+      const badge=done?'완료':a===q?ready?'보고 가능':'진행 중':locked?'미개척':pinned===q?'위치 표시':!Requests.available(s,q)?'잠김':'';
+      if(badge){
+        const tone=locked||!Requests.available(s,q)?'#785438':green;
+        cut(718,55,88,26,tone,3);text(badge,762,68,14,cream,'center');
+      }
+      rule(516,91,345);
       if(b.receipt){
         const reward=b.receipt;
-        text(s.frontier.cleared.length===80?'모든 의뢰 완료':reward.legend?'권역 개척 완료':'의뢰 완료',688,124,29,green,'center');
-        text(reward.name,688,162,21,ink,'center');
-        g.save();g.translate(687,251);const scale=min(3.5,70/Wildlife.sizes[reward.kind][1]);
+        text(s.frontier.cleared.length===80?'모든 의뢰 완료':reward.legend?'권역 개척 완료':'의뢰 완료',688,124,28,green,'center');
+        text(reward.name,688,160,21,ink,'center');
+        g.save();g.translate(687,249);const scale=min(3.5,132/Wildlife.sizes[reward.kind][0],69/Wildlife.sizes[reward.kind][1]);
         g.scale(scale,scale);
         if(reward.type==='food')CampArt.icon(g,'roast',0,-10,1.5);
         else Wildlife.draw(g,reward.kind,0,0,-1,'idle',b.time,0,0,'idle',reward.coat);
         g.restore();
-        seal(g,800,211,reward.legend||s.frontier.cleared.length===80);
-        text('+'+reward.gold+' G   ·   목재 +'+reward.bonus+'   ·   신뢰 +1',688,283,18,red,'center');
-        rule(532,306,310);
-        const knowledge=Gear.reward(q).startsWith('생태')||q.key===0;
-        const feedback=s.frontier.cleared.length===80?'여덟 마을의 부탁을 모두 들어줬습니다. 길잡이에서 개척 기록을 확인하세요.':count===5?'주민들의 신뢰를 얻었습니다. 마지막 줄의 핵심 의뢰가 열렸습니다.':reward.legend?q.zone<7?Districts.areas[q.zone+1].name+' 통행 허가를 받았습니다.':'여덟 권역의 길이 모두 이어졌습니다.':knowledge?
-          q.key===0?'Z로 쌍안경을 들어 보세요. 새를 보며 수첩에 기록할 수 있습니다.':s.species[q.kind].name+'의 습성과 활동 시간을 배웠습니다.':'다음 여정에 쓸 목재를 받았습니다.';
-        lines(feedback,532,331,315,17,23,green);
-        if(window.FieldNotes)lines(FieldNotes.reward(q),525,387,335,15,20,dull);
-        button(528,423,317,43,q.legend&&q.zone<7?'다음 권역 살펴보기':'의뢰 수첩으로',()=>go(q),true);
+        seal(g,801,214,reward.legend||s.frontier.cleared.length===80);
+        cut(518,267,342,63,'#a9793a26',4);
+        text('+'+reward.gold+' G   ·   목재 +'+reward.bonus+'   ·   신뢰 +1',688,285,17,red,'center');
+        text(b.extra,688,313,16,ink,'center',330);
+        const feedback=s.frontier.cleared.length===80?'여덟 마을의 부탁을 모두 들어줬습니다. 길잡이에서 탐험 기록을 확인하세요.':count===5?'신뢰가 5에 도달했습니다. 마지막 줄에서 전설 사냥을 확인하세요.':reward.legend?q.zone<7?Districts.areas[q.zone+1].name+' 통행 허가를 받았습니다.':'여덟 권역의 길이 모두 이어졌습니다.':q.key===0?s.pointer.touch?'동물을 관찰한 기록은 사냥 일지에서 다시 볼 수 있습니다.':'Z로 쌍안경을 든 뒤 동물을 바라보세요. 사냥 일지에 관찰 기록이 남습니다.':
+          q.type==='food'?'답례품을 받았습니다. 배낭에서 주먹밥을 꺼내고 다쳤을 때는 붕대를 쓰세요.':
+          q.type==='pelt'?'본부나 3단계 이상 쉼터에서 장비를 개량해 보세요.':'이 권역에서 마친 의뢰가 '+count+'건이 되었습니다. 수첩에서 다음 의뢰를 고르세요.';
+        lines(feedback,527,353,324,16,21,green);
+        button(520,425,338,42,q.legend&&q.zone<7?'다음 권역 살펴보기':'의뢰 수첩으로',()=>go(q),true);
         return;
       }
-      portrait(p,516,106);
-      text(q.name,592,126,22,ink,'left',264);
-      text(q.role+'  '+q.who+'  ·  '+q.time,593,159,16,red,'left',265);
-      lines('“'+q.story+'”',517,200,338,16,21);
-      rule(516,258,344);
-      const w=Wildlife.sizes[q.kind][0],scale=min(2.65,97/w,68/Wildlife.sizes[q.kind][1]);
-      g.save();g.translate(570,340);g.scale(scale,scale);
-      if(q.type==='food')CampArt.icon(g,'raw',0,-10,1.4);
+      portrait(p,516,102);
+      text(q.name,591,119,22,ink,'left',267);
+      text(q.who+'  ·  '+q.role,592,154,16,dull,'left',180);
+      const anytime=q.hour==='any',clock=anytime?'언제나':q.time;
+      cut(782,140,78,27,q.hour==='night'?'#3f4953':anytime?'#41644e':'#975329',3);
+      text(clock,821,154,15,cream,'center',72);
+      lines('“'+q.story+'”',517,193,343,16,20,ink);
+      cut(517,249,344,74,'#a4763d2c',4);
+      const [w,h]=Wildlife.sizes[q.kind],scale=min(2.35,86/w,53/h);
+      g.save();g.translate(565,307);g.scale(scale,scale);
+      if(q.type==='food')CampArt.icon(g,'raw',0,-10,1.25);
       else Wildlife.draw(g,q.kind,0,0,1,'idle',b.time,0,0,'idle',q.coat);
       g.restore();
-      text(Requests.action(q),636,286,17,green,'left',219);
-      text(q.type==='food'?'생고기 · 구운 고기':Requests.trait(q),636,314,15,dull,'left',219);
-      text(q.gold+' G  ·  목재 '+q.bonus+'  ·  신뢰 1',636,337,15,red,'left',219);
-      rule(516,358,344);
-      let label=done?'완료한 의뢰':locked?'이전 권역 보기':!Requests.available(s,q)?'신뢰 5 필요':a&&a!==q?'진행 중인 의뢰로':a&&!ready?'지도에서 보기':!arrived?'주민 위치 찾기':ready?'완료 보고':'의뢰 수락';
-      let tip=b.notice||(a===q?Requests.status(s)+'   ·   '+q.time:locked?'먼저 인접 권역을 개척하세요.':!Requests.available(s,q)?'일반 의뢰 '+(5-count)+'개를 더 완료하세요.':done?'완료한 의뢰입니다.':arrived?'의뢰를 받을 수 있습니다.':Quests.bearing(s.hero,p)+'  '+Roaming.metres(s.hero,p)+' m   ·   '+q.who+'에게 가세요.');
-      text(tip,518,380,16,green,'left',339);
-      const hint=a===q?Requests.guide(s):window.FieldNotes?FieldNotes.reward(q):'한 번에 지역 의뢰 한 개를 진행할 수 있습니다.';
-      text(hint,518,405,15,dull,'left',339);
+      rect(614,260,1,52,'#a07546a0');
+      text(q.legend?Contracts.name(q)+'  ·  '+s.species[q.kind].name:Requests.action(q),628,273,17,green,'left',225);
+      const feature=q.type==='food'?'생고기 또는 구운 고기':Requests.trait(q);
+      text(feature,628,301,15,dull,'left',225);
+      text('보상',518,342,16,red);text(MenuArt.coins(q.gold)+'   ·   목재 +'+q.bonus+'   ·   신뢰 +1',859,342,16,ink,'right',285);
+      const bonus=q.key===0&&done?'청둥오리 관찰 기록':Gear.reward(q,s);
+      text(bonus,859,366,16,dull,'right',336);
+      rule(516,382,344);
+      const label=done?'보상 수령 완료':locked?'이전 권역 보기':!Requests.available(s,q)?'신뢰 5 필요':a&&a!==q?'진행 중인 의뢰로':a&&!ready?'지도에서 보기':!arrived?'주민 위치 찾기':ready?'완료 보고':'의뢰 수락';
+      const distance=Quests.bearing(s.hero,p)+'  '+Roaming.metres(s.hero,p)+' m';
+      const tip=b.notice||(done?'이 의뢰를 마쳤습니다.':locked?Districts.areas[b.zone-1].name+'의 전설 사냥을 마치세요.':!Requests.available(s,q)?'일반 의뢰 '+(5-count)+'건을 더 마치세요.':
+        a===q?ready?(arrived?q.who+'에게 보고하고 보상을 받으세요.':q.who+'에게 보고  ·  '+distance):Requests.guide(s):
+        a?'진행 중  ·  '+a.name:arrived?q.who+'에게 의뢰를 받을 수 있습니다.':q.who+' 만나기  ·  '+distance);
+      text(tip,518,405,16,b.notice||locked?red:green,'left',341);
       const pause=a===q&&!ready&&!s.frontier.active.caught;
       if(pause)button(517,429,110,39,confirm?'보류 확정':'보류',()=>{
         if(confirm){Requests.abandon(s);confirm=false}
-        else{confirm=true;b.notice='보류하면 이번 조사 기록은 초기화됩니다.'}
+        else{confirm=true;b.notice='보류하면 이번 조사 기록이 초기화됩니다.'}
       });
       button(pause?638:517,429,pause?221:342,39,label,()=>go(q),true,done||!Requests.available(s,q)&&!locked);
     }
@@ -12705,8 +13056,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         cut(x,y,255,59,'#281b14e8',4);rect(x+6,y,243,1,'#c09458');
         const item=q.name;
         word(item,x+11,y+17,min(16,F(196/item.length)),'#ffd278','left');
-        word('N',x+236,y+17,16,'#dfb76d');
-        const details=contact?Ecology.dist(contact,s.hero)<32?'E로 '+q.who+'와 대화하세요.':
+        word(s.pointer.touch?'›':'N',x+236,y+17,16,'#dfb76d');
+        const details=contact?Ecology.dist(contact,s.hero)<32?s.pointer.touch?'주민을 눌러 대화하세요.':'E로 '+q.who+'와 대화하세요.':
           q.who+' 찾기  ·  '+Quests.bearing(s.hero,contact)+' '+Roaming.metres(s.hero,contact)+' m':Requests.guide(s);
         g.font='16px Neo,monospace';
         word(details,x+11,y+41,min(16,F(16*233/g.measureText(details).width)),cream,'left');
@@ -12983,6 +13334,137 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 </script>
 <script>
+// Pause settings and the three quick-reference pages share the HUD grid.
+(() => {
+  'use strict';
+  const titles=['탐험','사냥','생존'];
+  const ids=['keysField','keysHunt','keysCamp'];
+  const positions={
+    sound:[156,261,254,41],expand:[156,309,254,41],pause:[156,370,254,46],
+    tutorial:[156,428,123,41],restart:[287,428,123,41],confirmRestart:[483,389,198,44]
+  };
+  ids.forEach((name,i)=>positions[name]=[462+i*116,106,110,36]);
+  const cancel=[279,389,191,44];
+  const keys=[
+    [['걷기 · 운전','WASD / 방향키'],['달리기','Shift','이동 중'],['은신','C','길게'],['은신 켜기 · 끄기','Ctrl','짧게'],
+     ['조사 · 대화','E'],['탐험 지도','M'],['주민 의뢰 · 장비','N'],['지프 · 야영지','J']],
+    [['흔적 관찰','Q'],['단서 읽기','E'],['쌍안경','Z'],['조준경 열기 · 닫기','우클릭'],
+     ['숨 참기','Shift','조준 중'],['사격','좌클릭','조준 중'],['무두질','E','동물 옆'],['바늘 멈추기','E','무두질 중']],
+    [['배낭','I'],['바로 먹기','Alt','길게'],['화로 · 고기 굽기','G'],['물 마시기','F','물가에서 길게'],
+     ['수통 채우기','T','물가에서'],['붕대 감기','H'],['걸어서 본부 복귀','R'],['가죽 거래','B','본부에서']]
+  ];
+  const gestures=[
+    [['이동','왼쪽 끌기'],['달리기','멀리 끌기'],['조사 · 대화','대상 터치'],['탐험 지도','지도 버튼'],
+     ['주민 의뢰','지도 아래 수첩'],['지프 · 야영지','가까이서 터치'],['일시정지','상단 풍경']],
+    [['흔적 찾기','관찰 버튼'],['단서 확인','흔적 터치'],['조준경 열기','동물 터치'],['사격','원 안의 동물'],
+     ['조준경 닫기','원 밖 터치'],['무두질','사체 터치'],['바늘 멈추기','화면 터치']],
+    [['소지품 확인','배낭'],['음식 선택','바로 먹기'],['화로 펼치기','굽기'],['물 마시기','물가에서 마시기'],
+     ['수통 보충','물가에서 채우기'],['치료','붕대'],['가죽 거래','본부 보급소']]
+  ];
+  const tips=[
+    ['마을에서 주민을 만나 의뢰를 받으세요.','다섯 건을 마치면 전설을 추적할 수 있습니다.'],
+    ['주변 소리에 귀를 기울여 보세요.','숨을 고르면 멀리 있는 동물도 선명해집니다.'],
+    ['밤이 오면 모닥불 곁에서 몸을 녹이세요.','쉼터를 4단계로 키우면 빠른 이동이 열립니다.']
+  ];
+  const gold='#ffcf6c',cream='#fff0cd',dim='#dfbd8b',mint='#b8dfb4';
+  const shade='#241b16';
+  function confirm(s,d){
+    const {plate,word,cut,button}=d,{frontier:c}=s;
+    plate(249,62,462,414);
+    word('새 탐험을 시작할까요?',480,107,26,gold);
+    word('열린 권역  '+(c.permit+1)+' / 8     주민 의뢰  '+c.cleared.length+' / 80',480,145,16,cream);
+    MenuArt.line(d,278,170,404);
+    for(const [y,head,one,two,color] of [
+      [207,'초기화','현재 사냥과 주민 의뢰, 권역 개척 기록','장비와 개량권, 쉼터와 보관한 식량','#ffb28b'],
+      [281,'유지','지도와 기존 희귀종 도감, 골드와 가죽','배낭의 음식과 수통',mint]]){
+      cut(279,y-12,70,28,shade,3);
+      word(head,314,y+2,16,color);
+      word(one,362,y,16,cream,'left');
+      word(two,362,y+24,16,dim,'left');
+    }
+    MenuArt.line(d,278,335,404);
+    word('지운 기록은 되돌릴 수 없습니다.',480,362,16,'#ffb28b');
+    button('restart','취소',true);
+    button('confirmRestart','기록 지우고 새로 시작');
+  }
+  function draw(g,s,d,page,sound){
+    if(s.resetAsked){confirm(s,d);return}
+    const {plate,word,cut,rect,icon,button,hot}=d;
+    const t=s.tutorial,touch=s.pointer.touch,a=Requests.job(s);
+    const title=t?'튜토리얼':s.resuming?'탐험 이어하기':'일시정지';
+    plate(126,40,708,460);
+    cut(443,55,376,428,'#271d19',5);
+    word(title,283,80,28,gold);
+    const gap=MenuArt.width(g,title,28)/2+14;
+    for(const sign of [-1,1]){
+      const x=283+gap*sign;
+      rect(sign<0?159:x,80,124-gap,1,'#916a40');
+      for(let j=-3;j<=3;j++)rect(x-3+Math.abs(j),80+j,7-Math.abs(j)*2,1,'#e6a758');
+    }
+    cut(156,110,254,63,'#161310',4);
+    Daylight.sky(g,s,160,114,246,55);
+    word(Districts.at(s.hero.x,s.hero.y).name,160,197,19,cream,'left');
+    word(s.weather.name,406,197,16,dim,'right');
+    if(t){
+      word('연습  '+(Tutorial.stage(s)+1)+' / 9',160,229,15,gold,'left');
+      const prompt=Tutorial.instruction(s).title;
+      word(prompt,406,229,MenuArt.fit(g,prompt,160,15),cream,'right');
+    }else if(s.frontier.settled&&!a){
+      word('개척한 권역  '+(s.frontier.permit+1)+' / 8',160,229,15,dim,'left');
+      word('의뢰 '+s.frontier.cleared.length+'건',406,229,15,mint,'right');
+    }else{
+      const name=a?a.name:s.day+'일차  ·  '+s.quest.name;
+      const status=a?Requests.status(s,true):Quests.status(s.quest);
+      const w=MenuArt.width(g,status,15);
+      word(name,160,229,MenuArt.fit(g,name,236-w,16),gold,'left');
+      word(status,406,229,15,mint,'right');
+    }
+    function toggle(id,sprite,label,active,retry){
+      const [x,y,w,h]=positions[id];
+      const pointed=hot(id);
+      cut(x,y,w,h,pointed?'#e7ac65':'#79583c',4);
+      cut(x+1,y+1,w-2,h-2,pointed?'#65462e':'#423026',3);
+      icon(sprite,x+22,y+20,1.5);
+      word(label,x+47,y+21,16,cream,'left');
+      word(retry?'다시 켜기':active?'켜짐':'꺼짐',x+w-60,y+21,15,retry?gold:active?mint:dim,'right');
+      cut(x+w-50,y+12,37,18,active?'#58815d':'#211a17',3);
+      cut(x+w-(active?29:48),y+14,13,14,active?'#e3f3ce':'#c1a685',2);
+    }
+    toggle('sound',sound==='playing'?'sound':'muted','소리',sound==='playing',['failed','blocked'].includes(sound));
+    toggle('expand',document.fullscreenElement?'shrink':'expand','전체 화면',!!document.fullscreenElement);
+    button('pause',t?'연습 계속하기':s.resuming?'이어하기':'계속하기',true);
+    button('tutorial',t?'처음부터 연습':'튜토리얼');
+    button('restart',t?'연습 끝내기':'새 탐험');
+    word(touch?'터치 안내':'조작 안내',465,80,20,cream,'left');
+    if(!touch)word('←  →  또는  1 ~ 3',801,80,15,dim,'right');
+    ids.forEach((id,i)=>{
+      const [x,y,w,h]=positions[id],active=page===i;
+      cut(x,y,w,h,active?'#f7c871':hot(id)?'#855534':'#443023',3);
+      rect(x+3,y+h-2,w-6,2,active?'#c2853e':'#61412a');
+      word(titles[i],x+w/2,y+h/2,16,active?'#3f2618':cream,'center',active?0:1);
+    });
+    const rows=(touch?gestures:keys)[page];
+    rows.forEach(([action,key,when],i)=>{
+      const y=Math.round(170+i*221/(rows.length-1));
+      if(i%2)cut(462,y-14,342,28,'#34271f',3);
+      word(action,471,y,16,cream,'left',1);
+      const w=Math.max(27,Math.ceil(MenuArt.width(g,key,16))+14),x=795-w;
+      if(when)word(when,x-11,y,14,dim,'right',1);
+      cut(x,y-11,w,22,'#825f3c',3);cut(x+1,y-10,w-2,19,'#f4dfb9',2);
+      word(key,x+w/2,y-1,16,'#452c1c','center',0);
+    });
+    MenuArt.line(d,463,418,341);
+    const audio=sound==='failed'||sound==='blocked'?'소리 버튼을 눌러 다시 켜세요.':'';
+    const alert=s.fullscreenError||audio||(!t&&s.saveError?'브라우저 저장 공간을 확인하세요.':'');
+    const notes=alert?MenuArt.wrap(g,alert,335,15):t?
+      ['연습 중에는 탐험 시간이 멈춥니다.','연습을 마치면 원래 위치로 돌아갑니다.']:tips[page];
+    notes.forEach((v,i)=>word(v,633,notes.length===1?450:440+21*i,MenuArt.fit(g,v,337,15),alert?'#ffa984':i?dim:gold));
+  }
+  window.PauseMenu={positions,ids,titles,cancel,draw};
+})();
+
+</script>
+<script>
 (() => {
   'use strict';
   const {round:R,max,min,abs,sin}=Math;
@@ -13033,9 +13515,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     let hover='',lastTouch,lastLens,lastTracking,lastSound,lastWork,lastConfirmed,lastMeal;
     const buttons={};
     const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
-      sound:[277,116,196,44],expand:[487,116,196,44],
-      pause:[277,401,406,42],tutorial:[277,453,196,40],restart:[487,453,196,40],confirmRestart:[277,326,406,45],
-      skipLesson:[830,16,112,38],finishLesson:[348,340,264,44],next:[369,339,222,40]};
+      ...PauseMenu.positions,
+      skipLesson:[830,16,112,38],finishLesson:[348,340,264,44],next:[308,426,344,46]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
     const nextText=()=>s.mode==='next'?'다음 날로':s.mode==='win'?'지역 탐험 계속하기':'다시 사냥하기';
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
@@ -13132,85 +13613,47 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         plate(x,y,w,h,hot);word(str,x+w/2,y+h/2,16);
       }
     }
-    function setting(id,sprite){
-      const [x,y,w,h]=positions[id];
-      plate(x,y,w,h,hover===id);
-      icon(sprite,x+28,y+h/2-1,1.5);
-      rect(x+49,y+11,1,h-22,'#795438');
-      word(buttons[id].ariaLabel,x+(w+49)/2,y+h/2);
+    let helpPage=0;
+    const helpButtons=PauseMenu.ids;
+    function helpIndex(index){
+      helpPage=(index+helpButtons.length)%helpButtons.length;
+      helpButtons.forEach((id,i)=>buttons[id].setAttribute('aria-pressed',String(i===helpPage)));
+    }
+    function switchHelp(k){
+      const index=['Digit1','Digit2','Digit3'].indexOf(k);
+      if(index<0&&k!=='ArrowLeft'&&k!=='ArrowRight')return false;
+      helpIndex(index>=0?index:helpPage+(k==='ArrowLeft'?-1:1));
+      MarshAudio.play('page');return true;
     }
     function pausePanel(){
-      plate(249,23,462,494);
-      for(let i of [-1,1]){
-        const x=480+i*94;
-        rect(i<0?277:x,58,109,1,'#805938');
-        for(let j=-4;j<=4;j++)rect(x-4+abs(j),58+j,9-2*abs(j),1,'#d59950');
-      }
-      if(s.resetAsked){
-        word('새 탐험',480,58,32,amber);
-        word('첫날부터 다시 시작할까요?',480,113,24,light);
-        const c=s.frontier;
-        word('열린 권역  '+(c.permit+1)+' / 8      주민 의뢰  '+c.cleared.length+' / 80',480,156,18,amber);
-        rect(277,187,406,1,'#8c6741');
-        word('현재 의뢰와 개척 기록, 장비, 쉼터가 초기화됩니다.',480,214,16,'#ffc494');
-        word('탐험 지도와 기존 도감, 골드, 가죽, 음식은 남습니다.',480,244,16,light);
-        word('한 번 지운 개척 기록은 되돌릴 수 없습니다.',480,289,16,'#f6bc77');
-        button('confirmRestart','개척 기록을 지우고 새로 시작');
-        button('pause','기존 탐험 계속하기',true);
-        word('Esc  일시정지로 돌아가기',373,473,15,'#edc789');
-        button('restart','취소');
-        return;
-      }
-      word(s.tutorial?'튜토리얼':s.resuming?'탐험 이어하기':'일시정지',480,58,32,amber);
-      if(s.tutorial){
-        word('연습 '+(Tutorial.stage(s)+1)+' / 9  ·  '+Tutorial.instruction(s).title,480,94,16,light);
-      }else{
-        word(s.day+'일차',320,94,16,'#edc789');
-        word(s.quest.name+'  ·  '+Quests.status(s.quest),476,94,16,light);
-        icon('cup',597,93,1.5);word(s.score+'점',616,94,16,light,'left');
-      }
-      setting('sound',lastSound==='playing'?'sound':'muted');
-      setting('expand',document.fullscreenElement?'shrink':'expand');
-      rect(277,177,406,1,'#755338');
-      const rows=s.pointer.touch?
-        [['왼쪽 끌기 / 길게 끌기','이동 / 달리기'],['관찰 버튼 / 흔적 터치','흔적 보기 / 조사'],
-         ['동물 터치','1인칭으로 관찰'],['1인칭 원 안 / 밖 터치','사격 / 1인칭 종료'],
-         ['쓰러진 동물 / 작업 중 터치','무두질 / 타이밍 입력'],['지도 / 상단 풍경','전체 지도 / 일시정지'],
-         ['배낭 / 바로 먹기','음식 보관 / 골라 먹기'],['굽기 버튼','화로 펼치기 · 굽기 · 꺼내기'],
-         ['물가에서 마시기 / 채우기','물 마시기 / 수통 채우기'],['지프 · 텐트 터치','운전 · 야영 · 본부 거래']]:
-        [['WASD · 방향키 / Shift','이동 / 달리기'],['C 길게 / Ctrl 짧게','은신 유지 / 은신 전환'],
-         ['Q / E','관찰 / 조사 · 무두질 · 타이밍'],['우클릭 / Shift 길게','1인칭 전환 / 숨 참기'],
-         ['1인칭 좌클릭 / Z / H','사격 / 쌍안경 / 붕대'],['M / N / J','지도 / 의뢰 수첩 / 야영'],
-         ['I / Alt 길게','배낭 / 바로 먹기'],['G','화로 펼치기 · 굽기 · 꺼내기'],
-         ['물가에서 F / T','물 마시기 / 수통 채우기'],['R / B','본부 복귀 / 의뢰 완료 후 거래']];
-      for(let i=0;i<rows.length;i++){
-        word(rows[i][0],281,189+i*18,15,amber,'left');
-        word(rows[i][1],679,189+i*18,15,light,'right');
-      }
-      rect(277,362,406,1,'#755338');
-      const help=s.tutorial?'연습하는 동안 실제 탐험은 멈춰 있습니다.':s.saveError?'브라우저 저장 공간을 확인하세요.':s.resuming?s.region+'  ·  저장한 위치에서 이어갑니다.':'밤에는 본부와 모닥불 곁에서 체온을 회복하세요.';
-      const audioHelp=lastSound==='failed'?'소리 재생 실패  ·  소리 버튼으로 다시 시도하세요.'
-        :lastSound==='blocked'?'소리 버튼을 눌러 다시 켜세요.':'';
-      word(s.fullscreenError||audioHelp||help,480,381,16,'#edc789');
-      button('pause',s.tutorial?'연습 계속하기':'계속하기',true);
-      button('tutorial',s.tutorial?'연습 다시 하기':'튜토리얼');
-      button('restart',s.tutorial?'연습 끝내기':'첫날부터 다시 시작');
+      PauseMenu.draw(g,s,{word,rect,plate,button,cut,icon,hot:id=>hover===id},helpPage,lastSound);
     }
     function panel(){
       rect(0,0,960,540,'#1d1715a1');
       if(s.paused){pausePanel();return}
-      plate(298,114,364,303);
-      for(let i of [-1,1]){
-        rect(480+i*161-2,131,4,4,'#ae7c47');
-        rect(480+i*161-2,395,4,4,'#ae7c47');
+      const win=s.mode!=='lost',last=s.mode==='win',q=s.quest;
+      const title=last?'세 번의 사냥 완료':win?s.day+'일차 완료':'추위로 쓰러짐';
+      const shade='#e3c197',jade='#b8dfb4';
+      const fmt=n=>n.toLocaleString('ko-KR');
+      plate(281,40,398,460);
+      word(title,308,80,26,amber,'left');
+      word(s.day+' / 3',651,81,17,shade,'right');
+      FieldNotes.habitat(g,{rect,cut},q.kind,q.coat,s.now,308,109);
+      word(q.name,309,260,21,light,'left');
+      word(win?'의뢰 보상  +'+MenuArt.coins(q.reward):Quests.status(q),651,260,17,win?amber:shade,'right');
+      MenuArt.line({rect},308,283,344);
+      icon('cup',324,312,1.6);
+      word('누적 점수',351,313,17,shade,'left');
+      word(fmt(s.score)+'점',651,312,25,light,'right');
+      const note=win?s.bonus?'복귀 보너스  +'+fmt(s.bonus)+'점 포함':'밤에 본부 복귀':'모닥불로 체온을 지키세요.';
+      word(note,309,343,15,s.bonus?jade:shade,'left');
+      word((s.record?'신기록  ':'최고  ')+fmt(s.best)+'점',651,343,15,amber,'right');
+      cut(308,368,344,41,'#241b16',3);
+      rect(480,378,1,21,'#73533b');
+      for(const [label,n,x] of [['사냥',s.total,326],['추적',s.followed.size,498]]){
+        word(label,x,389,16,shade,'left');
+        word(fmt(n)+'마리',x+136,389,17,light,'right');
       }
-      const win=s.mode!=='lost';
-      word(win?(s.mode==='next'?s.day+'일차 완료':'사냥 성공!'):'추위로 쓰러짐',480,151,32,amber);
-      word(win?s.quest.name+' 의뢰 보상  +'+s.quest.reward+' G':s.day+'일차  ·  '+s.quest.name+'  ·  '+Quests.status(s.quest),480,187);
-      rect(332,209,296,1,'#755338');
-      icon('cup',401,238,1.6);word(String(s.score).padStart(5,'0')+'점',505,239,32,light);
-      word((s.record?'신기록!   ':'최고 기록   ')+s.best+'점',480,276,16,amber);
-      word('사냥 '+s.total+'마리    ·    추적 '+s.followed.size+'마리',480,306,16,'#edc789');
       button('next',nextText(),true);
     }
     function place(){
@@ -13375,13 +13818,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     function sync(){
       const on=dialog();
+      if(!s.paused)helpIndex(0);
+      const restart=s.resetAsked?PauseMenu.cancel:PauseMenu.positions.restart;
+      if(positions.restart!==restart){
+        positions.restart=restart;positionButton(buttons.restart,restart);
+      }
       lastTouch=s.pointer.touch;lastLens=!!s.lens;lastTracking=s.tracking;lastSound=MarshAudio.state();
       const lesson=s.tutorial;
       lastMeal=!!(s.meals.modal||s.meals.action);
       lastWork=!!s.work;lastConfirmed=Quests.confirmed(s.quest);
       for(let [id,b] of Object.entries(buttons)){
         if(id==='confirmRestart')b.hidden=!s.paused||!s.resetAsked;
-        else if(s.paused&&s.resetAsked)b.hidden=id!=='restart'&&id!=='pause';
+        else if(s.paused&&s.resetAsked)b.hidden=id!=='restart';
         else if(id==='finishLesson')b.hidden=!lesson?.result||on;
         else if(id==='skipLesson')b.hidden=!lesson||on||s.arriving||s.atlas.opened||!!lesson.result||!!s.meals.pack||!!s.meals.wheel;
         else if(lesson?.result)b.hidden=true;
@@ -13399,19 +13847,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         else b.hidden=!s.paused;
         if(b.hidden&&hover===id)hover='';
       }
+      if(s.shop)leather.saleLabels(buttons);
       buttons.next.ariaLabel=nextText();
       buttons.tutorial.ariaLabel=lesson?'튜토리얼 다시 하기':'튜토리얼';
-      buttons.restart.ariaLabel=lesson?'연습 끝내기':s.resetAsked?'취소':'첫날부터 다시 시작';
+      buttons.restart.ariaLabel=lesson?'연습 끝내기':s.resetAsked?'취소':'새 탐험 시작';
       buttons.finishLesson.ariaLabel=lesson?.first?'첫 의뢰 시작':'탐험으로 돌아가기';
-      buttons.pause.ariaLabel=lesson?'연습 계속하기':'계속하기';
+      buttons.pause.ariaLabel=lesson?'연습 계속하기':s.resuming?'이어하기':'계속하기';
       buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
         lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
+      buttons.sound.setAttribute('aria-pressed',String(lastSound==='playing'));
+      buttons.expand.setAttribute('aria-pressed',String(!!document.fullscreenElement));
+      helpIndex(helpPage);
       document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.book.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
     }
-    for(let [id,fn] of Object.entries(actions)){
-      const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
+    function positionButton(b,[x,y,w,h]){
       Object.assign(b.style,{left:x/9.6+'%',top:y/5.4+'%',width:w/9.6+'%',height:h/5.4+'%'});
+    }
+    helpButtons.forEach((id,i)=>actions[id]=()=>helpIndex(i));
+    for(let [id,fn] of Object.entries(actions)){
+      const b=buttons[id]=document.getElementById(id);
+      positionButton(b,positions[id]);
       b.onpointerenter=()=>{hover=id};b.onpointerleave=()=>{if(hover===id)hover=''};
       b.onclick=()=>{b.blur();if(id!=='sound')MarshAudio.play('click');fn()};
     }
@@ -13424,7 +13880,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       s.peril.aid=null;
       if(s.peril.revive&&!s.paused)Threats.overlay(g,s,{word,cut,rect,key});
       else if(s.book.opened)s.book.render(g,{word,icon,cut,rect});
-      else if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
+      else if(s.atlas.opened){
+        s.atlas.render(g,{word,icon,cut,rect});
+        if(g.canvas.style.cursor!==s.atlas.cursor)g.canvas.style.cursor=s.atlas.cursor;
+      }
       else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});
       else if(dialog())panel();
       else if(s.journey.rest)JourneyUI.rest(g,s,{word,rect,cut});
@@ -13458,7 +13917,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       g.restore();
     }
-    return {sync,render,mealAt:meals.hit};
+    return {sync,render,switchHelp,mealAt:meals.hit};
   };
 })();
 
@@ -13797,6 +14256,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const close=atlas.opened;
     clearInput();if(close)atlas.close();else atlas.open();
     sound.play('page');report(close?'지도를 접었습니다.':'탐험 지도와 의뢰 수첩');ui.sync();
+  }
+  function readFromMap(){
+    if(atlas.bookTab<0||atlas.editing)return;
+    const tab=atlas.bookTab,target=atlas.bookTarget;
+    toggleMap();scene.book.open(null,tab,target);
   }
   function pause(value) {
     if(!playMode()||scene.shop||scene.tutorial?.result)return;
@@ -14558,8 +15022,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(atlas.opened){e.preventDefault();atlas.wheel(...guiPoint(e),e.deltaY)}
   },{passive:false});
   canvas.addEventListener('pointermove',e=>{
-    if(scene.book.opened){scene.book.move(...guiPoint(e));return}
-    if(journey.panel){journey.hover=JourneyUI.hit(...guiPoint(e));return}
+    if(scene.book.opened){canvas.style.cursor=scene.book.move(...guiPoint(e))?'pointer':'default';return}
+    if(journey.panel){canvas.style.cursor=JourneyUI.move(journey,...guiPoint(e))?'pointer':'default';return}
     if(atlas.opened){atlas.move(...guiPoint(e));return}
     if(!scene.paused&&!scene.shop&&!scene.arriving&&playMode()){
       const m=scene.meals,[x,y]=guiPoint(e);
@@ -14589,9 +15053,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(atlas.opened){
       canvas.setPointerCapture(e.pointerId);
       const action=atlas.press(...guiPoint(e),e.button);
-      if(action==='close'||action==='book'||action==='journal'){
-        toggleMap();if(action!=='close')scene.book.open(null,action==='journal'?2:0);
-      }
+      if(action==='close')toggleMap();
+      else if(action==='book')readFromMap();
       return;
     }
     if(scene.book.opened){
@@ -14699,13 +15162,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     if(scene.awaitDeparture||scene.peril.revive&&!scene.paused)return;
     if(scene.book.opened){
       if(e.ctrlKey||e.metaKey||e.altKey)return;
-      e.preventDefault();if(!e.repeat)scene.book.keyDown(e.code);return;
+      e.preventDefault();if(!e.repeat)scene.book.keyDown(e.code,e.shiftKey);return;
     }
     if(atlas.opened){
       if(atlas.editing){atlas.keyDown(e);return}
       if(e.altKey||e.metaKey||e.ctrlKey)return;
       e.preventDefault();
-      if(!e.repeat&&e.code==='KeyN'){toggleMap();scene.book.open();return}
+      if(!e.repeat&&e.code==='KeyN'){readFromMap();return}
       if(!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))toggleMap();
       else atlas.keyDown(e);
       return;
@@ -14726,7 +15189,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       e.preventDefault();if(!e.repeat)JourneyUI.keydown(journey,e.code);
       return;
     }
-    if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;
+    if(e.target.tagName==='BUTTON'&&(k==='Enter'||k==='Space'))return;
+    if(scene.paused&&!scene.resetAsked&&!e.ctrlKey&&!e.repeat&&ui.switchHelp(k)){
+      e.preventDefault();return;
+    }
     if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyN','KeyJ','KeyZ','KeyH'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
     if(scene.tutorial?.result){

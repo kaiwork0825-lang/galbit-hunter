@@ -7,9 +7,9 @@
   const bronze='#d8b584',cream='#fff2ce',gold='#ffd15c',brown='#271c1b';
   const positions={
     campTrade:[266,479,208,42],endDay:[486,479,208,42],settle:[364,479,232,42],
-    closeShop:[693,85,37,35],all:[508,411,213,40],backPage:[241,413,34,34],forwardPage:[353,413,34,34]
+    closeShop:[746,69,40,39],all:[493,419,287,45],backPage:[180,422,40,38],forwardPage:[310,422,40,38]
   };
-  for(let i=0;i<4;i++)positions['sell'+i]=[648,201+i*47,68,32];
+  for(let i=0;i<4;i++)positions['sell'+i]=[694,187+i*54,80,37];
   const iconPack={
     coin:['...aaabaa...','..bdeeeecb..','.bdeccbbcca.','bdecbbaccbba','beccadaacbba','beccadaacbba','bdccadaacbba','bdccadaacbba','abccbaaccbaa','.abcccccbba.','..abbbbaaa..','...aaaaaa...'],
     bag:['...skkkks.....','...acdbas.....','....abass.....','..arrrrrrsa...','..bbbbaabsac..','.brccaabbsaca.','.rccccbbassaa.','rcccccbbasssaa','rcccdbbbbaassa','bccdeecbaaasss','abccddbaaaasss','.abbbbaaaasss.','..asssssssss..'],
@@ -36,45 +36,69 @@
       cut(x-14,y-14,28,28,color,3);cut(x-12,y-12,24,24,'#382c27',3);
       word(v,x,y,22,color);
     }
-    function shop(){
-      rect(0,0,960,540,'#1813189f');
-      plate(214,65,532,408);
-      cut(232,83,69,68,'#1f1c18');
-      window.drawMerchant(g,266,117,2);
-      word('야영지 거래',319,102,24,gold,'left');
-      word(s.receipt||'가죽의 등급이 높을수록 값을 더 쳐드려요.',319,136,16,s.receipt?gold:cream,'left');
-      icon('coin',545,101,2);
-      word(s.wallet.gold.toLocaleString('en-US')+' G',673,102,20,gold,'right');
-      plate(...positions.closeShop,hot('closeShop'));icon('cross',711,102,1.5);
-      rect(238,159,484,1,'#8b5e39');
-      const bag=s.wallet.items;
-      word('가죽 주머니  '+bag.length+'장',248,179,16,bronze,'left');
-      word('등급',419,179,16,bronze);word('손상률',494,179,16,bronze);word('매입가',591,179,16,bronze);
-      if(!bag.length){
-        cut(240,201,480,178,'#261d19');
-        icon('hide',480,251,4);
-        word('주머니가 비어 있습니다',480,305,20);
-        word('쓰러진 동물 옆에서 E를 눌러 가죽을 얻으세요.',480,342,16,bronze);
+    function itemName(item){
+      const normal=s.species[item.kind].name,coat=Quests.coats[item.coat];
+      return coat&&!coat.includes(normal)?coat+'  ·  '+normal:coat||normal;
+    }
+    const totalPrice=()=>s.wallet.items.reduce((sum,item)=>sum+Pelts.price(item),0);
+    function saleLabels(buttons){
+      for(let i=0;i<Pelts.pageSize;i++){
+        const item=s.wallet.items[s.page*Pelts.pageSize+i];
+        if(item)buttons['sell'+i].ariaLabel=itemName(item)+' 가죽 '+Pelts.grade(item.damage)+'등급, '+MenuArt.coins(Pelts.price(item))+'에 판매';
       }
-      for(let i=0;i<4;i++){
-        const item=bag[4*s.page+i];if(!item)break;
-        const y=217+i*47;
-        cut(240,y-20,480,41,i%2?'#2a201a':'#433126');
-        icon('hide',262,y,2);
-        word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',284,y,16,cream,'left');
-        ranks(item,419,y);
-        word(item.damage+'%',494,y,16,item.damage>50?'#fc9573':cream);
-        word(Pelts.price(item)+' G',619,y,18,gold,'right');
+      buttons.all.ariaLabel='가죽 '+s.wallet.items.length+'장 모두 판매, '+MenuArt.coins(totalPrice());
+    }
+    function shop(){
+      const {coins,width,line}=MenuArt;
+      const bag=s.wallet.items,pages=ceil(bag.length/Pelts.pageSize);
+      rect(0,0,960,540,'#17130fbb');
+      plate(154,46,652,441);
+      cut(177,66,68,65,'#1f1916');window.drawMerchant(g,211,100,2);
+      word('본부 가죽 거래',265,84,24,gold,'left');
+      const money=coins(s.wallet.gold),mw=width(g,money,19);
+      icon('coin',718-mw-18,86,1.5);
+      word(money,718,86,19,gold,'right');
+      plate(...positions.closeShop,hot('closeShop'));icon('cross',766,88,1.5);
+      word(s.receipt||'등급이 높은 가죽은 값을 더 쳐드려요.',265,117,16,s.receipt?gold:cream,'left');
+      line(d,179,141,602);
+      if(!bag.length){
+        cut(179,160,602,226,'#261d19');
+        icon('hide',480,216,4);
+        word('가죽 주머니가 비었습니다',480,270,21);
+        word(s.pointer.touch?'쓰러진 동물을 터치해 무두질하세요.':'쓰러진 동물 옆에서 E를 눌러 무두질하세요.',480,307,16,bronze);
+        word('주민에게 전달할 가죽은 따로 보관합니다.',480,339,15,bronze);
+        line(d,179,405,602);
+        word('등급별 가격',198,442,16,bronze,'left');
+        ['S','A','B','C'].forEach((grade,i)=>{
+          const x=356+i*113;
+          word(grade,x,442,19,gradeColor[grade]);
+          word('× '+[2,1.5,1,.5][i],x+20,442,16,cream,'left');
+        });
+        return;
+      }
+      word('가죽  '+bag.length+'장',190,163,15,bronze,'left');
+      for(const [label,x] of [['등급',454],['손상률',540],['매입가',640]])word(label,x,163,15,bronze);
+      // Keep colour and name in the first column. Grade, damage and price
+      // have reserved columns even for the longest of the regional species.
+      for(let i=0;i<Pelts.pageSize;i++){
+        const item=bag[Pelts.pageSize*s.page+i],y=205+i*54;
+        cut(179,y-23,602,47,item?hot('sell'+i)?'#563d29':i%2?'#2a201a':'#433126':'#2c211c');
+        if(!item)continue;
+        const name=itemName(item);
+        icon('hide',200,y,1.5);
+        word(name,221,y,MenuArt.fit(g,name,203,16),Quests.coats[item.coat]?'#ffe3a0':cream,'left');
+        ranks(item,454,y);
+        word(item.damage+'%',540,y,16,item.damage>50?'#ffab86':cream);
+        word(coins(Pelts.price(item)),674,y,17,gold,'right');
         button('sell'+i,'판매');
       }
-      rect(238,394,484,1,'#795437');
-      if(bag.length){
-        if(visible('backPage'))button('backPage','<');
-        if(visible('forwardPage'))button('forwardPage','>');
-        word((s.page+1)+' / '+ceil(bag.length/4),314,430,16);
-        const total=bag.reduce((sum,item)=>sum+Pelts.price(item),0);
-        button('all','모두 판매  '+total+' G',true);
-      }else word('S  ×2      A  ×1.5      B  ×1      C  ×0.5',480,430,16,gold);
+      line(d,179,405,602);
+      for(const [id,label] of [['backPage','‹'],['forwardPage','›']]){
+        g.globalAlpha=visible(id)?1:.36;
+        button(id,label);g.globalAlpha=1;
+      }
+      word((s.page+1)+' / '+pages,265,442,16);
+      button('all','모두 판매  ·  '+coins(totalPrice()),true);
     }
     function field(){
       if(s.fieldDone){
@@ -194,7 +218,7 @@
       }
       g.restore();
     }
-    return {shop,field,work,visible};
+    return {shop,field,work,visible,saleLabels};
   }
   window.LeatherUI={positions,iconPack,create};
 })();

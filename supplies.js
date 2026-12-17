@@ -35,6 +35,8 @@
     const m={stock,fullness:t?22:82,hydration:t?32:76,pack:null,wheel:null,cook:null,action:null,
       notice:'',noticeTime:0,hot:'',held:false,source:'',persist:changed,step,act,bandage,keyDown,release,point,recover,harvest,interrupt,
       get capacity(){return Gear.volume(s)},
+      get portion(){return [100,300,m.capacity][m.pack?.portion||0]},
+      sipAmount(amount=200){return min(stock.water,amount,ceil((100-m.hydration)*10))},
       get modal(){return !!(m.pack||m.wheel||m.cook)},
       get thirsty(){return m.hydration<=20},get hungry(){return m.fullness<=20},
       get unlocked(){return !t||!!t.pelt},
@@ -114,7 +116,7 @@
       if(t&&!t.ate&&key!=='roast'){mistake('먼저 잘 익은 고기를 골라 보세요.');return}
       if(t&&t.ate&&key!=='water'){mistake('물방울이 그려진 수통을 골라 보세요.');return}
       const water=key==='water';
-      const sip=water?min(stock.water,amount,ceil((100-m.hydration)*10)):0;
+      const sip=water?m.sipAmount(amount):0;
       if(water&&!sip){mistake('수분이 충분해요.');return}
       if(!water&&m.fullness>=99.95&&(!food.drink||m.hydration>=99.95)){mistake('지금은 배가 불러요.');return}
       dismiss();stop();
@@ -259,7 +261,7 @@
           b.key=id.slice(5);b.message='';fx('tick');
         }else if(id.startsWith('size-')){
           b.portion=Number(id.slice(5));b.message='';fx('tick');
-        }else if(id==='use')use(b.key,'pack',[100,300,m.capacity][b.portion]);
+        }else if(id==='use')use(b.key,'pack',m.portion);
         return;
       }
       if(c){

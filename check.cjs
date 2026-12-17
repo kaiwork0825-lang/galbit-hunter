@@ -13,6 +13,7 @@ async function run(){
     page.on('pageerror',e=>errors.push(e.message));
     await page.context().setOffline(true);
     const expansion=process.argv.includes('--frontier'),walk=process.argv.includes('--walk');
+    const menus=process.argv.includes('--menus');
     await page.addInitScript(seed=>{
       let now=performance.now(),queue=[];
       // The simulation subdivides every 100 ms sample into 60 Hz updates.
@@ -53,7 +54,7 @@ async function run(){
           }});
         }
       });
-    },walk?917:expansion?1512:null);
+    },walk||menus?917:expansion?1512:null);
     const filename=process.argv.includes('--portable')?'갈빛 사냥꾼.html':'index.html';
     await page.goto(pathToFileURL(path.join(__dirname,filename)).href);
     const key=k=>page.keyboard.press(k);
@@ -110,18 +111,18 @@ async function run(){
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
-    if(expansion||walk){
+    if(expansion||walk||menus){
       const ev=(fn,arg)=>page.evaluate(fn,arg);
       const enter=async()=>{
         await tick(.2);await tap('Enter');await tick(.2);await tap('Enter');
         if(await ev(()=>!!scene.tutorial))await click('skipLesson');
         await tap('Enter');await tick(.3);
       };
-      await require(walk?'./walk-check.cjs':'./frontier-check.cjs')({
+      await require(menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
         page,ev,enter,tick,key,tap,hold,place,hud,click,reload,right:rightClick
       });
       assert.deepEqual(errors,[]);
-      console.log('Passed',walk?'field walk':'regional campaign',filename);
+      console.log('Passed',menus?'menus':walk?'field walk':'regional campaign',filename);
       return;
     }
     await tick(.8);
@@ -410,7 +411,10 @@ async function run(){
       assert.equal(await page.evaluate(()=>scene.wallet.gold),value);
       await tap('Enter');assert.equal(await page.evaluate(()=>scene.mode),day<3?'next':'win');
       assert.equal(await page.evaluate(()=>scene.wallet.gold),value+q.reward);
-      if(day<3){await tap('Enter');await arrival()}
+      if(day<3){
+        if(day===1)await tap('Enter');else await click('next');
+        await arrival();
+      }
       console.log('Day',day,q.name,'passed');
     }
     await tap('Enter');

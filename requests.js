@@ -196,14 +196,14 @@
     const a=ongoing(s),b=a?.sites?.find(u=>!u.found);
     return b&&hypot(x-b.x,y-b.y)<=r?s.roaming.near(x,y,r,a.target,true):null;
   }
-  function status(s){
+  function status(s,compact=false){
     const q=job(s),a=ongoing(s);
     if(!q)return '';
     if(ready(s))return q.who+'에게 보고';
     if(q.type==='food')return '고기  '+meat(s)+' / '+q.amount+'점';
-    if(a.caught)return 'E  무두질';
+    if(a.caught)return s.pointer.touch?'동물 터치  ·  무두질':'E  무두질';
     if(!confirm(a))return '단서  '+a.sites.filter(b=>b.found).length+' / '+a.sites.length;
-    return !able(s,q)?q.time+'까지 휴식':q.hunt?'지정 개체 사냥':'2초간 관찰';
+    return !able(s,q)?q.time+(compact?' 대기':'까지 휴식'):q.hunt?'지정 개체 사냥':'2초간 관찰';
   }
   function guide(s){
     const a=ongoing(s),q=job(s),p=next(s);
@@ -211,10 +211,10 @@
     if(ready(s))return q.who+'에게 보고  ·  '+dir+' '+distance;
     if(q.type==='food')return '생고기 또는 구운 고기  ·  '+meat(s)+' / '+q.amount;
     if(a.caught)return '쓰러진 동물  ·  '+dir+' '+distance;
-    if(!confirm(a))return dist(s.hero,p)<26?p.sign+'  ·  E 조사':p.sign+' 탐색  ·  '+dir+' '+distance;
+    if(!confirm(a))return dist(s.hero,p)<26?p.sign+(s.pointer.touch?'  ·  눌러서 조사':'  ·  E 조사'):p.sign+' 탐색  ·  '+dir+' '+distance;
     if(!able(s,q))return '쉼터에서 '+q.time+'까지 기다리세요.';
     if(dist(s.hero,p)>164)return dir+' '+distance+' 부근에서 흔적 찾기';
-    return q.type==='watch'?'우클릭으로 대상을 2초간 관찰하세요.':'가까이 있어요. '+Contracts.name(q)+'의 발소리를 들어 보세요.';
+    return q.type==='watch'?s.pointer.touch?'대상을 눌러 2초간 관찰하세요.':'우클릭으로 대상을 2초간 관찰하세요.':Contracts.name(q)+'  ·  가까이 있어요.';
   }
   window.Requests={ongoing,pin,job,trust,complete,available,contact,able,confirm,target,ready,action,trait,plan,
     accept,claim,abandon,locked,inspect,capture,pelt,watch,next,near,status,guide,show};

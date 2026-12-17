@@ -212,6 +212,11 @@
     clearInput();if(close)atlas.close();else atlas.open();
     sound.play('page');report(close?'지도를 접었습니다.':'탐험 지도와 의뢰 수첩');ui.sync();
   }
+  function readFromMap(){
+    if(atlas.bookTab<0||atlas.editing)return;
+    const tab=atlas.bookTab,target=atlas.bookTarget;
+    toggleMap();scene.book.open(null,tab,target);
+  }
   function pause(value) {
     if(!playMode()||scene.shop||scene.tutorial?.result)return;
     if(!value)scene.resuming=scene.resetAsked=false;
@@ -972,8 +977,8 @@
     if(atlas.opened){e.preventDefault();atlas.wheel(...guiPoint(e),e.deltaY)}
   },{passive:false});
   canvas.addEventListener('pointermove',e=>{
-    if(scene.book.opened){scene.book.move(...guiPoint(e));return}
-    if(journey.panel){journey.hover=JourneyUI.hit(...guiPoint(e));return}
+    if(scene.book.opened){canvas.style.cursor=scene.book.move(...guiPoint(e))?'pointer':'default';return}
+    if(journey.panel){canvas.style.cursor=JourneyUI.move(journey,...guiPoint(e))?'pointer':'default';return}
     if(atlas.opened){atlas.move(...guiPoint(e));return}
     if(!scene.paused&&!scene.shop&&!scene.arriving&&playMode()){
       const m=scene.meals,[x,y]=guiPoint(e);
@@ -1003,9 +1008,8 @@
     if(atlas.opened){
       canvas.setPointerCapture(e.pointerId);
       const action=atlas.press(...guiPoint(e),e.button);
-      if(action==='close'||action==='book'||action==='journal'){
-        toggleMap();if(action!=='close')scene.book.open(null,action==='journal'?2:0);
-      }
+      if(action==='close')toggleMap();
+      else if(action==='book')readFromMap();
       return;
     }
     if(scene.book.opened){
@@ -1113,13 +1117,13 @@
     if(scene.awaitDeparture||scene.peril.revive&&!scene.paused)return;
     if(scene.book.opened){
       if(e.ctrlKey||e.metaKey||e.altKey)return;
-      e.preventDefault();if(!e.repeat)scene.book.keyDown(e.code);return;
+      e.preventDefault();if(!e.repeat)scene.book.keyDown(e.code,e.shiftKey);return;
     }
     if(atlas.opened){
       if(atlas.editing){atlas.keyDown(e);return}
       if(e.altKey||e.metaKey||e.ctrlKey)return;
       e.preventDefault();
-      if(!e.repeat&&e.code==='KeyN'){toggleMap();scene.book.open();return}
+      if(!e.repeat&&e.code==='KeyN'){readFromMap();return}
       if(!e.repeat&&(e.code==='KeyM'||e.code==='Escape'))toggleMap();
       else atlas.keyDown(e);
       return;
@@ -1140,7 +1144,10 @@
       e.preventDefault();if(!e.repeat)JourneyUI.keydown(journey,e.code);
       return;
     }
-    if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;
+    if(e.target.tagName==='BUTTON'&&(k==='Enter'||k==='Space'))return;
+    if(scene.paused&&!scene.resetAsked&&!e.ctrlKey&&!e.repeat&&ui.switchHelp(k)){
+      e.preventDefault();return;
+    }
     if(![...movement,'ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyC','KeyP','Escape','Space','KeyM','Enter','KeyE','KeyB','KeyR','KeyQ','KeyN','KeyJ','KeyZ','KeyH'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
     if(scene.tutorial?.result){

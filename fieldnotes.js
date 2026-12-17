@@ -7,34 +7,34 @@
   const kinds=Object.keys(Fauna.species);
   const hours={dawn:'새벽',day:'낮',dusk:'해질녘',night:'밤'};
   const pages=[
-    ['길을 여는 법','의뢰와 신뢰',[
-      'N을 눌러 주민 의뢰에서 하나를 고르세요. 주민 위치 찾기로 지도를 펼친 뒤, 마을에서 그 사람을 만나 E로 수락합니다.',
-      '첫 의뢰는 갈대 나루 연구원 윤호의 청둥오리 관찰입니다. 사격 없이 조준경으로 2초간 바라보세요.',
-      '같은 권역의 의뢰를 다섯 건 마치면 전설 개체를 추적할 수 있습니다. 주민에게 보고하면 다음 권역으로 가는 길이 열립니다.']],
+    ['길을 여는 법','주민 의뢰와 신뢰',[
+      ['의뢰 찾기','N으로 수첩을 펴고 의뢰를 고르세요. 주민 위치를 지도에 표시한 뒤 마을에서 E로 대화합니다.','지도 아래의 수첩에서 의뢰를 고르세요. 주민 위치를 표시한 뒤 마을에서 주민을 누르세요.'],
+      ['첫 물살','갈대 나루의 윤호를 만나세요. 청둥오리의 흔적을 읽고 조준경으로 2초간 관찰하세요.'],
+      ['다음 권역 열기','일반 의뢰 다섯 건을 마치면 전설 사냥이 열립니다. 사냥한 뒤 주민에게 보고하세요.']]],
     ['흔적을 읽는 법','발자국부터 보금자리까지',[
-      'Q로 관찰을 켭니다. 표시된 첫 흔적 옆에서 멈춰 E로 살핀 뒤 자국이 향하는 곳을 따라갑니다.',
-      '단서가 서로 다른 동물을 가리키면 E를 한 번 더 눌러 추적 대상을 바꿉니다. 멈춰 서면 발소리와 울음이 잘 들립니다.',
-      '같은 종의 새로운 흔적을 읽거나 다른 개체를 관찰할 때 숙련이 오릅니다. 2, 5, 9점에 성별과 몸무게, 성향을 차례로 구별합니다.']],
-    ['사격과 관찰','바람과 호흡',[
-      'C로 살금살금 걷습니다. 달리면 먼 곳의 동물도 놀랍니다. 경계하면 다가가지 말고 잠시 기다려 보세요.',
-      '동물을 가리키고 우클릭하면 조준경이 열립니다. Shift로 숨을 고른 뒤 왼쪽 클릭으로 쏘세요. 초록은 확정, 노랑은 반반, 빨강은 사거리 밖입니다.',
-      'Z로 쌍안경을 들면 총소리 없이 기록합니다. 특정 개체 의뢰는 해당 개체의 단서를 모두 확인해야 사냥할 수 있습니다.']],
-    ['가죽과 거래','사냥이 끝나면',[
-      '쓰러진 동물에게 다가가 E를 누릅니다. 무두질 중 바늘이 흰 칸을 지날 때 E를 누르면 가죽이 상하지 않습니다.',
-      '의뢰를 마치고 본부에서 B를 누르거나 J로 보급소를 열어 거래합니다. 의뢰용 가죽 한 장은 주민에게 전달할 때까지 따로 둡니다.',
-      '본부와 3단계 이상 쉼터에서 N의 장비 탭을 여세요. 골드나 개량권으로 장비를 한 단계씩 키울 수 있습니다.']],
-    ['식량과 수통','긴 여정을 위한 준비',[
-      'I로 배낭을 엽니다. Alt를 누른 채 마우스로 음식이나 수통을 골라 바로 먹거나 마실 수 있습니다.',
-      '무두질을 하면 가끔 고기가 나옵니다. G로 야영 장비를 펴고 G를 눌러 굽습니다. 가락이 막 끝나는 순간 G를 누르세요.',
-      '물가에서 F를 길게 누르면 물을 마십니다. T로 수통을 채웁니다. 허기가 지면 기운이 더디게 돌아오고 갈증이 나면 금세 지칩니다.']],
+      ['단서 읽기','Q로 흔적을 살피세요. 자국 옆에서 멈춰 E로 조사하고 발끝이 향한 곳을 따라가세요.','관찰을 켜고 흔적 가까이 가세요. 자국을 눌러 조사하고 발끝이 향한 곳을 따라가세요.'],
+      ['목표 구별하기','다른 동물의 흔적이라면 E를 한 번 더 눌러 대상을 바꿉니다. 발소리와 울음도 단서입니다.','다른 동물의 흔적이라면 근처의 다른 자국을 누르세요. 발소리와 울음에도 귀를 기울이세요.'],
+      ['추적 숙련','새 흔적이나 개체를 기록하세요. 숙련 2에 성별, 5에 몸무게, 9에 성향을 알아봅니다.']]],
+    ['사격과 관찰','은신과 호흡',[
+      ['소리 낮추기','C를 누른 채 살금살금 다가가세요. 동물이 경계하면 잠깐 멈춰 기다리세요.','화면 왼쪽을 짧게 끌어 걸으세요. 동물이 경계하면 잠시 멈춰 기다리세요.'],
+      ['숨을 고르고 사격하기','우클릭으로 조준하고 Shift로 숨을 참습니다. 초록은 명중, 노랑은 반반, 빨강은 사거리 밖입니다. 좌클릭으로 쏘세요.','동물을 누르면 조준경이 열립니다. 초록은 명중, 노랑은 반반, 빨강은 사거리 밖입니다. 원 안의 동물을 눌러 쏘세요.','조준하고 사격하기'],
+      ['쌍안경으로 관찰하기','Z로 총을 들지 않고 관찰합니다. 사냥 의뢰에서는 지정 개체의 단서를 모두 읽으세요.','관찰할 때는 조준경으로 동물을 지켜보세요. 원 밖을 누르면 시야를 닫습니다.','조준경으로 관찰하기']]],
+    ['가죽과 거래','사냥을 마친 뒤',[
+      ['가죽 벗기기','쓰러진 동물 옆에서 E를 누릅니다. 바늘이 흰 칸을 지날 때 E를 누르면 가죽이 상하지 않습니다.','쓰러진 동물을 누르면 다가가 무두질합니다. 바늘이 흰 칸을 지날 때 화면을 누르세요.'],
+      ['본부에서 거래하기','의뢰를 마치고 본부에서 B를 누르세요. 주민에게 전달할 가죽은 따로 보관합니다.','의뢰를 마친 뒤 본부를 누르고 보급소에서 거래하세요. 주민에게 줄 가죽은 따로 보관합니다.'],
+      ['장비 개량하기','본부나 3단계 이상 쉼터에서 N으로 장비 탭을 엽니다. 개량권이 있으면 골드보다 먼저 씁니다.','본부나 3단계 이상 쉼터에서 수첩의 장비 탭을 여세요. 개량권이 있으면 골드보다 먼저 씁니다.']]],
+    ['식량과 수통','여행에 필요한 식량',[
+      ['배낭과 바로 먹기','I로 배낭을 엽니다. Alt를 누른 채 음식이나 수통을 가리키고 키를 놓으면 바로 먹거나 마십니다.','배낭에서 음식을 골라 먹을 수 있습니다. 바로 먹기를 누르면 음식과 수통이 주위에 펼쳐집니다.'],
+      ['고기 굽기','무두질을 하면 가끔 고기가 나옵니다. G로 화로를 펼치고 다시 눌러 구우세요. 가락이 끝날 때 G로 꺼냅니다.','무두질하면 가끔 고기를 얻습니다. 굽기를 눌러 화로를 펼치고 고기를 구우세요. 가락이 끝날 때 꺼내세요.'],
+      ['물 보충하기','물가에서 F를 길게 누르면 물을 마십니다. T로 수통을 채우세요. 목이 마르면 더 빨리 지칩니다.','물가에서 마시기를 길게 누르면 물을 마십니다. 채우기를 눌러 수통을 채우세요.']]],
     ['쉼터와 이동','숲에 두고 온 집',[
-      'M으로 지도를 펼치고 텐트 자리를 찾으세요. J로 텐트를 치면 불을 피우고 새벽, 한낮, 해질녘, 밤까지 쉴 수 있습니다.',
-      '목재 1개씩 써서 2단계 조리대와 3단계 창고를 지으세요. 창고에 가죽을 맡기거나 붕대를 만듭니다.',
-      '목재 1개를 더 써서 4단계로 키우면 본부와 빠른 이동이 열립니다. 5단계 오두막은 목재 3개가 들며 전리품을 전시합니다.']],
+      ['텐트 치기','M으로 야영지를 찾아 J로 텐트를 칩니다. 모닥불 곁에서 원하는 시간대까지 쉴 수 있습니다.','지도에서 야영지를 찾아가세요. 빈터를 눌러 텐트를 치고 모닥불 곁에서 쉬세요.'],
+      ['조리대와 창고','목재 한 묶음씩으로 2단계 조리대와 3단계 창고를 지으세요. 창고에서 붕대도 만들 수 있습니다.'],
+      ['빠른 이동과 전시','4단계는 목재 하나가 들고 본부와 다른 쉼터로 이동할 수 있습니다. 목재 세 개로 5단계 오두막을 지어 전리품을 전시하세요.']]],
     ['밤과 부상','불가로 돌아올 시간',[
-      '여울강과 범바위 늪에서는 물 위의 눈과 잔물결을 살피세요. 물을 마실 때 악어가 가까이 있을 수 있습니다.',
-      '밤에 짐승이 몸을 낮추며 으르렁거리면 옆으로 달려 피합니다. 불이 켜진 쉼터나 마을로 물러서세요.',
-      'H로 붕대를 감으면 출혈이 멎습니다. 쉼터에서 쉬면 부상과 체온이 회복됩니다. 체력이 다하면 구조대가 본부로 옮깁니다.']],
+      ['강기슭의 악어','여울강과 범바위 늪에서 물을 마실 때는 물 위로 드러나는 눈과 잔물결을 살피세요.'],
+      ['밤에 피할 곳','짐승이 몸을 낮추면 옆으로 달려 피하세요. 불을 피운 쉼터나 가까운 마을로 물러서세요.'],
+      ['부상과 구조','H로 붕대를 감아 출혈을 멎게 하세요. 쉼터에서 쉬면 부상이 낫습니다. 쓰러지면 구조대가 본부로 옮깁니다.','붕대를 눌러 출혈을 멎게 하세요. 쉼터에서 쉬면 부상이 낫습니다. 쓰러지면 구조대가 본부로 옮깁니다.']]],
     ['탐험 기록','걷고 만난 곳들',[]],
     ['숲의 기억','풍경 기록',[]]
   ];
@@ -122,40 +122,43 @@
   function gear(g,s,b,d){
     const {text,lines,rule,button,action,rect,cut,green,dull,cream,red,ink}=d,c=s.frontier;
     const value=Gear.all.reduce((v,it)=>v+Gear.rank(s,it.id),0);
-    text('장비 개량',100,112,23);text(value+' / 40 단계',441,113,16,green,'right');
+    text('장비 개량',100,112,23);text(value+' / 40',441,113,16,green,'right');
     rule(100,132,341);
     Gear.all.forEach((it,i)=>{
       const y=139+31*i,n=Gear.rank(s,it.id);
       const color=left(b,d,i,y,30),on=b.index===i;
       tool(g,it.id,116,y+14,1);
       text(it.name,140,y+16,16,color);
-      text(!n&&i===0?'미보유':Gear.tiers[n],303,y+16,15,on?'#f8d890':dull,'right');
+      text(!n&&i===0?'없음':Gear.tiers[n],303,y+16,15,on?'#f8d890':dull,'right');
       for(let j=0;j<4;j++){
         cut(318+j*29,y+9,24,12,on?'#20362a':'#946038',2);
         rect(320+j*29,y+11,20,8,n>j?on?'#ffd071':green:on?'#748373':'#cda869');
         rect(320+j*29,y+11,20,2,n>j?'#fff1b095':'#f5d49e68');
       }
     });
-    rule(100,458,341);text('↑ ↓ 선택     E 개량     Tab 다음 쪽',271,478,14,dull,'center');
+    rule(100,458,341);d.shortcuts([['↑ ↓','선택'],['E','개량'],['Tab','다음 탭'],['N','닫기']]);
     const item=Gear.all[b.index],n=Gear.rank(s,item.id),price=Gear.cost(s,item),err=Gear.reason(s,item);
     text(Gear.field(s)?'작업대':'장비 목록',515,68,18,green);
-    text(s.wallet.gold+' G   ·   개량권 '+c.vouchers,800,68,16,dull,'right',188);
+    text(MenuArt.coins(s.wallet.gold)+'  ·  개량권 '+c.vouchers+'장',802,68,16,dull,'right',197);
     rule(516,91,345);
     cut(517,110,95,94,'#ae7540',6);cut(519,112,91,90,'#f6dfad',5);cut(521,114,87,86,'#cea875',5);
     tool(g,item.id,565,157,3);
-    text(item.name,632,135,24);text(!n&&!item.index?'보유하지 않음':Gear.tiers[n]+'  ·  '+n+' / 4',632,171,17,green);
+    text(item.name,632,135,24);text(!n&&!item.index?'미보유':Gear.tiers[n]+'  ·  '+n+' / 4',632,171,17,green);
     lines(item.desc,519,233,341,16,21);
-    rule(516,298,345);
-    text('현재',520,320,16,dull);text(item.effect(n),858,320,17,ink,'right');
-    text(n===4?'완성':'다음 단계',520,350,16,green);text(n===4?'모든 개량을 마쳤습니다.':item.effect(n+1),858,350,17,green,'right');
-    rule(516,369,345);
-    text(b.notice||err||'개량 시 새 장비를 바로 착용합니다.',688,398,16,b.notice?green:err?red:dull,'center',337);
-    const doFit=()=>{b.notice=Gear.fit(s,item)};
+    cut(517,292,344,79,'#95653320',4);
+    text('현재 효과',530,313,16,dull);text(item.effect(n),847,313,16,ink,'right',215);
+    rule(530,331,318);
+    text(n===4?'개량 완료':'다음 단계',530,351,16,green);
+    text(n===4?'최고 단계':item.effect(n+1),847,351,17,green,'right',215);
+    const message=b.notice||(n===4?'모든 개량을 마쳤습니다.':err||'개량한 장비는 바로 착용합니다.');
+    text(message,688,398,16,b.notice||n===4?green:err?red:dull,'center',337);
+    const doFit=()=>{if(!err)b.notice=Gear.fit(s,item)};
     action(doFit);
     button(517,427,343,41,n===4?'개량 완료':(n===0&&!item.index?'마련하기':'한 단계 개량')+'  ·  '+(price?price+' G':'개량권 1장'),doFit,true,!!err);
   }
   // Render the animal at an integer pixel scale on a little habitat card.
-  function plate(g,b,d,k,coat){
+  function habitat(g,d,k,coat,time,left=517,top=106){
+    g.save();g.translate(left-517,top-106);
     const {cut,rect}=d,water=Fauna.species[k].water,snow=Fauna.species[k].areas==='5';
     cut(517,106,344,124,'#ab784b',4);cut(519,108,340,120,'#ffe6b5',4);
     const sky=snow?'#bec9bb':water?'#bfc5a0':'#e0c690';
@@ -179,32 +182,44 @@
     const [w,h]=Wildlife.sizes[k],z=min(4,198/w,91/h);
     const blob=R(w*z*.43);
     rect(689-blob,209,blob*2,4,'#50432751');rect(695-blob,213,blob*2-11,2,'#50432730');
-    g.translate(689,211);g.scale(z,z);Wildlife.draw(g,k,0,0,-1,'idle',b.time*.45,0,0,'idle',coat);
-    g.restore();
+    g.translate(689,211);g.scale(z,z);Wildlife.draw(g,k,0,0,-1,'idle',time*.45,0,0,'idle',coat);
+    g.restore();g.restore();
   }
   const special={deer:['star'],boar:['ash'],fox:['moon'],rabbit:['soot'],crane:['silk']};
+  const formsFor=k=>[k,...(special[k]||[]),...Fauna.archive.filter(v=>v[1]===k).map(v=>v[0])];
+  function locate(b,target){
+    if(b.tab===3&&target.point){b.index=8;b.page=target.id;return}
+    const i=kinds.indexOf(target.kind);
+    if(b.tab!==2||i<0)return;
+    b.index=i%9;b.page=F(i/9);
+    b.form=Math.max(0,formsFor(target.kind).indexOf(target.coat));
+  }
   function journal(g,s,b,d){
     const {text,lines,button,rule,action,green,dull,red,ink,cream}=d;
     const c=s.frontier;
     button(99,95,33,30,'‹',()=>changePage(b,-1));button(409,95,33,30,'›',()=>changePage(b,1));
     text('사냥 일지   '+(b.page+1)+' / 3',271,111,21,ink,'center');
-    text('기록한 종  '+Object.keys(c.records).length+' / '+kinds.length,100,145,16,green);
-    text('빛깔  '+c.album.filter(k=>Quests.coats[k]).length+'종',440,145,16,dull,'right');
+    text('기록 '+Object.keys(c.records).length+' / '+kinds.length+'  ·  빛깔 '+c.album.filter(k=>Quests.coats[k]).length+'종',102,145,15,green,'left',209);
+    text('관찰',344,145,15,dull,'center');text('사냥',411,145,15,dull,'center');
     rule(100,160,341);
     const list=kinds.slice(9*b.page,9*b.page+9);
     list.forEach((k,i)=>{
       const y=165+i*32,col=left(b,d,i,y,31),on=b.index===i,entry=c.records[k];
       text(String(9*b.page+i+1).padStart(2,'0'),113,y+16,15,on?'#f6d682':red);
       text(Fauna.species[k].name,146,y+16,16,col,'left',160);
-      const value=entry?'관찰 '+entry.observed+'  사냥 '+entry.hunted:c.skills[k]?'흔적 확인':'미기록';
-      text(value,430,y+16,15,on?cream:entry?green:dull,'right');
+      const color=on?cream:entry?green:dull;
+      if(!entry&&c.skills[k])text('흔적 확인',378,y+16,15,color,'center');
+      else{
+        text(entry?entry.observed:'-',344,y+16,16,color,'center',62);
+        text(entry?entry.hunted:'-',411,y+16,16,color,'center',62);
+      }
     });
-    rule(100,458,341);text('← → 쪽 이동     ↑ ↓ 선택     E 빛깔',271,477,14,dull,'center');
+    rule(100,458,341);d.shortcuts([['← →','쪽'],['↑ ↓','선택'],['E','빛깔'],['N','닫기']]);
     const k=list[b.index],entry=c.records[k],a=Fauna.species[k];
-    const forms=[k,...(special[k]||[]),...Fauna.archive.filter(v=>v[1]===k).map(v=>v[0])];
+    const forms=formsFor(k);
     const j=b.form||0,form=forms[j]||k,seen=c.album.includes(form)||s.atlas.data.journal[form]?.level>=2;
     text(a.name,518,67,21,green);text((a.water?'물가  ·  ':'')+(a.nocturnal?'야행성':'주행성'),800,68,16,dull,'right');rule(516,91,345);
-    plate(g,b,d,k,!j||!seen?null:form);
+    habitat(g,d,k,!j||!seen?null:form,b.time);
     const turn=n=>{b.form=(j+forms.length+n)%forms.length};
     button(517,238,33,27,'‹',()=>turn(-1));button(828,238,33,27,'›',()=>turn(1));
     text((j?seen?Quests.coats[form]:'미발견 빛깔':'기본형')+'  ·  '+(j+1)+' / '+forms.length,689,253,17,ink,'center',266);
@@ -213,20 +228,20 @@
     const lv=Gear.grade(s,k),skill=c.skills[k]||0;
     text('추적 숙련  '+skill,518,298,17,green);
     text(['발자국','성별 구분','몸무게 추정','성향 판별'][lv],858,298,16,green,'right');
-    text('최대 몸무게',518,324,16,dull);text(entry?entry.best+' kg':'기록 대기',858,324,17,ink,'right');
-    text('최근 만남',518,350,16,dull);text(entry?hours[entry.period]+'  ·  '+entry.last:'조준경 또는 쌍안경으로 관찰',858,350,16,ink,'right',247);
+    text('최대 몸무게',518,324,16,dull);text(entry?entry.best+' kg':'미확인',858,324,17,ink,'right');
+    text('최근 만남',518,350,16,dull);text(entry?hours[entry.period]+'  ·  '+entry.last:'아직 관찰하지 않음',858,350,16,ink,'right',247);
     rule(516,371,345);
     const areas=[...a.areas].map(v=>Districts.areas[+v].name);
     lines('서식지   '+areas.join(' · '),518,393,342,15,20,dull);
     const facts=a.water?'새벽과 해 질 무렵 물가에 남은 자국을 살피세요.':a.predator?'사냥감의 잔해 뒤에 보금자리가 있을 수 있습니다.':a.bird?'떨어진 깃털 근처에서 날갯소리를 들어 보세요.':'풀잎이 누운 방향을 따라 먹이 터를 찾아보세요.';
     d.cut(518,425,51,50,'#ae814a',4);d.cut(520,427,47,46,'#d7b579',3);
     Trails.imprint(g,k,543,450,38);
-    lines(c.lessons.includes(k)||lv?facts:'이 발자국을 찾으면 근처에서 멈춰 E로 흔적을 조사하세요.',583,440,274,15,21,green);
+    lines(c.lessons.includes(k)||lv?facts:s.pointer.touch?'관찰을 켜고 발자국 옆에서 자국을 눌러 보세요.':'발자국 옆에서 멈춘 뒤 E를 눌러 흔적을 조사하세요.',583,440,274,15,21,green);
   }
   function guide(g,s,b,d){
     const {text,lines,rule,green,dull,red,ink,cream,cut,rect}=d,c=s.frontier;
     text('야외 길잡이',100,112,23);
-    text('제 '+(b.index+1)+' 장',441,113,16,green,'right');
+    text('제'+(b.index+1)+'장',441,113,16,green,'right');
     rule(100,135,341);
     pages.forEach(([name],i)=>{
       const y=141+i*31,color=left(b,d,i,y,30);
@@ -240,12 +255,15 @@
     text('갈빛 사냥꾼',517,68,18,green);rule(516,91,345);
     text(name,517,125,24,ink);
     if(paras.length){
-      let y=162;
-      for(const p of paras){
-        cut(518,y-4,8,8,red,3);
-        y=lines(p,539,y,318,16,21,ink)+21;
-      }
-      rule(516,441,345);text('↑ ↓ 장 이동    Tab 다음 쪽    N 닫기',689,465,15,dull,'center');
+      paras.forEach(([title,body,touchBody,touchTitle],i)=>{
+        const touch=s.pointer.touch;
+        const y=161+95*i;
+        cut(517,y-10,21,20,green,3);text(String(i+1),527,y,15,cream,'center');
+        text(touch&&touchTitle||title,547,y,17,green);
+        lines(touch&&touchBody||body,519,y+26,340,16,20,ink);
+      });
+      rule(516,441,345);
+      d.shortcuts([['↑ ↓','선택'],['Tab','다음 탭'],['N','닫기']],689,465);
     }else{
       const sites=s.journey.camps,built=sites.filter(o=>o.built).length;
       const recent=c.log.slice(0,3);
@@ -268,5 +286,5 @@
     if(b.tab===2)journal(g,s,b,d);
     if(b.tab===3)guide(g,s,b,d);
   }
-  window.FieldNotes={tabs,render,key,reward:Gear.reward};
+  window.FieldNotes={tabs,render,key,habitat,locate,reward:Gear.reward};
 })();
