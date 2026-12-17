@@ -97,7 +97,7 @@
     return {kind,x,y,face,meta:species[kind],phase:rand(.1,7),state:'idle',time:rand(.55,2.9),vx:0,vy:0,flight:0,
       warning:0,calm:arrive?1.4:0,spawn:arrive?.32:0,step:0,alive:true};
   }
-  function prepare(day,savedSeed,plan,skipIntro=false,archive) {
+  function prepare(day,savedSeed,plan,deferStart=false,archive) {
     clearInput();
     if(!scene.tutorial&&day>1&&scene.frontier)Frontier.saveCamps(scene);
     scene.frontier=Frontier.create(archive??(day>1?scene.frontier:null));
@@ -121,7 +121,7 @@
       bodies:[],near:null,bodyHover:null,work:null,reward:null,fieldDone:false,focus:0,shop:false,
       trace:null,bonus:0,marks:animals,hero,labels:[],alert:'',hintTime:0,phase:0,hover:null});
     if(scene.frontier.active?.body&&!scene.frontier.active.fulfilled)scene.bodies.push({...scene.frontier.active.body});
-    scene.arriving=true;scene.awaitDeparture=false;scene.intro=0;scene.fullscreenError='';
+    scene.arriving=false;scene.awaitDeparture=false;scene.intro=0;scene.fullscreenError='';
     Object.assign(scene,{reading:null,compared:null,explanation:0,listening:0,heard:'',listenFor:0});
     scene.tracking=false;scene.lens=null;scene.track=null;scene.region=Land.location(hero.x,hero.y);
     scene.placeTime=0;scene.regionWait=0;scene.observation=0;
@@ -152,15 +152,26 @@
         scene.region=Land.location(hero.x,hero.y);scene.placeTime=4.2;scene.track=scene.trace=scene.compared=null;
         Weather.reset(scene);roaming.pass(elapsed,true);ui.sync();
       },
-      returnAlone(skip){
-        if(skip){disembark();begin()}
-        else{scene.arriving=true;scene.intro=0;sound.drive(0);ui.sync()}
-      }
+      returnAlone:arrive
     },archive!==undefined||day>1);
     if(!scene.tutorial)atlas.reset();
-    report(day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
-    if(!skipIntro)sound.drive(0);
-    ui?.sync();
+    if(deferStart)ui.sync();
+    else startDay();
+  }
+  // The title waits for a gesture. The first night happens before the
+  // expedition, so neither the jeep nor the field clock runs during it.
+  function startDay(){
+    if(!scene.tutorial&&scene.day===1&&!scene.tale.films.includes('prologue')){
+      sound.drive();
+      scene.tale.play('prologue');
+      report('프롤로그 · 불가의 약속. Esc로 건너뛰기.');
+    }else arrive();
+  }
+  function arrive(){
+    scene.arriving=true;scene.intro=0;
+    sound.drive(0);
+    report(scene.day+'일차, 남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
+    ui.sync();
   }
   function depart(){
     if(!scene.awaitDeparture)return;
@@ -169,21 +180,24 @@
     sound.unlock();
     requestAnimationFrame(frame);
     if(scene.resuming){pause(false);return}
-    sound.drive(0);
-    report('남쪽 습지에 도착 중입니다. Enter로 건너뛰기.');
-    ui.sync();
+    startDay();
   }
   function disembark(){
     sound.drive();
-    scene.intro=Arrival.duration;scene.arriving=false;scene.placeTime=3.8;
+    scene.intro=Arrival.duration;
+    const first=!scene.tutorial&&scene.tutorialDue&&scene.day===1;
+    // A closed tab during practice resumes at the end of this one arrival.
+    // Never write the practice inventory or route into the expedition.
+    if(first)Expedition.save(scene);
+    scene.arriving=false;scene.placeTime=3.8;
     scene.quest.card=7;
-    if(!scene.tutorial&&scene.tutorialDue&&scene.day===1){startLesson(true);return}
+    if(first){startLesson(true);return}
     if(scene.tutorial){
       scene.mode='play';
       Tutorial.tick(scene,0,report);Doyun.tick(scene,0);
       updateAim();ui.sync();return;
     }
-    if(scene.day===1&&!scene.tale.films.includes('prologue')){scene.tale.play('prologue');return}
+    scene.saveRequested=true;
     report(scene.tale.guided?'이야기 수첩은 L, 지도는 M으로 펼칩니다. '+scene.tale.current.hint:
       scene.day+'일차 의뢰, '+scene.quest.name+'. Q로 관찰하고 E로 흔적을 조사하세요.');
     updateAim();ui.sync();
@@ -195,10 +209,11 @@
       expedition={state:{...scene},camera:{...cam},particles,missiles,rings,sparks,
         inputClock,stageAge,freeze,gust:Weather.gust};
     }
-    scene.tutorial=Tutorial.create(first||scene.tutorial?.first||expedition.state.arriving);
+    scene.tutorial=Tutorial.create(first||scene.tutorial?.first||
+      (expedition.state.arriving&&expedition.state.day===1&&expedition.state.tutorialDue));
     journey=scene.journey=makeJourney();car=journey.car;
-    prepare(1,1,scene.tutorial.plan,first);
-    if(first)disembark();
+    prepare(1,1,scene.tutorial.plan,scene.tutorial.first);
+    if(scene.tutorial.first)disembark();
   }
   function leaveLesson(){
     if(!scene.tutorial||!expedition)return;
@@ -214,11 +229,8 @@
     journey=scene.journey;car=journey.car;
     hero=scene.hero;animals=scene.marks;roaming=scene.roaming;
     pointer.x=pointer.sx+cam.x;pointer.y=pointer.sy+cam.y;pointer.inside=false;
-    if(first&&scene.day===1&&!scene.tale.q.memories.includes('prologue')){
-      scene.awaitDeparture=scene.paused=scene.arriving=false;
-      scene.intro=Arrival.duration;scene.tale.play('prologue');
-    }else if(scene.arriving){
-      scene.awaitDeparture=scene.paused=false;
+    if(first||scene.arriving){
+      scene.awaitDeparture=scene.paused=scene.resuming=false;
       disembark();
     }else{
       if(!scene.work&&!journey.busy&&!scene.meals.cook){scene.paused=false;scene.resuming=false}
@@ -319,9 +331,9 @@
   });
   const restoreGame=()=>{
     const snapshot=Expedition.read();
-    if(!snapshot){prepare(1);return}
+    if(!snapshot){prepare(1,undefined,undefined,true);return}
     try{
-      prepare(snapshot.day+Number(snapshot.next),snapshot.runSeed||(snapshot.next?undefined:0),snapshot.plan,false,snapshot.frontier||{});
+      prepare(snapshot.day+Number(snapshot.next),snapshot.runSeed||(snapshot.next?undefined:0),snapshot.plan,true,snapshot.frontier||{});
       if(Expedition.restore(scene,snapshot)){
         scene.tale.cat?.bind();
         stageAge=scene.phase;
@@ -330,13 +342,13 @@
       }
     }catch{}
     // Discard only the incompatible expedition, never the map or the wallet.
-    Expedition.clear();scene.tutorialDue=!storage.get('tutorial.v1');prepare(1);
+    Expedition.clear();scene.tutorialDue=!storage.get('tutorial.v1');prepare(1,undefined,undefined,true);
   };
   restoreGame();
   // Show the opening on initial launch, never between days or after a
   // restart from the pause menu. Older saves get the new film once.
   const seenOpening=!!storage.get('opening.v1');
-  if(scene.arriving||!seenOpening){
+  if(!scene.resuming||!seenOpening){
     scene.awaitDeparture=true;
     ui.sync();
     showOpening({
@@ -970,7 +982,7 @@
         g.save();
         const behind=o=>o&&o.y<a.y&&o.y>a.y-44&&abs(o.x-a.x)<44;
         if(!scene.arriving&&!journey.mounted&&(behind(hero)||behind(scene.hover)||scene.bodies.some(behind)))g.globalAlpha=.42;
-        if(scene.arriving)Arrival.draw(hunterLayer(a.x-54,a.y,171,92),scene.intro,!!scene.tutorial||scene.day===1&&!scene.tale.films.includes('prologue'));
+        if(scene.arriving)Arrival.draw(hunterLayer(a.x-54,a.y,171,92),scene.intro,!!scene.tutorial&&!scene.tutorial.first);
         else Arrival.vehicle(journey.mounted?hunterLayer(a.x,a.y,90,82):g,car,t,scene.sun.night+scene.sun.amber*.27);
         g.restore();
       }else if(a.companion){oval(a.x,a.y,10,2,'#35282355');Doyun.draw(g,a.x,a.y,t,a)}

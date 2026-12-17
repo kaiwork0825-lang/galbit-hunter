@@ -235,7 +235,7 @@
       word('손상 '+t.result.damage+'%',627,238,16,cream,'right');
       word('요리와 배낭, 수통 사용까지 마쳤어요!',480,282,16,'#ffdc91');
       word('연습용 가죽과 음식은 여기에 남겨 둡니다.',480,311,16,cream);
-      button('finishLesson',t.first?'도윤과 야영하기':'탐험으로 돌아가기',true);
+      button('finishLesson',t.first?'1장 시작하기':'탐험으로 돌아가기',true);
     }
     return {controls,lesson,complete};
   }

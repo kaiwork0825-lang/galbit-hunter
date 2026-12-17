@@ -60,6 +60,19 @@
     '흐르는 물이 있네. 수통도 채우자.',
     '오늘 저녁은 근사하겠는데.'
   ];
+  // On the return to the marsh the hunter is alone. These are remembered
+  // lessons. Doyun only follows the player in the separate practice flashback.
+  const memories=[
+    '풀잎이 누운 자리를 봐. 발자국이 있을 거야.',
+    '발굽 끝이 향한 쪽으로 따라가 봐.',
+    '네가 먼저 멈추면 녀석도 걸음을 멈춰.',
+    '어깨에 힘 빼고, 천천히.',
+    '가죽은 서두르면 상해. 칼을 눕혀 봐.',
+    '노래의 마지막 음이 들리면 고기를 꺼내.',
+    '두고 먹을 건 배낭에 넣어 둬.',
+    '흐르는 물을 만나면 수통도 채워 둬.',
+    '목이 마르기 전에 한 모금씩 마셔.'
+  ];
   function arrival(g,t){
     const u=min(1,max(0,(t-2.52)/1.62)),hop=min(1,max(0,(t-2.24)/.43));
     const x=-20-22*sin(u*2.4)+72*u*u,y=-3+hop*10-5*sin(hop*3.14)+11*u;
@@ -70,8 +83,14 @@
     }
   }
   function tick(s,dt){
-    const t=s.tutorial,b=t.buddy??={x:215,y:496,face:1,up:true,moving:false,stride:0,part:-1,time:0};
-    const part=Tutorial.stage(s),h=s.hero;
+    const t=s.tutorial,part=Tutorial.stage(s),h=s.hero;
+    if(t.first){
+      const a=t.memory??={part:-1,time:0};
+      if(part!==a.part){a.part=part;a.time=4.6}
+      else a.time=max(0,a.time-dt);
+      return;
+    }
+    const b=t.buddy??={x:215,y:496,face:1,up:true,moving:false,stride:0,part:-1,time:0};
     if(part!==b.part){
       b.part=part;b.time=4.6;
       if(part===1||part===7)MarshAudio.play('whistledown',-.18);
@@ -93,8 +112,18 @@
     if(!s.arriving&&b&&!s.meals.modal&&!s.work&&!s.lens)actors.push({...b,companion:true});
   }
   function prompt(g,s,{word,cut,rect}){
-    const a=s.tutorial?.buddy;
+    const a=s.tutorial?.memory||s.tutorial?.buddy;
     if(!a||s.lens||s.meals.modal||s.work||a.time<=0||s.tracking&&s.reading)return;
+    if(s.tutorial.first){
+      if(s.meals.action||s.tracking&&s.trace)return;
+      const line='“'+memories[a.part]+'”';
+      const w=R(MenuArt.width(g,line,17,'journal'))+36,x=R(480-w/2);
+      g.save();g.globalAlpha=min(1,a.time*2,(4.6-a.time)*3);
+      cut(x,413,w,58,'#17151be0',4);
+      word('도윤이 하던 말',480,428,14,'#bde2bc','center',1,'journal');
+      word(line,480,453,17,'#fff0c9','center',1,'journal');
+      g.restore();return;
+    }
     const line=lines[a.part],mx=(a.x-s.cam.x)*2,my=(a.y-s.cam.y)*2;
     const w=R(MenuArt.width(g,line,15))+67,x=max(12,min(946-w,mx-w*.5));
     const hero=(s.hero.y-s.cam.y)*2;

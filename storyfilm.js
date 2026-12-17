@@ -131,24 +131,24 @@
       if(!m.replay){t.q.pending=m.film;s.saveRequested=true}
     }else director(m).start(s,t,m);
   }
-  function finish(s,t,m,skip=false){
+  function finish(s,t,m){
     if(t.modal!==m)return;
     if(m.replay){t.close();return}
     if(m.film==='prologue'){
       t.q.pending=null;
       if(!t.q.memories.includes(m.film))t.q.memories.push(m.film);
-      t.close();t.events.returnAlone(skip);return;
+      t.close();t.events.returnAlone();return;
     }
     t.advance();
   }
   function key(s,t,m,code){
     if(m.film==='prologue'){
-      if(['Enter','Escape','Space','KeyE'].includes(code))finish(s,t,m,true);
+      if(['Enter','Escape','Space','KeyE'].includes(code))finish(s,t,m);
     }else director(m).key(s,t,m,code);
   }
   function move(s,t,m,x,y){if(m.film!=='prologue')director(m).move(s,t,m,x,y)}
   function press(s,t,m,x,y,b){
-    if(m.film==='prologue'){if(b)finish(s,t,m,true);return}
+    if(m.film==='prologue'){if(b)finish(s,t,m);return}
     director(m).press(s,t,m,x,y,b);
   }
   function tick(s,t,m,dt){

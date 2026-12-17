@@ -104,7 +104,9 @@ async function run(){
     const arrival=async()=>{
       await tick(.25);
       if(await page.evaluate(()=>scene.awaitDeparture))await tap('Enter');
-      await tap('Enter');await tap('Enter');
+      if(await page.evaluate(()=>scene.tale.modal?.film==='prologue'))await tap('Enter');
+      if(await page.evaluate(()=>scene.arriving))await tap('Enter');
+      if(await page.evaluate(()=>scene.mode==='ready'))await tap('Enter');
       assert.equal(await page.evaluate(()=>scene.mode),'play');
     };
     // Put the player at a known test site. The observations, timing checks,
@@ -144,9 +146,9 @@ async function run(){
     if(expansion||walk||menus||story){
       const ev=(fn,arg)=>page.evaluate(fn,arg);
       const enter=async()=>{
-        await tick(.2);await tap('Enter');await tick(.2);await tap('Enter');
+        await arrival();
         if(await ev(()=>!!scene.tutorial))await click('skipLesson');
-        await tap('Enter');await tick(.3);
+        await tick(.3);
       };
       await require(story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
         page,ev,enter,tick,key,tap,hold,place,hud,click,reload,right:rightClick
@@ -165,7 +167,11 @@ async function run(){
     await waitFor(()=>!titleArt.hidden && !depart.hidden);
     assert(await page.evaluate(()=>scene.awaitDeparture&&film.paused));
     await tap('Enter');await tick(.1);
-    assert(await page.evaluate(()=>opening.hidden&&!scene.awaitDeparture&&scene.arriving&&scene.intro>0));
+    assert(await page.evaluate(()=>opening.hidden&&!scene.awaitDeparture&&scene.tale.modal?.film==='prologue'
+      &&!scene.arriving&&!scene.tutorial&&scene.intro===0));
+    // Test the title button on a second fresh launch. The story suite
+    // separately checks resuming this exact prologue after a reload.
+    await page.evaluate(()=>{scene.awaitDeparture=true;localStorage.clear()});
     await page.reload();
     await waitFor(()=>film.currentTime>=7.54&&!depart.hidden);
     await waitFor(()=>film.ended&&!titleArt.hidden);
@@ -175,8 +181,13 @@ async function run(){
     assert(await page.evaluate(()=>opening.hidden&&!playfield.inert&&!scene.awaitDeparture&&!scene.paused&&film.paused));
     console.log('10s intro, shortcut, idle title and one-click start passed');
     const hasSound=()=>page.waitForFunction(()=>MarshAudio.state()==='playing'&&level()>.0006,null,{polling:35,timeout:3500});
+    assert(await page.evaluate(()=>scene.tale.modal?.film==='prologue'&&!scene.arriving&&!scene.tutorial));
+    await tick(.6);
     await hasSound();
-    assert(await page.evaluate(()=>scene.arriving&&scene.intro>0));
+    await tap('Escape');
+    assert(await page.evaluate(()=>scene.arriving&&scene.intro>0&&!scene.tale.modal&&!scene.tutorial
+      &&scene.tale.films.includes('prologue')));
+    await hasSound();
     await tap('Escape');await page.locator('#sound').click();await tick(.1);
     await page.waitForFunction(()=>MarshAudio.state()==='muted'&&meter.context.state==='suspended',null,{polling:35,timeout:3000});
     assert.equal(await page.evaluate(()=>level()),0);
@@ -188,7 +199,9 @@ async function run(){
     // Play through onboarding with the real inputs, including a missed
     // check, without repositioning the player or writing to the expedition.
     await tick(5.5);
-    assert(await page.evaluate(()=>scene.tutorial?.first&&!scene.arriving&&scene.phase===0));
+    assert(await page.evaluate(()=>scene.tutorial?.first&&scene.tutorial.memory&&!scene.tutorial.buddy&&!scene.arriving&&scene.phase===0));
+    const atBridge=await page.evaluate(()=>localStorage.getItem('goldmarsh.expedition.v1'));
+    assert.equal(JSON.parse(atBridge).frontier.story.memories[0],'prologue');
     await tap('m');
     assert(await page.evaluate(()=>scene.atlas.opened&&skipLesson.hidden));
     await tap('m');
@@ -238,9 +251,11 @@ async function run(){
     await quick('water');
     assert(await page.evaluate(()=>scene.meals.stock.water===800&&scene.meals.hydration===62));
     assert(await page.evaluate(()=>scene.tutorial?.result&&!scene.wallet.items.length&&!scene.wallet.gold
-      &&!scene.phase&&!scene.score&&!scene.atlas.data.habitats.length&&!Expedition.read()));
-    await click('finishLesson');await tap('Enter');
-    assert(await page.evaluate(()=>!scene.tutorial&&scene.quest.count===0&&scene.quest.sites.length===3));
+      &&!scene.phase&&!scene.score&&!scene.atlas.data.habitats.length));
+    assert.equal(await page.evaluate(()=>localStorage.getItem('goldmarsh.expedition.v1')),atBridge);
+    await click('finishLesson');
+    assert(await page.evaluate(()=>!scene.tutorial&&!scene.arriving&&!scene.tale.modal&&scene.tale.guided
+      &&scene.quest.count===0&&scene.quest.sites.length===3&&Expedition.read().arrival===undefined));
     assert(await page.evaluate(()=>scene.meals.stock.water===400&&!scene.meals.stock.raw&&!scene.meals.stock.char));
     console.log('All nine tutorial stages, charcoal retry, practice satchel and restoration passed');
     // Exercise all 8 x 8 start and habitat combinations for each contract.
@@ -353,7 +368,7 @@ async function run(){
     await tap('Escape');
     const beforePractice=await page.evaluate(()=>localStorage.getItem('goldmarsh.expedition.v1'));
     await click('tutorial');await tick(5.3);
-    assert(await page.evaluate(()=>scene.tutorial&&!scene.journey.mounted));
+    assert(await page.evaluate(()=>scene.tutorial?.buddy&&!scene.tutorial.first&&!scene.journey.mounted));
     await tap('q');await hold('d',.7);await tap('e');await tick(1.4);await tap('Escape');
     assert.equal(await page.evaluate(()=>localStorage.getItem('goldmarsh.expedition.v1')),beforePractice);
     await click('tutorial');await tick(5.3);
@@ -373,7 +388,9 @@ async function run(){
     await tap('Escape');
     assert(await page.evaluate(()=>!scene.resetAsked&&scene.paused));
     assert.equal(await page.evaluate(()=>scene.runSeed),initial[0]);
-    await click('restart');await click('confirmRestart');await arrival();
+    await click('restart');await click('confirmRestart');
+    assert(await page.evaluate(()=>scene.tale.modal?.film==='prologue'&&!scene.arriving&&!scene.tutorial));
+    await arrival();
     assert.equal(await page.evaluate(()=>scene.tutorial),null);
     const reroll=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
     initial.forEach((v,i)=>assert.notDeepEqual(v,reroll[i]));

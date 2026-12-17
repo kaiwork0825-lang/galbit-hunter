@@ -96,6 +96,16 @@
     const meals=Backpack.create(g,s,{rect,word,plate,icon,key,cut});
     const guide=FieldGuide.create(g,s,{rect,word,plate,icon,key,cut,button,positions,hot:id=>hover===id});
     function introHint(){
+      // Fade up from the black "months later" card, without holding the jeep.
+      if(!s.tutorial&&s.day===1&&s.intro<.74){
+        const u=s.intro/.74;
+        g.save();g.globalAlpha=1-u*u*(3-2*u);
+        rect(0,0,960,540,'#100f14');g.restore();
+      }
+      if(s.tutorial&&!s.tutorial.first){
+        cut(18,18,210,36,'#17151be0',4);
+        word('지난날  ·  도윤과의 연습',123,36,17,'#ffe9bd','center',1,'journal');
+      }
       cut(805,488,137,34,'#211a16ce',4);
       if(s.pointer.touch)word('터치로 건너뛰기',874,505);
       else{
@@ -386,7 +396,7 @@
       buttons.next.ariaLabel=nextText();
       buttons.tutorial.ariaLabel=lesson?'튜토리얼 다시 하기':'튜토리얼';
       buttons.restart.ariaLabel=lesson?'연습 끝내기':s.resetAsked?'취소':'새 탐험 시작';
-      buttons.finishLesson.ariaLabel=lesson?.first?'첫 의뢰 시작':'탐험으로 돌아가기';
+      buttons.finishLesson.ariaLabel=lesson?.first?'1장 시작하기':'탐험으로 돌아가기';
       buttons.pause.ariaLabel=lesson?'연습 계속하기':s.resuming?'이어하기':'계속하기';
       buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
         lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';

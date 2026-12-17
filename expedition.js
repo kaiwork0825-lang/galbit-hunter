@@ -39,6 +39,7 @@
     Frontier.saveCamps(s);
     const p={version,day,career,frontier:s.frontier,runSeed:s.runSeed,next:s.mode==='next'};
     if(!p.next){
+      if(s.arriving)p.arrival=s.intro;
       const {x,y,hx,hy,fuel,reserve,driving,spin}=journey.car;
       Object.assign(p,{phase,now,caught,warmth,plan:quest.plan,done:quest.done,found:quest.sites.map(a=>a.found),
         needs:{fullness:s.meals.fullness,hydration:s.meals.hydration},
@@ -84,6 +85,10 @@
       now:p.now,phase:p.phase,caught:p.caught,warmth:p.warmth,bodies:p.bodies,
       region:Land.location(h.x,h.y),placeTime:3.4,
       home:!j.car.driving&&Math.hypot(h.x-s.camp.x,h.y-s.camp.y)<=38});
+    if(s.tale.q.pending==='prologue')s.intro=0;
+    else if(Number.isFinite(p.arrival)&&p.arrival>=0&&p.arrival<=Arrival.duration){
+      s.arriving=true;s.intro=p.arrival;
+    }
     s.fieldDone=s.home&&q.done&&!s.frontier.settled;
     s.evening=p.phase/s.dayLength>=.8;s.cold=p.phase/s.dayLength>=1;
     s.sun=Daylight.path(p.phase/s.dayLength);
