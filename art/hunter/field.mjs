@@ -32,10 +32,15 @@ for(const hero of heroes){
  hero.rig.getObjectByName('BluedSteel').scale.set(1.055,1.16,1.18);
  hero.rig.getObjectByName('WalnutStock').scale.set(1.01,1.10,1);
 }
-function field(hero,name,dir,i){
+// Dialogue partners and the hunter share the projection, key light, pixel
+// density and boot origin. Only the requested miniature is visible.
+export function miniature(rig,az){
  const density=2,n=density*5;
- for(const actor of heroes)actor.rig.visible=actor===hero;
- const b=sprite(pose(hero,name,dir,i),n);
+ for(const actor of heroes)actor.rig.visible=actor.rig===rig;
+ const visitor=rig.parent!==scene;
+ if(visitor)scene.add(rig);
+ const b=sprite(az,n);
+ if(visitor)scene.remove(rig);
  if(read.width!==b.width){read.width=b.width;read.height=b.height;}
  src.clearRect(0,0,b.width,b.height);src.drawImage(b,0,0);
  const d=src.getImageData(0,0,b.width,b.height).data;
@@ -91,7 +96,7 @@ export function strip(name,dir){
  out.width=2*w*c.n;out.height=2*h*count;
  const ctx=out.getContext('2d');
  for(let i=0;i<c.n;i++)for(let variant=0;variant<count;variant++){
-   const hero=heroes[variant],img=field(hero,name,dir,i),line=trim(img,hero);
+   const hero=heroes[variant],img=miniature(hero.rig,pose(hero,name,dir,i)),line=trim(img,hero);
    const x=i*2*w,y=variant*2*h;
    ctx.putImageData(img,x,y);line[0]+=x;line[1]+=y;
    frames.push(line);

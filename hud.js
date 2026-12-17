@@ -421,6 +421,7 @@
       meals.reset();
       if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state()||lastWork!==!!s.work||lastConfirmed!==Quests.confirmed(s.quest)||lastMeal!==!!(s.meals.modal||s.meals.action))sync();
       g.save();g.scale(2,2);
+      s.conversation.frame(g);
       if(s.evening&&!onOverlay(s))buttons.settle.hidden=!leather.visible('settle');
       s.peril.aid=null;
       if(s.tale.modal)s.tale.render(g,{word,plate,icon,rect,cut,key});
@@ -454,6 +455,8 @@
         if(s.tutorial)guide.lesson();else guide.controls();
       }
       else{
+        s.conversation.finish(g,{word,cut,rect});
+        g.globalAlpha=s.conversation.hud;
         meters();
         overlay();
         meals.field();Threats.overlay(g,s,{word,cut,rect,key});

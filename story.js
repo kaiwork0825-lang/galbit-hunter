@@ -90,6 +90,9 @@
       if(!t.guided||!t.interactive)return null;
       if(t.current.id==='hunt'||t.current.id==='echo'&&!q.overlap||t.current.id==='farewell'&&q.fallen?.fall<1)return null;
       const a=t.current.id==='lair'?t.cat.nearest():mark();
+      // A trail can run directly under a speaker. Observation reserves
+      // the interaction for evidence, including the chapter's own clues.
+      if(s.tracking&&a?.village)return null;
       return a&&dist(s.hero,a)<(a.village?32:t.current.art==='cabin'?41:27)?a:null;
     }
     function enter(modal){

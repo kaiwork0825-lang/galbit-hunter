@@ -173,6 +173,8 @@
     if(t.near())return s.pointer.touch?'가까이 있는 대상을 눌러 보세요.':a.village?'E  '+a.name+'에게 말 걸기':'E  '+(item.art==='cabin'?'산막에 들어가기':'자세히 살펴보기');
     if(t.cat?.detail())return t.cat.detail();
     if(!a)return 'L  수첩을 펼친다';
+    if(s.tracking&&a.village&&Ecology.dist(a,s.hero)<32)
+      return (s.pointer.touch?'관찰 종료 후 ':'Q  관찰을 마치고 ')+a.name+'에게 말 걸기';
     if(a.search&&Ecology.dist(a,s.hero)<a.radius)return s.pointer.touch?'관찰하며 잠시 멈추기':'Q  관찰하고 잠시 멈추기';
     const name=a.village?a.name+' 찾기':a.search?'수색 구역':item.clue?'흔적 조사':Districts.areas[t.q.chapter].name;
     return name+'  ·  '+Quests.bearing(s.hero,a)+' '+Roaming.metres(s.hero,a)+' m';
@@ -190,7 +192,8 @@
     word(line,x+12,y+40,MenuArt.fit(g,line,w-21,16),near?mint:pale,'left');
     return [x,y,w,57];
   }
-  function panel(g,s,t,m,{cut,word,rect}){
+  function panel(g,s,t,m,brush){
+    const {cut,word,rect}=brush;
     const n=m.node;
     const label=(str,x,y,size=17,c=pale,align='center',w=700,face)=>
       word(str,x,y,MenuArt.fit(g,str,w,size,14,face),c,align,0,face);
@@ -219,8 +222,21 @@
       label(m.supplies,480,372,16,amber,'center',380);
       btn(339,401,282,37,'수첩에 남기고 계속  ›',0);return;
     }
-    rect(0,0,960,540,'#1a120d35');
-    rect(0,0,960,29,'#170f0dec');rect(0,513,960,27,'#170f0dec');
+    const line=m.answer||m.lines[m.at];
+    const end=m.at===m.lines.length-1;
+    const next=(s.pointer.touch?'':'E  ')+(m.test&&!m.solved?'그림 대조':end?'기록하기':'계속 읽기')+'  ›';
+    if(m.person&&!m.asking){
+      const choices=n.choices&&m.at===0&&m.choice===undefined?n.choices:[next];
+      Conversation.panel(g,s,brush,{
+        person:m.person,line,choices,cursor:m.cursor,page:(m.at+1)+' / '+m.lines.length,
+        hit(x,y,w,h,i){m.buttons.push({x,y,w,h,i});return false}
+      });
+      return;
+    }
+    if(!m.person){
+      rect(0,0,960,540,'#1a120d35');
+      rect(0,0,960,29,'#170f0dec');rect(0,513,960,27,'#170f0dec');
+    }
     if(m.asking){
       rect(0,29,960,484,'#150f0c80');
       panel(188,77,584,386);
@@ -243,26 +259,16 @@
       return;
     }
     panel(114,316,732,178);
-    const p=m.person,title=p?p.job+'   '+p.name:n.name;
-    const line=m.answer||m.lines[m.at];
-    const answers=n.choices&&m.at===0&&m.choice===undefined;
     cut(135,337,108,132,'#92663e',5);cut(138,340,102,126,'#be9863',4);
     g.save();g.beginPath();g.rect(139,341,100,124);g.clip();
-    g.translate(189,p?450:401);
-    if(p){g.scale(3.8,3.8);Villagers.portrait(g,p,s.now+m.time)}
-    else{g.scale(3,3);StoryArt.icon(g,n.glyph,m.time)}
+    g.translate(189,401);g.scale(3,3);StoryArt.icon(g,n.glyph,m.time);
     g.restore();
-    label(title,265,346,19,amber,'left',450);
+    label(n.name,265,346,19,amber,'left',450);
     btn(799,333,27,26,'×',-1);
     const lines=MenuArt.wrap(g,line,555,17);
     lines.forEach((row,i)=>label(row,265,379+21*i,17,pale,'left',556));
-    if(answers){
-      n.choices.forEach((str,i)=>btn(263+i*283,442,274,34,str,i));
-    }else{
-      label((m.at+1)+' / '+m.lines.length,265,460,15,'#caab7d','left');
-      const end=m.at===m.lines.length-1;
-      btn(632,442,191,34,(s.pointer.touch?'':'E  ')+(m.test&&!m.solved?'그림 대조':end?'기록하기':'계속 읽기')+'  ›',0);
-    }
+    label((m.at+1)+' / '+m.lines.length,265,460,15,'#caab7d','left');
+    btn(632,442,191,34,next,0);
   }
   window.StoryUI={field,book,panel,select,key,vignette};
 })();

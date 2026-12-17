@@ -14,6 +14,7 @@ async function run(){
     await page.context().setOffline(true);
     const expansion=process.argv.includes('--frontier'),walk=process.argv.includes('--walk');
     const menus=process.argv.includes('--menus'),story=process.argv.includes('--story');
+    const dialogue=process.argv.includes('--dialogue');
     await page.addInitScript(seed=>{
       let now=performance.now(),queue=[];
       // The simulation subdivides every 100 ms sample into 60 Hz updates.
@@ -54,10 +55,10 @@ async function run(){
           }});
         }
       });
-    },walk||menus?917:story?1229:expansion?1512:null);
+    },walk||menus?917:story?1229:dialogue?31:expansion?1512:null);
     const filename=process.argv.includes('--portable')?'갈빛 사냥꾼.html':'index.html';
     await page.goto(pathToFileURL(path.join(__dirname,filename)).href);
-    if(!expansion&&!walk&&!menus&&!story){
+    if(!expansion&&!walk&&!menus&&!story&&!dialogue){
       // Exercise the actual embedded art with networking disabled. A stale
       // coordinate table can otherwise show a neighbour's head or empty frame.
       await page.evaluate(async()=>{
@@ -143,18 +144,18 @@ async function run(){
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
-    if(expansion||walk||menus||story){
+    if(expansion||walk||menus||story||dialogue){
       const ev=(fn,arg)=>page.evaluate(fn,arg);
       const enter=async()=>{
         await arrival();
         if(await ev(()=>!!scene.tutorial))await click('skipLesson');
         await tick(.3);
       };
-      await require(story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
+      await require(dialogue?'./dialogue-check.cjs':story?'./story-check.cjs':menus?'./menu-check.cjs':walk?'./walk-check.cjs':'./frontier-check.cjs')({
         page,ev,enter,tick,key,tap,hold,place,hud,click,reload,right:rightClick
       });
       assert.deepEqual(errors,[]);
-      console.log('Passed',story?'story campaign':menus?'menus':walk?'field walk':'regional campaign',filename);
+      console.log('Passed',dialogue?'dialogue':story?'story campaign':menus?'menus':walk?'field walk':'regional campaign',filename);
       return;
     }
     await tick(.8);

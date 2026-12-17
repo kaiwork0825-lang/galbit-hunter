@@ -7,7 +7,7 @@
         green='#28553f',mint='#e6f0cc',ochre='#bf843d',cream='#fff0ca';
   const inside=(b,x,y)=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;
   function create(s,{enter,resume,map}){
-    const b={opened:false,open,close,render,keyDown,press,move,field,clickField,tick,time:0,seal:0};
+    const b={opened:false,contact:null,open,close,render,keyDown,press,move,field,clickField,tick,time:0,seal:0};
     let hits=[],mouse={},trigger,confirm=false;
     const current=()=>Contracts.jobs[b.zone*10+b.row];
     function jump(zone,row=0){
@@ -20,6 +20,9 @@
       b.opened=true;b.time=s.now;b.tabs=2+FieldNotes.tabs.length;b.tab=tab;b.page=0;b.index=0;b.form=0;mouse={};
       const a=Requests.job(s),pin=Contracts.jobs[s.frontier.pin];
       const near=contact||Villagers.near(s);
+      // Only an explicit conversation stages the pair. The N key, map
+      // and chapter links can still consult the same pages anywhere.
+      b.contact=contact;b.choice=0;
       const selected=a||pin;
       let first=(near&&selected&&Villagers.spot(selected)===near)?selected:near?
         Contracts.jobs.find(q=>Villagers.spot(q)===near&&!Requests.complete(s,q)&&Requests.available(s,q))||
@@ -36,7 +39,7 @@
     }
     function close(){
       if(!b.opened)return;
-      b.opened=false;hits=[];trigger=null;s.pointer.inside=false;resume();MarshAudio.play('page');
+      b.opened=false;b.contact=null;hits=[];trigger=null;s.pointer.inside=false;resume();MarshAudio.play('page');
     }
     function change(n){hits=[];trigger=null;b.tab=n;b.index=b.page=b.form=0;if(n===4)StoryUI.select(s,b,s.tale.q.chapter);b.notice='';b.receipt=null;confirm=false;MarshAudio.play('page')}
     function find(q){
@@ -64,14 +67,63 @@
         if(Requests.claim(s)){b.receipt=q;b.extra=extra;b.seal=0;b.notice='';confirm=false}
       }else if(Requests.accept(s,q))close();
     }
+    function toBook(){
+      b.contact=null;hits=[];mouse={};MarshAudio.play('page');
+    }
+    function answer(i){
+      if(i<0){close();return}
+      if(i===1){toBook();return}
+      const q=current(),a=Requests.job(s);
+      if(Requests.complete(s,q)||!Requests.available(s,q)){close();return}
+      if(a&&a!==q)toBook();
+      go(q);
+      if(b.receipt){b.contact=null;hits=[]}
+    }
+    function talk(g,brush,hit){
+      const q=current(),a=Requests.job(s),ready=Requests.ready(s,q);
+      let line=q.story,act='의뢰 수락';
+      if(Requests.complete(s,q)){
+        line='부탁한 일을 모두 마쳐 주셨네요. 덕분에 한시름 놓았어요.';act='대화 마치기';
+      }else if(!Requests.available(s,q)){
+        line='마을 일을 다섯 건 도와주시면 이곳에만 사는 짐승 이야기를 해 드릴게요.';act='대화 마치기';
+      }else if(a&&a!==q){
+        line='지금 맡은 일이 있으시군요. 그 일을 마친 뒤에 다시 들러 주세요.';act='진행 중인 의뢰';
+      }else if(ready){
+        line=q.type==='food'?'기다리던 고기네요. 가져오신 고기를 건네주시겠어요?':'돌아오셨군요. 어떻게 됐는지 들려주시겠어요?';act='완료 보고';
+      }else if(a)act='지도에서 보기';
+      const prefix=s.pointer.touch?'':'E  ';
+      Conversation.panel(g,s,brush,{
+        person:b.contact,line:b.notice||line,cursor:b.choice,
+        tag:q.name+'  ·  '+q.time+'  ·  '+q.gold+' G',
+        choices:[prefix+act,(s.pointer.touch?'':'Tab  ')+'의뢰 수첩'],
+        hit(x,y,w,h,i){
+          const hot=hit(x,y,w,h,()=>answer(i));
+          hits[hits.length-1].choice=i;
+          return hot;
+        }
+      });
+    }
     function press(x,y){
       for(const btn of hits.slice().reverse())if(inside(btn,x,y)){btn.run();return}
     }
-    function move(x,y){mouse={x,y};return hits.some(btn=>inside(btn,x,y))}
+    function move(x,y){
+      mouse={x,y};
+      const hit=hits.find(btn=>inside(btn,x,y));
+      if(b.contact&&hit?.choice>=0)b.choice=hit.choice;
+      return !!hit;
+    }
     function keyDown(code,reverse=false){
       mouse={};
       if(code==='Escape'||code==='KeyN'){close();return}
       if(code==='KeyM'){close();map();return}
+      if(b.contact){
+        if(code==='Tab'){toBook();return}
+        if(['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;return}
+        if(['KeyE','Enter','Space'].includes(code)){answer(b.choice);return}
+        if(code==='Digit1'||code==='Digit2'){answer(+code[5]-1);return}
+        if(!['KeyL','KeyW','KeyS','ArrowUp','ArrowDown'].includes(code))return;
+        toBook();
+      }
       if(code==='Tab'){change((b.tab+b.tabs+(reverse?-1:1))%b.tabs);return}
       if(code==='KeyL'){if(b.tab===4)close();else change(4);return}
       if(b.tab===4){StoryUI.key(s,b,code,map);return}
@@ -174,6 +226,7 @@
       function hit(x,y,w,h,run){
         const p={x,y,w,h,run};hits.push(p);return inside(p,mouse.x,mouse.y);
       }
+      if(b.contact){talk(g,d,hit);return}
       function button(x,y,w,h,label,run,selected=false,off=false){
         const hot=!off&&hit(x,y,w,h,run),chosen=selected&&!off;
         cut(x,y+2,w,h,chosen?dark:'#915632',3);cut(x,y,w,h,off?'#ccab73':chosen?(hot?'#42775a':green):hot?'#ffdd95':'#dfa960',3);
@@ -183,7 +236,7 @@
       function rule(x,y,w){rect(x,y,w,1,'#825437a8');rect(x,y+1,w,1,'#fff0b373')}
       function portrait(p,x,y){
         cut(x,y,62,70,'#986239',4);cut(x+2,y+2,58,66,'#ecd9a1',3);cut(x+4,y+4,54,62,'#af925e',3);
-        g.save();g.translate(x+30,y+59);g.scale(2,2);Villagers.portrait(g,p,b.time);g.restore();
+        Conversation.portrait(g,p,x+4,y+8,54);
       }
       const shortcuts=(items,x=271,y=477)=>{
         if(!s.pointer.touch){MenuArt.shortcuts(g,d,items,x,y,true,14,13);return}

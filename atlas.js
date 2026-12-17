@@ -869,7 +869,8 @@
         const p=Villagers.spot(chosen),o=Districts.areas[chosen.zone];
         fitText(o.name,790,111,224,16,teal,'center');
         fitText(o.village,790,143,218,21,brown,'center');
-        g.save();g.translate(790,236);g.scale(2.7,2.7);Villagers.portrait(g,p,s.now,-1);g.restore();
+        g.fillStyle='#8b5b34';g.fillRect(746,158,88,88);
+        Conversation.portrait(g,p,748,160,84);
         fitText(chosen.role+'  '+chosen.who,790,260,226,18,ink,'center');
         fitText(chosen.name,790,286,220,16,brown,'center');
         print(Quests.bearing(s.hero,p)+'  ·  '+Roaming.metres(s.hero,p)+' m',790,323,17,teal);

@@ -40,7 +40,9 @@ export const clips={
   sip:     {n:16,once:true},
   fill:    {n:24,once:true},
   bandage: {n:22,once:true},
-  glass:   {n:8,dirs:5,once:true}
+  glass:   {n:8,dirs:5,once:true},
+  sling:   {n:13,gun:true,once:true},
+  listen:  {n:36,gun:true}
 };
 function adjustUpper(h,lean,yaw,tilt,chin){
   const {torso,head}=h;
@@ -139,17 +141,39 @@ function free(h,name,c,u,dir){
   return az;
 }
 
+// The near hand guides the rifle around to the outside of the pack. After
+// releasing it, the hunter rests that hand on the strap and nods occasionally.
+function conversation(h,name,u){
+  const idle=name==='listen',t=idle?u:0;
+  const lift=idle?1:ease(u,0,.52),back=idle?1:ease(u,.23,.85),release=idle?1:ease(u,.62,1);
+  const {head,rifle}=h;
+  h.pose(t*3,0,0,.63,t);
+  const nod=ease(t,.29,.36)-ease(t,.36,.48);
+  head.rotation.y-=.21*lift;
+  head.rotation.x+=.16*nod+.09*(lift-release);
+  const old=rifle.position.clone(),roll=sin(Math.PI*back);
+  rifle.position.set(mix(old.x,-12,lift)-2*roll,mix(old.y,21,back)+5*roll,mix(old.z,-10.5,back));
+  rifle.rotation.set(mix(-.08,0,lift),mix(-.41,1.84,back),mix(.258,1.18,lift)+.37*roll,'YZX');
+  const grip=x=>V(x,-1.12,0).applyQuaternion(rifle.quaternion).add(rifle.position);
+  const rest=V(-7.8,24+.35*sin(TAU*t),7);
+  const right=grip(-.8).lerp(rest,release);
+  right.x-=sin(release*Math.PI)*4;
+  hand(h,0,right);
+  hand(h,1,grip(10.6).lerp(V(10,14,4),idle?1:ease(u,0,.39)));
+  return mix(-53,-64,lift);
+}
 export function pose(h,name,dir,frame){
   const c=clips[name],u=frame/(c.once?c.n-1:c.n);
+  const talking=name==='sling'||name==='listen';
   h.rifle.visible=!!c.gun;
   for(const palm of h.palms){
-    const parent=c.gun?h.rifle:h.torso;
+    const parent=c.gun&&!talking?h.rifle:h.torso;
     if(palm.parent!==parent)parent.add(palm);
     palm.rotation.set(0,0,0);
   }
-  const az=c.gun?carry(h,name,c,u,dir):free(h,name,c,u,dir);
+  const az=talking?conversation(h,name,u):c.gun?carry(h,name,c,u,dir):free(h,name,c,u,dir);
   // A walking or tool cycle can repeat several times in one breath.
-  if(!['idle','low','rest','sit','roast'].includes(name))h.eyes.scale.y=1;
+  if(!['idle','low','rest','sit','roast','listen'].includes(name))h.eyes.scale.y=1;
   h.rig.updateMatrixWorld(true);
   return az;
 }

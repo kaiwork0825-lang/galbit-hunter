@@ -133,12 +133,13 @@
       }
     });
     scene.book=FieldBook.create(scene,{
-      enter(){clearInput();begin();hero.moving=false},resume(){ui?.sync()},map:toggleMap
+      enter(){clearInput();inputClock=0;begin()},resume(){ui?.sync()},map:toggleMap
     });
+    scene.conversation=Conversation.create(scene);
     journey.reset();Frontier.loadCamps(scene);Weather.reset(scene);
     roaming=Roaming.create(scene,makeAnimal,{burst,ripple,fx});
     scene.roaming=roaming;animals=scene.marks=roaming.animals;
-    scene.tale=Tale.create(scene,{enter(){clearInput();begin()},sync(){ui?.sync()},hint,report,fx,burst,ripple,makeAnimal,
+    scene.tale=Tale.create(scene,{enter(){clearInput();inputClock=0;begin()},sync(){ui?.sync()},hint,report,fx,burst,ripple,makeAnimal,
       homecoming(){
         const elapsed=max(0,Outposts.cycle*scene.dayLength-stageAge);
         stageAge=scene.phase=0;scene.sun=Daylight.path(0);scene.cold=scene.evening=false;
@@ -692,6 +693,7 @@
     }
   }
   function update(real){
+    scene.conversation.tick(real);
     if(scene.tale.modal){scene.tale.tickModal(real);return}
     if(scene.book.opened){scene.book.tick(real);return}
     if(scene.paused||scene.shop||atlas.opened||journey.panel||!playMode())return;
@@ -882,8 +884,10 @@
     blit(main,1920,1080,x,y,w,h);
   }
   function drawView(){
-    const w=scene.work;
-    if(scene.arriving){
+    const w=scene.work,shot=scene.conversation.view();
+    if(shot){
+      blitField(shot.x,shot.y,shot.w,shot.h);
+    }else if(scene.arriving){
       const view=Arrival.camera(scene.intro);
       const pull=smooth(clamp(scene.intro/1.48,0,1));
       const zoom=1.2+(view.zoom-1.2)*pull;
@@ -934,9 +938,13 @@
     Crossings.draw(g,cam);
     journey.ground(g);
     const portrait=scene.meals.wheel||scene.meals.cook;
-    Daylight.shade(g,scene,scene.arriving||journey.mounted||journey.rest||portrait?animals:[hero,...animals]);
+    const dialogue=scene.conversation;
+    Daylight.shade(g,scene,scene.arriving||journey.mounted||journey.rest||portrait?animals:[dialogue.actor||hero,...animals]);
     if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-8)Arrival.tracks(g,scene.intro);
     const gaps=scene.arriving||scene.work?[]:Trails.paint(g,scene);
+    if(dialogue.actor){
+      gaps.push(opening(dialogue.person),{x:dialogue.actor.x,y:dialogue.actor.y-12,rx:30,ry:42,amount:.96});
+    }
     scene.tale.ground(g,gaps);
     if(scene.tale.modal?.film==='ending'&&scene.tale.q.fallen){
       const a=scene.tale.q.fallen;
@@ -969,7 +977,7 @@
     const actors=animals.filter(a=>a.x>cam.x-25&&a.x<cam.x+505&&a.y>cam.y-6&&a.y<cam.y+310+a.flight&&(!(scene.work||scene.meals.cook)||dist(a,hero)>40));
     for(const b of scene.bodies)if(b!==scene.work?.body)actors.push(b);
     const sleeping=journey.rest?.sleep&&journey.rest.t>.78&&journey.rest.t<4.4;
-    if(!scene.arriving&&!journey.mounted&&!sleeping)actors.push(hero);
+    if(!scene.arriving&&!journey.mounted&&!sleeping&&!dialogue.actor)actors.push(hero);
     const vehicle=scene.arriving?Arrival.park:car;
     if(vehicle.x>cam.x-75&&vehicle.x<cam.x+555&&vehicle.y>cam.y-48&&vehicle.y<cam.y+335)actors.push(vehicle);
     for(const o of journey.camps){
@@ -1007,6 +1015,7 @@
     Marsh.canopy(g,t,scene.day,hero,cam,scene.sun.p);
     Flock.draw(g,scene);
     scene.tale.cat?.air(g);SnowCabin.air(g,scene);
+    if(dialogue.actor)dialogue.actors(g,hunterLayer);
     if(scene.meals.wheel){
       const {dx,dy}=CampArt.view(scene);
       g.save();g.translate(dx,dy);drawActor(hero,t);g.restore();
@@ -1041,7 +1050,9 @@
   }
   function aimEvent(e){
     const r=canvas.getBoundingClientRect();
-    pointer.sx=(e.clientX-r.left)*480/r.width;pointer.sy=(e.clientY-r.top)*270/r.height;
+    const view=scene.conversation.view();
+    pointer.sx=(view?.x||0)+(e.clientX-r.left)*(view?.w||480)/r.width;
+    pointer.sy=(view?.y||0)+(e.clientY-r.top)*(view?.h||270)/r.height;
     pointer.x=cam.x+pointer.sx;pointer.y=cam.y+pointer.sy;
     pointer.inside=true;pointer.touch=e.pointerType==='touch';
     if(scene.mode==='play')inputClock=1;
@@ -1131,11 +1142,14 @@
       return;
     }
     if(!scene.tutorial){
-      if(scene.tale.clickField(x,y)||scene.tale.interact(pointer.x,pointer.y))return;
+      if(scene.tale.clickField(x,y))return;
+      const person=!scene.tracking&&Villagers.at(scene,pointer.x,pointer.y);
+      if(person&&person!==scene.tale.near()){scene.book.open(person);return}
+      if(scene.tale.interact(pointer.x,pointer.y))return;
       if(!scene.tale.guided&&scene.book.clickField(x,y))return;
       const point=Discoveries.near(scene);
       if(point&&!scene.tracking&&abs(pointer.x-point.x)<40&&pointer.y<=point.y+14&&pointer.y>=point.y-76&&Discoveries.read(scene,point))return;
-      const resident=Villagers.near(scene);
+      const resident=!scene.tracking&&Villagers.near(scene);
       if(resident&&abs(pointer.x-resident.x)<27&&abs(pointer.y-resident.y+18)<28){
         scene.book.open(resident);return;
       }

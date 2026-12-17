@@ -94,7 +94,7 @@
       Arrival.shadow(shadows,s.intro,sun,s.arriving?null:jeep);
     for(const a of objects){
       if(a.flight||a.x<c.x-35||a.x>c.x+515||a.y<c.y-22||a.y>c.y+295)continue;
-      const self=a===s.hero;
+      const self=a===s.hero||a===s.conversation?.actor;
       const [w,h]=self?[13,(s.work||a.sneak?16:24)]:Wildlife.sizes[a.kind];
       for(let j=0;j<h;j++){
         const weight=self?(j<6?.29:j<16?.44:.3):(j<h*.23?.14:j<h*.63?.41:.15);
@@ -123,7 +123,8 @@
   function weather(g,s){
     const {night,side,strength,amber,height}=s.sun,t=s.now;
     const x=s.camp.x-s.cam.x+19,y=s.camp.y-s.cam.y-3;
-    const px=s.hero.x-s.cam.x,py=s.hero.y-s.cam.y-10;
+    const hunter=s.conversation?.actor||s.hero;
+    const px=hunter.x-s.cam.x,py=hunter.y-s.cam.y-10;
     const car=s.journey.car;
     const fires=s.journey.camps.filter(c=>c.fire>0&&abs(c.x-s.hero.x)<560&&abs(c.y-s.hero.y)<400);
     function headlights(h,mask){

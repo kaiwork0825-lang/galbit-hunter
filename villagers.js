@@ -1,5 +1,4 @@
-// Three people at each station. Their faces, hats and tools are also
-// used in the journal, so the contact can be identified without a marker.
+// Three people at each station, in the same order as the portrait atlas.
 (() => {
   'use strict';
   const {round:R,abs,sin,max,min}=Math;
@@ -10,12 +9,19 @@
   })));
   const spot=q=>folks[q.zone*3+q.person];
   const near=(s,r=32)=>folks.filter(p=>Districts.open(s,p.zone)&&Ecology.dist(p,s.hero)<r).sort((a,b)=>Ecology.dist(a,s.hero)-Ecology.dist(b,s.hero))[0];
+  function at(s,x,y){
+    // Two talk radii can intersect. A tap on a particular figure always
+    // addresses that person, even if the story is pointing to a neighbour.
+    return folks.filter(a=>abs(x-a.x)<20&&abs(y-a.y+13)<20&&
+      Districts.open(s,a.zone)&&Ecology.dist(a,s.hero)<32)
+      .sort((a,b)=>abs(x-a.x)-abs(x-b.x))[0];
+  }
   const coats=[['#2b3631','#416150','#65916b','#95b481'],['#3b3034','#814236','#bb6338','#e69851'],
     ['#29303b','#384f62','#4c7a81','#91aea1'],['#3d3332','#74502f','#bd8635','#f4c45f'],
     ['#342833','#663552','#975069','#d7897c'],['#2c2d39','#656070','#969392','#ddd6c1']];
   const hair=['#382425','#613c29','#b3703c','#29212b','#b6a78c','#59464c'];
   const pixel=g=>(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
-  function portrait(g,a,t,face=1){
+  function sprite(g,a,t,face=1){
     const i=a.look,role=a.person;
     const [dark,side,cloth,light]=coats[(i*5+role*2+Math.floor(i/6))%6];
     const ink='#281d20',cap=hair[(i*5+a.zone)%6],skin=['#ffc187','#d98d5e','#f6aa72','#e6a06a'][i%4];
@@ -33,8 +39,9 @@
     p(4,-13,3,5,side);p(5,-12+arm,2,3,skin);
     p(-5,-22,10,8,ink);p(-4,-21,9,6,cap);p(-2,-20,7,6,skin);
     p(-4,-19,2,3,'#b97051');p(4,-17,2,2,skin);
-    p(0,-18,1,2,ink);p(4,-18,1,2,ink);p(2,-16,1,1,'#b96e4f');
-    if(i%3===2){p(-2,-15,7,3,cap);p(0,-12,4,1,cap);p(1,-15,2,1,skin)}
+    const blink=(t+i*.72)%3.7<.14;
+    p(0,-18,1,blink?1:2,ink);p(4,-18,1,blink?1:2,ink);p(2,-16,1,1,'#b96e4f');
+    if(role===2&&i!==23){p(-2,-15,7,3,cap);p(0,-12,4,1,cap);p(1,-15,2,1,skin)}
     else if(i%2===0){p(-6,-20,3,7,cap);p(-7,-17,2,6,cap);p(-7,-12,2,1,light)}
     if(role===1){
       p(-4,-23,8,2,cap);p(-5,-21,6,2,cap);
@@ -51,9 +58,22 @@
     }
     g.restore();
   }
+  const miniature=document.createElement('canvas');
+  miniature.width=32;miniature.height=32;
+  const ink=miniature.getContext('2d');
+  // Blend a complete sprite once. Cross-fading every small rectangle
+  // separately leaves opaque eyes and belt buckles on a fading figure.
+  function fade(g,a,t,face,amount){
+    if(amount<=0)return;
+    if(amount>=1){sprite(g,a,t,face);return}
+    ink.clearRect(0,0,32,32);ink.save();ink.translate(16,29);
+    sprite(ink,a,t,face);ink.restore();
+    g.save();g.globalAlpha*=amount;
+    g.drawImage(miniature,-16,-29);g.restore();
+  }
   function append(s,list){
     if(s.tutorial||s.arriving)return;
-    for(const a of [...houses,...folks])if(Districts.open(s,a.zone)&&abs(a.x-s.cam.x-240)<304&&abs(a.y-s.cam.y-135)<204)list.push(a);
+    for(const a of [...houses,...folks])if(a!==s.conversation.person&&Districts.open(s,a.zone)&&abs(a.x-s.cam.x-240)<304&&abs(a.y-s.cam.y-135)<204)list.push(a);
   }
   function paint(g,s,a){
     g.save();g.translate(R(a.x),R(a.y));
@@ -73,11 +93,11 @@
       p(25,-22,2,21,'#563126');p(25,-23,9,2,'#bf8644');p(30,-21,1,4,'#392920');
       p(28,-19,5,7,'#5a3426');p(29,-18,3,4,'#ffb246');p(30,-18,1,3,'#fff2ae');
     }else{
-      portrait(g,a,s.now,s.hero.x<a.x?-1:1);
+      fade(g,a,s.now,s.hero.x<a.x?-1:1,max(0,1-s.conversation.weight*1.65));
       const active=s.frontier.active,contact=Requests.job(s)||Requests.pin(s);
       const mark=contact&&spot(contact)===a;
       const offer=!active&&!contact&&Contracts.jobs.some(q=>spot(q)===a&&!Requests.complete(s,q)&&Requests.available(s,q));
-      if((offer||mark)&&!s.work&&Ecology.dist(s.hero,a)>34){
+      if((offer||mark)&&!s.work&&!s.conversation.person&&Ecology.dist(s.hero,a)>34){
         const p=pixel(g),v=R(sin(s.now*2+a.look))-36;
         const hue=mark?'#a2f0c9':'#ffe183';
         p(-2,v,5,9,'#422a22');p(-1,v+1,3,4,hue);p(-1,v+6,3,2,hue);
@@ -96,5 +116,5 @@
     if(!s.pointer.touch)key(x-52,y+1,'E');
     word(a.name+' 대화',s.pointer.touch?x:x+13,y,16,'#ffe19b');
   }
-  window.Villagers={houses,folks,near,spot,portrait,append,paint,field};
+  window.Villagers={houses,folks,near,at,spot,fade,append,paint,field};
 })();

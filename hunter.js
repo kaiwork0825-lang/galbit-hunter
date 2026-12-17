@@ -57,6 +57,11 @@
     }
     g.restore();
   }
+  function listen(g,p,raise,clock){
+    atBoots(g,p);
+    stamp(g,raise<1?frame('sling',raise,0,p.etched):frame('listen',clock/3,0,p.etched,true));
+    g.restore();
+  }
   function inspect(g,p,t,progress=0){
     if(progress<=.04||progress>=.96)return draw(g,p,t);
     atBoots(g,p);stamp(g,frame('inspect',(progress-.04)/.92));g.restore();
@@ -244,5 +249,5 @@
     }
     return {at,blit};
   }
-  window.Hunter={draw,drawWork,inspect,cooking,provision,layer};
+  window.Hunter={draw,listen,drawWork,inspect,cooking,provision,layer};
 })();
