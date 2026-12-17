@@ -2,27 +2,37 @@
 (() => {
   'use strict';
   const coins=n=>n.toLocaleString('en-US')+' G';
-  function width(g,value,size){
-    g.font=size+'px Neo,monospace';
+  // Use the same face to measure, wrap and paint each line. The symbols
+  // after Galmuri11 cover the return arrow and completion check marks.
+  const ui='Galmuri11, "Segoe UI Symbol", "Apple Symbols", sans-serif';
+  function font(size,face){
+    if(face==='journal')return '700 '+size+'px GowunBatang, '+ui;
+    return (size>=18?'700 ':'')+size+'px '+ui;
+  }
+  function width(g,value,size,face){
+    g.font=font(size,face);
     return g.measureText(String(value)).width;
   }
-  function fit(g,value,space,size,floor=14){
-    let n=size;
-    if(width(g,value,n)>space)n=Math.max(Math.min(size,floor),Math.floor(n*space/width(g,value,n)));
+  function fit(g,value,space,size,floor=14,face){
+    const measured=width(g,value,size,face);
+    if(measured<=space)return size;
+    const min=Math.min(size,floor);
+    let n=Math.max(min,Math.floor(size*space/measured));
+    while(n>min&&width(g,value,n,face)>space)n--;
     return n;
   }
   // Break at a word boundary first. Player notes can also be a single long word.
-  function wrap(g,value,space,size=16){
+  function wrap(g,value,space,size=16,face){
     const result=[];
     for(const paragraph of String(value).split('\n')){
       let row='';
       for(const part of paragraph.trim().split(/\s+/)){
         const trial=row?row+' '+part:part;
-        if(width(g,trial,size)<=space){row=trial;continue}
+        if(width(g,trial,size,face)<=space){row=trial;continue}
         if(row)result.push(row);
         row='';
         for(const ch of part){
-          if(row&&width(g,row+ch,size)>space){result.push(row);row=''}
+          if(row&&width(g,row+ch,size,face)>space){result.push(row);row=''}
           row+=ch;
         }
       }
@@ -49,5 +59,5 @@
   function line(d,x,y,w){
     d.rect(x,y,w,1,'#896443');d.rect(x,y+1,w,1,'#221811');
   }
-  window.MenuArt={coins,width,fit,wrap,shortcuts,line};
+  window.MenuArt={coins,font,width,fit,wrap,shortcuts,line};
 })();

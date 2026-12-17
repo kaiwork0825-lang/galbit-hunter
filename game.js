@@ -1319,6 +1319,9 @@
     if(scene.saveRequested)Expedition.save(scene);
     paint();requestAnimationFrame(frame);
   }
-  document.fonts.load('32px Neo').catch(()=>{});
+  // Start loading all three faces during the opening, before the first HUD frame.
+  for(const font of [MenuArt.font(16),MenuArt.font(24),MenuArt.font(20,'journal')]){
+    document.fonts.load(font,'갈빛 사냥꾼').catch(()=>{});
+  }
   if(!scene.awaitDeparture)requestAnimationFrame(frame);
 })();

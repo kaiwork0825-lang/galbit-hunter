@@ -195,12 +195,12 @@
     StoryFilm.button(g,d,m,803,15,132,32,s.pointer.touch?'접기':'Esc  접기',5);
     if(m.step===2){
       d.cut(231,135,498,268,'#241d16f5',6);d.rect(237,135,486,1,'#cda25e');
-      d.word(reference(m)+'의 탁본',480,170,21,light);
+      d.word(reference(m)+'의 탁본',480,170,21,light,'center',2,'journal');
       d.cut(275,201,159,121,'#e5c48d',5);g.save();g.translate(354,262);g.scale(4,4);
       StoryArt.comparison(g,t,'pair',m.moon?t.q.lake:1-t.q.lake,tm);g.restore();
-      d.word(m.moon?'반달처럼 패인 귀':'온전한 두 귀',462,230,17,light,'left');
-      d.word(m.moon?'어깨의 흰 흉터 두 줄':'흉터가 없는 어깨',462,263,17,light,'left');
-      d.word(m.moon?'오른쪽 앞발 세 발가락':'오른쪽 앞발 네 발가락',462,296,17,mint,'left');
+      d.word(m.moon?'반달처럼 패인 귀':'온전한 두 귀',462,230,17,light,'left',2,'journal');
+      d.word(m.moon?'어깨의 흰 흉터 두 줄':'흉터가 없는 어깨',462,263,17,light,'left',2,'journal');
+      d.word(m.moon?'오른쪽 앞발 세 발가락':'오른쪽 앞발 네 발가락',462,296,17,mint,'left',2,'journal');
       StoryFilm.button(g,d,m,350,343,260,40,(s.pointer.touch?'':'E  ')+(m.replay?'돌아가기':'수첩에 그리기'),1);
     }else{
       const what=m.step?'오른쪽 앞발이 남긴 자국':'범의 귀와 어깨';

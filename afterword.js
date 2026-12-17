@@ -167,10 +167,10 @@
       else depart(b,u);
       g.drawImage(b.canvas,0,0,960,540);
       if(u<14){
-        d.word('도윤의 그림',285,128,20,ink,'center',0);
-        d.word('오른쪽 앞발  ·  바깥 발가락이 없다',285,389,16,faint,'center',0);
-        d.word('반달귀',671,128,21,ink,'center',0);
-        if(u>10.85)d.word('왼쪽 귀에 반달이 졌다',672,391,16,faint,'center',0);
+        d.word('도윤의 그림',285,128,20,ink,'center',0,'journal');
+        d.word('오른쪽 앞발  ·  바깥 발가락이 없다',285,389,16,faint,'center',0,'journal');
+        d.word('반달귀',671,128,21,ink,'center',0,'journal');
+        if(u>10.85)d.word('왼쪽 귀에 반달이 졌다',672,391,16,faint,'center',0,'journal');
       }
     }else{
       d.rect(0,0,960,540,'#151416');
@@ -187,7 +187,7 @@
         d.word('수진   보리   복만   재인   한솔   은경',480,319,16,gold);
         d.word('유림   백준   가을   미루',480,354,16,gold);
       }else{
-        d.word('도윤과 함께 걸은 길을 기억하며',480,269,19,light);
+        d.word('도윤과 함께 걸은 길을 기억하며',480,269,19,light,'center',2,'journal');
         d.word('여덟 지역을 함께 걸어 주셔서 감사합니다.',480,315,17,gold);
         const str=m.replay?'수첩을 덮고 돌아가기':'본부에서 자유 탐사 계속하기';
         StoryFilm.button(g,d,m,319,390,322,45,(s.pointer.touch?'':'E   ')+str,2);

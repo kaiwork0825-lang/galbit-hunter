@@ -6,6 +6,24 @@ const assert = require('node:assert/strict');
 module.exports = async function ({ page, ev, tick, tap, place, hud, click, reload, right }) {
   const keys = async str => { for (const k of str.split(' ')) await tap(k); };
   const current = () => ev(() => scene.tale.current.id);
+  // Sample one rendered frame so a measurement-only font change cannot pass.
+  const typeCheck = async (journal, control) => {
+    const faces = await ev(async labels => {
+      await document.fonts.ready;
+      const g = document.getElementById('game').getContext('2d'), draw = g.fillText;
+      const found = {};
+      g.fillText = function (text, ...args) {
+        for (const label of labels) {
+          if (String(text).includes(label)) found[label] = this.font.split(',')[0];
+        }
+        return draw.call(this, text, ...args);
+      };
+      try { elapse(.1); } finally { delete g.fillText; }
+      return found;
+    }, [journal, control]);
+    assert.match(faces[journal], /GowunBatang$/, journal);
+    assert.match(faces[control], /Galmuri11$/, control);
+  };
   const to = async (dx = 14, dy = 14) => {
     const a = await ev(() => scene.tale.mark());
     assert(a, 'Missing story site');
@@ -34,6 +52,7 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
   await click('skipLesson');
   assert(await ev(() => scene.tale.modal?.film === 'prologue'));
   await tick(3);
+  await typeCheck('커피가 식겠어', '건너뛰기');
   await reload();
   assert(await ev(() => scene.tale.modal?.film === 'prologue' && scene.tale.q.pending === 'prologue'));
   await tick(34.6);
@@ -46,7 +65,9 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
   await keys('n e');
   assert(await ev(() => scene.frontier.active?.id === 'quest-2' && !scene.tale.guided));
   const assignment = await ev(() => scene.frontier.active.sites.map(a => [a.x,a.y,a.found]));
-  await keys('l e');
+  await tap('l');
+  await typeCheck('몇 달 만에', '지도에서 보기');
+  await tap('e');
   assert(await ev(() => scene.atlas.opened && scene.tale.guided));
   await tap('m');
   await chapterStep('reed');
@@ -67,6 +88,7 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
   await to();
   await keys('q e 1');
   assert(await ev(() => scene.tale.modal.wrong && scene.frontier.permit === 0));
+  await typeCheck('수첩과 같은', '세 발가락과 둥근 발');
   await keys('2 e e');
   assert(await ev(() => scene.tale.modal.summary && scene.frontier.permit === 1));
   await tap('e');
@@ -110,6 +132,7 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
     await tap(String(i));
     await tick(i === 3 ? 4 : 1.9);
     assert(await ev(i => scene.tale.modal?.detail && scene.tale.modal.index === i-1, i));
+    if (i === 5) await typeCheck('내가 가만히', '기억 떠올리기');
     await tap('e');
     if (i === 2) {
       await tap('Escape'); await reload();
@@ -117,7 +140,9 @@ module.exports = async function ({ page, ev, tick, tap, place, hud, click, reloa
       await tap('e');
     }
   }
-  await tick(9); await tap('e');
+  await tick(2);
+  await typeCheck('한 호흡만 더', '기억 접기');
+  await tick(7); await tap('e');
   await reload();
   assert.equal(await ev(() => scene.range), range+45);
   await keys('l ArrowRight r');

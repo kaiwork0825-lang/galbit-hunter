@@ -150,8 +150,7 @@
         word('손상 '+item.damage+'%',513,y,16);
         icon('coin',578,y,1.5);word(Pelts.price(item)+' G',639,y,16,gold,'right');g.restore();
       }else if(s.hintTime>0&&!s.fieldDone&&!s.near&&!s.approach){
-        g.font='16px Neo,monospace';
-        const w=g.measureText(s.alert).width+40;
+        const w=MenuArt.width(g,s.alert,16)+40;
         cut(480-w/2,449,w,32,'#211a16e0',4);word(s.alert,480,465);
       }
     }

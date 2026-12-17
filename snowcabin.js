@@ -288,12 +288,12 @@
     g.drawImage(b.canvas,0,0,960,540);
     if(m.detail){
       d.cut(484,118,363,286,'#281d18f7',5);d.rect(491,118,349,1,'#d6a065');
-      d.word(names[m.index],509,155,22,gold,'left');
+      d.word(names[m.index],509,155,22,gold,'left',2,'journal');
       let y=199;
       const pagesHere=pages[m.index];
       for(let i=0;i<pagesHere.length;i++){
-        for(const r of MenuArt.wrap(g,pagesHere[i],312,16)){
-          d.word(r,509,y,16,i?sheet:warm,'left');y+=21;
+        for(const r of MenuArt.wrap(g,pagesHere[i],312,16,'journal')){
+          d.word(r,509,y,16,i?sheet:warm,'left',2,'journal');y+=21;
         }
         y+=15;
       }

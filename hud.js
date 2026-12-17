@@ -62,10 +62,14 @@
       for(let i=0;i<art.length;i++)for(let j=0;j<art[i].length;j++)
         if(ink[art[i][j]])pixel(j,i,ink[art[i][j]]);
     }
-    function word(str,x,y,size=16,color=light,align='center',shadow=2) {
-      g.font=size+'px Neo,monospace';g.textBaseline='middle';g.textAlign=align;
-      if(shadow){g.fillStyle='#211817';g.fillText(str,R(x),R(y+shadow))}
-      g.fillStyle=color;g.fillText(str,R(x),R(y));
+    function word(str,x,y,size=16,color=light,align='center',shadow=2,face) {
+      const journal=face==='journal';
+      g.font=MenuArt.font(size,face);g.textBaseline=journal?'middle':'alphabetic';g.textAlign=align;
+      // Galmuri11's Hangul and capitals sit on the baseline and fill 11/12 em.
+      // Center that pixel grid in the keycaps independently of browser line metrics.
+      const baseline=R(y)+(journal?0:R(size*11/12)/2);
+      if(shadow){g.fillStyle='#211817';g.fillText(str,R(x),baseline+shadow)}
+      g.fillStyle=color;g.fillText(str,R(x),baseline);
     }
     function cut(x,y,w,h,c,k=4){
       rect(x,y+k,w,h-2*k,c);rect(x+k,y,w-2*k,h,c);
@@ -193,8 +197,7 @@
       if(!s.region||!(s.placeTime>0))return;
       g.save();
       g.globalAlpha=min(1,s.placeTime/.85,max(0,(4.2-s.placeTime)/.6));
-      g.font='24px Neo,monospace';
-      const half=R(g.measureText(s.region).width/2),x=half+74,y=39;
+      const half=R(MenuArt.width(g,s.region,24)/2),x=half+74,y=39;
       const mist=g.createRadialGradient(x,y,0,x,y,x);
       mist.addColorStop(0,'#251d15b8');mist.addColorStop(.55,'#251d158a');mist.addColorStop(1,'#251d1500');
       g.save();g.translate(x,y);g.scale(1,.31);g.translate(-x,-y);
@@ -215,8 +218,7 @@
       if(!s.tracking||s.fieldDone||s.reward||s.near||s.approach||s.returning||s.hintTime>0&&!s.evening)return;
       const story=StoryField.sense(s,s.tale)||s.tale.cat?.message();
       const [title,detail,reading]=s.reading||s.explanation>0&&s.track?Trails.message(s):story||Trails.message(s);
-      g.font='16px Neo,monospace';
-      const tw=g.measureText(title).width,dw=g.measureText(detail).width;
+      const tw=MenuArt.width(g,title,16),dw=MenuArt.width(g,detail,16);
       const w=min(424,max(306,R(tw)+76,R(dw)+66));
       const x=R(480-w/2),y=s.evening?371:466;
       const box=[x,y,w,59];
@@ -323,8 +325,7 @@
         const x=(target.x-cx)*2,y=(target.y-target.flight-cy)*2,h=Wildlife.sizes[target.kind][1];
         const tag=Quests.title(s,target)+'  '+Roaming.metres(p,target)+' m'
           +(Requests.target(s,target)?'  ·  '+Requests.status(s):Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
-        g.font='16px Neo,monospace';
-        const tw=R(g.measureText(tag).width)+105;
+        const tw=R(MenuArt.width(g,tag,16))+105;
         let yy=y-2*h-21;
         if(yy<81)yy=max(81,y+23);
         const tx=max(tw/2+3,min(957-tw/2,x));

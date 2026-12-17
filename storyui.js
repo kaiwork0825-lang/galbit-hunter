@@ -121,13 +121,13 @@
       }
       if(q.read.includes('cabin')){
         button(517,455,345,29,(s.pointer.touch?'':'R   ')+(q.rifle?'내 사냥총으로 교체':'도윤의 엽총으로 교체'),()=>rifle(s,b),true);
-        text(b.notice||(q.rifle?'도윤의 엽총':'내 사냥총')+'  ·  사거리 '+(s.range/10)+' m',520,106,15,ink,'left',238);
+        text(b.notice||(q.rifle?'도윤의 엽총':'내 사냥총')+'  ·  사거리 '+(s.range/10)+' m',520,106,15,ink,'left',238,'ui');
         if(!q.memories.length)action(()=>rifle(s,b));
       }
       return;
     }
     text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);
-    text(now?t.guided?'길잡이 켜짐':'길잡이 꺼짐':'기록 완료',859,109,15,now?red:green,'right',105);
+    text(now?t.guided?'길잡이 켜짐':'길잡이 꺼짐':'기록 완료',859,109,15,now?red:green,'right',105,'ui');
     text(ch.title,518,108,23,ink,'left',235);
     vignette(g,i,518,134,b.time);
     lines(ch.lead,518,231,342,16,21,dull);
@@ -141,7 +141,7 @@
       const close=t.near();
       const dest=a?.village?a.job+' '+a.name:a?.name||Districts.areas[i].name;
       const info=close?'가까이 있습니다  ·  E로 살펴보기':a?dest+'  ·  '+Quests.bearing(s.hero,a)+'  '+Roaming.metres(s.hero,a)+' m':'발밑과 바람을 살핀다.';
-      text(info,518,414,16,red,'left',342);
+      text(info,518,414,16,red,'left',342,'ui');
       button(517,438,152,36,t.guided?'길잡이 끄기':'길잡이 켜기',toggle);
       button(677,438,184,36,'지도에서 보기',showMap,true);action(showMap);
     }else{
@@ -177,7 +177,8 @@
   }
   function panel(g,s,t,m,{cut,word,rect}){
     const n=m.node;
-    const label=(str,x,y,size=17,c=pale,align='center',w=700)=>word(str,x,y,MenuArt.fit(g,str,w,size),c,align,0);
+    const label=(str,x,y,size=17,c=pale,align='center',w=700,face)=>
+      word(str,x,y,MenuArt.fit(g,str,w,size,14,face),c,align,0,face);
     function btn(x,y,w,h,str,i){
       m.buttons.push({x,y,w,h,i});
       const on=m.cursor===i;
@@ -208,9 +209,9 @@
     if(m.asking){
       rect(0,29,960,484,'#150f0c80');
       panel(188,77,584,386);
-      label('도윤의 수첩   /   '+n.name,222,107,18,amber,'left');
+      label('도윤의 수첩   /   '+n.name,222,107,18,amber,'left',480,'journal');
       btn(720,95,29,27,'×',-1);
-      label(m.test[0],480,153,22,pale);
+      label(m.test[0],480,153,22,pale,'center',517,'journal');
       const count=m.test[1].length,w=count===2?238:163,dx=w+12,x=480-(dx*count-12)/2;
       for(let i=0;i<count;i++){
         const cx=x+dx*i;
@@ -221,8 +222,9 @@
         m.buttons.push({x:cx,y:190,w,h:120,i});
       }
       const msg=m.wrong?m.test[3]:'그림을 선택하세요.   ←  →  고르기     E  확인';
-      const rows=MenuArt.wrap(g,msg,517,16);
-      rows.forEach((row,j)=>label(row,480,402+j*21-(rows.length-1)*10,16,m.wrong?amber:mint));
+      const face=m.wrong?'journal':'ui';
+      const rows=MenuArt.wrap(g,msg,517,16,face);
+      rows.forEach((row,j)=>label(row,480,402+j*21-(rows.length-1)*10,16,m.wrong?amber:mint,'center',517,face));
       return;
     }
     panel(114,316,732,178);

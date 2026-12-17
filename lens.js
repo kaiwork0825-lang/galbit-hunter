@@ -522,7 +522,7 @@
       word('숨 참기',835,259,16,'#ffedb9');
       rect(784,280,102,3,'#795535');rect(784,280,s.focus*102,3,'#ffe496');
     }
-    if(s.hintTime>0){g.font='16px Neo';const w=g.measureText(s.alert).width+26;rect(480-w/2,449,w,30,'#181312d9');word(s.alert,480,464,16,'#fff0c8')}
+    if(s.hintTime>0){const w=MenuArt.width(g,s.alert,16)+26;rect(480-w/2,449,w,30,'#181312d9');word(s.alert,480,464,16,'#fff0c8')}
     g.restore();
   }
   window.Lens={vitals,enter,aim,release,contact,advance,paint,overlay};

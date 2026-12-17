@@ -146,12 +146,12 @@
     if(!line)return;
     const [a,b,who,text]=line;
     const col=who==='도윤'?mint:gold;
-    const size=MenuArt.fit(g,text,692,20);
-    const w=R(MenuArt.width(g,text,size))+(who?111:54),x=R(480-w*.5);
+    const size=MenuArt.fit(g,text,692,20,14,'journal');
+    const w=R(MenuArt.width(g,text,size,'journal'))+(who?111:54),x=R(480-w*.5);
     g.save();g.globalAlpha=min(ease(time,a,a+.16),1-ease(time,b-.16,b));
     d.cut(x,449,w,46,'#181318de',4);
-    if(who){d.word(who,x+17,472,17,col,'left');d.rect(x+63,462,1,20,'#cca86565')}
-    d.word(text,who?x+80:480,472,size,light,who?'left':'center');
+    if(who){d.word(who,x+17,472,17,col,'left',2,'journal');d.rect(x+63,462,1,20,'#cca86565')}
+    d.word(text,who?x+80:480,472,size,light,who?'left':'center',2,'journal');
     g.restore();
   }
   function button(g,d,m,x,y,w,h,label,i){
@@ -170,8 +170,8 @@
     d.rect(0,0,960,540,'#100f14');g.restore();
     if(time>29.65){
       g.save();g.globalAlpha=ease(time,29.72,30.77)*(1-ease(time,33.63,34.48));
-      d.word('마지막 발자국',480,242,42,light);
-      d.rect(390,283,180,1,'#d59a5f');d.word('몇 달 뒤  ·  황금 습지',480,323,18,gold);g.restore();
+      d.word('마지막 발자국',480,242,42,light,'center',2,'journal');
+      d.rect(390,283,180,1,'#d59a5f');d.word('몇 달 뒤  ·  황금 습지',480,323,18,gold,'center',2,'journal');g.restore();
     }
     button(g,d,m,801,9,147,30,s.pointer.touch?'건너뛰기':'Esc  건너뛰기',1);
   }

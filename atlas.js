@@ -513,7 +513,7 @@
     function render(g,{word,rect,icon,cut}){
       const print=(a,x,y,z=16,c=ink,align='center')=>word(a,x,y,z,c,align,0);
       const fitText=(a,x,y,w,z=16,c=ink,align='left')=>{
-        g.font=z+'px Neo,monospace';print(a,x,y,min(z,F(z*w/max(1,g.measureText(a).width))),c,align);
+        print(a,x,y,MenuArt.fit(g,a,w,z,1),c,align);
       };
       const over=(x,y,w,h)=>hover&&inside(hover.x,hover.y,x,y,w,h);
       let clickable=false;
@@ -772,13 +772,7 @@
         g.restore();
         fitText(selected.place,790,276,226,16,teal,'center');
         rect(681,297,220,1,'#9a6e408a');
-        const lines=[];
-        for(const token of selected.note.split(' ')){
-          const last=lines.at(-1),line=(last?last+' ':'')+token;
-          g.font='16px Neo,monospace';
-          if(last&&g.measureText(line).width<=212)lines[lines.length-1]=line;
-          else lines.push(token);
-        }
+        const lines=MenuArt.wrap(g,selected.note,212);
         lines.forEach((line,i)=>print(line,790,326+i*24,16,ink));
         tab(676,412,230,41,'추적 현황으로',true);
       }else if(selected){

@@ -59,8 +59,8 @@
     function keycap(label,x,y,lit,active){
       const mouse=label==='mouse'||label==='rightMouse'||label==='aim';
       const text=({drag:'끌기',tap:'터치',out:'원 밖'})[label]||label;
-      g.font='16px Neo,monospace';
-      const w=mouse?30:max(25,R(g.measureText(text).width)+9);
+      const size=mouse?16:MenuArt.fit(g,text,40,16);
+      const w=mouse?30:max(25,R(MenuArt.width(g,text,size))+9);
       const a=x-w/2;
       cut(a-1,y-10,w+2,22,'#1b1512',2);
       cut(a,y-10,w,21,lit?'#a65520':active?'#4f765a':'#855f41',2);
@@ -71,7 +71,7 @@
         rect(x-4,y-6,3,5,label==='mouse'?'#ffb637':'#f4e8d4');rect(x+1,y-6,3,5,label==='rightMouse'?'#ffb637':'#b6a385');
         cut(x-4,y,8,5,'#f4e8d4',1);
         if(label==='aim')for(let j=-1;j<=1;j+=2)for(let i=-3;i<=3;i++)rect(x+j*(11-abs(i)),y-2+i,2,2,ink);
-      }else word(text,x,y-1,16,'#322117','center',0);
+      }else word(text,x,y-1,size,'#322117','center',0);
       return w;
     }
     function energy(x,y){
@@ -110,10 +110,9 @@
         const [k,label]=rows[i],left=x+8+(i%2)*119,mid=y+21+26*(i>>1);
         const lit=guide?.key===k||!guide&&(k==='E'&&(s.near||s.trace||s.work?.active)||k==='rightMouse'&&s.hover&&!s.lens);
         const active=pressed(k);
-        keycap(k,left+25,mid,lit,active);
-        g.font='16px Neo,monospace';
-        const size=min(16,Math.floor(16*(single?105:55)/g.measureText(label).width));
-        word(label,left+53,mid,size,lit?gold:active?mint:cream,'left',1);
+        keycap(k,left+24,mid,lit,active);
+        const size=MenuArt.fit(g,label,single?105:54,16,12);
+        word(label,left+55,mid,size,lit?gold:active?mint:cream,'left',1);
       }
       g.restore();
     }
@@ -167,16 +166,9 @@
         rect(x+15,y+68,(w-30)*min(1,(.85-t.flash)*3),3,mint);
         g.globalAlpha=1;
       }
-      const lines=[];
-      g.font='16px Neo,monospace';
-      for(const token of line.text.split(' ')){
-        const last=lines.at(-1);
-        if(last&&g.measureText(last+' '+token).width<=w-30)lines[lines.length-1]=last+' '+token;
-        else lines.push(token);
-      }
-      if(narrow)lines.forEach((msg,i)=>word(msg,x+16,y+87+i*20,16,cream,'left',1));
+      if(narrow)MenuArt.wrap(g,line.text,w-30).forEach((msg,i)=>word(msg,x+16,y+87+i*20,16,cream,'left',1));
       else{
-        const size=min(16,Math.floor(16*(w-30)/g.measureText(line.text).width));
+        const size=MenuArt.fit(g,line.text,w-30,16,1);
         word(line.text,x+16,y+86,size,cream,'left',1);
         if(tip)word(tip,x+16,y+109,15,'#e6bd83','left',1);
       }

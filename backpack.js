@@ -95,8 +95,7 @@
         gauge(x+42,yy+28,w-53,a.type==='fill'?amount/10:a.type==='drink'?m.hydration:100*a.time/a.duration,water?aqua:gold);
       }else if(m.noticeTime>0&&!t){
         const str=m.notice;
-        g.font='16px Neo,monospace';
-        const width=R(g.measureText(str).width)+30,yy=atWater?359:402;
+        const width=R(MenuArt.width(g,str,16))+30,yy=atWater?359:402;
         cut(944-width,yy-16,width,32,'#251911ed',4);
         word(str,929,yy,16,cream,'right');
       }

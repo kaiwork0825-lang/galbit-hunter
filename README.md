@@ -180,4 +180,10 @@
 - `node check.cjs --story`는 프롤로그 도중 이어하기부터 여덟 장, 최종 사격, 엔딩, 귀환과 다시 보기를 검증합니다. 장거리 이동은 테스트 위치를 사용하며 7장의 발자국은 실제 이동 키로 만듭니다. 사격 위치와 자세를 고정해 빗나감과 부상, 결정타를 각각 확인합니다.
 - 각 명령에 `--portable`을 추가하면 오프라인판을 검사합니다.
 
-[Neo둥근모](https://github.com/neodgm/neodgm-webfont) 글꼴을 사용합니다. [글꼴 라이선스](fonts/LICENSE.txt)를 참고하세요.
+## 글꼴
+
+- 사냥터, 지도, 주민 대화와 조작 안내에는 [갈무리11](https://github.com/quiple/galmuri)을 쓰고 큰 제목에는 굵은체를 씁니다. [갈무리 라이선스](fonts/OFL-Galmuri.txt)
+- 도윤의 이야기 수첩과 산막의 기록, 회상 자막에는 [고운바탕](https://github.com/yangheeryu/Gowun-Batang) 굵은체를 씁니다. 수첩 안의 버튼과 단축키는 갈무리11로 표시합니다. [고운바탕 라이선스](fonts/OFL-GowunBatang.txt)
+- 기존 인트로 이미지와 영상의 [Neo둥근모](https://github.com/neodgm/neodgm-webfont)도 함께 표기합니다. [Neo둥근모 라이선스](fonts/LICENSE.txt)
+
+웹판과 오프라인판에 글꼴과 라이선스를 포함했습니다. 별도의 글꼴 설치나 외부 글꼴 서버 연결이 필요 없습니다.

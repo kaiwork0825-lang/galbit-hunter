@@ -159,12 +159,14 @@
     function render(g,d){
       const {word,rect,cut,icon}=d;
       hits=[];trigger=null;
-      function text(str,x,y,n=16,color=ink,align='left',width=345){
-        n=MenuArt.fit(g,str,width,n);
-        word(str,x,y,n,color,align,0);
+      // Only the story pages use Doyun's journal face. Tabs and keys stay in the UI face.
+      const paperFace=b.tab===4?'journal':'ui';
+      function text(str,x,y,n=16,color=ink,align='left',width=345,face=paperFace){
+        n=MenuArt.fit(g,str,width,n,14,face);
+        word(str,x,y,n,color,align,0,face);
       }
       function lines(str,x,y,width,n=16,line=21,c=ink){
-        for(const row of MenuArt.wrap(g,str,width,n)){
+        for(const row of MenuArt.wrap(g,str,width,n,paperFace)){
           text(row,x,y,n,c,'left',width);y+=line;
         }
         return y;
@@ -176,7 +178,7 @@
         const hot=!off&&hit(x,y,w,h,run),chosen=selected&&!off;
         cut(x,y+2,w,h,chosen?dark:'#915632',3);cut(x,y,w,h,off?'#ccab73':chosen?(hot?'#42775a':green):hot?'#ffdd95':'#dfa960',3);
         rect(x+4,y,w-8,1,chosen?'#709470':'#ffedba');
-        text(label,x+w/2,y+h/2+1,16,off?'#624327':chosen?cream:ink,'center',w-12);
+        text(label,x+w/2,y+h/2+1,16,off?'#624327':chosen?cream:ink,'center',w-12,'ui');
       }
       function rule(x,y,w){rect(x,y,w,1,'#825437a8');rect(x,y+1,w,1,'#fff0b373')}
       function portrait(p,x,y){
@@ -187,7 +189,7 @@
         if(!s.pointer.touch){MenuArt.shortcuts(g,d,items,x,y,true,14,13);return}
         const hint=['의뢰를 고르고 주민 위치를 확인하세요.','장비를 선택하면 개량 효과가 나타납니다.',
           '그림 아래 화살표로 빛깔을 살펴보세요.','왼쪽 목록에서 다른 장을 열어 보세요.','장의 제목을 눌러 기록을 확인하세요.'][b.tab];
-        text(hint,x,y,15,dull,'center',339);
+        text(hint,x,y,15,dull,'center',339,'ui');
       };
       const brush={text,lines,hit,button,rule,portrait,shortcuts,word,rect,cut,icon,ink,dull,cream,green,red,ochre,action:f=>trigger=f};
       parchment(g,rect,cut);
@@ -299,12 +301,11 @@
         const x=distanceX(s)?277:16,y=s.placeTime>0?74:18;
         cut(x,y,255,59,'#281b14e8',4);rect(x+6,y,243,1,'#c09458');
         const item=q.name;
-        word(item,x+11,y+17,min(16,F(196/item.length)),'#ffd278','left');
+        word(item,x+11,y+17,MenuArt.fit(g,item,196,16,1),'#ffd278','left');
         word(s.pointer.touch?'›':'N',x+236,y+17,16,'#dfb76d');
         const details=contact?Ecology.dist(contact,s.hero)<32?s.pointer.touch?'주민을 눌러 대화하세요.':'E로 '+q.who+'와 대화하세요.':
           q.who+' 찾기  ·  '+Quests.bearing(s.hero,contact)+' '+Roaming.metres(s.hero,contact)+' m':Requests.guide(s);
-        g.font='16px Neo,monospace';
-        word(details,x+11,y+41,min(16,F(16*233/g.measureText(details).width)),cream,'left');
+        word(details,x+11,y+41,MenuArt.fit(g,details,233,16,1),cream,'left');
         return [x,y,255,59];
       }
     }

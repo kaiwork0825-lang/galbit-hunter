@@ -2,6 +2,17 @@
 const assert = require('node:assert/strict');
 
 module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click }) {
+  // A system fallback can also fit the panels. Check the embedded faces before sizing.
+  const fonts = await ev(async () => {
+    await document.fonts.ready;
+    return Array.from(document.fonts, f => [f.family, f.weight, f.status]);
+  });
+  for (const [family, weight] of [['Galmuri11','400'], ['Galmuri11','700'], ['GowunBatang','700']]) {
+    assert(fonts.some(([name, w, state]) => name === family && w === weight && state === 'loaded'), family + ' ' + weight);
+  }
+  for (const id of ['depart','mapnote']) {
+    assert.match(await ev(id => getComputedStyle(document.getElementById(id)).fontFamily, id), /^Galmuri11/);
+  }
   await enter();
   await tick(3);
   const pressed = id => page.locator('#' + id).getAttribute('aria-pressed');
@@ -244,16 +255,17 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
       where;
     const rawFit = MenuArt.fit;
     try {
-      MenuArt.fit = (g, v, w, n) => {
-        const k = rawFit(g, v, w, n);
-        if (MenuArt.width(g, v, k) > w + 0.25)
-          problems.add('wide ' + v + ' ' + w + '/' + Math.round(MenuArt.width(g, v, k)));
+      MenuArt.fit = (g, v, w, n, floor, face) => {
+        const k = rawFit(g, v, w, n, floor, face);
+        const width = MenuArt.width(g, v, k, face);
+        if (width > w + 0.25)
+          problems.add('wide ' + v + ' ' + w + '/' + Math.round(width));
         return k;
       };
       const d = {
-        word(value, x, y, n, color, align) {
+        word(value, x, y, n, color, align, shadow, face) {
           const t = String(value),
-            w = MenuArt.width(g, t, n),
+            w = MenuArt.width(g, t, n, face),
             left = x - (align === 'center' ? w / 2 : align === 'right' ? w : 0),
             right = left + w;
           if (n < 14) small.add(t);
