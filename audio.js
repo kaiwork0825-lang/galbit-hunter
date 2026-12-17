@@ -176,9 +176,73 @@
     if (layer.pan && level > 0) ease(layer.pan.pan, Math.round(pan * 100) / 100, .21);
   }
 
+  // Small local sounds fade into the same outdoor bus as the forest.
+  // The audio clock caps scheduling even if the player stands still.
+  let memory=-1,memoryAt=0;
+  function landmark(s){
+    if(!window.Discoveries||s.tutorial||s.arriving||s.threat||s.meals?.cook)return;
+    const h=s.hero,p=Discoveries.list[Districts.index(h.x,h.y)];
+    if(!p||!Districts.open(s,p.id))return;
+    const dx=p.x-h.x,d=Math.hypot(dx,p.y-h.y),t=ctx.currentTime;
+    const reach=[123,118,126,165,129,211,85,148][p.id];
+    if(d>reach||p.id===6&&s.sun.night>.52)return;
+    if(memory!==p.id){memory=p.id;memoryAt=t+.17}
+    if(t<memoryAt)return;
+    memoryAt=t+[6.1,3.8,5.7,1.82,4.5,8.7,2.3,5.5][p.id]*random(.91,1.2);
+    const out=channel(.75*dx/Math.hypot(d,31),outdoors),v=unit((reach-d)/(reach*.75));
+    switch(p.id){
+      case 0: // A short squeak from the brass pivot above the reeds.
+        rustle(out,t,.73,1640,670,.049*v,.12);
+        tone(out,t,.48,705,936,.011*v,'triangle',.096);
+        tone(out,t+.23,.52,936,724,.012*v,'sine',.08);
+        break;
+      case 1:
+        rustle(out,t,.97,815,278,.105*v,.09);
+        tone(out,t+.13,.53,209,118,.043*v,'triangle',.07);
+        rustle(out,t+.43,1.04,2140,482,.068*v,.18);
+        break;
+      case 2:
+        [0,.164,.255].forEach((off,i)=>{
+          tone(out,t+off,.22,487-74*i,164,.043*v,'triangle');
+          rustle(out,t+off,.24,2264,415,.052*v);
+        });
+        break;
+      case 3:
+        for(let i=0;i<3;i++){
+          const a=t+i*.55;
+          tone(out,a,.27,123,74,.052*v,'triangle',.017);
+          rustle(out,a+.04,.81,1530,408,.119*v,.091);
+        }
+        break;
+      case 4:
+        for(let i=0;i<3;i++){
+          const f=random(495,796);
+          tone(out,t+i*.183,.214,f,f*1.75,.019*v);
+        }
+        rustle(out,t+.16,1.1,1403,492,.058*v,.18);
+        break;
+      case 5:
+        for(const [f,harmonic] of [[441,1],[445,.41],[1063,.33],[1716,.21],[2429,.125]]){
+          tone(out,t,4.25,f,f*.999,.047*harmonic*v,'sine',.009);
+          tone(out,t+.28,3.58,f,f*.996,.014*harmonic*v,'sine',.086);
+        }
+        break;
+      case 6:
+        for(let i=0;i<3;i++){
+          const f=random(167,203);
+          tone(out,t+i*.25,1.37,f,f*1.29,.009*v,'sawtooth',.41);
+        }
+        break;
+      case 7:
+        rustle(out,t,1.52,1443,646,.062*v,.26);
+        for(const [i,f] of [533,437,361].entries())tone(out,t+.28+.15*i,.34,f,f*.81,.027*v,'triangle');
+        break;
+    }
+  }
+
   function setEnvironment(s) {
     if (!ctx || !active || !s.hero) return;
-    menu = s.paused || s.shop || s.atlas?.opened || s.journey.panel || s.meals?.pack || s.meals?.wheel || (s.mode !== 'play' && s.mode !== 'ready');
+    menu = s.paused || s.shop || s.atlas?.opened || s.book?.opened || s.journey.panel || s.meals?.pack || s.meals?.wheel || (s.mode !== 'play' && s.mode !== 'ready');
     const car = s.journey.car;
     const rev = Math.round(unit(car.speed / 155)*28)/28;
     ease(motor.playbackRate, 1 + rev * 1.05, .18);
@@ -190,6 +254,7 @@
     ease(pulse.gain, focus * focus, .075);
     if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;
     terrainAt = ctx.currentTime + .12;
+    landmark(s);
     const weather=s.weather;
     fade(showers,weather.rain);
     fade(gale,weather.wind+.25*weather.snow);
@@ -509,6 +574,35 @@
     const out = channel(pan);
     const t = ctx.currentTime;
     switch (name) {
+      case 'howl':
+        for(const n of [1,2,3]){
+          tone(out,t,.42,219*n,374*n,.059/n,'sine',.2);
+          tone(out,t+.37,1.27,376*n,261*n,.064/n,'sine',.06);
+          tone(out,t+.76,1.37,335*n,219*n,.015/n,'sine',.36);
+        }
+        rustle(out,t,.86,950,530,.021,.13);
+        break;
+      case 'growl':case 'snarl':{
+        const loud=name==='snarl'?1.7:1;
+        for(let j=0;j<9;j++){
+          const v=.4+.6*Math.sin((j+1)*.32);
+          tone(out,t+j*.075,.23,83+v*17,47,.046*v*loud,'triangle',.038);
+          rustle(out,t+j*.075,.24,385+v*168,173,.081*v*loud,.049);
+        }
+        break;
+      }
+      case 'wake':case 'snap':
+        rustle(out,t,.75,name==='snap'?1430:740,450,.13,.048);
+        for(let i=0;i<5;i++)tone(out,t+i*.085,.13,160+i*51,400+i*74,.026,'sine',.026);
+        if(name==='snap')tone(out,t,.24,181,45,.16,'triangle');
+        break;
+      case 'maul':
+        tone(out,t,.34,135,23,.27,'triangle');
+        rustle(out,t,.29,2150,138,.29);rustle(out,t+.14,.54,425,150,.12,.08);
+        break;
+      case 'wrap':
+        for(let i=0;i<3;i++)rustle(out,t+i*.32,.28,1350,750,.08,.06);
+        break;
       case 'wellDone':{
         // A short PC-speaker flourish as the hunter raises the roast.
         [523,659,784,988,1046,1318,1568].forEach((f,i)=>{
@@ -587,6 +681,11 @@
           const f = random(220, 590);
           tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
         }
+        break;
+      case 'seal':
+        tone(out,t,.17,186,41,.16,'triangle');
+        rustle(out,t,.09,1540,233,.115);
+        rustle(out,t+.064,.16,3450,630,.052);
         break;
       case 'page':
         rustle(out,t,.21,1420,3500,.13,.035);

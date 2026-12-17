@@ -3,7 +3,7 @@
   'use strict';
 
   let tones;
-  const sizes = { fox:[32,18], deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
+  const sizes = { ...Fauna.sizes,fox:[32,18], deer: [30, 34], boar: [24, 16], rabbit: [12, 13], crane: [20, 29] };
 
   // Compile each hand-drawn layer once, batching horizontal spans by ink.
   function sprite(palette, rows) {
@@ -99,6 +99,11 @@
     '.......mwrr.....',
     '........skk.....'
   ]);
+  const grazingDoe = sprite(d, [
+    'orrbo........','orroooo......','rrccrott.....','rcbbcrrot....','ccbmcctoot...',
+    'cb.smbrtoo...','b..wsmrrro...','....wsrcrot..','.....wmcrooto','......mckrt..',
+    '......bbrcc..','.......msro..','.......mwrr..','........skk..'
+  ]);
   const tail = sprite(d, [
     'ob..',
     'otb.',
@@ -164,13 +169,13 @@
     '..hmu........'
   ]);
   const neck = [d.o, d.r, d.r, d.c, d.b, d.s];
-  function listenDeer(ctx, age, grazing, y) {
+  function listenDeer(ctx, age, grazing, y, bare) {
     const lift = ease(age, 0, grazing ? .34 : .22);
     const sweep = age > .81 && age < 1.24 ? 1 : 0;
     const x = mix(grazing ? 6 : 4, 3, lift) + sweep;
     const h = mix(grazing ? -10 : -25, -28, lift) + y;
     if (grazing && age < .062) {
-      grazingStag(ctx, 3, -15);
+      (bare?grazingDoe:grazingStag)(ctx, 3, -15);
       return;
     }
     // A row of warm and pale fur connects the turning jaw to the shoulder.
@@ -178,11 +183,11 @@
       line(ctx, neck[i], 1 + i, -18 + y + i, x + Math.round(i * .83), h + 3 + Math.round(i * .5), i === 5 ? 1 : 2);
     }
     if (grazing && lift < .62) {
-      tiltedRack(ctx, x + 2, h - 7);
+      if(!bare)tiltedRack(ctx, x + 2, h - 7);
       turningStag(ctx, x, h);
     } else {
       const flick = age < .14 || (age > .39 && age < .54) || (age > 1.54 && age < 1.67);
-      rack(ctx, x - 4, h - 8);
+      if(!bare)rack(ctx, x - 4, h - 8);
       line(ctx, d.b, x + 3, h + 2, x - (flick ? 3 : 1), h + (flick ? 1 : -2), 2);
       line(ctx, d.o, x + 3, h + 1, x - (flick ? 3 : 1), h + (flick ? 0 : -3), 2);
       line(ctx, d.t, x + 3, h, x - (flick ? 3 : 1), h - (flick ? 1 : 4));
@@ -192,7 +197,7 @@
     }
   }
 
-  function deer(ctx, state, t, age, grazing) {
+  function deer(ctx, state, t, age, grazing, bare) {
     const run = state === 'run', moving = run || state === 'walk', alert = state === 'alert';
     const f = Math.floor(t * (run ? 26 : 13));
     const y = moving ? ((f % 9 === 2 || f % 9 === 6) ? -1 : 0) : alert && age > .1 && age < .3 ? -1 : 0;
@@ -203,11 +208,11 @@
     else tail(ctx, -15, y - (Math.sin(t * 4) > 0.78 || run ? 21 : 20));
     stag(ctx, -12, -19 + y);
     if (alert) {
-      listenDeer(ctx, age, grazing, y);
+      listenDeer(ctx, age, grazing, y, bare);
     } else if (state === 'graze') {
-      grazingStag(ctx, 3, -15 + nod);
+      (bare?grazingDoe:grazingStag)(ctx, 3, -15 + nod);
     } else {
-      rack(ctx, 0, -34 + y + nod);
+      if(!bare)rack(ctx, 0, -34 + y + nod);
       stagHead(ctx, 2, -27 + y + nod);
     }
     hoof(ctx, d, -10, -12 + y, moving ? f : -1, true, false, run);
@@ -553,7 +558,7 @@
     line(ctx, far ? p.k : p.a, kneeX, kneeY, footX, footY);
     line(ctx, p.k, footX, footY, footX + dir, footY);
   }
-  function fallenDeer(ctx, t, state) {
+  function fallenDeer(ctx, t, state, bare) {
     const back = ease(t, .23, .65), front = ease(t, .05, .51);
     const drop = mix(0, 8, (back + front) / 2) - (t > .66 && t < .74 ? 1 : 0);
     const turn = ease(t, .16, .8);
@@ -566,7 +571,7 @@
     }
     stag(ctx, -12, -19 + drop);
     if (state === 'graze' && t < .27) {
-      grazingStag(ctx, 3, -15 + Math.min(drop, 1));
+      (bare?grazingDoe:grazingStag)(ctx, 3, -15 + Math.min(drop, 1));
     } else {
       const grazing = state === 'graze';
       const headX = grazing ? 7 : mix(2, 8, turn);
@@ -575,7 +580,7 @@
       for (let i = 0; i < 6; i++) {
         line(ctx, [d.o, d.r, d.r, d.c, d.b, d.m][i], sx - 2 + i, sy + i - 2, ex - 2 + i, ey + i - 2, 2);
       }
-      rack(ctx, headX - 2 + mix(0, 2, turn), headY - 7);
+      if(!bare)rack(ctx, headX - 2 + mix(0, 2, turn), headY - 7);
       if (turn < .25 && !grazing) stagHead(ctx, headX, headY);
       else lowStagHead(ctx, headX, headY);
     }
@@ -700,7 +705,16 @@
     const [kind]=Object.keys(sets);
     remap[key]=new Map(Object.values(palettes[kind]).map((ink,i)=>[ink,sets[kind][i]]));
   }
+  for(const [coat,kind] of Fauna.archive){
+    if(!palettes[kind])continue;
+    const ramp=Fauna.ramp(kind,coat);
+    const inks=Object.values(palettes[kind]);
+    remap[coat]=new Map(inks.map((v,i)=>[v,i===0?'#211e26':ramp[Math.min(4,Math.floor((i-1)*5/(kind==='deer'?8:inks.length-1)))]]));
+  }
   function marking(ctx,key,y) {
+    if(key==='legend0'){
+      for(let j=0;j<4;j++)line(ctx,'#ffe6a4',j*3-8,y-16,j*3-7,y-16-j%2);
+    }
     if(key==='star'){
       line(ctx,'#fff6c3',-5,y-17,-5,y-13);
       line(ctx,'#fff6c3',-7,y-15,-3,y-15);
@@ -714,26 +728,32 @@
     }
   }
   const fallPose = { fox:(ctx,u,initial)=>fox(ctx,'down',0,0,initial==='graze',u), deer: fallenDeer, boar: fallenBoar, rabbit: fallenRabbit, crane: fallenCrane };
-  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle', coat) {
+  function drawFallen(ctx, kind, x, y, facing, progress, initialState = 'idle', coat, scale=1, bare=false) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
     tones=remap[coat];
-    fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState);
+    if(scale!==1)ctx.scale(scale,scale);
+    if(fallPose[kind])fallPose[kind](ctx, Math.max(0, Math.min(1, progress)), initialState, bare);
+    else ReserveArt.paint(ctx,kind,initialState,.4,coat,progress,bare);
     tones=null;
     if(coat)marking(ctx,coat,Math.round(ease(progress, .12,.62)*(kind==='deer'?8:4)));
     ctx.restore();
   }
   const drawAnimal = { deer, boar, rabbit, crane, fox };
-  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle', coat) {
+  function draw(ctx, kind, x, y, facing, state, t, phase = 0, warnAge = .5, warnFrom = 'idle', coat, scale=1, bare=false) {
     ctx.save();
     ctx.translate(Math.round(x), Math.round(y));
     if (facing < 0) ctx.scale(-1, 1);
     tones=remap[coat];
-    drawAnimal[kind](ctx, state, t + phase, warnAge, warnFrom === 'graze');
+    if(scale!==1)ctx.scale(scale,scale);
+    if(kind==='deer')deer(ctx,state,t+phase,warnAge,warnFrom==='graze',bare);
+    else if(drawAnimal[kind])drawAnimal[kind](ctx, state, t + phase, warnAge, warnFrom === 'graze');
+    else ReserveArt.paint(ctx,kind,state,t+phase,coat,0,bare);
     tones=null;
     if(coat)marking(ctx,coat,0);
     ctx.restore();
   }
-  window.Wildlife = { draw, drawFallen, sizes };
+  const bare=a=>!!a.young||a.sex==='암컷'&&['deer','moose','mouflon'].includes(a.kind);
+  window.Wildlife = { draw, drawFallen, sizes, bare };
 })();

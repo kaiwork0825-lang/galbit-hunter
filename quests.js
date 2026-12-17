@@ -28,7 +28,7 @@
         [12,'단풍골 작은 못 서쪽','은회색 털','달꼬리가 틀림없다. 북서쪽 골짜기에 굴이 있다.']
       ],habitat:'붉은 단풍골 북쪽',habitatNote:'바위 주변의 가는 발자국과 풀을 살펴보자.',reward:220}
   ];
-  const coats={star:'별등이',ash:'은갈기',moon:'달꼬리',soot:'먹빛 토끼',silk:'금깃 두루미'};
+  const coats={...Fauna.skins,star:'별등이',ash:'은갈기',moon:'달꼬리',soot:'먹빛 토끼',silk:'금깃 두루미'};
   // Keep the original day routes only for expeditions saved before shared seeds.
   const oldTypes=[['print','print','fur'],['print','soil','fur','bark'],['print','feather','fur','grass','fur']];
   function place([x,y]){
@@ -109,7 +109,7 @@
   const target=(s,a)=>!!a&&s.quest.targetId===a.id;
   const locked=(s,a)=>target(s,a)&&!confirmed(s.quest);
   const status=q=>q.done?'의뢰 완료':confirmed(q)?'개체 확인':'단서 '+q.count+' / '+q.sites.length;
-  const title=(s,a)=>target(s,a)?s.quest.name:coats[a.coat]||s.species[a.kind].name;
+  const title=(s,a)=>target(s,a)?s.quest.name:Requests.target(s,a)?Contracts.name(Requests.job(s)):coats[a.coat]||s.species[a.kind].name;
   function inspect(s,b){
     const q=s.quest,site=q.sites[b.sign];
     if(!site||!target(s,b)||q.done)return false;

@@ -179,8 +179,14 @@
       ink.addColorStop(0,'#111731e2');ink.addColorStop(.6,'#121936da');ink.addColorStop(1,'#2a2950d1');
       dark.fillStyle=ink;dark.fillRect(0,0,480,270);
       dark.globalCompositeOperation='destination-out';
-      glow(dark,px,py,79+2*sin(t*2),'#ffffffa4','#ffffff00');
+      glow(dark,px,py,79+Gear.rank(s,'lantern')*18+2*sin(t*2),'#ffffffa4','#ffffff00');
       glow(dark,x-8,y,82+flicker,'#fffffff5','#ffffff00');
+      const foe=s.threat;
+      if(foe?.alive){
+        // Reflected lantern light picks up moving fur just outside the pool.
+        const strength=foe.pursuit?.stage==='prowl'?'#ffffff62':'#ffffff96';
+        glow(dark,foe.x-s.cam.x,foe.y-s.cam.y-11,39,strength,'#ffffff00');
+      }
       headlights(dark,true);
       for(const c of fires)glow(dark,c.x+11-s.cam.x,c.y-5-s.cam.y,89+flicker,'#fffffff8','#ffffff00');
       g.globalAlpha=night;g.drawImage(nightMask,0,0);

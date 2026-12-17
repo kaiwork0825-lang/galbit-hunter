@@ -4,8 +4,8 @@
   'use strict';
   const {sin,cos,atan2,abs,hypot,min,max,floor,PI}=Math;
   const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
-  const inBounds=(x,y)=>x>=-1404&&x<=2364&&y>=-1566&&y<=505;
-  const habits={
+  const inBounds=(x,y)=>x>=Land.west+30&&x<=Land.east-30&&y>=Land.north+50&&y<=505;
+  const habits={...Fauna.habits,
     fox:   {walk:12.5,range:166,stride:15,linger:10},
     deer:  {walk:10.4,range:230,stride:16,linger:11},
     boar:  {walk:8.2, range:174,stride:14,linger:16},
@@ -31,11 +31,10 @@
       hypot(x-s.camp.x,y-s.camp.y)>40&&hypot(x-178,y-477)>40&&
       !s.journey.camps.some(o=>abs(o.x-x)<48&&abs(o.y-y)<23);
     const good=(a,x,y)=>{
-      if(!allowed(x,y))return false;
+      if(!allowed(x,y)||a.home&&Districts.index(x,y)!==Districts.index(a.home.x,a.home.y))return false;
       const c=s.journey.car;
       if(abs(c.x-x)<40&&abs(c.y-y)<30&&hypot(c.x-x,c.y-y)<distance(a,c))return false;
-      const d=shore(x,y);
-      return a.kind==='crane'?d>=-25&&d<=9:d>=.6;
+      return Ecology.terrain(a.kind,x,y);
     };
     const onStage=a=>abs(a.x-s.cam.x-240)<264&&abs(a.y-s.cam.y-135)<170;
     let seed=(72179+s.day*761)^(s.runSeed||0);
@@ -45,7 +44,7 @@
     // Spatial index for the observation overlay. Time is simulation time:
     // zoom, inventory and pauses cannot make evidence disappear early.
     const cell=n=>floor(n/120);
-    const key=(x,y)=>y*64+x;
+    const key=(x,y)=>y*96+x;
     const age=b=>max(0,now-b.time);
     const active=b=>!b.covered&&owners.get(b.id)?.alive&&age(b)<b.life;
     function scan(x0,y0,x1,y1,visit){
@@ -62,10 +61,10 @@
       scan(cam.x-pad,cam.y-pad,cam.x+480+pad,cam.y+270+pad,b=>found.push(b));
       return found;
     }
-    function near(x,y,r=26,id=null){
+    function near(x,y,r=26,id=null,siteOnly=false){
       let nearest=null,best=r*r;
       scan(x-r,y-r,x+r,y+r,b=>{
-        if(id!=null&&b.id!==id)return;
+        if(id!=null&&b.id!==id||siteOnly&&b.site==null)return;
         const d=(b.x-x)**2+(b.y-y)**2;
         if(d<best||d===best&&(!nearest||b.time>nearest.time)){best=d;nearest=b}
       });
@@ -87,15 +86,18 @@
       // Repeated passes over a run should renew old prints rather than
       // burying the ground under many identical marks.
       const wet=shore(x,y)<0;
-      if(a.kind!=='crane'&&(wet||s.quest.plan&&Crossings.at(x,y)))return;
+      if(!a.meta.water&&(wet||s.quest.plan&&Crossings.at(x,y)))return;
       const old=near(x,y,8,a.id);
-      if(old?.sign!=null)return;
+      if(old?.sign!=null||old?.site!=null||old?.den)return;
       if(old)old.covered=true;
       const crossing=a.kind!=='crane'&&shore(x,y)<20;
       if(!type){
-        const n=(a.seq+a.id)%7;
-        if(crossing)type='print';
-        else if(a.kind==='crane'&&(n===1||n===5))type='feather';
+        const n=(a.seq+a.id)%19;
+        if(!wet&&n===14)type='scat';
+        else if(!wet&&n===10)type=a.meta.predator?'kill':'feed';
+        else if(!wet&&n===16)type='bed';
+        else if(crossing)type='print';
+        else if(a.meta.bird&&(n===1||n===5))type='feather';
         else if(!wet&&a.kind!=='crane'&&n===3)type=a.kind==='rabbit'?'grass':'branch';
         else if(!wet&&n===6)type='grass';
         else type='print';
@@ -129,14 +131,13 @@
       a.untilPrint-=d;
       a.x=x;a.y=y;
     }
-    function add(kind,x,y){
+    function add(kind,x,y,id=animals.length+1){
       const a=makeAnimal(kind,x,y,random()<.5?-1:1);
-      const id=animals.length+1;
-      Object.assign(a,{id,home:{x,y},region:Terrain.region(x,y),activity:'rest',
+      Object.assign(a,{id,uid:Frontier.identity(s,id),home:{x,y},region:Terrain.region(x,y),activity:'rest',
         temperament:range(.95,1.05),pace:habits[kind].walk*range(.88,1.12),
         seq:0,untilPrint:range(1,10),suspicion:0,leg:0,debt:0,
         pause:0,goal:null,routeTime:0,lod:range(.35,.7)});
-      owners.set(id,a);animals.push(a);
+      owners.set(id,a);animals.push(a);locate(a);
       return a;
     }
     function populate(){
@@ -185,10 +186,24 @@
       }
       return true;
     }
+    // Spatial bins keep collision checks local while a whole night of
+    // foraging is advanced. Do not persist this derived index in a save.
+    const neighbours=new Map(),cellOf=new WeakMap();
+    function locate(a){
+      const cell=floor(a.x/112)+floor(a.y/112)*128;
+      const was=cellOf.get(a);
+      if(cell===was)return;
+      if(was!==undefined)neighbours.get(was)?.delete(a);
+      if(!neighbours.has(cell))neighbours.set(cell,new Set());
+      neighbours.get(cell).add(a);cellOf.set(a,cell);
+    }
     function occupied(a,x,y){
       const r=a.kind==='rabbit'?15:23;
-      return animals.some(b=>a!==b&&b.alive&&b.state!=='fly'&&
-        (b.x-x)**2+(b.y-y)**2<r*r);
+      for(let j=floor((y-r)/112);j<=floor((y+r)/112);j++)for(let i=floor((x-r)/112);i<=floor((x+r)/112);i++){
+        const group=neighbours.get(i+128*j);if(!group)continue;
+        for(const b of group)if(a!==b&&b.alive&&b.state!=='fly'&&(b.x-x)**2+(b.y-y)**2<r*r)return true;
+      }
+      return false;
     }
     // A crane at the end of a reed bed can cross a neck of dry land
     // or deep water. It keeps its identity and descends at a valid bank.
@@ -208,9 +223,11 @@
     }
     function travel(a){
       const h=habits[a.kind],night=s.sun?.night||0;
-      const task=['forage','drink','forage','rest'][a.leg++%4];
-      const marked=s.quest.targetId===a.id;
-      const far=distance(a,a.home)>(marked?h.range*.68:h.range)&&(!a.detour||marked);
+      a.leg++;
+      const task=Fauna.task(s,a);
+      const leader=owners.get(a.leader);
+      const marked=s.quest.targetId===a.id||a.id>=10000&&!a.resident;
+      const far=distance(a,a.home)>(marked?h.range*.52:h.range)&&(!a.detour||marked);
       let best=null;
       for(let n=0;n<14;n++){
         const r=range(.3,.92)*h.range;
@@ -218,13 +235,17 @@
         const x=a.x+r*cos(angle),y=a.y+r*sin(angle);
         if(!good(a,x,y))continue;
         const d=shore(x,y),home=hypot(x-a.home.x,y-a.home.y);
-        const score=(task==='drink'?abs(d-3):task==='rest'?home*.7:0)
+        if(a.id>=10000&&!a.resident&&home>148&&home>=distance(a,a.home))continue;
+        const group=leader?.alive?hypot(leader.x+a.offset.x-x,leader.y+a.offset.y-y):0;
+        const den=a.lair||leader?.lair;
+        const resting=den&&task==='rest'?hypot(x-den.x,y-den.y)*1.65:0;
+        const score=resting+group*.92+(task==='drink'?abs(d-3):task==='rest'?home*.7:0)
           +max(0,home-h.range*(marked?.60:.82))*(marked?4:2)+random()*42;
         if((best&&score>=best.score)||!clear(a,x,y)||occupied(a,x,y))continue;
         best={x,y,score};
       }
       if(!best){
-        if(a.kind==='crane'&&crossInlet(a))return;
+        if(a.meta.bird&&crossInlet(a))return;
         a.detour=true;halt(a,'rest',range(2,5));return;
       }
       const visit=task==='drink'&&shore(best.x,best.y)>11?'forage':task;
@@ -252,13 +273,14 @@
       headFor(a,point,'fly',speed,'rest');
     }
     function escape(a){
-      const flying=a.kind==='crane',away=atan2(a.y-a.from.y,a.x-a.from.x);
+      const flying=a.meta.bird,away=atan2(a.y-a.from.y,a.x-a.from.x);
       const run=range(1.95,2.85)*a.meta.speed;
       let best=null;
       for(let n=0;n<(flying?52:30);n++){
         const angle=away+((n%2?1:-1)*n*.101)+range(-.14,.14);
         const r=flying?range(122,270):run*range(.62,1.17);
         const x=a.x+cos(angle)*r,y=a.y+sin(angle)*r;
+        if(a.id>=10000&&!a.resident&&hypot(x-a.home.x,y-a.home.y)>225)continue;
         const jeep=s.journey.car;
         const lateral=jeep.driving?min(85,abs((x-jeep.x)*jeep.hy-(y-jeep.y)*jeep.hx)):0;
         const score=r+cos(angle-away)*101+lateral*1.35;
@@ -273,7 +295,7 @@
           if(good(a,x,y)&&(flying||clear(a,x,y)))best={x,y};
         }
       }
-      a.warning=a.suspicion=0;a.calm=3.6;
+      a.warning=a.suspicion=0;a.calm=3.6;a.direct=false;
       if(!best){halt(a,'rest',2);return}
       if(onStage(a))burst(a.x,a.y,5,shore(a.x,a.y)<0?'water':'dust');
       if(distance(a,s.hero)<285)fx(flying?'wings':'scatter',a.x);
@@ -289,7 +311,7 @@
       const fast=p.running;
       const wet=p.moving&&d<radius*1.8&&shore(p.x,p.y)<0;
       const mask=1-s.weather.rain*.14-s.weather.wind*.08-s.weather.snow*.07;
-      const noise=!p.moving?0:(fast?1.38:p.sneak?.5:1)*(wet?1.16:1)*mask;
+      const noise=!p.moving?0:(fast?1.38:p.sneak?.5:1)*(wet?1.16:1)*mask*Gear.power(s,'boots');
       const audible=d<radius*noise;
       const unsafe=d<=close;
       if(d<130&&s.journey.shelter&&!a.direct&&!a.calm&&d<106){
@@ -354,7 +376,7 @@
         a.flight=42*sin(PI*min(1,remaining/a.routeTime));
       }else{
         if(!good(a,x,y)){
-          if(a.kind==='crane'&&crossInlet(a))return;
+          if(a.meta.bird&&crossInlet(a))return;
           a.detour=true;
           halt(a,'rest',range(1,3));return;
         }
@@ -371,25 +393,44 @@
       }
       if(m>=d||a.time<=0){
         if(fly)leave(a,x,y,a.vx,a.vy,now,'feather');
-        const nap=habits[a.kind].linger*(a.kind==='boar'&&s.sun?.night>.4 ? .65 : 1);
+        const nap=habits[a.kind].linger*(a.nextTask==='rest'?2.4:a.meta.nocturnal&&s.sun?.night>.4?.65:1);
         halt(a,a.nextTask,range(.54,1.35)*nap);
       }else if(!run&&!fly&&(a.breath-=dt)<=0){
         a.pause=range(.8,2.9);a.state=random()<.44?'idle':'graze';
         a.breath=range(2.6,6.3);
       }
     }
+    const encounter={fx,walk,ripple,burst,halt};
+    let pendingRest=null;
+    // Remote groups advance under the arrival fade, one interval per tick.
+    // Use the skipped time for each footprint, even while the live clock runs.
+    function advanceRest(){
+      if(!pendingRest)return;
+      const batch=pendingRest,live=now;
+      const h=min(1.5,batch.left);
+      now=batch.at+=h;
+      for(const a of batch.group)if(a.alive){advance(a,h,false);locate(a)}
+      now=live;batch.left-=h;
+      if(batch.left<.00001)pendingRest=null;
+    }
+    function finishRest(){while(pendingRest)advanceRest()}
     function step(dt){
-      now+=dt;
+      advanceRest();
+      now+=dt;Threats.begin(s,dt);
       for(const a of animals){
         if(!a.alive)continue;
-        const d=distance(a,s.hero);
         a.debt+=dt;
+        if(pendingRest?.group.has(a))continue;
+        if(a.debt<1.75&&abs(a.x-s.hero.x)+abs(a.y-s.hero.y)>1150)continue;
+        const d=distance(a,s.hero);
         // Stagger coarse updates outside the visible region. The route,
         // stride accumulator and alert state remain the same objects.
         if(d>460&&!onStage(a)&&a.debt<a.lod)continue;
         const elapsed=a.debt;a.debt=0;
         a.calm=max(0,a.calm-elapsed);
-        if(!notice(a,elapsed,d))advance(a,elapsed,true);
+        const behavior=a.meta.predator&&Threats.step(s,a,elapsed,d,encounter);
+        if(behavior!==true&&(behavior===null||!notice(a,elapsed,d)))advance(a,elapsed,true);
+        locate(a);
       }
       if(now>=tidyAt){tidy();tidyAt=now+1.2}
     }
@@ -456,42 +497,130 @@
     dawn(hare,[[132,356],[145,350]],6,'forage');
     dawn(crossing,[[147,310],[188,342],[244,336],[330,303]],10,'rest',-76);
     now=0;tidy();
+    let populated=-1;
+    function settle(){
+      while(populated<Math.min(7,s.frontier.permit)){
+        Ecology.populate(s,++populated,add,animals);
+        Dens.settle(s,animals,populated,leave,now);
+      }
+    }
+    const variation=Ecology.random(s.runSeed^s.day);
+    for(const a of animals){Ecology.individual(a,variation);locate(a)}
+    settle();
+    function release(ticket,reported=false){
+      const id=ticket.target,a=owners.get(id);
+      if(reported&&a?.alive){
+        for(const b of traces)if(b.id===id&&b.site!=null){
+          delete b.site;b.life=age(b)+120;
+        }
+        a.resident=true;return;
+      }
+      if(a){a.alive=false;owners.delete(id);neighbours.get(cellOf.get(a))?.delete(a)}
+      const i=animals.indexOf(a);
+      if(i>=0)animals.splice(i,1);
+      tidy();
+    }
+    function assign(ticket){
+      if(!ticket?.home||ticket.caught)return;
+      const detail=Contracts.find(ticket.id),{home,target,sites}=ticket;
+      const a=add(detail.kind,home.x,home.y,target),rng=Ecology.random(s.runSeed^detail.key);
+      Ecology.individual(a,rng);
+      a.coat=detail.coat||undefined;a.young=false;a.scale=detail.legend?1.09:1;
+      if(detail.legend&&['deer','moose','ibex'].includes(detail.kind)||[31,34].includes(detail.key))a.sex='수컷';
+      a.mass=Math.round(10*a.meta.mass*(detail.legend?1.42:1.08+.17*rng()))/10;
+      if(sites.at(-1).type==='bed')Dens.mark(a,sites.at(-1));
+      a.calm=.5;a.time=12;
+      let walked=0;
+      for(let i=sites.length-1;i>=0;i--){
+        const p=sites[i],end=sites[i+1]||home,d=distance(p,end);
+        walked+=d;
+        const b=leave(a,p.x,p.y,p.dx,p.dy,now-walked/a.pace,p.type);
+        if(b){b.site=i;b.den=p.type==='bed';b.life=Infinity}
+        for(let j=d-18;j>14;j-=17){
+          leave(a,p.x+j*p.dx,p.y+j*p.dy,p.dx,p.dy,now-(walked-j)/a.pace,'print');
+        }
+      }
+      a.face=sites.at(-1).dx>0?1:-1;
+    }
+    assign(s.frontier.active);
+    function pass(elapsed,spread=false){
+      finishRest();
+      // Age forgotten prints in a single pass, then model the last minute
+      // of activity at the new time of day, retaining every marked clue.
+      const recent=min(72,elapsed);
+      now+=elapsed-recent;
+      const local=[],far=new Set();
+      tidy();
+      for(const a of animals){
+        const route=a.pursuit?.route||a.retreat;
+        if(route?.length&&!Ecology.terrain(a.kind,a.x,a.y))Object.assign(a,route[0]);
+        a.pursuit=a.retreat=null;a.hostileWait=0;a.direct=false;
+        a.warning=a.calm=a.suspicion=a.debt=0;
+        halt(a,'rest',range(.15,5));locate(a);
+        if(!a.alive)continue;
+        if(spread&&distance(a,s.hero)>680)far.add(a);
+        else local.push(a);
+      }
+      if(far.size&&recent>0)pendingRest={at:now,left:recent,group:far};
+      for(let i=0;i<recent;i+=1.5){
+        const h=min(1.5,recent-i);
+        now+=h;
+        for(const a of local){advance(a,h,false);locate(a)}
+      }
+      tidy();tidyAt=now+1;
+    }
     // Save each animal once. Trail references use its local step number so
     // inspected marks and those underfoot still share identity after a reload.
     function snapshot(){
-      const snap=b=>[b.id,b.seq,b.type,b.x,b.y,b.dx,b.dy,b.time,b.sign,b.life,
-        (+b.into)|(+b.out<<1)|(+b.running<<2)|(+b.wet<<3)];
+      // Pausing during travel must also produce a complete, consistent save.
+      finishRest();
+      const r=n=>Math.round(n*1000)/1000;
+      const snap=b=>[b.id,b.seq,b.type,r(b.x),r(b.y),r(b.dx),r(b.dy),r(b.time),b.sign,r(b.life),
+        (+b.into)|(+b.out<<1)|(+b.running<<2)|(+b.wet<<3)|(+!!b.den<<4),b.site];
       const residents=animals.filter(a=>a.alive).map(({meta,...a})=>a);
-      return {now,seed,residents,prints:traces.filter(active).map(snap)};
+      return {now,seed,populated,residents,prints:traces.filter(active).map(snap)};
     }
     function restore(state){
       const valid=o=>Number.isFinite(o?.x)&&Number.isFinite(o.y)&&inBounds(o.x,o.y);
       if(!Number.isFinite(state.now)||!Array.isArray(state.residents)||!Array.isArray(state.prints))return false;
-      if(!state.residents.every(a=>valid(a)&&a.kind===owners.get(a.id)?.kind&&a.coat===owners.get(a.id).coat&&
-        a.alive&&valid(a.home)&&(!a.goal||valid(a.goal))))return false;
+      const ids=new Set(state.residents.map(a=>a.id));
+      if(ids.size!==state.residents.length||!state.residents.every(a=>valid(a)&&Number.isSafeInteger(a.id)&&a.id>0&&
+        Object.hasOwn(s.species,a.kind)&&a.alive&&valid(a.home)&&(!a.goal||valid(a.goal))))return false;
       if(!q.done&&!state.residents.some(a=>a.id===q.targetId))return false;
       now=state.now;seed=state.seed;tidyAt=now+1;
       animals.length=0;
-      for(const a of owners.values())a.alive=false;
+      // The saved census owns its IDs, including residents of an older
+      // terrain revision. Never remap a print to a newly generated animal.
+      owners.clear();neighbours.clear();
       for(const data of state.residents){
-        const a=owners.get(data.id);
-        Object.assign(a,data,{meta:s.species[data.kind]});animals.push(a);
+        const a={...data,uid:Frontier.identity(s,data.id),meta:s.species[data.kind]};
+        if(!a.sex||!Number.isFinite(a.mass)||!Number.isFinite(a.area)){
+          // v1 stored gait and temperament, but had no age, sex or mass.
+          // Generate only missing traits; do not move or reroll the animal.
+          Ecology.individual(a,Ecology.random(s.runSeed^Math.imul(a.id,0x9e3779b9)));
+          Object.assign(a,data,{uid:Frontier.identity(s,data.id)});
+        }
+        owners.set(a.id,a);animals.push(a);locate(a);
       }
+      populated=state.populated??-1;
       bins.clear();traces.length=0;
       const byStep=new Map();
-      for(const [id,seq,type,x,y,dx,dy,time,sign,life,flags] of state.prints){
+      for(const [id,seq,type,x,y,dx,dy,time,sign,life,flags,site] of state.prints){
         const a=owners.get(id);
-        if(!a?.alive||!valid({x,y})||!['print','branch','grass','feather','bark','fur','soil'].includes(type))continue;
+        if(!a?.alive||!valid({x,y})||!Ecology.kinds.includes(type))continue;
         if(sign!=null&&(!q.sites[sign]||id!==q.targetId))return false;
         const bin=key(cell(x),cell(y));
         const b={id,seq,type,x,y,dx,dy,time,bin,sign:sign??undefined,kind:a.kind,coat:a.coat,
-          life:sign==null?life:Infinity,into:!!(flags&1),out:!!(flags&2),running:!!(flags&4),wet:!!(flags&8)};
+          site:site??undefined,den:!!(flags&16),life:sign==null&&site==null&&!(flags&16)?life:Infinity,into:!!(flags&1),out:!!(flags&2),running:!!(flags&4),wet:!!(flags&8)};
         if(!bins.has(bin))bins.set(bin,new Set());
         bins.get(bin).add(b);traces.push(b);
         byStep.set(id+'-'+seq,b);
         if(sign!=null)q.sites[sign].evidence=b;
       }
       if(!q.done&&q.sites.some(o=>!traces.includes(o.evidence)))return false;
+      // Old saves have no regional census. Populate it only after restoring
+      // the old prints, so new dens stay indexed and can be investigated.
+      settle();
       for(const [key,list] of s.followed){
         if(!Array.isArray(list))return false;
         if(!key.startsWith(s.day+'-'))continue;
@@ -501,7 +630,7 @@
       }
       return true;
     }
-    return {animals,traces,step,spook,near,visible,age,snapshot,restore,get now(){return now}};
+    return {animals,traces,step,spook,near,visible,age,snapshot,restore,pass,advanceRest,settle,assign,release,get now(){return now}};
   }
   window.Roaming={create,metres};
 })();

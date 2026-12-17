@@ -4,7 +4,7 @@
   const {sin,cos,min,max,round:R,abs,PI}=Math;
   const cream='#fff1cf',gold='#ffcb60',mint='#b9e3ab',aqua='#9edfde',ink='#311e18',red='#ff9c76';
   const clamp=(v,a,b)=>max(a,min(b,v));
-  const {order,foods,capacity}=Supplies;
+  const {order,foods}=Supplies;
   const art=CampArt.icon;
   function create(g,s,d){
     const {word,rect,cut,plate,icon,key}=d;
@@ -77,7 +77,7 @@
         }
       }
       if(atWater&&!m.action){
-        const active=m.stock.water<capacity;
+        const active=m.stock.water<m.capacity;
         tag('drink',x,waterY,114,39,'마시기',focus==='F','F');
         tag('fill',x+120,waterY,118,39,active?'채우기':'가득 참',focus==='T','T');
       }
@@ -85,8 +85,11 @@
       if(m.action){
         const a=m.action;
         const yy=376,water=a.type==='fill'||a.type==='drink',amount=a.type==='fill'?m.stock.water:a.amount;
-        const text=a.type==='fill'?'수통 채우기':a.type==='drink'?a.location+'에서 마시기':a.type==='eat'?'먹는 중':'물 마시는 중';
-        cut(x,yy,w,45,'#281b16ea',4);art(g,a.key,x+22,yy+20,1.55);
+        const text=a.type==='bandage'?'붕대 감는 중':a.type==='fill'?'수통 채우기':a.type==='drink'?a.location+'에서 마시기':a.type==='eat'?'먹는 중':'물 마시는 중';
+        cut(x,yy,w,45,'#281b16ea',4);
+        if(a.type==='bandage'){
+          cut(x+10,yy+9,23,23,'#e2c79f',4);rect(x+19,yy+13,5,15,'#893e2a');rect(x+14,yy+18,15,5,'#893e2a');
+        }else art(g,a.key,x+22,yy+20,1.55);
         word(text,x+44,yy+17,15,cream,'left');
         if(water)word(R(amount)+' mL',x+w-10,yy+17,15,aqua,'right');
         gauge(x+42,yy+28,w-53,a.type==='fill'?amount/10:a.type==='drink'?m.hydration:100*a.time/a.duration,water?aqua:gold);
@@ -269,7 +272,7 @@
       word(selected.name,center,251,23,cream);
       const refill=item==='water',raw=item==='raw';
       if(refill){
-        word(num+' / '+capacity+' mL',center,280,16,aqua);
+        word(num+' / '+m.capacity+' mL',center,280,16,aqua);
         gauge(621,298,219,num/10,aqua);
         ['100 mL','300 mL','필요량'].forEach((name,i)=>{
           const x=612+i*80,selected=b.portion===i;

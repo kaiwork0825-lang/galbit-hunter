@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const key='goldmarsh.expedition.v1';
-  const version=1;
+  const version=2;
   const inWorld=o=>Number.isFinite(o?.x)&&o.x>=Land.west&&o.x<=Land.east&&
     Number.isFinite(o.y)&&o.y>=Land.north&&o.y<=Land.south;
   function validPlan(plan,day){
@@ -17,7 +17,7 @@
   function read(){
     try{
       const p=JSON.parse(localStorage.getItem(key));
-      if(p?.version!==version||![1,2,3].includes(p.day)||!p.career||!Array.isArray(p.career.followed))return null;
+      if(![1,version].includes(p?.version)||![1,2,3].includes(p.day)||!p.career||!Array.isArray(p.career.followed))return null;
       // The stored path keeps old routes stable across terrain updates. A
       // damaged copy can still be recreated from the same expedition seed.
       if(p.next||p.plan&&!validPlan(p.plan,p.day))delete p.plan;
@@ -32,11 +32,12 @@
     s.saveRequested=false;
     if(s.tutorial)return;
     s.atlas.flush();
-    if(s.mode==='win'||s.mode==='lost'){clear();return}
+    if(s.mode==='lost'){clear();return}
     if(s.mode==='ready'&&s.day===1)return;
     const {day,score,total,totals,record,followed,quest,hero,phase,now,caught,bodies,warmth,journey}=s;
     const career={score,total,totals,record,followed:[...followed]};
-    const p={version,day,career,runSeed:s.runSeed,next:s.mode==='next'};
+    Frontier.saveCamps(s);
+    const p={version,day,career,frontier:s.frontier,runSeed:s.runSeed,next:s.mode==='next'};
     if(!p.next){
       const {x,y,hx,hy,fuel,reserve,driving,spin}=journey.car;
       Object.assign(p,{phase,now,caught,warmth,plan:quest.plan,done:quest.done,found:quest.sites.map(a=>a.found),
@@ -64,7 +65,7 @@
     Object.assign(j.car,p.car);
     for(const c of j.camps){
       const prev=p.camps.find(a=>a.id===c.id);
-      if(prev){c.built=!!prev.built;c.fire=Math.max(0,Math.min(180,prev.fire||0))}
+      if(prev){c.built=!!prev.built;if(c.built&&!c.level)c.level=1;c.fire=Math.max(0,Math.min(240,prev.fire||0))}
     }
     j.mornings=p.mornings||0;
     s.meals.recover(p.needs);
@@ -83,7 +84,7 @@
       now:p.now,phase:p.phase,caught:p.caught,warmth:p.warmth,bodies:p.bodies,
       region:Land.location(h.x,h.y),placeTime:3.4,
       home:!j.car.driving&&Math.hypot(h.x-s.camp.x,h.y-s.camp.y)<=38});
-    s.fieldDone=s.home&&q.done;
+    s.fieldDone=s.home&&q.done&&!s.frontier.settled;
     s.evening=p.phase/s.dayLength>=.8;s.cold=p.phase/s.dayLength>=1;
     s.sun=Daylight.path(p.phase/s.dayLength);
     Weather.reset(s);

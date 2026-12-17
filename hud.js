@@ -20,6 +20,7 @@
       '..rwwwrrwwwr..','...rrr..rrr...'
     ],
     tent:['.......d......','......dcd.....','.....dcdcc....','....dcdcacc...','...dccdkabca..','..dcdckksacca.','.dcdckkksabca.','dccckkkksabcca','aaakkkkkkaaaaa'],
+    flame:['....d..','...dd..','..dddo.','o.dddoo','oddddco','occeedo','oodddoo','.ooooo.'],
     heart:['.oo..oo.','owoooooo','oooooooo','oooooooo','.oooooo.','..oooo..','...oo...'],
     sound:[
       '.......w......','......ww...w..','.....www....w.','....wwww.w..w.',
@@ -48,10 +49,10 @@
     const buttons={};
     const positions={...LeatherUI.positions,atlas:[840,16,101,42],menu:[390,15,180,47],observe:[831,72,110,44],
       sound:[277,116,196,44],expand:[487,116,196,44],
-      pause:[277,401,406,42],tutorial:[277,453,196,40],restart:[487,453,196,40],
+      pause:[277,401,406,42],tutorial:[277,453,196,40],restart:[487,453,196,40],confirmRestart:[277,326,406,45],
       skipLesson:[830,16,112,38],finishLesson:[348,340,264,44],next:[369,339,222,40]};
     const dialog=()=>s.paused||['next','lost','win'].includes(s.mode);
-    const nextText=()=>s.mode==='next'?'다음 날로':'다시 사냥하기';
+    const nextText=()=>s.mode==='next'?'다음 날로':s.mode==='win'?'지역 탐험 계속하기':'다시 사냥하기';
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),R(w),R(h))};
     function icon(name,x,y,z=2,shadow=true) {
       z=R(z*2)/2;
@@ -101,7 +102,7 @@
     }
     function assignment(){
       const q=s.quest,ready=s.mode==='ready';
-      if(s.journey.mounted||!ready&&!s.fieldDone&&q.card<=0||s.tracking||s.focus>.02||s.reward||s.evening||s.fieldDone||s.hintTime>0||s.bodyHover||q.done)return;
+      if(s.threat||s.peril.status>0||Requests.pin(s)||Requests.ongoing(s)||s.journey.mounted||!ready&&!s.fieldDone&&q.card<=0||s.tracking||s.focus>.02||s.reward||s.evening||s.fieldDone||s.hintTime>0||s.bodyHover||q.done)return;
       const y=452;
       g.save();
       g.globalAlpha=ready?1:min(1,q.card/.6);
@@ -160,6 +161,21 @@
         rect(i<0?277:x,58,109,1,'#805938');
         for(let j=-4;j<=4;j++)rect(x-4+abs(j),58+j,9-2*abs(j),1,'#d59950');
       }
+      if(s.resetAsked){
+        word('새 탐험',480,58,32,amber);
+        word('첫날부터 다시 시작할까요?',480,113,24,light);
+        const c=s.frontier;
+        word('열린 권역  '+(c.permit+1)+' / 8      주민 의뢰  '+c.cleared.length+' / 80',480,156,18,amber);
+        rect(277,187,406,1,'#8c6741');
+        word('현재 의뢰와 개척 기록, 장비, 쉼터가 초기화됩니다.',480,214,16,'#ffc494');
+        word('탐험 지도와 기존 도감, 골드, 가죽, 음식은 남습니다.',480,244,16,light);
+        word('한 번 지운 개척 기록은 되돌릴 수 없습니다.',480,289,16,'#f6bc77');
+        button('confirmRestart','개척 기록을 지우고 새로 시작');
+        button('pause','기존 탐험 계속하기',true);
+        word('Esc  일시정지로 돌아가기',373,473,15,'#edc789');
+        button('restart','취소');
+        return;
+      }
       word(s.tutorial?'튜토리얼':s.resuming?'탐험 이어하기':'일시정지',480,58,32,amber);
       if(s.tutorial){
         word('연습 '+(Tutorial.stage(s)+1)+' / 9  ·  '+Tutorial.instruction(s).title,480,94,16,light);
@@ -178,8 +194,8 @@
          ['배낭 / 바로 먹기','음식 보관 / 골라 먹기'],['굽기 버튼','화로 펼치기 · 굽기 · 꺼내기'],
          ['물가에서 마시기 / 채우기','물 마시기 / 수통 채우기'],['지프 · 텐트 터치','운전 · 야영 · 본부 거래']]:
         [['WASD · 방향키 / Shift','이동 / 달리기'],['C 길게 / Ctrl 짧게','은신 유지 / 은신 전환'],
-         ['Q / E','관찰 / 조사 · 무두질 · 타이밍'],['V / Shift 길게','1인칭 전환 / 숨 참기'],
-         ['1인칭에서 왼쪽 클릭','사격'],['M / J','전체 지도 / 지프 · 야영'],
+         ['Q / E','관찰 / 조사 · 무두질 · 타이밍'],['우클릭 / Shift 길게','1인칭 전환 / 숨 참기'],
+         ['1인칭 좌클릭 / Z / H','사격 / 쌍안경 / 붕대'],['M / N / J','지도 / 의뢰 수첩 / 야영'],
          ['I / Alt 길게','배낭 / 바로 먹기'],['G','화로 펼치기 · 굽기 · 꺼내기'],
          ['물가에서 F / T','물 마시기 / 수통 채우기'],['R / B','본부 복귀 / 의뢰 완료 후 거래']];
       for(let i=0;i<rows.length;i++){
@@ -238,18 +254,20 @@
       if(!s.tracking||s.fieldDone||s.reward||s.near||s.approach||s.returning||s.hintTime>0&&!s.evening)return;
       const [title,detail]=Trails.message(s);
       g.font='16px Neo,monospace';
-      const w=max(306,R(g.measureText(title).width)+76,R(g.measureText(detail).width)+66);
-      const x=max(269,R(480-w/2)),y=s.evening?371:466;
+      const tw=g.measureText(title).width,dw=g.measureText(detail).width;
+      const w=min(424,max(306,R(tw)+76,R(dw)+66));
+      const x=R(480-w/2),y=s.evening?371:466;
       const box=[x,y,w,59];
       cut(...box,'#211b16ed',6);
       rect(x+6,y,w-12,1,'#b6945c');
       icon('paw',x+24,y+25,1.5);
-      word(title,x+47,y+17,16,amber,'left');
-      word(detail,x+47,y+40,16,light,'left');
+      const font=width=>min(16,Math.floor(16*(w-60)/max(1,width)));
+      word(title,x+47,y+17,font(tw),amber,'left');
+      word(detail,x+47,y+40,font(dw),light,'left');
       if(s.reading)rect(x+6,y+56,(w-12)*s.reading.progress,2,amber);
       return box;
     }
-    function navigation(trackBox){
+    function navigation(trackBox,jobBox){
       s.homeMarker=null;
       const x=(s.camp.x-s.cam.x)*2,y=(s.camp.y-s.cam.y)*2;
       if(x<22||y<60||x>938||y>531){
@@ -258,7 +276,9 @@
         // Intersect the player-to-camp ray with the edge, inset around active panels.
         const edge=(p,d,a,b)=>d?((d>0?b:a)-p)/d:Infinity;
         let t=min(1,edge(px,dx,34,926),edge(py,dy,34,506));
+        const panels=[],edgeX=px+dx*t,edgeY=py+dy*t;
         const avoid=([left,top,w,h])=>{
+          panels.push([left,top,w,h]);
           const u=px+dx*t,v=py+dy*t;
           if(u<left-34||u>left+w+34||v<top-34||v>top+h+34)return;
           const tx=edge(px,dx,left+w+34,left-34),ty=edge(py,dy,top+h+34,top-34);
@@ -266,19 +286,34 @@
           if(entry>0)t=min(t,entry);
         };
         avoid(positions.menu);
-        if(s.pointer.touch)avoid(positions.observe);
+        if(s.pointer.touch){avoid(positions.observe);avoid(positions.atlas)}
+        if(jobBox)avoid(jobBox);
         if(s.placeTime>0)avoid([0,0,290,62]);
         if(s.cold)avoid([413,73,134,30]);
-        avoid([16,s.hero.stamina<1?343:380,242,s.hero.stamina<1?181:144]);
+        if(s.threat||s.frontier.health<100)avoid([700,70,245,105]);
+        avoid([16,s.hero.stamina<1?317:354,242,s.hero.stamina<1?207:170]);
         if(s.meals.available)avoid(s.meals.source||s.meals.action?[706,376,238,148]:[706,428,238,96]);
         if(s.journey.car.driving)avoid(s.hintTime>0?[244,427,472,91]:[332,475,296,43]);
         else if(s.mode==='ready')avoid([287,452,386,62]);
         else if(s.fieldDone||s.evening){
           if(s.reward)avoid([299,369,362,157]);
-          else avoid(trackBox?[18,439,612,87]:[330,439,300,87]);
+          else avoid([330,439,300,87]);
         }else if(s.hintTime>0||s.reward)avoid([230,440,500,83]);
-        else if(trackBox)avoid(trackBox);
-        const xx=R(px+dx*t),yy=R(py+dy*t);
+        if(trackBox)avoid(trackBox);
+        let xx=R(px+dx*t),yy=R(py+dy*t);
+        // If two stacked panels would push the marker onto the hunter, keep
+        // its bearing and use the nearest free position along the screen edge.
+        const free=(x,y)=>!(abs(x-px)<49&&y>py-80&&y<py+46)&&
+          panels.every(([u,v,w,h])=>x<=u-30||x>=u+w+30||y<=v-30||y>=v+h+30);
+        if(!free(xx,yy)){
+          let best=Infinity;
+          const inspect=(x,y)=>{
+            const cost=(edgeX-x)**2+(edgeY-y)**2;
+            if(cost<best&&free(x,y)){best=cost;xx=x;yy=y}
+          };
+          for(let i=34;i<=926;i+=6){inspect(i,34);inspect(i,506)}
+          for(let i=40;i<=500;i+=6){inspect(34,i);inspect(926,i)}
+        }
         s.homeMarker={x:xx,y:yy};
         cut(xx-20,yy-17,40,34,'#261c18e0',5);
         icon('tent',xx,yy-1,2);
@@ -288,9 +323,10 @@
       }
       if(s.cold){
         cut(413,73,134,30,'#221a1aeb',4);
+        word('체온',425,89,14,'#ffe3a9','left');
         for(let j=0;j<5;j++){
           g.globalAlpha=s.warmth*5>j?1:.24;
-          icon('heart',432+j*24,88,2);
+          icon('flame',467+j*17,88,1.5);
         }
         g.globalAlpha=1;
       }
@@ -301,10 +337,12 @@
       if(!s.tutorial){
         if(!s.journey.mounted)leather.field();
         assignment();
+        const jobBox=s.book.field(g,{word,cut,key,rect});
         place();
         const trackBox=tracking();
-        navigation(trackBox);
+        navigation(trackBox,jobBox);
         JourneyUI.field(g,s,{word,rect,key,cut});
+        Villagers.field(g,s,{word,rect,key,cut});Discoveries.field(g,s,{word,rect,key,cut});
         if(s.mode==='ready')icon('arrow',(p.x-cx)*2,(p.y-cy)*2-73+R(sin(s.now*3)*3),2,false);
         guide.controls();
       }else{
@@ -322,7 +360,7 @@
       if(target?.alive&&!ptr.touch&&!s.tutorial){
         const x=(target.x-cx)*2,y=(target.y-target.flight-cy)*2,h=Wildlife.sizes[target.kind][1];
         const tag=Quests.title(s,target)+'  '+Roaming.metres(p,target)+' m'
-          +(Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
+          +(Requests.target(s,target)?'  ·  '+Requests.status(s):Quests.target(s,target)?'  ·  '+Quests.status(s.quest):Trails.matches(s,target)?'  ·  추적 중':'')+(target.warning>0?'  ·  경계 중':'');
         g.font='16px Neo,monospace';
         const tw=R(g.measureText(tag).width)+105;
         let yy=y-2*h-21;
@@ -331,7 +369,7 @@
         cut(tx-tw/2,yy-15,tw,30,'#241b17ef',3);
         word(tag,tx-tw/2+11,yy,16,s.band?.color||light,'left');
         rect(tx+tw/2-82,yy-8,1,16,'#967252');
-        key(tx+tw/2-70,yy+1,'V');word('관찰',tx+tw/2-27,yy,16,light);
+        icon('mouse',tx+tw/2-64,yy,1,false);word('우클릭',tx+tw/2-31,yy,16,light);
       }
       if(st.id!==null){
         g.globalAlpha=.38;
@@ -357,11 +395,13 @@
       lastMeal=!!(s.meals.modal||s.meals.action);
       lastWork=!!s.work;lastConfirmed=Quests.confirmed(s.quest);
       for(let [id,b] of Object.entries(buttons)){
-        if(id==='finishLesson')b.hidden=!lesson?.result||on;
+        if(id==='confirmRestart')b.hidden=!s.paused||!s.resetAsked;
+        else if(s.paused&&s.resetAsked)b.hidden=id!=='restart'&&id!=='pause';
+        else if(id==='finishLesson')b.hidden=!lesson?.result||on;
         else if(id==='skipLesson')b.hidden=!lesson||on||s.arriving||s.atlas.opened||!!lesson.result||!!s.meals.pack||!!s.meals.wheel;
         else if(lesson?.result)b.hidden=true;
         else if(lastMeal&&!on)b.hidden=true;
-        else if(s.atlas.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
+        else if(s.atlas.opened||s.book.opened||s.journey.panel||(s.lens||s.journey.busy)&&!on)b.hidden=true;
         else if(s.journey.mounted&&!on&&id!=='menu'&&id!=='atlas')b.hidden=true;
         else if(id==='atlas')b.hidden=!!lesson||on||s.arriving||s.shop||!!s.work||(!s.pointer.touch&&s.mode!=='ready');
         else if(id in LeatherUI.positions)b.hidden=on||s.arriving||!leather.visible(id);
@@ -376,13 +416,13 @@
       }
       buttons.next.ariaLabel=nextText();
       buttons.tutorial.ariaLabel=lesson?'튜토리얼 다시 하기':'튜토리얼';
-      buttons.restart.ariaLabel=lesson?'연습 끝내기':'첫날부터 다시 시작';
+      buttons.restart.ariaLabel=lesson?'연습 끝내기':s.resetAsked?'취소':'첫날부터 다시 시작';
       buttons.finishLesson.ariaLabel=lesson?.first?'첫 의뢰 시작':'탐험으로 돌아가기';
       buttons.pause.ariaLabel=lesson?'연습 계속하기':'계속하기';
       buttons.sound.ariaLabel=lastSound==='playing'?'소리 끄기':
         lastSound==='blocked'||lastSound==='failed'?'소리 다시 켜기':'소리 켜기';
       buttons.expand.ariaLabel=document.fullscreenElement?'전체 화면 해제':'전체 화면';
-      document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
+      document.getElementById('game').style.cursor=on||lesson?.result||s.shop||s.atlas.opened||s.book.opened||s.journey.panel?'default':s.work||s.fieldDone?'pointer':'none';
     }
     for(let [id,fn] of Object.entries(actions)){
       const b=buttons[id]=document.getElementById(id),[x,y,w,h]=positions[id];
@@ -390,11 +430,16 @@
       b.onpointerenter=()=>{hover=id};b.onpointerleave=()=>{if(hover===id)hover=''};
       b.onclick=()=>{b.blur();if(id!=='sound')MarshAudio.play('click');fn()};
     }
+    const onOverlay=s=>s.atlas.opened||s.journey.panel||s.book.opened||s.lens||s.journey.busy||s.meals.modal||s.shop||dialog()||s.journey.mounted||s.arriving;
     function render(){
       meals.reset();
       if(lastTouch!==s.pointer.touch||lastLens!==!!s.lens||lastTracking!==s.tracking||lastSound!==MarshAudio.state()||lastWork!==!!s.work||lastConfirmed!==Quests.confirmed(s.quest)||lastMeal!==!!(s.meals.modal||s.meals.action))sync();
       g.save();g.scale(2,2);
-      if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
+      if(s.evening&&!onOverlay(s))buttons.settle.hidden=!leather.visible('settle');
+      s.peril.aid=null;
+      if(s.peril.revive&&!s.paused)Threats.overlay(g,s,{word,cut,rect,key});
+      else if(s.book.opened)s.book.render(g,{word,icon,cut,rect});
+      else if(s.atlas.opened)s.atlas.render(g,{word,icon,cut,rect});
       else if(s.journey.panel)JourneyUI.panel(g,s,{word,plate,icon,rect,cut,key});
       else if(dialog())panel();
       else if(s.journey.rest)JourneyUI.rest(g,s,{word,rect,cut});
@@ -415,13 +460,13 @@
       }
       else if(s.work||s.lens){
         if(s.work)leather.work();
-        else Lens.overlay(g,s,{word,icon,rect,cut,key,plate});
+        else{Lens.overlay(g,s,{word,icon,rect,cut,key,plate});Threats.overlay(g,s,{word,cut,rect,key})}
         if(s.tutorial)guide.lesson();else guide.controls();
       }
       else{
         meters();
         overlay();
-        meals.field();
+        meals.field();Threats.overlay(g,s,{word,cut,rect,key});
         const cv=document.getElementById('game');
         const cursor=s.meals.hot||s.fieldDone||s.bodyHover&&!s.hover?'pointer':'none';
         if(cv.style.cursor!==cursor)cv.style.cursor=cursor;

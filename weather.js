@@ -48,12 +48,12 @@
     const i=max(1,fronts.findIndex(a=>a[0]>=time)),a=fronts[i-1],b=fronts[i];
     const h=smooth((time-a[0])/(b[0]-a[0]));
     const val=n=>mix(a[n],b[n],h);
-    const hill=smooth((-p.y-1020)/245);
     const zone=Land.region(p.x,p.y);
+    const hill=zone==='snow'?1:smooth((-p.y-1020)/245)*(Districts.index(p.x,p.y)===0?1:.14);
     const dew=zone==='falls'?.35:zone==='lake'?.31:zone==='pine'?.13:0;
     const wave=.78+.15*cos(t*.33-p.x*.001)+.07*sin(t*1.02+p.y*.004);
     const lerp=initial?1:1-Math.exp(-dt*.36);
-    const rain=val(1)*(1-hill),snow=val(1)*hill;
+    const rain=val(1)*(1-hill),snow=zone==='snow'?max(.19,val(1)):val(1)*hill;
     w.rain=mix(w.rain,rain,lerp);w.snow=mix(w.snow,snow,lerp);
     w.fog=mix(w.fog,min(.94,val(2)+dew*(.65+.35*cos(t*.022))),lerp);
     w.wind=mix(w.wind,val(3)*wave,initial?1:1-Math.exp(-dt*1.34));
@@ -119,7 +119,7 @@
     }
     g.restore();
   }
-  function air(g,s,lens=false){
+  function air(g,s,lens=false,detail=null){
     const w=s.weather,t=w.walk,f=w.fall,c=s.cam;
     if(w.cover+w.fog+w.wind+w.rain+w.snow<.01)return;
     const day=1-s.sun.night*.65;
@@ -143,6 +143,7 @@
         g.drawImage(mist,R(x)-576,R(y));g.drawImage(mist,R(x),R(y));
       }
     }
+    if(detail){g.globalAlpha=1;g.drawImage(detail,0,0)}
     if(w.rain>.025){
       const count=F(w.rain*(lens?174:265)),x0=lens?0:c.x*.79,y0=lens?0:c.y*.89;
       for(let i=0;i<count;i++){

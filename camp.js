@@ -24,7 +24,7 @@
       else cloth.push([j,i-24,1,1,color]);
     }
   }
-  function draw(g,x,y,t,night=0,lit=true) {
+  function draw(g,x,y,t,night=0,lit=true,style=0) {
     g.save();g.translate(R(x),R(y));
     const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
     const line=(x,y,u,v,c,w=1)=>{
@@ -50,7 +50,10 @@
     line(-18,-24,-31,-3,'#ccb279');
     rect(-32,-6,2,5,timber);rect(-32,-6,2,1,peach);
     // Side panel. The pale piping and a few broken seams catch the sun.
-    for(const run of cloth)rect(...run);
+    for(const run of cloth){
+      if(!style)rect(...run);
+      else rect(run[0],run[1],run[2],1,dyes[style][run[1]<-20?3:run[1]<-14?2:run[1]<-9?1:0]);
+    }
     line(-19,-24,-30,-4,'#46593b');
     line(-17,-23,-28,-4,'#b7b868');
     line(-10,-21,-21,-3,'#557448');
@@ -122,6 +125,89 @@
     }
     g.restore();
   }
+  // Split cedar shingles and chimney smoke. The same house can stand at
+  // a trailhead or replace a canvas roof at a fully settled outpost.
+  const dyes=[['#33473c','#53735a','#8d9e5e','#d0c779'],['#612e28','#904330','#bf5a33','#f6944f'],
+    ['#2b3a4b','#3d6270','#628b89','#96bfaa'],['#6c402c','#955a2d','#ca8a34','#fed578']];
+  function lodge(g,x,y,t,style=0,night=0,snow=false){
+    g.save();g.translate(R(x),R(y));
+    const p=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
+    const roof=dyes[style%4],ink='#312327',wood='#7e4a2c',nut='#a06636',honey='#dc9a52';
+    p(-29,-4,60,8,'#261f2158');p(-26,-4,53,6,'#2c221f8c');
+    p(-24,-23,48,24,ink);p(-22,-21,44,20,wood);
+    for(let j=0;j<7;j++){
+      const v=-22+j*3;
+      p(-23,v,46,1,'#533229');p(-23,v+1,44,1,j%3?honey:nut);
+      p(-24,v,3,2,wood);p(21,v,3,2,'#5a3630');
+      p(-22+((j*19)%34),v+1,6,1,nut);
+    }
+    p(-20,-39,7,17,ink);p(-19,-38,5,16,'#875344');
+    for(let i=0;i<3;i++)p(-18+i%2,-36+i*3,4,1,'#ba7960');
+    p(-21,-40,9,3,ink);p(-20,-40,7,1,'#d79f74');
+    for(let i=0;i<8;i++){
+      const f=(t*.38+i/8)%1;
+      g.globalAlpha=(1-f)*.34;
+      p(-19+f*13+sin(f*5+t*2.3)*2,-42-f*14,4+F(f*6),2+F(f*3),'#f8eacc');
+    }
+    g.globalAlpha=1;
+    for(let i=0;i<18;i++){
+      const v=i-37,w=1+R(1.53*i);
+      p(-w-1,v,2*w+3,4,ink);
+      p(-w,v,2*w+1,2,roof[i%4?1:0]);p(-w,v,w+1,1,roof[i%4===0?1:2]);
+      for(let u=-w+2;u<w;u+=5)p(u,v,2,1,roof[(u+i*5+120)%3]);
+      p(-w,v,3,2,roof[3]);p(w-2,v,2,2,roof[2]);
+      if(snow){p(-w,v,2*w+1,1,i%5?'#d2e2de':'#93a5ae');p(-w,v,5,2,'#fffaeb')}
+    }
+    p(-28,-19,56,2,ink);p(-28,-20,56,1,snow?'#fdf8e5':roof[3]);
+    for(const sx of [-21,19,-7,5]){
+      p(sx,-18,3,19,'#462923');p(sx,-16,1,15,nut);
+    }
+    p(-6,-16,12,17,ink);p(-4,-14,8,15,'#704128');
+    for(let u=-4;u<4;u+=3)p(u,-14,1,14,nut);
+    p(1,-8,2,2,'#fbc269');p(-8,0,16,2,honey);p(-10,2,20,2,wood);
+    p(-9,2,18,1,nut);
+    for(let a of [-17,10]){
+      p(a-1,-15,10,11,ink);p(a,-13,8,7,night>.3?'#f5ad46':'#7d8f84');
+      p(a+1,-13,6,4,night>.3?'#fff29b':'#b7bd99');
+      p(a+3,-14,1,8,wood);p(a,-10,8,1,wood);p(a-2,-6,12,1,honey);
+      if(night){const light=g.createRadialGradient(a+4,-11,0,a+4,-11,14);light.addColorStop(0,'#ffaa5099');light.addColorStop(1,'#d4731c00');g.globalAlpha=night;p(a-11,-25,30,30,light);g.globalAlpha=1}
+    }
+    for(let i=-2;i<=2;i++)p(-2+abs(i),i-27,5-abs(i)*2,1,'#ffdc84');
+    p(0,-27,1,1,ink);g.restore();
+  }
+  function trophy(g,key,x,y){
+    if(!key)return;
+    const kind=Fauna.archive.find(([v])=>v===key)?.[1]||({star:'deer',moon:'fox',ash:'boar',silk:'crane',soot:'rabbit'})[key]||key;
+    if(!Fauna.sizes[kind])return;
+    g.save();g.translate(x,y);
+    g.fillStyle='#442622';g.fillRect(-10,-5,20,5);g.fillStyle='#d6a45b';g.fillRect(-10,-5,20,1);
+    const [w,h]=Fauna.sizes[kind],scale=Math.min(20/w,16/h);
+    g.scale(scale,scale);Wildlife.draw(g,kind,0,-4/scale,1,'idle',.3,0,0,'idle',key);g.restore();
+  }
+  function kit(g,c,p,t,night){
+    if(c.level>=5)lodge(g,-6,0,t,c.decor,night,Land.region(c.x,c.y)==='snow');
+    if(c.level>=2){
+      p(11,-16,1,13,'#67402b');p(25,-16,1,13,'#492921');p(11,-15,15,2,'#4a2922');p(12,-15,12,1,'#bd7541');
+      p(16,-13,1,4,'#3e2b26');p(21,-13,1,4,'#3e2b26');
+      p(15,-10,8,4,'#34232a');p(14,-11,10,1,'#84604a');p(16,-10,5,1,'#ba6b39');
+      for(let j=0;j<3;j++){const v=(t*.61+j*.3)%1;p(18+v*4+sin(9*v),-12-v*10,2,2,'#fff0c689')}
+    }
+    if(c.level>=3){
+      p(-41,-9,2,12,'#502825');p(-24,-9,2,12,'#502825');p(-43,-11,21,3,'#704227');
+      p(-43,-11,21,1,'#dda358');p(-40,-15,5,4,'#595545');p(-39,-15,4,2,'#adc0ab');
+      p(-30,-22,3,13,'#59432d');p(-32,-19,7,4,'#3d3b40');p(-32,-18,5,1,'#aaa993');
+    }
+    if(c.level>=4){
+      p(32,-39,2,30,'#603624');p(32,-38,1,23,'#c4833c');
+      for(let i=0;i<13;i++){
+        const v=R(sin(i*.71-t*4.6)*1.1);
+        p(34+i,-38+v,1,8-(i>8?(i-8):0),dyes[c.decor||0][1]);p(34+i,-38+v,1,1,dyes[c.decor||0][3]);
+        if(i>1&&i<8)p(34+i,-36+v+abs(i-5),1,2,'#fff0ab');
+      }
+      p(30,-40,6,2,'#efb951');
+    }
+    if(c.trophy)trophy(g,c.trophy,-23,3);
+  }
   function outpost(g,c,t,night=0){
     g.save();g.translate(R(c.x),R(c.y));
     const p=(x,y,w,h,color)=>{g.fillStyle=color;g.fillRect(R(x),R(y),w,h)};
@@ -148,7 +234,7 @@
       p(x,y,7,4,'#503326');p(x+1,y,5,1,'#c1844b');
       p(x+3,y+1,3,3,'#ab6a39');p(x+3,y+1,2,2,'#f4c581');
     }
-    if(c.built)draw(g,0,0,t,night,c.fire>0);
+    if(c.built)draw(g,0,0,t,night,c.fire>0,c.decor||0);
     else{
       for(let j=0;j<7;j++){
         p(-23-j,-7+j,31+2*j,1,j<2?'#c1a46849':'#43332648');
@@ -167,7 +253,9 @@
         p(xx,yy,3,2,'#534238');p(xx,yy,2,1,i%2?'#c8b088':'#9f9275');
       }
     }
-    chest();g.restore();
+    if(!c.built||c.level<3)chest();
+    if(c.built)kit(g,c,p,t,night);
+    g.restore();
   }
-  window.Campsite={draw,outpost};
+  window.Campsite={draw,outpost,lodge,trophy};
 })();

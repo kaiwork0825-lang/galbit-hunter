@@ -4,7 +4,7 @@
   const {round,min,max,floor,random,abs,hypot}=Math;
   const grades=['S','A','B','C'];
   const rates=[2,1.5,1,.5];
-  const prices={fox:140,rabbit:60,crane:80,boar:100,deer:120};
+  const prices={...Fauna.prices,fox:140,rabbit:60,crane:80,boar:100,deer:120};
   const grade=d=>grades[d<=8?0:d<=24?1:d<=50?2:3];
   const price=item=>prices[item.kind]*rates[grades.indexOf(grade(item.damage))]*(Quests.coats[item.coat]?2:1);
   const duration=10, pack=1.4, pageSize=4;
@@ -50,8 +50,8 @@
     }
     function down(a){
       const corpse={
-        kind:a.kind,coat:a.coat,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
-        state:a.state,altitude:a.flight,fall:0,span:.78+a.flight*.008
+        uid:a.uid,kind:a.kind,coat:a.coat,face:a.face,x:max(Land.west+20,min(Land.east-20,a.x)),y:max(Land.north+46,min(Land.south-30,a.y)),
+        scale:a.scale||1,bare:Wildlife.bare(a),state:a.state,altitude:a.flight,fall:0,span:.78+a.flight*.008
       };
       s.bodies.push(corpse);
       return corpse;
@@ -93,7 +93,7 @@
       if(s.tutorial&&result==='damage'){Tutorial.retry(w,c,fx);return}
       c.result=result;
       const penalty=result==='perfect'?0:result==='good'?.16+.08*(diff-c.perfect)/(c.zone-c.perfect):1;
-      w.damage+=penalty*100/w.checks.length;
+      w.damage+=penalty*100*Gear.power(s,'knife')/w.checks.length;
       w.feedback={result,pos:c.pos,when:w.t,check:c};
       w.active=null;
       fx(result);
@@ -117,12 +117,12 @@
         if(!w.active)fx('scrape',b.x);
       }
       if(w.t>=duration&&!w.item){
-        w.item={kind:b.kind,coat:b.coat,damage:round(w.damage)};
+        w.item={uid:b.uid,kind:b.kind,coat:b.coat,damage:round(w.damage)};
       }
       if(w.t>=duration+.98&&!w.stored){
         w.item.meat=s.meals.harvest();
         if(!s.tutorial){
-          s.wallet.items.unshift(w.item);
+          if(!Requests.pelt(s,w.item))s.wallet.items.unshift(w.item);
           save(s.wallet);s.saveRequested=true;
         }
         w.stored=true;

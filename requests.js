@@ -1,0 +1,221 @@
+// Regional contracts share the physical track index and individual animal IDs.
+// Their objectives stay separate from the three original expedition hunts.
+(() => {
+  'use strict';
+  const {abs,hypot,min,max,cos,sin,round:R}=Math;
+  const {dist}=Ecology;
+  const ongoing=s=>!s.tutorial&&s.frontier.active;
+  const pin=s=>!s.tutorial&&!ongoing(s)?Contracts.jobs[s.frontier.pin]:null;
+  const job=s=>ongoing(s)?Contracts.find(ongoing(s).id):null;
+  const trust=(s,zone)=>Contracts.jobs.filter(q=>q.zone===zone&&s.frontier.cleared.includes(q.id)).length;
+  const complete=(s,q)=>s.frontier.cleared.includes(q.id);
+  const available=(s,q)=>Districts.open(s,q.zone)&&(!q.legend||trust(s,q.zone)>=5);
+  const contact=q=>Villagers.spot(q);
+  const able=(s,q)=>q.hour==='any'||q.hour===Fauna.period(s)||q.hour==='day'&&Fauna.period(s)==='dawn';
+  const confirm=a=>a.sites.every(b=>b.found);
+  const target=(s,a)=>a&&a.id===ongoing(s)?.target;
+  const meat=s=>s.meals.stock.raw+s.meals.stock.roast;
+  const ready=(s,q=job(s))=>{
+    const a=ongoing(s);
+    return !!a&&a.id===q?.id&&(q.type==='food'?meat(s)>=q.amount:!!a.fulfilled);
+  };
+  const show=(s,msg,t=3)=>{s.alert=msg;s.hintTime=t;document.getElementById('notice').textContent=msg};
+  const action=q=>({
+    food:'고기 '+q.amount+'점 납품',watch:'사격 없이 2초 관찰',sample:'배설물 표본 채취',plant:'먹은 식물 채취',
+    hunt:'지정 개체 사냥',rare:'특정 변이 사냥',pelt:'사냥 후 무두질',den:'굴 추적 후 사냥',legend:'전설 개체 사냥'
+  })[q.type];
+  const trait=q=>q.legend?Fauna.legends[q.zone].feature:q.coat?Contracts.name(q):
+    Fauna.species[q.kind].name+'  ·  '+Trails.trait({kind:q.kind,id:10000+q.key});
+  function plan(s,q){
+    const seed=s.runSeed^Math.imul(q.key+100,0x2c1b3c6d);
+    const rng=Ecology.random(seed),o=Districts.areas[q.zone],spec=Fauna.species[q.kind];
+    const a={id:q.id,target:10000+q.key,sites:[],caught:false,fulfilled:false,watch:0};
+    if(q.type==='food')return a;
+    const signs=['print'];
+    if(q.type==='den'||q.legend)signs.push(spec.predator?'kill':'feed');
+    if(q.type==='sample'||q.type==='plant')signs.push(q.type==='sample'?'scat':'feed');
+    else if(q.type==='den'||q.legend)signs.push('bed');
+    else signs.push(spec.bird?'feather':q.kind==='croc'?'soil':q.i%2?'fur':'grass');
+    if(q.legend)signs.splice(1,0,q.kind==='croc'?'soil':spec.predator?'fur':'bark');
+    else if(q.zone>0&&['rare','hunt','pelt'].includes(q.type)){
+      signs.splice(1,0,spec.bird?'feed':spec.predator?'kill':spec.water?'soil':q.i%2?'branch':'feed');
+    }
+    const prior=s.frontier.log.filter(v=>v.home&&Contracts.find(v.id)?.zone===q.zone);
+    const radius=q.zone?Math.min(Math.hypot(o.r-o.l,o.b-o.t)*.7,665+q.i*157+(q.legend?390:0)):460+q.i*107;
+    // Give return trips a different approach and hunting ground. A narrow
+    // shoreline may have fewer options, so relax spacing before terrain.
+    const recent=(p,gap)=>prior.some(v=>dist(v.home,p)<gap||v.first&&dist(v.first,p)<gap*.74);
+    const wantsDen=signs.at(-1)==='bed';
+    // Work backwards from a valid den or waterline, bending the spoor around
+    // cliffs. Keep the site on the actual route rather than pinning a live NPC.
+    for(let attempt=0;attempt<64;attempt++){
+      const home=Ecology.spot(q.zone,q.kind,rng,o,radius);
+      const gap=attempt<22?315:attempt<42?225:attempt<56?114:0;
+      if(!home||recent(home,gap)||dist(home,o)<(q.legend?(q.zone?840:520):q.zone?320:220)&&attempt<43)continue;
+      const line=[home];
+      let angle=Math.atan2(o.y-home.y,o.x-home.x)+rng()*1.4-.7;
+      for(let i=0;i<signs.length;i++){
+        const p=line[0];let best,score=Infinity;
+        for(let v=0;v<110;v++){
+          const dir=angle+(rng()-.5)*(v<36?3.45:6.28);
+          const d=wantsDen&&!i?31+rng()*27:66+rng()*(95+q.zone*12);
+          const x=R(p.x+cos(dir)*d),y=R(p.y+sin(dir)*d);
+          if(x<o.l+44||x>o.r-44||y<o.t+59||y>o.b-44||!Ecology.land(x,y)||Marsh.shore(x,y)<4||
+            hypot(x-o.x,y-o.y)<100||line.slice(1).some(b=>hypot(x-b.x,y-b.y)<65))continue;
+          let valid=true;
+          for(let j=1;j<=d/4;j++){
+            const u=p.x+(x-p.x)*j*4/d,b=p.y+(y-p.y)*j*4/d;
+            if(Terrain.reserve(u,b)||!spec.water&&!spec.bird&&Marsh.wet(u,b)){valid=false;break}
+          }
+          if(!valid)continue;
+          const weight=dist(o,{x,y})+rng()*120+(spec.water?min(80,Marsh.shore(x,y))*4:0);
+          if(weight<score){score=weight;best={x,y}}
+          if(v>22&&best)break;
+        }
+        if(!best)break;
+        line.unshift(best);
+        angle=Math.atan2(o.y-best.y,o.x-best.x)+rng()*1.9-.95;
+      }
+      if(line.length!==signs.length+1||recent(line[0],gap*.68))continue;
+      a.home=home;
+      a.sites=signs.map((type,i)=>{
+        const p=line[i],to=line[i+1],d=dist(p,to)||1,dir=Quests.bearing(p,to);
+        const evidence=type==='bed'?Dens.label(q.kind):Ecology.signs[type];
+        return {...p,type,sign:evidence,found:false,place:(i?'다음 ':'첫 ')+evidence,dx:(to.x-p.x)/d,dy:(to.y-p.y)/d,
+          note:({print:'발끝이 '+dir+'을 향한다.',feather:dir+' 풀 사이로 깃털이 흩어져 있다.',branch:dir+' 나뭇가지가 부러져 있다.',
+            fur:dir+' 덤불에 같은 털이 걸렸다.',grass:'낮은 풀이 '+dir+'으로 누웠다.',
+            feed:q.type==='plant'?'뜯긴 잎과 줄기를 수첩에 붙였다.':'씹다 남긴 풀이 '+dir+'까지 이어진다.',
+            scat:'표본을 감싸 연구원에게 가져가자.',bark:'긁힌 자국이 '+dir+'으로 이어진다.',
+            kill:dir+'에 먹이를 끌고 간 흔적이 있다.',soil:'발을 디딘 흙이 '+dir+'으로 밀렸다.',
+            bed:'자리를 뜬 지 얼마 안 됐다. '+dir+'에서 소리가 들리는지 기다려 보자.'})[type]};
+      });
+      return a;
+    }
+    return null;
+  }
+  function accept(s,q){
+    if(ongoing(s)||!available(s,q)||complete(s,q)||dist(contact(q),s.hero)>36)return false;
+    const a=plan(s,q);
+    if(!a){s.book.notice='지금은 흔적을 찾을 수 없습니다. 다른 의뢰를 골라 주세요.';return false}
+    s.frontier.active=a;s.frontier.pin=-1;
+    s.roaming.assign(a);
+    s.quest.card=0;s.track=s.trace=s.compared=null;s.saveRequested=true;
+    MarshAudio.play('page');show(s,q.name+'  ·  '+(q.type==='food'?'고기 '+q.amount+'점을 모으세요.':'M 지도에서 첫 단서를 확인하세요.'),4);
+    return true;
+  }
+  function abandon(s){
+    const a=ongoing(s);
+    if(!a||a.caught||ready(s))return;
+    s.roaming.release(a);s.frontier.active=null;s.saveRequested=true;
+    s.track=s.trace=s.compared=null;show(s,'의뢰를 보류했습니다. 주민에게 다시 받을 수 있습니다.');
+  }
+  function claim(s){
+    const q=job(s),c=s.frontier;
+    if(!q||!ready(s,q)||complete(s,q)||dist(s.hero,contact(q))>36)return false;
+    if(q.type==='food'){
+      const st=s.meals.stock,raw=min(q.amount,st.raw);
+      st.raw-=raw;st.roast-=q.amount-raw;
+    }
+    c.cleared.push(q.id);c.supply.wood+=q.bonus;
+    const home=c.active.home,first=c.active.sites[0];
+    c.log.unshift({id:q.id,day:c.days+1,weather:s.weather.name,home,first:first&&{x:first.x,y:first.y}});
+    if(q.type==='sample'||q.type==='plant'||q.type==='watch'){
+      if(!c.lessons.includes(q.kind))c.lessons.push(q.kind);
+    }
+    if(q.legend){
+      c.permit=min(7,max(c.permit,q.zone+1));s.roaming.settle();
+      if(q.zone<7)c.pin=(q.zone+1)*10;
+    }
+    Gear.pay(s,q);s.roaming.release(c.active,true);c.active=null;
+    s.wallet.gold+=q.gold;s.meals.persist();s.saveRequested=true;
+    MarshAudio.play(q.legend?'win':'identify');
+    show(s,q.name+' 완료  ·  +'+q.gold+' G  ·  목재 +'+q.bonus,4);return true;
+  }
+  function locked(s,animal){
+    if(!target(s,animal))return '';
+    const q=job(s);
+    if(!q.hunt)return '조사 대상입니다. 쏘지 않고 기록하세요.';
+    if(!confirm(ongoing(s)))return '먼저 지정된 흔적을 조사하세요.';
+    return able(s,q)?'':q.time+'에만 사냥할 수 있습니다.';
+  }
+  function inspect(s,b){
+    if(!target(s,b)||b.site==null)return false;
+    const a=ongoing(s),q=job(s),site=a.sites[b.site];
+    if(!site||site.found)return true;
+    if(site!==a.sites.find(o=>!o.found)){show(s,'앞에서 놓친 흔적을 먼저 확인하세요.');return true}
+    if(!able(s,q)&&!q.hunt&&b.site===a.sites.length-1){show(s,q.time+'에 돌아와 주세요. 쉼터에서 쉴 수 있습니다.');return true}
+    site.found=true;a.last=b.site;s.saveRequested=true;
+    if(confirm(a)&&['sample','plant'].includes(q.type)){
+      a.fulfilled=true;show(s,site.sign+' 채취 완료  ·  '+q.who+'에게 돌아가세요.',4);
+    }else show(s,site.note,2.5);
+    MarshAudio.play(confirm(a)?'identify':'leaves');return true;
+  }
+  function capture(s,animal){
+    if(!target(s,animal))return false;
+    const a=ongoing(s),q=job(s);
+    if(!q.hunt||!confirm(a))return false;
+    a.caught=true;a.fulfilled=q.type!=='pelt';
+    show(s,a.fulfilled?'지정 개체 확인  ·  '+q.who+'에게 돌아가세요.':'쓰러진 동물 옆에서 E로 무두질하세요.',5);
+    return true;
+  }
+  function pelt(s,item){
+    const a=ongoing(s);
+    if(a?.caught&&item.uid===Frontier.identity(s,a.target)){
+      a.fulfilled=true;s.saveRequested=true;
+      if(job(s).type==='pelt'){
+        a.hide={...item};a.body=null;
+        return true;
+      }
+    }
+    return false;
+  }
+  function watch(s,dt){
+    const a=ongoing(s);
+    if(!a||a.fulfilled)return;
+    if(!s.lens){a.watch=0;return}
+    const q=job(s);
+    if(q.type!=='watch'||!confirm(a)||!able(s,q)){a.watch=0;return}
+    if(!target(s,s.hover)){a.watch=0;return}
+    if((a.watch+=dt)>=2){
+      a.fulfilled=true;s.saveRequested=true;MarshAudio.play('identify');
+      show(s,'관찰 완료  ·  '+q.who+'에게 관찰 결과를 전하세요.',5);
+    }
+  }
+  function next(s){
+    const a=ongoing(s);
+    if(!a)return null;
+    const q=job(s);
+    if(ready(s)||q.type==='food')return {...contact(q),place:q.who+'에게 가기',contact:true};
+    if(a.caught){
+      const p=s.bodies.find(b=>b.uid===Frontier.identity(s,a.target));
+      if(p)return {x:p.x,y:p.y,place:'무두질',contact:true};
+    }
+    return a.sites.find(b=>!b.found)||{...a.home,place:'마지막 활동 구역',habitat:true};
+  }
+  function near(s,x,y,r=26){
+    const a=ongoing(s),b=a?.sites?.find(u=>!u.found);
+    return b&&hypot(x-b.x,y-b.y)<=r?s.roaming.near(x,y,r,a.target,true):null;
+  }
+  function status(s){
+    const q=job(s),a=ongoing(s);
+    if(!q)return '';
+    if(ready(s))return q.who+'에게 보고';
+    if(q.type==='food')return '고기  '+meat(s)+' / '+q.amount+'점';
+    if(a.caught)return 'E  무두질';
+    if(!confirm(a))return '단서  '+a.sites.filter(b=>b.found).length+' / '+a.sites.length;
+    return !able(s,q)?q.time+'까지 휴식':q.hunt?'지정 개체 사냥':'2초간 관찰';
+  }
+  function guide(s){
+    const a=ongoing(s),q=job(s),p=next(s);
+    const distance=Roaming.metres(s.hero,p)+' m',dir=Quests.bearing(s.hero,p);
+    if(ready(s))return q.who+'에게 보고  ·  '+dir+' '+distance;
+    if(q.type==='food')return '생고기 또는 구운 고기  ·  '+meat(s)+' / '+q.amount;
+    if(a.caught)return '쓰러진 동물  ·  '+dir+' '+distance;
+    if(!confirm(a))return dist(s.hero,p)<26?p.sign+'  ·  E 조사':p.sign+' 탐색  ·  '+dir+' '+distance;
+    if(!able(s,q))return '쉼터에서 '+q.time+'까지 기다리세요.';
+    if(dist(s.hero,p)>164)return dir+' '+distance+' 부근에서 흔적 찾기';
+    return q.type==='watch'?'우클릭으로 대상을 2초간 관찰하세요.':'가까이 있어요. '+Contracts.name(q)+'의 발소리를 들어 보세요.';
+  }
+  window.Requests={ongoing,pin,job,trust,complete,available,contact,able,confirm,target,ready,action,trait,plan,
+    accept,claim,abandon,locked,inspect,capture,pelt,watch,next,near,status,guide,show};
+})();

@@ -61,8 +61,8 @@
   // A small, lazy navigation grid in world space. A route can go over timber,
   // but a trace cannot be left there. No image chunk needs to be rendered.
   const cell=12,cols=320,rows=180,size=cols*rows;
-  const index=(x,y)=>round((x-Land.west)/cell)+cols*round((y-Land.north)/cell);
-  const point=i=>[Land.west+i%cols*cell,Land.north+floor(i/cols)*cell];
+  const index=(x,y)=>round((x+1440)/cell)+cols*round((y+1620)/cell);
+  const point=i=>[-1440+i%cols*cell,-1620+floor(i/cols)*cell];
   const offsets=[1,cols+1,cols,cols-1,-1,-cols-1,-cols,1-cols];
   const nodes=new Int8Array(size),checked=new Uint8Array(size),links=new Uint8Array(size);
   const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);

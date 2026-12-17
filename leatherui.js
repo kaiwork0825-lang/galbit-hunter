@@ -22,7 +22,7 @@
     function visible(id){
       const n=s.wallet.items.length;
       if(id==='campTrade'||id==='endDay')return s.fieldDone&&!s.shop&&!s.work;
-      if(id==='settle')return s.evening&&!s.home&&!s.work&&!s.shop;
+      if(id==='settle')return !s.threat&&s.peril.status<=0&&s.evening&&!s.home&&!s.work&&!s.shop&&!s.journey.shelter&&s.hintTime<=0;
       if(!s.shop)return false;
       if(id==='closeShop')return true;
       if(id==='all')return n>0;
@@ -87,11 +87,11 @@
         word('가죽 거래',372,500,16,cream);
         if(!s.pointer.touch)key(429,501,'B');
         button('endDay',s.pointer.touch?'하루 마치기':'하루 마치기   Enter',true);
-      }else if(s.evening){
+      }else if(s.evening&&!s.threat&&s.peril.status<=0&&s.hintTime<=0){
         if(visible('settle'))button('settle',s.returning?'야영지로 이동 중':'야영지 복귀   R',true);
         let info='해가 지고 있습니다';
         if(s.journey.shelter)info='모닥불 곁에서 체온을 회복합니다';
-        else if(s.cold&&!s.home)info='추위로 체력이 줄어듭니다';
+        else if(s.cold&&!s.home)info='추위로 체온이 떨어지고 있습니다';
         else if(s.home)info='야영지 안은 안전합니다';
         const yy=visible('settle')?455:496;
         cut(333,yy-16,294,31,'#241912ec',4);
@@ -125,7 +125,7 @@
         word((Quests.coats[item.coat]||s.species[item.kind].name)+' 가죽',380,y,16,gradeColor[grade],'left');
         word('손상 '+item.damage+'%',513,y,16);
         icon('coin',578,y,1.5);word(Pelts.price(item)+' G',639,y,16,gold,'right');g.restore();
-      }else if(s.hintTime>0&&!s.fieldDone&&!s.evening&&!s.near&&!s.approach){
+      }else if(s.hintTime>0&&!s.fieldDone&&!s.near&&!s.approach){
         g.font='16px Neo,monospace';
         const w=g.measureText(s.alert).width+40;
         cut(480-w/2,449,w,32,'#211a16e0',4);word(s.alert,480,465);

@@ -2,14 +2,15 @@
 (() => {
   'use strict';
   const {min,max,floor,round:R,abs,hypot}=Math;
-  const west=-1440,east=2400,north=-1620,south=540,tw=240,th=135;
+  const west=-3360,east=4320,north=-3780,south=540,tw=240,th=135;
   const limits={west,east,north,south};
-  const tileId=(col,row)=>(row+12)*16+(col+6);
+  // Leave the original 256 seeds untouched, even on the old outer edge.
+  const tileId=(col,row)=>col>=-6&&col<10&&row>=-12?(row+12)*16+(col+6):256+(row+28)*32+col+14;
   const original=(x,y)=>x>=0&&x<960&&y>=0&&y<540;
   const clamp=(x,a,b)=>max(a,min(x,b));
   const memory=new Map(),capacity=42;
   const cache={visible:[],trees:[],shadows:[],generated:0,evictions:0,get count(){return memory.size}};
-  let last='',pending=[],idle=false,marshEdges;
+  let last='',pending=[],ahead=[],idle=false,marshEdges;
   function soften(tile,x,y,old){
     if(x < -tw||x>960||y<-th||y>=540||original(x,y))return;
     // Match tones along the old shore without modifying its original pixels.
@@ -56,15 +57,26 @@
     if(window.requestIdleCallback)requestIdleCallback(next,{timeout:130});
     else setTimeout(next,25);
   }
+  const viewport=(x,y)=>[max(-14,floor((x-96)/tw)),min(17,floor((x+575)/tw)),
+    max(-28,floor((y-54)/th)),min(3,floor((y+391)/th))];
+  // A transition lasts longer than a screenful of chunks. Spread the new
+  // scenery over that interval rather than building it in the arrival frame.
+  function prepareArrival(o,viewY=164){
+    const x=R(clamp(o.x-242,west,east-480)),y=R(clamp(o.y+3-viewY,north,south-270));
+    const [c0,c1,r0,r1]=viewport(x,y);
+    ahead=[];
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+      if(!original(c*tw,r*th))ahead.push([c,r]);
+    }
+  }
   function update(cam,old){
-    const c0=max(-6,floor((cam.x-96)/tw)),c1=min(9,floor((cam.x+575)/tw));
-    const r0=max(-12,floor((cam.y-54)/th)),r1=min(3,floor((cam.y+391)/th));
+    const [c0,c1,r0,r1]=viewport(cam.x,cam.y);
     const sig=[c0,c1,r0,r1].join(',');
     if(last!==sig){
       last=sig;
       const visible=[],trees=[],shadows=[];
       pending=[];
-      for(let r=max(-12,r0-1);r<=min(3,r1+1);r++)for(let c=max(-6,c0-1);c<=min(9,c1+1);c++){
+      for(let r=max(-28,r0-1);r<=min(3,r1+1);r++)for(let c=max(-14,c0-1);c<=min(17,c1+1);c++){
         if(original(c*tw,r*th))continue;
         if(c<c0||c>c1||r<r0||r>r1){
           if(!memory.has(tileId(c,r)))pending.push([c,r]);
@@ -80,12 +92,17 @@
       trees.sort((a,b)=>a.root-b.root);
       Object.assign(cache,{visible,trees,shadows});
     }
-    prefetch(old);
+    if(ahead.length){
+      const [c,r]=ahead.shift();
+      load(c,r,old);
+    }else prefetch(old);
   }
   const isWetland=(x,y)=>original(R(x),R(y));
   function region(x,y){return isWetland(x,y)?'marsh':Terrain.region(x,y)}
   const regions={marsh:'황금 습지',pine:'솔바람 숲',river:'여울강',meadow:'바람 들판',maple:'붉은 단풍골',lake:'물안개 호수',falls:'흰물 폭포'};
   function location(x,y){
+    const area=Districts.at(x,y);
+    if(area.id)return area.name;
     const key=region(x,y);
     if(key==='lake'&&x<0)return '버들 호수';
     if(key==='falls'){
@@ -167,5 +184,5 @@
     for(let i=prev[1];i;i=prev[i])b={...nodes[i],next:b};
     return b;
   }
-  window.Land={...limits,cache,original,isWetland,ground,air,region,location,route};
+  window.Land={...limits,cache,original,isWetland,prepareArrival,ground,air,region,location,route};
 })();

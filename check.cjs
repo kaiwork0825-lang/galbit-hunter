@@ -12,7 +12,8 @@ async function run(){
     const errors=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.context().setOffline(true);
-    await page.addInitScript(()=>{
+    const expansion=process.argv.includes('--frontier'),walk=process.argv.includes('--walk');
+    await page.addInitScript(seed=>{
       let now=performance.now(),queue=[];
       // The simulation subdivides every 100 ms sample into 60 Hz updates.
       window.requestAnimationFrame=fn=>queue.push(fn);
@@ -45,17 +46,19 @@ async function run(){
         set(ui){
           Object.defineProperty(window,'MarshUI',{value:(g,s,actions)=>{
             window.scene=s;
+            if(seed)TrailPlan.newSeed=()=>seed;
             const play=MarshAudio.play;
             MarshAudio.play=(name,...args)=>{sounds.push(name);play(name,...args)};
             return ui(g,s,actions);
           }});
         }
       });
-    });
+    },walk?917:expansion?1512:null);
     const filename=process.argv.includes('--portable')?'갈빛 사냥꾼.html':'index.html';
     await page.goto(pathToFileURL(path.join(__dirname,filename)).href);
     const key=k=>page.keyboard.press(k);
     const tick=seconds=>page.evaluate(seconds=>elapse(seconds),seconds);
+    const rightClick=async()=>{await page.mouse.down({button:'right'});await page.mouse.up({button:'right'});await tick(.1)};
     const tap=async k=>{await key(k);await tick(.1)};
     const hold=async(k,t)=>{await page.keyboard.down(k);await tick(t);await page.keyboard.up(k);await tick(.1)};
     const click=async(id)=>{await page.locator('#'+id).click();await tick(.1)};
@@ -90,7 +93,7 @@ async function run(){
         return [a.x-scene.cam.x,a.y-a.meta.center-scene.cam.y];
       },id);
       await page.mouse.move(4*x,4*y);
-      await tap('v');await page.keyboard.down('Shift');await tick(1.2);
+      await rightClick();await page.keyboard.down('Shift');await tick(1.2);
       assert.equal(await page.evaluate(()=>scene.hover?.id),id);
       assert.equal(await page.evaluate(()=>scene.band.chance),1);
       await page.mouse.click(x*4,y*4);
@@ -107,6 +110,20 @@ async function run(){
       assert.deepEqual(await sample(),before);
       await tap('Enter');
     };
+    if(expansion||walk){
+      const ev=(fn,arg)=>page.evaluate(fn,arg);
+      const enter=async()=>{
+        await tick(.2);await tap('Enter');await tick(.2);await tap('Enter');
+        if(await ev(()=>!!scene.tutorial))await click('skipLesson');
+        await tap('Enter');await tick(.3);
+      };
+      await require(walk?'./walk-check.cjs':'./frontier-check.cjs')({
+        page,ev,enter,tick,key,tap,hold,place,hud,click,reload,right:rightClick
+      });
+      assert.deepEqual(errors,[]);
+      console.log('Passed',walk?'field walk':'regional campaign',filename);
+      return;
+    }
     await tick(.8);
     const waitFor = f=>page.waitForFunction(f,null,{polling:40,timeout:16000});
     await waitFor(()=>film.currentTime>0 && !film.paused);
@@ -144,7 +161,7 @@ async function run(){
     await tap('m');
     assert(await page.evaluate(()=>scene.atlas.opened&&skipLesson.hidden));
     await tap('m');
-    await tap('v');assert(!await page.evaluate(()=>scene.lens));
+    await page.mouse.move(960,540);await rightClick();assert(!await page.evaluate(()=>scene.lens));
     await tap('q');await hold('d',.7);await tap('e');await tick(1.2);
     assert.equal(await page.evaluate(()=>scene.quest.count),1);
     await hold('a',1.9);await hold('w',2.5);await hold('d',.5);
@@ -153,7 +170,10 @@ async function run(){
     const [mx,my]=await page.evaluate(()=>{
       const a=scene.marks[0];return [4*(a.x-scene.cam.x),4*(a.y-a.meta.center-scene.cam.y)];
     });
-    await page.mouse.move(mx,my);await tap('v');await tick(.7);
+    await page.mouse.move(mx,my);await tap('v');assert(!await page.evaluate(()=>scene.lens));
+    await rightClick();assert(await page.evaluate(()=>scene.lens&&!scene.walk));
+    await rightClick();assert(await page.evaluate(()=>!scene.lens&&!scene.walk&&!scene.caught));
+    await rightClick();await tick(.7);
     await page.mouse.click(mx,my);
     assert(await page.evaluate(()=>scene.lens&&!scene.lens.shot));
     await tap('Escape');await tap('Escape');
@@ -314,10 +334,15 @@ async function run(){
     assert(await page.evaluate(()=>!scene.journey.mounted));
     await place(102,-56);await tap('j');await tap('1');await tick(3);
     assert(await page.evaluate(()=>scene.journey.shelter?.built));
-    await tap('j');await tap('2');await tick(5.5);
+    await tap('j');await tap('2');await tap('1');await tick(5.5);
     assert.equal(await page.evaluate(()=>scene.journey.mornings),1);
     const initial=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
-    await tap('Escape');await page.locator('#restart').click();await arrival();
+    await tap('Escape');await click('restart');
+    assert(await page.evaluate(()=>scene.resetAsked&&scene.paused));
+    await tap('Escape');
+    assert(await page.evaluate(()=>!scene.resetAsked&&scene.paused));
+    assert.equal(await page.evaluate(()=>scene.runSeed),initial[0]);
+    await click('restart');await click('confirmRestart');await arrival();
     assert.equal(await page.evaluate(()=>scene.tutorial),null);
     const reroll=await page.evaluate(()=>[scene.runSeed,scene.quest.route[0],scene.quest.route.at(-1)]);
     initial.forEach((v,i)=>assert.notDeepEqual(v,reroll[i]));
@@ -347,7 +372,7 @@ async function run(){
       await page.evaluate(()=>sounds.length=0);
       await look(q.targetId);
       assert(!await page.evaluate(()=>sounds.includes('report')));
-      assert(!await done());await tap('v');await tap('q');
+      assert(!await done());await rightClick();await tap('q');
       for(let i=0;i<q.sites.length;i++){
         const b=q.sites[i];
         await place(b.x+8,b.y+2);await tap('e');await tick(1.2);
@@ -388,6 +413,10 @@ async function run(){
       if(day<3){await tap('Enter');await arrival()}
       console.log('Day',day,q.name,'passed');
     }
+    await tap('Enter');
+    assert(await page.evaluate(()=>scene.frontier.settled&&scene.mode==='play'&&scene.book.opened&&!scene.fieldDone));
+    await tap('n');await reload();
+    assert(await page.evaluate(()=>scene.frontier.settled&&!scene.fieldDone&&scene.quest.done));
     assert.deepEqual(errors,[]);
     console.log('Passed',filename);
   }finally{await browser.close()}

@@ -49,8 +49,8 @@
     ['#33282a','#50382c','#775239','#966a40','#c69455'],
     ['#302c28','#453935','#684c39','#876543','#b38458']
   ];
-  function treeForm(type,id){
-    const key=type+id;
+  function treeForm(type,id,frost=false){
+    const key=type+id+(frost?'ice':'');
     if(cache.has(key))return cache.get(key);
     const {next,int,pick}=random(hash(id,type.charCodeAt(0),11));
     const pine=type==='fir',birch=type==='birch',willow=type==='willow';
@@ -95,7 +95,7 @@
     }
     const layers=[];
     if(pine){
-      const color=pick(cones);
+      const color=frost?['#22313e','#2c4250','#44616c','#658080','#8da29c','#b6cbc0','#edf4e2']:pick(cones);
       // Sweeping shelves of downward needles; lit edges turn upwards.
       for(let z=0;z<3;z++){
         const b=sprite(80,112,40,104);
@@ -117,6 +117,11 @@
               if(next()<.58)b.line(xx,top,xx+side*2,top-2,color[3+shade],1);
               if(next()<.21)b.dot(xx,top-1,2,1,color[4+shade]);
               if(next()<.28)b.dot(xx,bottom,1,int(1,3),color[1]);
+              if(frost&&k<.93&&Math.sin(row*2.4+xx*.59)+Math.cos(i*.31+shift)>-.9){
+                const snowTop=R(y-9+k*9+sin(shift+i*.73)*1.6);
+                b.dot(xx,snowTop-1,2,3,'#8ba7b0');
+                b.dot(xx,snowTop-2,2,2,side===-1?'#edf1de':'#cad9d7');
+              }
             }
             // Sunlight catches the outward-facing tips of each spray.
             for(let j=0;j<4;j++){
@@ -355,15 +360,15 @@
     // Pockets of dense woodland alternate with long open sight lines.
     scatter(40,34,42,33,(x,y,n)=>{
       const d=shore(x,y);
-      if(d<4||reserve(x,y)||reserve(x,y-49)||distance(x,y)<14||Journey.clearing(x,y)||Crossings.at(x,y,6))return;
+      if(d<4||reserve(x,y)||reserve(x,y-49)||distance(x,y)<14||Journey.clearing(x,y)||Districts.reserve(x,y)||Discoveries.list.some(a=>Math.abs(x-a.x)<32&&Math.abs(y-a.y)<29)||Crossings.at(x,y,6))return;
       const place=region(x,y),{int,next}=random(n);
-      const density={pine:.51,maple:.39,meadow:.075,falls:.33,lake:.18,river:.19,marsh:.15}[place]||.12;
+      const density={snow:.32,pine:.51,maple:.39,meadow:.075,falls:.33,lake:.18,river:.19,marsh:.15}[place]||.12;
       const grove=sin(x*.022+sin(y*.021))*.31+cos(y*.042+x*.009)*.21+sin(y*.011-x*.015)*.36;
       if(next()>density*max(.08,1+grove*1.52))return;
-      const type=d<27&&place!=='pine'&&next()<.69?'willow':
+      const type=place==='snow'?'fir':d<27&&place!=='pine'&&next()<.69?'willow':
         place==='pine'||place==='falls'&&next()<.77?(next()<.88?'fir':'birch'):
         place==='maple'?(next()<.88?'maple':'birch'):next()<.72?'birch':'maple';
-      const id=int(0,11),{h,bw,lean,trunk,layers}=treeForm(type,id);
+      const id=int(0,11),{h,bw,lean,trunk,layers}=treeForm(type,id,place==='snow');
       // Contact shade in the soil is independent of the projected shadow.
       for(let q=-7;q<=7;q++){
         const dx=R(20*sqrt(1-q*q/52));
@@ -379,6 +384,12 @@
       if(d<0||reserve(x,y)||distance(x,y)<8)return;
       const {int,next,pick}=random(n),place=region(x,y);
       const pickType=next();
+      if(place==='snow'){
+        if(pickType<.24){
+          stamp('rock',x,y,n);dot(x-4,y-7,9,3,'#c3d6d9');dot(x-3,y-8,7,2,'#faf9eb');
+        }else if(pickType<.4)stamp('stump',x,y,n);
+        return;
+      }
       if(pickType<(d<19?.55:place==='falls'?.39:.18)){
         stamp('rock',x,y,n);
         if(next()<.65)stamp('rock',x+int(-8,8),y+int(2,6),n+3);
@@ -395,7 +406,7 @@
     scatter(38,29,21,23,(x,y,n)=>{
       if(reserve(x,y))return;
       const d=shore(x,y),{int,pick,next}=random(n),place=region(x,y);
-      if(d<-24)return;
+      if(d<-24||place==='snow')return;
       if(d<3){
         if(next()<.29)return;
         const pads=d<0&&(place==='lake'||place==='marsh')&&next()<.42;

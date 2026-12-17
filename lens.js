@@ -8,6 +8,7 @@
   const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
   const backdrop=canvas(W,H),land=backdrop.getContext('2d',{willReadFrequently:true});
   const frame=canvas(W,H),view=frame.getContext('2d',{willReadFrequently:true});
+  const clearField=canvas(W,H),detail=clearField.getContext('2d',{willReadFrequently:true});
   const sprite=canvas(64,64),wild=sprite.getContext('2d',{willReadFrequently:true});
   view.imageSmoothingEnabled=land.imageSmoothingEnabled=false;
   function box(g,x,y,w,h,color){
@@ -21,8 +22,8 @@
   }
   function project(l,x,y){
     const dx=x-l.x,dy=y-l.y,z=l.dx*dx+l.dy*dy;
-    if(z<4||z>338)return;
-    const k=min(4.68,FOV/z),u=240+(-l.dy*dx+l.dx*dy)*FOV/max(24,z);
+    if(z<4||z>(l.glass?470:338))return;
+    const k=min(l.limit,l.fov/z),u=240+(-l.dy*dx+l.dx*dy)*l.fov/max(24,z);
     return {z,k,u,y:l.horizon+l.eye*k};
   }
   function build(s,l){
@@ -30,7 +31,7 @@
     let seed=20924+(F(l.x)*1381+F(l.y)*23);
     const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
     const noise=(x,y)=>sin(x*.11+y*.08)+sin(x*.055-y*.13)+sin(y*.43+x*.67)*.49;
-    const region=Land.region(l.x,l.y),maple=region==='maple',pine=region==='pine'||region==='falls';
+    const region=Land.region(l.x,l.y),maple=region==='maple',pine=region==='pine'||region==='falls'||region==='snow';
     const sky=g.createLinearGradient(0,0,0,h);
     sky.addColorStop(0,'#5897ae');sky.addColorStop(.62,'#ffc877');sky.addColorStop(1,'#fff2c0');
     box(g,0,0,W,H,sky);
@@ -67,13 +68,13 @@
         oval(g,x-4,y-height*.56,5,3,'#eec15968');
       }
     }
-    const soil=pine?['#626243','#72774a','#8a8852','#a1995c','#bbb36e']:maple?
+    const soil=region==='snow'?['#768497','#a2b2ba','#c2d1d8','#dce5e3','#f5f6e9']:pine?['#626243','#72774a','#8a8852','#a1995c','#bbb36e']:maple?
       ['#795432','#8f6836','#aa7b3c','#bb8f4e','#d3964a']:['#737045','#8f8545','#a89954','#b9a457','#d5bc6b'];
     l.water=[];l.grass=[];l.woods=[];
     for(let y=h;y<H;y++){
-      const z=min(315,l.eye*FOV/max(1,y-h));
+      const z=min(l.glass?450:315,l.eye*l.fov/max(1,y-h));
       for(let x=0;x<W;x+=3){
-        const d=(x-240)*z/FOV,wx=l.x+z*l.dx-l.dy*d,wy=l.y+z*l.dy+l.dx*d;
+        const d=(x-240)*z/l.fov,wx=l.x+z*l.dx-l.dy*d,wy=l.y+z*l.dy+l.dx*d;
         const shore=Marsh.shore(wx,wy),wet=shore<0;
         const bridge=Crossings.at(wx,wy);
         if(bridge){
@@ -163,7 +164,9 @@
     const x=R(u+k*relX+(layer.half?sin(1.34*t+layer.y)*k*.51:0)),yy=R(y+k*relY);
     if(yy+k*layer.img.height<0)return;
     g.globalAlpha=clamp(1-(z-175)/310,.42,1);
-    if(abs(u-240)<k*(layer.half?25:7)+23&&z<(s.lens.distance||100))g.globalAlpha*=.28;
+    const look=s.lens,focus=look.position.x;
+    if(z<(look.distance||100)+2&&x<focus+47&&x+k*layer.img.width>focus-47&&yy<look.position.y+48&&yy+k*layer.img.height>look.position.y-48)
+      g.globalAlpha*=(look.glass?.12:.23)*(1-.77*s.focus);
     g.drawImage(layer.img,x,yy,R(k*layer.img.width),R(k*layer.img.height));g.globalAlpha=1;
   }
   // A pause in a stride should keep the last profile in this view, even
@@ -291,8 +294,8 @@
     const yy=R(y-altitude*k-kick*3);
     const size=Wildlife.sizes[a.kind];
     wild.clearRect(0,0,64,64);
-    if(down)Wildlife.drawFallen(wild,a.kind,32,48,face,a.fall,a.state,a.coat);
-    else Wildlife.draw(wild,a.kind,32,48,face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat);
+    if(down)Wildlife.drawFallen(wild,a.kind,32,48,face,a.fall,a.state,a.coat,a.scale,a.bare);
+    else Wildlife.draw(wild,a.kind,32,48,face,a.state,t,a.phase,a.warnAge,a.warnFrom,a.coat,a.scale,Wildlife.bare(a));
     if(kick>0){
       wild.save();wild.globalCompositeOperation='source-atop';wild.globalAlpha=kick*.69;
       box(wild,0,0,64,64,'#ffba73');wild.restore();
@@ -309,13 +312,14 @@
       for(let j=-1;j<=1;j++)box(g,x+j*6,top-6+abs(j)*2,2,4,'#fff4bf');
     }
   }
-  function enter(s,a){
+  function enter(s,a,glass=false){
     const h=s.hero,p=s.pointer;
     let dx=(a||p).x-h.x,dy=(a||p).y-h.y;
     if(!p.inside&&!a||hypot(dx,dy)<3){dx=h.up||h.down?0:h.face;dy=h.up?-1:h.down?1:0}
     const distance=hypot(dx,dy)||1,eye=h.sneak?13:17;
-    const horizon=clamp(R(135-(eye-(a?.meta.center||12)-(a?.flight||0))*min(4.68,FOV/distance)),72,165);
-    const l={x:h.x,y:h.y,dx:dx/distance,dy:dy/distance,eye,horizon,distance,
+    const mag=glass?1+.4*Gear.rank(s,'glass'):1,fov=FOV*mag,limit=glass?6.8:4.68;
+    const horizon=clamp(R(135-(eye-(a?.meta.center||12)*(a?.scale||1)-(a?.flight||0))*min(limit,fov/distance)),66,175);
+    const l={x:h.x,y:h.y,dx:dx/distance,dy:dy/distance,eye,horizon,distance,glass,mag,fov,limit,
       startX:p.sx,startY:p.sy,age:0,profiles:new Map(),position:{x:240,y:135}};
     s.lens=l;
     build(s,l);
@@ -328,7 +332,7 @@
     const y=p.touch?p.sy-135:(p.sy-l.startY)*.67;
     const k=min(1,108/(hypot(x,y)||1));
     const t=s.now;
-    const drift=clamp((l.distance-64)/87,.16,1)*15*(1-s.focus);
+    const drift=clamp((l.distance-64)/87,.16,1)*15*(1-s.focus)*(l.glass?.21:Gear.power(s,'scope'));
     const u=l.position.x=240+x*k+drift*(.73*sin(2.34*t)+.3*cos(t*1.38));
     const v=l.position.y=135+y*k+drift*(.69*cos(2.1*t)+.36*sin(t*1.34));
     let best=Infinity,subject=null;
@@ -338,7 +342,7 @@
       if(!q)continue;
       const [w,h]=Wildlife.sizes[a.kind];
       const dx=(u-q.u)/q.k,dy=(q.y-v)/q.k-a.flight;
-      if(abs(dx)>w*.52||dy<0||dy>h)continue;
+      if(abs(dx)>w*.52*(a.scale||1)||dy<0||dy>h*(a.scale||1))continue;
       const d=hypot(dx,dy-a.meta.center)+q.z*.003;
       if(d<best){best=d;subject=a}
     }
@@ -376,13 +380,26 @@
       }
     }
     g.globalAlpha=1;
+    // Bring back local contrast as the hunter settles. Rain and floating
+    // leaves pass in front of this plane, and darkness still limits vision.
+    const clarity=clamp(s.weather.cover*.72+s.weather.fog*.83,0,.67)*
+      (l.glass?.25+s.focus*.75:s.focus*s.focus)*(1-s.sun.night)**2;
+    if(clarity>.015){
+      const {x,y}=l.position;
+      const edge=detail.createRadialGradient(x,y,19,x,y,111);
+      edge.addColorStop(0,'#fff');edge.addColorStop(.43,'#ffffffa8');edge.addColorStop(1,'#ffffff00');
+      detail.save();
+      detail.globalCompositeOperation='copy';detail.drawImage(frame,0,0);
+      detail.globalCompositeOperation='destination-in';detail.globalAlpha=clarity;
+      box(detail,0,0,W,H,edge);detail.restore();
+    }
     const sunlight=g.createRadialGradient(180,l.horizon-68,8,180,l.horizon-68,149);
     sunlight.addColorStop(0,'#fff5b43b');sunlight.addColorStop(1,'#fff7b400');
     box(g,0,0,W,H,sunlight);
     g.globalAlpha=s.sun.amber;box(g,0,0,W,H,'#df712764');
-    g.globalAlpha=s.sun.night;box(g,0,0,W,H,'#07132de0');
+    g.globalAlpha=s.sun.night*(1-Gear.rank(s,'lantern')*.08-(l.glass?.1:0));box(g,0,0,W,H,'#07132de0');
     g.globalAlpha=1;
-    Weather.air(g,s,true);
+    Weather.air(g,s,true,clarity>.015?clearField:null);
     const f=l.shot;
     if(f)response(g,l,f);
     main.save();
@@ -398,11 +415,48 @@
   const glass=frame.getContext('2d').createRadialGradient(480,270,80,480,270,440);
   glass.addColorStop(0,'#17160f00');glass.addColorStop(.4,'#1f18115c');
   glass.addColorStop(.436,'#0f0e0caa');glass.addColorStop(.444,'#0c1111f1');glass.addColorStop(1,'#070b0bf8');
+  // Two intersecting objective lenses, with a single unobstructed image.
+  const binocularMask=new Path2D(),rim=new Path2D(),angle=Math.acos(91/213);
+  rim.arc(571,270,213,-PI+angle,PI-angle);rim.arc(389,270,213,angle,2*PI-angle);rim.closePath();
+  binocularMask.rect(0,0,960,540);binocularMask.addPath(rim);
+  function observe(g,s,word,rect){
+    const l=s.lens,a=s.hover,tag='#efd091',lit='#fff1c9';
+    g.fillStyle='#0c1010fa';g.fill(binocularMask,'evenodd');
+    for(const [wid,color] of [[15,'#181813'],[10,'#594934'],[7,'#2e2920'],[2,'#c6a469']]){
+      g.strokeStyle=color;g.lineWidth=wid;g.stroke(rim);
+    }
+    for(let i=-8;i<=8;i++){
+      const h=i%4?5:10;rect(479+i*15,399,2,h,'#2f302ec4');rect(480+i*15,399,1,h,'#f7fff396');
+    }
+    const u=l.position.x*2,v=l.position.y*2,col=a?'#feffce':'#fff6d8c2';
+    for(const i of [-1,1])for(const j of [-1,1]){
+      rect(u+i*19,v+j*14,i*9,2,'#231f1ab0');rect(u+i*28,v+j*14,2,-j*8,'#231f1ab0');
+      rect(u+i*19,v+j*14,i*9,1,col);rect(u+i*28,v+j*14,1,-j*8,col);
+    }
+    word('갈빛 관측소',480,27,20,tag);
+    word('쌍안경  ×'+l.mag.toFixed(1),93,243,16,tag);word('Z  접기',93,271,16,lit);
+    if(a){
+      const name=Quests.title(s,a),subject=Requests.target(s,a);
+      word(name,864,216,min(19,F(150/name.length)),lit);
+      word(Roaming.metres(s.hero,a)+' m',864,245,18,tag);
+      word(a.warning?'경계 중':a.activity==='rest'?'쉬는 중':a.activity==='flee'?'도주 중':a.activity==='drink'?'물을 마시는 중':a.state==='walk'?'이동 중':'먹이 활동',864,274,15,'#e0dcb3');
+      if(a.journalled)word('일지에 기록됨',864,307,16,'#bad6a2');
+      if(subject&&Requests.job(s).type==='watch'){
+        const t=s.frontier.active.watch;
+        rect(389,60,182,5,'#674423');rect(389,60,R(182*min(1,t/2)),5,'#d3eabb');
+      }
+      const info=Gear.facts(s,a,true);
+      if(info)word(info,480,504,17,lit);
+    }
+    if(s.hintTime>0)word(s.alert,480,528,15,tag);
+    else word('N  사냥 일지   ·   관찰 전용',480,527,14,tag);
+  }
   function overlay(g,s,{word,rect,key}){
     const l=s.lens,q=l.position;
     g.save();
     const alpha=clamp(l.age/.48,0,1)*(l.shot?.fade??1);
     g.globalAlpha=alpha;
+    if(l.glass){observe(g,s,word,rect);g.restore();return}
     rect(0,0,960,540,glass);
     for(const [radius,c,width] of [[242,'#110f0cff',9],[243,'#956839',2],[239,'#f7db99',1],[248,'#5e4935',1]]){
       g.strokeStyle=c;g.lineWidth=width;g.beginPath();g.arc(480,270,radius,0,2*PI);g.stroke();
@@ -418,7 +472,10 @@
         const hit=!!f.body;
         word(Quests.title(s,f.target),122,251,22,'#fff1d0');
         word(hit?'명중':'빗나감',122,281,16,hit?'#efc278':'#c3b9a5');
-        if(hit&&Quests.target(s,f.target)&&!s.tutorial)word('의뢰 완료',833,268,20,'#ffdc8d');
+        if(hit&&!s.tutorial){
+          if(Quests.target(s,f.target))word('의뢰 완료',833,268,20,'#ffdc8d');
+          else if(Requests.target(s,f.target))word(Requests.status(s),833,268,16,'#ffdc8d');
+        }
       }
       g.restore();return;
     }
@@ -429,14 +486,25 @@
       rect(x,v-1,16,2,color);rect(u-1,y,2,16,color);
     }
     rect(u-3,v-3,6,6,'#321c12');rect(u-2,v-2,4,4,color);
+
     if(s.band&&s.hover){
-      if(s.tutorial)word('연습 대상',122,210,16,'#f7d47f');
+      if(Requests.target(s,s.hover)){
+        const mission=Requests.job(s),active=s.frontier.active;
+        word(Requests.status(s),122,209,16,'#ffdc89');
+        if(mission.type==='watch'&&Requests.confirm(active)){
+          rect(65,348,114,7,'#453825');rect(65,348,R(114*min(1,active.watch/2)),7,'#b2d490');
+        }
+      }else if(s.tutorial)word('연습 대상',122,210,16,'#f7d47f');
       else if(Quests.target(s,s.hover))word(Quests.locked(s,s.hover)?'의뢰 · '+Quests.status(s.quest):'의뢰 대상 확인',122,210,16,'#f7d47f');
       else if(Trails.matches(s,s.hover))word('추적 중',122,210,16,'#f7d47f');
-      word(Quests.title(s,s.hover),122,243,24,'#fff1d0');
+      word(Quests.title(s,s.hover),122,243,min(24,Math.floor(214/Quests.title(s,s.hover).length)),'#fff1d0');
       word(Roaming.metres(s.hero,s.hover)+' m',122,268,16,'#e5cb9c');
       if(s.hover.warning>0)word('경계 중',122,320,16,'#ffb35d');
       word(s.band.label,122,288,16,color);
+      if(!s.tutorial){
+        const notes=Gear.facts(s,s.hover);
+        if(notes)word(notes,835,324,min(16,F(209/notes.length)),'#e3cf9a');
+      }
       if(Quests.locked(s,s.hover))word('먼저 흔적을 조사하세요',122,353,16,'#f9c979');
     }
     if(s.focus>.01){

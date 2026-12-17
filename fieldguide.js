@@ -6,7 +6,7 @@
   function create(g,s,d){
     const {rect,cut,word,icon,plate,button,hot}=d;
     function bindings(touch){
-      const t=s.tutorial,menu=['Esc','메뉴'],walk=['WASD','이동'],look=['V','1인칭'];
+      const t=s.tutorial,menu=['Esc','메뉴'],walk=['WASD','이동'],look=['rightMouse','1인칭'];
       const sprint=['Shift','달리기'],map=['M','지도'];
       const m=s.meals;
       if(t?.pelt){
@@ -24,6 +24,7 @@
         if(t.ate)return [walk,sprint,['F','마시기'],['T','채우기'],map,menu];
         return [walk,[t.roasted?'I':'G',t.roasted?'배낭':'굽기'],map,menu];
       }
+      if(s.lens?.glass)return [['Shift','숨 참기'],['Z','접기'],['N','일지'],menu];
       if(touch){
         if(s.work)return [['tap','타이밍 맞추기']];
         if(s.lens)return [['tap','사격'],['out','시야 닫기']];
@@ -32,11 +33,11 @@
         return [['drag','이동'],['tap',s.tracking?'조사':t&&!Quests.confirmed(s.quest)?'관찰':'1인칭']];
       }
       if(s.work)return [['E','타이밍'],menu];
-      if(s.lens)return [['Shift','숨 참기'],['mouse','사격'],['V','닫기'],menu];
+      if(s.lens)return [['Shift','숨 참기'],['mouse',Requests.target(s,s.hover)&&!Requests.job(s).hunt?'보호':'사격'],['rightMouse','닫기'],menu];
       if(s.journey.car.driving)return [['WASD','운전'],['J','하차'],map,menu];
       if(s.fieldDone)return [['B','거래'],['Enter','정산'],walk,menu];
       const dress=s.near||s.bodyHover||s.approach||t&&s.bodies.length;
-      const inspect=['E',dress?'무두질':'조사'],sneak=['C','은신'];
+      const inspect=['E',dress?'무두질':!t&&!s.tracking&&Villagers.near(s)?'대화':'조사'],sneak=['C','은신'];
       const observe=['Q',s.tracking?'관찰 중':'관찰'];
       if(t){
         if(dress)return [walk,sprint,inspect,['mouse','자동 이동'],map,menu];
@@ -45,7 +46,7 @@
       }
       const near=s.journey.near();
       const trip=['J',near===s.journey.car?'지프':near===s.camp?'본부':near?'야영':'지프·야영'];
-      return [walk,sprint,sneak,observe,inspect,look,map,trip,['R','복귀'],menu];
+      return [walk,sprint,sneak,observe,inspect,look,map,trip,['N','의뢰'],['R','복귀'],['I','배낭'],menu];
     }
     function pressed(label){
       if(label==='WASD')return s.hero.moving||s.journey.car.driving&&s.journey.car.speed>1;
@@ -56,7 +57,7 @@
       return false;
     }
     function keycap(label,x,y,lit,active){
-      const mouse=label==='mouse'||label==='aim';
+      const mouse=label==='mouse'||label==='rightMouse'||label==='aim';
       const text=({drag:'끌기',tap:'터치',out:'원 밖'})[label]||label;
       g.font='16px Neo,monospace';
       const w=mouse?30:max(25,R(g.measureText(text).width)+9);
@@ -67,7 +68,7 @@
       rect(a+3,y-10,w-6,1,lit?'#ffe694':'#fff2cd');
       if(mouse){
         cut(x-6,y-8,12,15,ink,3);
-        rect(x-4,y-6,3,5,label==='mouse'?'#ffb637':'#f4e8d4');rect(x+1,y-6,3,5,'#b6a385');
+        rect(x-4,y-6,3,5,label==='mouse'?'#ffb637':'#f4e8d4');rect(x+1,y-6,3,5,label==='rightMouse'?'#ffb637':'#b6a385');
         cut(x-4,y,8,5,'#f4e8d4',1);
         if(label==='aim')for(let j=-1;j<=1;j+=2)for(let i=-3;i<=3;i++)rect(x+j*(11-abs(i)),y-2+i,2,2,ink);
       }else word(text,x,y-1,16,'#322117','center',0);
@@ -107,7 +108,7 @@
       if(!single)rect(x+w/2,y+9,1,h-18,'#d3a66850');
       for(let i=0;i<rows.length;i++){
         const [k,label]=rows[i],left=x+8+(i%2)*119,mid=y+21+26*(i>>1);
-        const lit=guide?.key===k||!guide&&(k==='E'&&(s.near||s.trace||s.work?.active)||k==='V'&&s.hover&&!s.lens);
+        const lit=guide?.key===k||!guide&&(k==='E'&&(s.near||s.trace||s.work?.active)||k==='rightMouse'&&s.hover&&!s.lens);
         const active=pressed(k);
         keycap(k,left+25,mid,lit,active);
         g.font='16px Neo,monospace';

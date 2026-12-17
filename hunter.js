@@ -448,7 +448,26 @@
     }
     arm(x+(win?5:1),y+13,handX,handY);
   }
+  function bandage(g,p,t){
+    const {round:R,sin,cos}=Math;
+    const r=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
+    g.save();g.translate(R(p.x),R(p.y));g.scale(p.face,1);
+    draw(g,{x:0,y:0,face:1,down:true,up:false,cast:0,moving:false,unarmed:true,sneak:true},t);
+    const wrap=t*Math.PI*5;
+    r(-7,-10,9,5,'#582a1b');r(-6,-10,7,3,'#d6802c');r(-3,-11,4,4,'#9c4831');
+    for(let j=0;j<Math.min(4,1+t*3);j++)r(-3+j,-11+j%2,1,5,j%2?'#ffedb5':'#e4c997');
+    const x=1+4*cos(wrap),y=-10+4*sin(wrap);
+    r((6+x)*.5-2,y-2,5,5,'#6e3020');r(x-2,y-2,5,4,'#e5b06a');r(x-1,y-2,3,2,'#ffefce');
+    for(let j=0;j<3;j++){
+      const u=(t*.92+j/3)%1;
+      const a=10+j*3,b=-16-u*18;
+      if(u>.8)continue;
+      r(a-2,b,5,1,'#fef5c3');r(a,b-2,1,5,'#fef5c3');
+    }
+    g.restore();
+  }
   function provision(g,p,a){
+    if(a.type==='bandage'){bandage(g,p,a.time);return}
     const {min,max,round:R,sin,PI}=Math,t=a.time;
     const r=(x,y,w,h,c)=>{g.fillStyle=inks[c]||c;g.fillRect(R(x),R(y),w,h)};
     const filling=a.type==='fill',drink=a.key==='water';

@@ -28,12 +28,13 @@
     if(!t){
       const prior=s.wallet.stock;
       for(const key of order){
-        if(Number.isSafeInteger(prior?.[key])&&prior[key]>=0)stock[key]=min(prior[key],key==='water'?capacity:99999);
+        if(Number.isSafeInteger(prior?.[key])&&prior[key]>=0)stock[key]=min(prior[key],key==='water'?Gear.volume(s):99999);
       }
       s.wallet.stock=stock;
     }
     const m={stock,fullness:t?22:82,hydration:t?32:76,pack:null,wheel:null,cook:null,action:null,
-      notice:'',noticeTime:0,hot:'',held:false,source:'',step,act,keyDown,release,point,recover,harvest,interrupt,
+      notice:'',noticeTime:0,hot:'',held:false,source:'',persist:changed,step,act,bandage,keyDown,release,point,recover,harvest,interrupt,
+      get capacity(){return Gear.volume(s)},
       get modal(){return !!(m.pack||m.wheel||m.cook)},
       get thirsty(){return m.hydration<=20},get hungry(){return m.fullness<=20},
       get unlocked(){return !t||!!t.pelt},
@@ -139,7 +140,7 @@
     function waterAction(fill){
       const location=source(s.hero);
       if(!location){say('강가나 폭포의 물가로 다가가세요.');return}
-      if(fill?stock.water===capacity:m.hydration>=100){
+      if(fill?stock.water===m.capacity:m.hydration>=100){
         say(fill?'수통이 가득 찼어요.':'수분이 충분해요.');return;
       }
       stop();m.noticeTime=0;
@@ -147,6 +148,11 @@
         start:stock.water,next:.5,location};
       if(fill)fx('fill');
       else{m.held=!t;takeDrink()}
+    }
+    function bandage(){
+      stop();m.noticeTime=0;
+      m.action={type:'bandage',time:0,duration:1.32};
+      fx('wrap');report('상처에 붕대를 감고 있습니다.');
     }
     function refresh(a,dt){
       a.time+=dt;
@@ -156,23 +162,25 @@
       if(a.type==='fill'){
         const n=min(10,Math.floor(a.time/.16));
         if(n!==a.amount){
-          stock.water=round(a.start+(capacity-a.start)*n/10);
+          stock.water=round(a.start+(m.capacity-a.start)*n/10);
           a.amount=n;
           if(n%2===0)fx('fill');
         }
       }
       if(a.time<a.duration)return;
       m.action=null;m.held=false;
+      if(a.type==='bandage'){Threats.heal(s);return}
       if(a.type==='fill'){
-        stock.water=capacity;
+        stock.water=m.capacity;
         if(t)t.filled=true;
-        say('수통을 가득 채웠어요.  ·  1,000 mL');fx('bag');changed();
+        say('수통을 가득 채웠어요.  ·  '+m.capacity.toLocaleString('ko-KR')+' mL');fx('bag');changed();
       }else if(a.type==='drink')say(a.location+'에서 '+a.amount+' mL 마셨어요.');
       if(t?.quick){
         t.result=t.pelt;fx('identify');sync();
       }
     }
     function kitchen(){
+      if(s.threat?.alive){say('위험이 가실 때까지 기다리세요.');return}
       dismiss();stop();m.noticeTime=0;
       const face=s.hero.x-s.cam.x>255?-1:1;
       m.cook={stage:'setup',time:0,beat:-1,face,outcome:'',age:0,crackle:0};
@@ -251,7 +259,7 @@
           b.key=id.slice(5);b.message='';fx('tick');
         }else if(id.startsWith('size-')){
           b.portion=Number(id.slice(5));b.message='';fx('tick');
-        }else if(id==='use')use(b.key,'pack',[100,300,capacity][b.portion]);
+        }else if(id==='use')use(b.key,'pack',[100,300,m.capacity][b.portion]);
         return;
       }
       if(c){

@@ -90,7 +90,7 @@
       if(d<22)return cue('사슴과 거리 두기','사슴이 잘 보이도록 조금만 물러나세요.',go,'deer');
       if(touch)return cue('사슴 확인','표시된 사슴을 눌러 1인칭으로 보세요.',action,'deer');
       if(!s.hover)return cue('사슴 확인','금빛 표시가 뜬 사슴에 마우스를 올리세요.','aim','deer');
-      return cue('1인칭으로 보기','사슴 위에서 V를 누르세요.','V','deer');
+      return cue('1인칭으로 보기','사슴을 마우스 오른쪽 버튼으로 누르세요.','rightMouse','deer');
     }
     const first=!q.count,icon=first?'hoof':'fur';
     if(!s.tracking)return cue('흔적 찾기',touch?'오른쪽 관찰 버튼을 누르세요.':'Q를 눌러 주변을 관찰하세요.','Q','glass');
