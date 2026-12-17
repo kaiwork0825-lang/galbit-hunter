@@ -7,7 +7,6 @@
   const ease=(u,a=0,b=1)=>{const v=unit((u-a)/(b-a));return v*v*(3-2*v)};
   const zoom=3.22,approach=1.55,release=1.16;
   const sheet=document.getElementById('residentSheet');
-  const figures=document.getElementById('residentActors');
   function portrait(g,p,x,y,size){
     if(!sheet.naturalWidth)return;
     const d=sheet.naturalWidth/3;
@@ -96,17 +95,10 @@
         else Hunter.listen(ctx,h,h.sling,h.clock);
       }
       function drawSpeaker(){
-        ctx.save();ctx.translate(p.x,p.y);
-        ctx.scale(side,1);
-        const detail=figures.naturalWidth?ease(amount,.03,.16):0;
-        if(detail<1)Villagers.fade(ctx,p,s.now,1,1-detail);
-        if(detail){
-          ctx.globalAlpha=detail;
-          // The first 24 frames form a single gesture. Resting frames breathe
-          // and blink between lines without repeating the hand movement.
-          const f=speech<2.7?Math.floor(speech*24/2.7):24+Math.floor(elapsed*4)%12;
-          ctx.drawImage(figures,f*64,p.look*64,64,64,-16,-30,32,32);
-        }
+        // Use the field miniature throughout the push-in and return shot.
+        const f=speech<2.7?Math.floor(speech*24/2.7):24+Math.floor(elapsed*4)%12;
+        ctx.save();ctx.translate(R(p.x),R(p.y));
+        Villagers.draw(ctx,p,h.x-p.x,f,s.now);
         ctx.restore();
       }
       for(const a of [p,h]){

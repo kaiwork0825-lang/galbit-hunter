@@ -869,11 +869,11 @@
   function opening(a){
     if(a===hero)return {x:a.x,y:a.y-11,rx:30,ry:42,amount:.97};
     if(a===car)return {x:a.x,y:a.y-19,rx:55,ry:45,amount:journey.mounted?.96:.71};
+    if(a.companion)return {x:a.x,y:a.y-14,rx:23,ry:32,amount:.91};
     if(a.point===true)return {x:a.x,y:a.y-19,rx:42,ry:51,amount:.87};
     if(a.lair===true)return {x:a.x,y:a.y-8,rx:38,ry:31,amount:.87};
     if(a.village)return {x:a.x,y:a.y-14,rx:a.house?48:19,ry:a.house?48:30,amount:.92};
     if(a.field)return {x:a.x,y:a.y-9,rx:44,ry:32,amount:.65};
-    if(a.companion)return {x:a.x,y:a.y-14,rx:19,ry:30,amount:.91};
     if(a.taleProp||a===Arrival.park||a===camp||a.flight)return;
     const [w,h]=Wildlife.sizes[a.kind];
     const fallen=a.fall!==undefined;
@@ -939,7 +939,12 @@
     journey.ground(g);
     const portrait=scene.meals.wheel||scene.meals.cook;
     const dialogue=scene.conversation;
-    Daylight.shade(g,scene,scene.arriving||journey.mounted||journey.rest||portrait?animals:[dialogue.actor||hero,...animals]);
+    const local=[];
+    Doyun.append(scene,local);Villagers.append(scene,local);
+    const shaded=[...animals,...local.filter(a=>!a.house&&dialogue.weight<.6)];
+    if(dialogue.person)shaded.push(dialogue.person);
+    if(!scene.arriving&&!journey.mounted&&!journey.rest&&!portrait)shaded.push(dialogue.actor||hero);
+    Daylight.shade(g,scene,shaded);
     if(cam.x<Arrival.park.x+50&&cam.y+VH>Arrival.park.y-8)Arrival.tracks(g,scene.intro);
     const gaps=scene.arriving||scene.work?[]:Trails.paint(g,scene);
     if(dialogue.actor){
@@ -983,8 +988,8 @@
     for(const o of journey.camps){
       if(o.x>cam.x-50&&o.x<cam.x+530&&o.y>cam.y-28&&o.y<cam.y+330)actors.push(o);
     }
-    actors.push(camp);
-    Doyun.append(scene,actors);scene.tale.append(actors);Villagers.append(scene,actors);Dens.append(scene,actors);Discoveries.append(scene,actors);
+    actors.push(camp,...local);
+    scene.tale.append(actors);Dens.append(scene,actors);Discoveries.append(scene,actors);
     Marsh.depth(g,t,cam,actors,a=>{
       if(a===vehicle){
         g.save();
@@ -993,11 +998,14 @@
         if(scene.arriving)Arrival.draw(hunterLayer(a.x-54,a.y,171,92),scene.intro,!!scene.tutorial&&!scene.tutorial.first);
         else Arrival.vehicle(journey.mounted?hunterLayer(a.x,a.y,90,82):g,car,t,scene.sun.night+scene.sun.amber*.27);
         g.restore();
-      }else if(a.companion){oval(a.x,a.y,10,2,'#35282355');Doyun.draw(g,a.x,a.y,t,a)}
+      }else if(a.companion){
+        oval(a.x,a.y,9,2,'#35282355');
+        Doyun.draw(hunterLayer(a.x,a.y-14,24,24),a.x,a.y,t,a);
+      }
       else if(a.taleProp)scene.tale.prop(g,a);
       else if(a.point===true)Discoveries.draw(g,scene,a);
       else if(a.lair===true)Dens.paint(g,scene,a);
-      else if(a.village)Villagers.paint(g,scene,a);
+      else if(a.village)Villagers.paint(a.house?g:hunterLayer(a.x,a.y-18,19,25),scene,a);
       else if(a.field){
         g.save();
         if(!journey.rest&&hero.y<a.y&&dist(hero,a)<36)g.globalAlpha=.52;

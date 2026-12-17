@@ -1,6 +1,5 @@
-// People at the eight lodges, in Contracts.people order. At conversation
-// distance the player can see the same hair, badges and clothing as in the
-// illustrated portrait. Local +Z is forward and +Y is up.
+// People at the eight lodges, in Contracts.people order. The field and
+// conversation share a single miniature. Local +Z is forward and +Y is up.
 import {V,group,vox,TAU,sin,cos,PI,max,min} from './voxel.mjs';
 import {miniature} from './field.mjs';
 import {reach} from './model.mjs';
@@ -187,28 +186,33 @@ function resident(i){
  if(role===0)vox(rig,'Walking staff').b(7,0,11,9,37,13,seam)
    .b(7,34,11,9,38,13,oak).b(7,29,11,9,31,13,gold).b(7,2,11,9,5,13,steel).build();
  function pose(frame){
-   const speaking=frame<24,u=speaking?frame/24:(frame-24)/12;
+   const speaking=frame<24,busy=frame>=36&&frame<56,turning=frame>=56;
+   const u=speaking?frame/24:busy?(frame-36)/20:turning?0:(frame-24)/12;
    const a=TAU*u,breathe=sin(a),pulse=sin(PI*u)**2;
    const beat=speaking?pulse*(.76+.24*cos(a*2)):0;
-   waist.rotation.set(.018+beat*.062,.04-.09*beat,.014*breathe,'YXZ');
+   // Look along the trail, read the field notes or adjust the apron.
+   // Each small action starts and ends on the resting pose.
+   const duty=busy?pulse:0,scan=role===0?duty:0,read=role===1?duty:0,tie=role===2?duty:0;
+   waist.rotation.set(.018+beat*.062+.08*read+.12*tie,.04-.09*beat-.19*scan,.014*breathe+.04*tie,'YXZ');
    waist.position.y=15+.32*breathe;
-   head.rotation.set(-.09+.10*beat+.022*sin(2*a),(role===1?-.025:.13)-.04*breathe,.028*breathe+.07*beat,'YXZ');
-   eyes.scale.y=(speaking?frame===17:frame===8)?.1:1;
+   head.rotation.set(-.09+.10*beat+.022*sin(2*a)+.32*read+.25*tie-.09*scan,
+     (role===1?-.025:.13)-.04*breathe-.56*scan-.22*read,.028*breathe+.07*beat-.08*read,'YXZ');
+   eyes.scale.y=(speaking?frame===17:frame===32||frame===50)?.1:1;
    lip.scale.y=speaking&&frame%3===1?.87:.33;
    for(const {s,hand,upper,lower} of arms){
-     const dest=s<0?V(-10,14+8.5*beat+.46*breathe,4+9.8*beat):
-       role===0?V(8,21,12):role===1?V(7,21+beat,13):V(10,14+beat,4);
+     const dest=s<0?V(-10+6*tie+4*read,14+8.5*beat+.46*breathe+8*read+6*tie,4+9.8*beat+10*read+6*tie):
+       role===0?V(8,21,12):role===1?V(7-2*read,21+beat+6*read,13+2*read):V(10-7*tie,14+beat+5*tie,4+6*tie);
      dest.y-=waist.position.y;
      dest.applyQuaternion(waist.quaternion.clone().invert());
      reach(upper,lower,V(s*9,12,0),dest,V(s*.72,-1,-.75),7.8,7.8,7.7,7.5);
-     hand.position.copy(dest);hand.rotation.x=role===1&&s>0?-.53:-.07;
+     hand.position.copy(dest);hand.rotation.x=role===1&&s>0?-.53-.36*read:-.07;
    }
    rig.updateMatrixWorld(true);
-   return -51+2*sin(a);
+   return turning?-(frame-56)*51/8:-51+2*sin(a);
  }
  return {rig,pose};
 }
-export const frames=36;
+export const frames=64,rows=cast.length,size=64;
 export function strip(i,sample=false){
  const model=resident(i),out=document.createElement('canvas');
  const ids=sample?[0,11]:Array.from({length:frames},(_,k)=>k);

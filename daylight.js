@@ -94,8 +94,8 @@
       Arrival.shadow(shadows,s.intro,sun,s.arriving?null:jeep);
     for(const a of objects){
       if(a.flight||a.x<c.x-35||a.x>c.x+515||a.y<c.y-22||a.y>c.y+295)continue;
-      const self=a===s.hero||a===s.conversation?.actor;
-      const [w,h]=self?[13,(s.work||a.sneak?16:24)]:Wildlife.sizes[a.kind];
+      const self=a===s.hero||a===s.conversation?.actor||a.companion||a.village;
+      const [w,h]=self?[13,(a===s.hero&&s.work||a.sneak||a.kneel?16:24)]:Wildlife.sizes[a.kind];
       for(let j=0;j<h;j++){
         const weight=self?(j<6?.29:j<16?.44:.3):(j<h*.23?.14:j<h*.63?.41:.15);
         const off=self?0:(j>=h*.63?R(a.face*w*.27):0);

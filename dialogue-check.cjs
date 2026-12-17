@@ -1,31 +1,35 @@
 // Exercise both routes into a conversation with a clean browser profile.
 // Run with node check.cjs --dialogue [--portable].
 const assert=require('node:assert/strict');
-module.exports=async function({page,ev,enter,tick,tap,place,hud}){
+module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
   await enter();
   await tick(1);
   const assets=await ev(async()=>{
-    await Promise.all([residentSheet.decode(),residentActors.decode(),hunterSheet.decode(),document.fonts.ready]);
+    await Promise.all([residentSheet.decode(),residentActors.decode(),doyunSheet.decode(),hunterSheet.decode(),document.fonts.ready]);
     const g=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
     g.canvas.width=g.canvas.height=240;
     const portraits=[],people=[],issues=[];
+    function checkRow(image,row,size,label){
+      for(let i=0;i<image.naturalWidth/size;i++){
+        g.clearRect(0,0,size,size);
+        g.drawImage(image,size*i,row*size,size,size,0,0,size,size);
+        const pixels=g.getImageData(0,0,size,size).data;
+        let area=0;
+        for(let k=0;k<size*size;k++)if(pixels[k*4+3]){
+          if(k%size===0||k%size===size-1||k<size||k>=size*(size-1))issues.push('clipped '+label+' '+i);
+          area++;
+        }
+        if(area<450)issues.push('empty '+label+' '+i);
+        if(!i&&image===residentActors)people.push(g.canvas.toDataURL());
+      }
+    }
     for(const a of Villagers.folks){
       g.clearRect(0,0,240,240);
       Conversation.portrait(g,a,0,0,120);
       portraits.push(g.canvas.toDataURL());
-      for(let i=0;i<36;i++){
-        g.clearRect(0,0,240,240);
-        g.drawImage(residentActors,64*i,a.look*64,64,64,0,0,64,64);
-        const pixels=g.getImageData(0,0,64,64).data;
-        let area=0;
-        for(let k=0;k<4096;k++)if(pixels[k*4+3]){
-          if(k%64===0||k%64===63||k<64||k>=4032)issues.push('clipped '+a.name+' '+i);
-          area++;
-        }
-        if(area<450)issues.push('empty '+a.name+' '+i);
-        if(!i)people.push(g.canvas.toDataURL());
-      }
+      checkRow(residentActors,a.look,64,a.name);
     }
+    for(let i=0;i<23;i++)checkRow(doyunSheet,i,80,'Doyun '+i);
     for(const q of Contracts.jobs){
       const meta=q.name+'  ·  '+q.time+'  ·  '+q.gold+' G';
       if(MenuArt.width(g,meta,MenuArt.fit(g,meta,297,15))>297.25)issues.push(meta);
@@ -34,11 +38,46 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud}){
     for(const c of Storyline.chapters)for(const n of c.steps)if(n.person!==undefined)
       lines.push(...n.lines,...(n.answers||[]));
     for(const line of lines)if(MenuArt.wrap(g,line,559,17).length>3)issues.push(line);
-    return [residentSheet.currentSrc.startsWith('data:'),residentActors.currentSrc.startsWith('data:'),
+    return [residentSheet.currentSrc.startsWith('data:'),residentActors.currentSrc.startsWith('data:'),doyunSheet.currentSrc.startsWith('data:'),
       residentSheet.naturalWidth,residentSheet.naturalHeight,residentActors.naturalWidth,residentActors.naturalHeight,
+      doyunSheet.naturalWidth,doyunSheet.naturalHeight,
       new Set(portraits).size,new Set(people).size,issues.slice(0,5)];
   });
-  assert.deepEqual(assets,[true,true,720,1920,2304,1536,24,24,[]]);
+  assert.deepEqual(assets,[true,true,true,720,1920,4096,1536,1280,1840,24,24,[]]);
+  // Moving one inset over another used to replace the earlier person.
+  // Include a branch between the two layers and a camera translation.
+  const depth=await ev(()=>{
+    const canvas=()=>Object.assign(document.createElement('canvas'),{width:64,height:48});
+    const g=canvas().getContext('2d'),out=canvas().getContext('2d',{willReadFrequently:true});
+    const layer=Hunter.layer(g);
+    g.fillStyle='#224422';g.fillRect(0,0,64,48);g.translate(-100,40);
+    const a=layer.at(120,-18,14,14);
+    a.fillStyle='#ff0000';a.fillRect(112,-25,19,15);
+    g.fillStyle='#ffff00';g.fillRect(117,-25,2,15);
+    const b=layer.at(131,-18,14,14);
+    b.fillStyle='#0000ff';b.fillRect(126,-25,14,15);
+    layer.blit(out,64,48);
+    return [4,14,18,22,28,36,48].map(x=>Array.from(out.getImageData(x,20,1,1).data));
+  });
+  const green=[34,68,34,255],red=[255,0,0,255],blue=[0,0,255,255];
+  assert.deepEqual(depth,[green,red,[255,255,0,255],red,blue,blue,green]);
+  // Sample a real frame with no code hooks in the shipped game. Check the
+  // layer as well as the atlas row, so a return to the coarse grid is caught.
+  const fieldCast=()=>ev(()=>{
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+    const people=new Set(),layers=new Set();
+    let doyun=null;
+    proto.drawImage=function(img,x,y,...rest){
+      if(img===residentActors||img===hunterSheet||img===doyunSheet){
+        if(img===residentActors)people.add(y/64);
+        if(img===doyunSheet)doyun=Math.floor(y/80/5);
+        if(img!==hunterSheet||this.canvas.width===960&&this.canvas.height===540)layers.add(this.canvas);
+      }
+      return draw.call(this,img,x,y,...rest);
+    };
+    try{elapse(.1)}finally{proto.drawImage=draw}
+    return [[...people].sort((a,b)=>a-b),doyun,layers.size];
+  });
   const zoom=()=>ev(()=>480/(scene.conversation.view()?.w||480));
   const position=()=>ev(()=>[scene.hero.x,scene.hero.y,scene.cam.x,scene.cam.y,scene.hero.viewY]);
   const at=async(i,dx,dy)=>{
@@ -114,6 +153,11 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud}){
   await ev(()=>{scene.frontier.permit=7;scene.tale.guide(false);scene.hero.viewY=162});
   for(let i=0;i<24;i++){
     const npc=await at(i,i%2?-16:16,11),before=await position();
+    if(i%3===0){
+      // Check the real scene before opening any conversation. The three
+      // people and the player should share the 2x field canvas.
+      assert.deepEqual(await fieldCast(),[[i,i+1,i+2],null,1]);
+    }
     await tap('e');await tick(1.6);await together(i);
     assert.deepEqual(await ev(()=>[scene.book.contact?.name,scene.book.contact?.job]),[npc.name,npc.job]);
     if(!i){
@@ -130,5 +174,17 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud}){
   await page.keyboard.down('s');await tick(1.35);await page.keyboard.up('s');
   assert.equal(await zoom(),1);
   assert(await ev(()=>scene.hero.y>Villagers.folks[1].y+24));
-  console.log('24 portraits, 864 gesture frames, cancellation, close approaches and field jobs passed');
+  // Practice is a flashback, so both hunters appear here. Follow the
+  // tutorial with the real inputs and check pointing, walking and kneeling.
+  await tap('Escape');await click('tutorial');await tick(5.4);
+  assert.deepEqual(await fieldCast(),[[],2,1]);
+  await tap('q');await page.keyboard.down('d');await tick(.4);
+  assert.deepEqual(await fieldCast(),[[],1,1]);
+  await tick(.2);await page.keyboard.up('d');await tick(.3);
+  await tap('e');await tick(.3);
+  assert.deepEqual(await fieldCast(),[[],3,1]);
+  await tick(1.2);await click('skipLesson');
+  assert(await ev(()=>!scene.tutorial&&scene.frontier.active?.id==='quest-0'));
+  console.log('Doyun guided, followed and examined tracks in practice, then the field job resumed');
+  console.log('24 portraits, 1536 resident frames, 368 Doyun frames, cancellation, close approaches and field jobs passed');
 };

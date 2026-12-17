@@ -44,13 +44,13 @@ export const clips={
   sling:   {n:13,gun:true,once:true},
   listen:  {n:36,gun:true}
 };
-function adjustUpper(h,lean,yaw,tilt,chin){
+export function adjustUpper(h,lean,yaw,tilt,chin){
   const {torso,head}=h;
   torso.rotation.set(lean,yaw,tilt,'YXZ');
   torso.position.copy(V(0,15,0).sub(V(0,15,0).applyQuaternion(torso.quaternion)));
   head.rotation.x=chin;
 }
-function leg(h,b,foot,angle=0,pole=V(b.s*.14,0,1)){
+export function leg(h,b,foot,angle=0,pole=V(b.s*.14,0,1)){
   const sole=foot.clone().sub(h.pelvis.position);
   reach(b.thigh,b.shin,V(b.s*4.38,14.35,.35*b.s),sole,pole,6.15,5.55,6.1,5.35);
   b.shoe.position.copy(sole);
@@ -85,7 +85,7 @@ function carry(h,name,c,u,dir){
 
 // Keep the glove on its target while the hips lower and the head turns.
 // Arms are attached to the torso, but contact points are in model space.
-function hand(h,index,target){
+export function hand(h,index,target){
   const {torso,pelvis,legs,palms}=h,b=legs[index],p=palms[index];
   const dest=target.clone().sub(pelvis.position).sub(torso.position)
     .applyQuaternion(torso.quaternion.clone().invert());
@@ -180,7 +180,7 @@ export function pose(h,name,dir,frame){
 
 // Lower onto the near knee, brace on the front one and lean from the hips.
 // This same stance is used for tracks, working leather and collecting water.
-function kneel(h,low,bend,push=0){
+export function kneel(h,low,bend,push=0){
   h.pelvis.position.set(0,-7.07*low-.48*push,low*1.85);
   adjustUpper(h,.025+bend*.83,-.07-.15*bend,.04*low,.04-.07*bend);
   h.head.rotation.y=.11;

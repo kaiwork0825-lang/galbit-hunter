@@ -174,17 +174,19 @@
 
 개발 중에는 `index.source.html`을 열어 개별 스크립트 변경을 확인합니다. 배포 전에는 `node build.cjs`를 실행해 두 버전을 함께 갱신하세요. 웹판 `index.html`은 게임 코드, 글꼴과 시작 화면을 한 번에 받고 인트로 영상만 따로 불러옵니다. 오프라인판 `갈빛 사냥꾼.html`은 영상까지 포함합니다.
 
-사냥꾼은 3D 복셀 모델을 여덟 방향에서 볼 수 있도록 동작별로 미리 렌더링했습니다. 화면에 그릴 때는 사냥꾼 부분만 가로와 세로를 각각 두 배로 세밀하게 표현합니다. 지형과 동물은 기존 픽셀 격자를 유지합니다. 게임을 실행하거나 HTML을 빌드할 때 Three.js나 WebGL은 필요하지 않습니다.
+사냥꾼과 도윤, 여덟 권역의 주민 24명은 3D 복셀 모델의 동작을 미리 렌더링해 사용합니다. 사냥꾼과 도윤은 여덟 방향으로 움직이고, 주민은 길을 살피거나 수첩을 읽다가 사냥꾼 쪽으로 몸을 돌립니다. 필드와 대화에서 같은 주민 모델을 쓰며 인물은 지형과 동물보다 가로·세로 두 배로 세밀하게 그립니다. 게임 실행과 HTML 빌드에는 Three.js나 WebGL이 필요하지 않습니다.
 
 사냥꾼의 모델이나 동작을 수정할 때는 `art/hunter/model.mjs`와 `art/hunter/motion.mjs`를 편집합니다. Chrome이 설치된 환경에서 `npm install --prefix art/hunter`를 한 번 실행한 뒤 `node art/hunter/bake.cjs`로 `art/hunter.webp`와 `hunterframes.js`를 함께 갱신하고 `node build.cjs`를 실행하세요. 인트로 영상과 시작·종료 이미지는 `opening/`에 별도로 보관합니다.
 
-대화 카메라와 초상화 배치는 `conversation.js`에서 조정합니다. `art/portraits.webp`에는 권역마다 주민 세 명의 초상화가 한 줄씩 들어 있습니다. 대화 중 주민의 동작을 바꾸려면 `art/hunter/residents.mjs`를 편집하고 `node art/hunter/bake.cjs --residents`로 `art/residents.webp`를 갱신한 뒤 게임을 빌드하세요.
+대화 카메라와 초상화 배치는 `conversation.js`에서 조정합니다. `art/portraits.webp`에는 권역마다 주민 세 명의 초상화가 한 줄씩 들어 있습니다. 주민의 필드·대화 동작은 `art/hunter/residents.mjs`에 있습니다. `node art/hunter/bake.cjs --residents`로 `art/residents.webp`를 갱신합니다.
+
+도윤의 외형과 동작은 `art/hunter/doyun.mjs`, 등장 시점과 동선은 `doyun.js`에서 조정합니다. 도윤은 프롤로그와 산막의 회상, 일시정지 메뉴에서 다시 시작하는 연습에 등장합니다. 첫 귀환 때에는 도윤이 남긴 말만 떠올립니다. `node art/hunter/bake.cjs --doyun`으로 `art/doyun.webp`를 갱신합니다. 인물 그림을 갱신한 뒤에는 `node build.cjs`로 두 버전을 다시 빌드합니다.
 
 `node build.cjs --check`로 두 파일이 최신인지 확인할 수 있습니다. 테스트에는 Chrome과 Node.js용 Playwright를 사용합니다. `node check.cjs`로 웹판을, `node check.cjs --portable`로 오프라인판을 검사합니다.
 
 아래 검사는 같은 환경에서 실행합니다. 검사마다 별도의 브라우저 프로필을 사용합니다.
 
-- `node check.cjs --dialogue`는 주민 24명의 초상화와 동작, 대화 구도와 시점 복귀, 도중에 대화를 취소하거나 의뢰를 받는 경우와 주민 곁의 발자국 조사를 검사합니다.
+- `node check.cjs --dialogue`는 여덟 마을의 필드 인물과 겹침 순서, 주민 24명의 초상화, 주민과 도윤의 동작, 대화 구도와 시점 복귀, 대화 취소와 의뢰 수락, 주민 곁의 발자국 조사를 검사합니다.
 - `node check.cjs --frontier`는 의뢰 80건의 목표와 보상, 추적 경로 생성, 서식지, 명소, 장비, 쉼터, 맹수의 공격과 구조를 검증합니다. 각 경우의 준비에는 테스트 전용 위치와 상태를 사용합니다.
 - `node check.cjs --walk`는 정해진 경로를 키보드와 마우스로 따라가 첫 권역에서 일반 의뢰 다섯 건과 핵심 의뢰를 마친 뒤 다음 권역이 열리는지 확인합니다.
 - `node check.cjs --menus`는 일시정지, 수첩, 야영지, 지도 표식, 수통과 가죽 거래를 확인합니다. 일시정지 화면 241가지와 키보드·터치용 수첩 화면 각 332가지를 실제 글꼴로 그려 글자가 겹치거나 여백을 넘는지도 검사합니다.

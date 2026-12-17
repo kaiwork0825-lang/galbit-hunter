@@ -4,9 +4,9 @@ const path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright'),sharp=require('sharp'),esbuild=require('esbuild');
 
 async function bake(){
-  const residents=process.argv.includes('--residents');
+  const cast=process.argv.includes('--residents')?'residents':process.argv.includes('--doyun')?'doyun':null;
   const js=esbuild.buildSync({
-    entryPoints:[path.join(__dirname,residents?'residents.mjs':'field.mjs')],bundle:true,write:false,
+    entryPoints:[path.join(__dirname,(cast||'field')+'.mjs')],bundle:true,write:false,
     nodePaths:(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean),
     format:'iife',globalName:'Model',target:'es2021'
   }).outputFiles[0].text;
@@ -17,16 +17,16 @@ async function bake(){
     await page.context().setOffline(true);
     page.on('pageerror',e=>console.error(e.stack));
     await page.addScriptTag({content:js});
-    if(residents){
-      const n=await page.evaluate(()=>Model.frames),tiles=[];
-      for(let i=0;i<24;i++){
+    if(cast){
+      const [n,rows,size]=await page.evaluate(()=>[Model.frames,Model.rows,Model.size]),tiles=[];
+      for(let i=0;i<rows;i++){
         const data=await page.evaluate(i=>Model.strip(i),i);
-        tiles.push({left:0,top:i*64,input:Buffer.from(data,'base64')});
-        if(i%3===2)console.log('Residents',i+1);
+        tiles.push({left:0,top:i*size,input:Buffer.from(data,'base64')});
+        if(i%3===2||i+1===rows)console.log(cast,i+1);
       }
-      const base=sharp({create:{width:n*64,height:64*24,channels:4,background:'#00000000'}});
+      const base=sharp({create:{width:n*size,height:size*rows,channels:4,background:'#00000000'}});
       const indexed=await base.composite(tiles).png({palette:true,colours:256,dither:0,effort:7}).toBuffer();
-      await sharp(indexed).webp({lossless:true,effort:5}).toFile(path.resolve(__dirname,'../residents.webp'));
+      await sharp(indexed).webp({lossless:true,effort:5}).toFile(path.resolve(__dirname,'../'+cast+'.webp'));
       return;
     }
     for(const [name,c] of Object.entries(await page.evaluate(()=>Model.clips))){

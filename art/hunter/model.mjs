@@ -174,7 +174,8 @@ function pack(parent){
   .b(-11,18,-10,-10,22,-8,walnut).at(-11,20,-10,gold);
  v.build();
 }
-function limbs(root,upper){
+export function limbs(root,upper,cloth=[ochre,wax,amber,sun,citrus]){
+ const [shade,low,mid,bright,edge]=cloth;
  const pant=vox(root,'RidingBreeches');
  pant.b(-8,12,-5,8,17,5,'67382b',2).b(-7,13,-5,7,15,5,'7a4030',1);
  pant.build();
@@ -203,16 +204,16 @@ function limbs(root,upper){
   v.build();
   const sleeve=group(upper,'Shoulder_'+id),cuff=group(upper,'Elbow_'+id);
   v=vox(sleeve,'Jacket_'+id);
-  v.b(-3,-8,-3,3,2,3,ochre,1)
-   .b(-3,-6,-3,3,2,3,amber,1)
-   .b(-3,0,-3,3,3,3,sun,1)
-   .b(-2,2,-2,2,3,2,citrus,1)
-   .b(-3,-7,-3,3,-5,3,wax,1);
-  v.b(s===1?2:-3,-3,-2,s===1?3:-2,0,2,wax);
+  v.b(-3,-8,-3,3,2,3,shade,1)
+   .b(-3,-6,-3,3,2,3,mid,1)
+   .b(-3,0,-3,3,3,3,bright,1)
+   .b(-2,2,-2,2,3,2,edge,1)
+   .b(-3,-7,-3,3,-5,3,low,1);
+  v.b(s===1?2:-3,-3,-2,s===1?3:-2,0,2,low);
   v.build();
   v=vox(cuff,'Sleeve_'+id);
-  v.b(-3,-7,-3,3,1,3,wax,1).b(-3,-4,-3,3,-1,3,amber,1)
-   .b(-3,-7,-3,3,-6,3,ochre,1)
+  v.b(-3,-7,-3,3,1,3,low,1).b(-3,-4,-3,3,-1,3,mid,1)
+   .b(-3,-7,-3,3,-6,3,shade,1)
    .b(-3,-9,-3,3,-7,3,walnut,1)
    .b(-3,-8,-3,3,-7,3,hide,1).at(s===1?2:-3,-8,0,buckle);
   v.build();
@@ -286,7 +287,7 @@ function gun(parent,etched){
  }
  return {g,palms};
 }
-function ribbons(parent){
+export function ribbons(parent){
  const all=[];
  for(let k=0;k<2;k++){
   let prev=parent;

@@ -8,8 +8,8 @@
   const canvas=layer(),light='#fff0c2',gold='#ffc276',mint='#bdeec4';
   const stage=layer(960,540);
   let staged=false;
-  // Preserve the original grid for the scenery and Doyun. The hunter
-  // and additive firelight need an opaque backdrop at the finer scale.
+  // Preserve the original grid for the scenery. Both companions and the
+  // additive firelight use the finer grid over the same opaque backdrop.
   function composite(){
     const m=canvas.getTransform();
     stage.resetTransform();
@@ -86,7 +86,11 @@
       const x=R(291+alarm*26),y=R(199-alarm*15);
       shade(x,y,16);
       g.save();g.translate(x,y);g.scale(1.44,1.44);
-      Doyun.draw(g,0,0,t,{face:alarm>.3?1:-1,sit:alarm<.19,call:t>7.45&&t<8.5,up:alarm>.65,moving:alarm>.1&&alarm<.99});
+      const rise=ease(t,15.55,16.55);
+      Doyun.draw(g===canvas?composite():g,0,0,t,{
+        face:rise<1?-1:1,sit:!rise,rise,dir:3,moving:rise===1&&alarm<1,stride:alarm*5.1,
+        call:ease(t,7.17,7.55)-ease(t,8.21,8.66)
+      });
       g.restore();
     }else{
       p(296,173,13,4,'#8c3126');p(300,174,6,17,'#ab3f29');p(300,180,4,8,'#d0582c');

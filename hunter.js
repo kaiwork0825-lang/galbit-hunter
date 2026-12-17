@@ -216,9 +216,9 @@
     }
     g.restore();
   }
-  // At the hunter's depth, save just the field behind him in a denser
-  // canvas. Trees, animals, weather and lighting keep their original grid
-  // and are painted on top in their usual order.
+  // Each person lifts a patch of the field onto the same finer grid.
+  // Where patches overlap the transparent part of the field lets the person
+  // already there show through, along with intervening branches and shadows.
   function layer(g){
     const base=g.canvas,W=base.width,H=base.height;
     const detail=Object.assign(document.createElement('canvas'),{width:W*2,height:H*2});
@@ -230,10 +230,13 @@
       const left=max(0,cx-rx),top=max(0,cy-ry);
       const w=min(W,cx+rx)-left,h=min(H,cy+ry)-top;
       if(w<=0||h<=0)return g;
-      inset={left,top,w,h};
+      if(inset){
+        inset.left=min(left,inset.left);inset.top=min(top,inset.top);
+        inset.right=max(left+w,inset.right);inset.bottom=max(top+h,inset.bottom);
+      }else inset={left,top,right:left+w,bottom:top+h};
       actor.setTransform(2,0,0,2,0,0);
-      actor.drawImage(base,left,top,w,h,0,0,w,h);
-      actor.translate(m.e-left,m.f-top);
+      actor.drawImage(base,left,top,w,h,left,top,w,h);
+      actor.translate(m.e,m.f);
       // Leave one common row at the cut edges to avoid seams at fractional zoom.
       const l=left>0?1:0,t=top>0?1:0;
       g.clearRect(left+l-m.e,top+t-m.f,w-l-(left+w<W?1:0),h-t-(top+h<H?1:0));
@@ -241,8 +244,8 @@
     }
     function blit(target,outW,outH,x=0,y=0,w=W,h=H){
       if(inset){
-        const d=inset,sx=outW/w,sy=outH/h;
-        target.drawImage(detail,0,0,d.w*2,d.h*2,(d.left-x)*sx,(d.top-y)*sy,d.w*sx,d.h*sy);
+        const d=inset,sx=outW/w,sy=outH/h,dw=d.right-d.left,dh=d.bottom-d.top;
+        target.drawImage(detail,d.left*2,d.top*2,dw*2,dh*2,(d.left-x)*sx,(d.top-y)*sy,dw*sx,dh*sy);
         inset=null;
       }
       target.drawImage(base,x,y,w,h,0,0,outW,outH);
