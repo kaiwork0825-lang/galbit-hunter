@@ -99,6 +99,8 @@
 
 ## 개발
 
-Node.js에서 `node build.cjs`를 실행해 인트로 영상, 첫 장면과 마지막 장면, 글꼴과 게임 코드를 포함한 단일 파일을 갱신합니다. 테스트에는 Chrome과 Node.js용 Playwright를 사용합니다. `node check.cjs`로 웹 소스를, `node check.cjs --portable`로 오프라인 파일을 검사할 수 있습니다.
+개발 중에는 `index.source.html`을 열어 개별 스크립트 변경을 확인합니다. 배포 전에는 `node build.cjs`를 실행해 두 버전을 함께 갱신하세요. 웹판 `index.html`은 게임 코드, 글꼴과 시작 화면을 한 번에 받고 인트로 영상만 따로 불러옵니다. 오프라인판 `갈빛 사냥꾼.html`은 영상까지 포함합니다.
+
+`node build.cjs --check`로 두 파일이 최신인지 확인할 수 있습니다. 테스트에는 Chrome과 Node.js용 Playwright를 사용합니다. `node check.cjs`로 웹판을, `node check.cjs --portable`로 오프라인판을 검사합니다.
 
 [Neo둥근모](https://github.com/neodgm/neodgm-webfont) 글꼴을 사용합니다. [글꼴 라이선스](fonts/LICENSE.txt)를 참고하세요.
