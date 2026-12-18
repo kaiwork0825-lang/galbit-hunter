@@ -1,11 +1,11 @@
-// The conversation has its own clock and staging. Never move the two game
-// objects: saves, distances, the field camera and the next clue stay put.
+// Dialogue animates the camera and the hunter's upper body. Both people
+// keep the same boot anchors they have on the field.
 (() => {
   'use strict';
-  const {min,max,round:R,hypot,PI}=Math;
+  const {min,max,abs,round:R,hypot,PI}=Math;
   const unit=u=>min(1,max(0,u));
   const ease=(u,a=0,b=1)=>{const v=unit((u-a)/(b-a));return v*v*(3-2*v)};
-  const zoom=3.22,approach=1.55,release=1.16;
+  const zoom=3.22,approach=1.55,release=1.16,shouldered=.47,bootLine=125;
   const sheet=document.getElementById('residentSheet');
   function portrait(g,p,x,y,size){
     if(!sheet.naturalWidth)return;
@@ -17,11 +17,19 @@
     g.restore();
   }
   function create(s){
-    let amount=0,side=1,elapsed=0,stepLength=0,walkEnd=0,vignette,origin;
-    let focus,previous,pan=1,fade=0,speech=0;
-    const d={person:null,actor:null,weight:0,active:false,last:null,tick,view,actors,frame,finish,
+    let amount=0,elapsed=0,nextTurn=0,departed=false,vignette;
+    let focus,target,previous,pan=1,fade=0,speech=0;
+    const d={person:null,weight:0,active:false,last:null,tick,view,actors,frame,finish,
+      // Read the live actor even during the pull-back: input is handled
+      // after tick(), and the player can start walking on that very frame.
+      get actor(){return d.person?s.hero:null},
+      get sling(){return departed?0:ease(amount,.14,shouldered)},
       get hud(){return 1-ease(amount,0,.32)},
-      get panel(){return ease(amount,.18,.48)}
+      get panel(){
+        if(!focus)return 0;
+        const start=.22+.27*unit((focus.y-s.cam.y-bootLine)/76);
+        return ease(amount,start,start+.22);
+      }
     };
     function tick(dt){
       const resident=s.tale.modal?.person||s.book.contact;
@@ -29,13 +37,14 @@
       if(resident&&(!d.active||resident!==d.person)){
         previous=d.person?focus:null;
         d.person=resident;
-        // Approach from the player's side, including a straight north/south
-        // approach. Leave a short gap so neither silhouette hides the other.
-        side=p.x===resident.x?(resident.person===1?1:-1):Math.sign(p.x-resident.x);
-        origin={x:p.x,y:p.y};
+        nextTurn=.035;departed=false;
+        // Frame both heads and the lower pair of boots above the tallest
+        // panel. Keep a wider shot when the silhouettes already overlap.
+        const dx=resident.x-p.x,dy=resident.y-p.y;
+        const room=ease(hypot(dx/15,dy/24),.24,1);
+        target={x:(resident.x+p.x)/2,y:max(resident.y,p.y),
+          zoom:min(1.7+(zoom-1.7)*room,(bootLine-16)/(32+abs(dy)))};
         pan=previous?0:1;
-        stepLength=hypot(resident.x+30*side-p.x,resident.y+3-p.y);
-        walkEnd=min(.42,max(.12,stepLength/112));
         elapsed=0;
       }
       if(!d.person)return;
@@ -45,45 +54,35 @@
       speech=resident?s.tale.modal?.time??elapsed:speech+dt;
       if(resident){
         fade=0;
+        if(elapsed>=nextTurn)nextTurn=Hunter.turnToward(p,resident)?nextTurn+.055:Infinity;
         s.now+=dt; // wind, leaves, breath and firelight, independent of the sun
       }else fade=max(0,fade-dt/.21);
       // Reverse the same curve when dismissed halfway through the push-in.
-      const leaving=!resident&&p.moving;
-      amount=unit(amount+(resident?dt/approach:-dt/(leaving?.65:release)));
+      if(!resident&&p.moving)departed=true;
+      amount=unit(amount+(resident?dt/approach:-dt/(departed?.65:release)));
       if(s.lens||s.work||s.journey.busy||s.meals.modal||s.peril.revive||
          s.tale.modal?.film||hypot(p.x-d.person.x,p.y-d.person.y)>100)amount=0;
       d.weight=ease(amount);
-      if(!amount){d.person=d.actor=d.last=focus=previous=null;fade=0;return}
-      const a=d.person;
-      const target={x:a.x+15*side,y:a.y};
+      if(!amount){d.person=d.last=focus=target=previous=null;fade=0;return}
       // Turning straight to a second speaker can interrupt the pull-back.
       pan=unit(pan+dt/.64);
       focus=pan===1?target:{x:previous.x+(target.x-previous.x)*ease(pan),
-        y:previous.y+(target.y-previous.y)*ease(pan)};
-      const progress=ease(amount,0,walkEnd);
-      // If movement resumes early, carry it through the return shot. Freezing
-      // the projected actor here would make him jump to his real position.
-      const carry=resident?0:1-ease(amount,.17,1);
-      const x=origin.x+(a.x+30*side-origin.x)*ease(progress,0,.86)+(p.x-origin.x)*carry;
-      const y=origin.y+(a.y+3-origin.y)*progress+(p.y-origin.y)*carry;
-      const walk=leaving&&carry>.16;
-      d.actor={x,y,face:walk?p.face:-side,etched:s.tale.special,moving:walk||progress<1&&stepLength>3,
-        up:walk&&p.up,down:walk&&p.down,diagonal:walk&&p.diagonal,stride:walk?p.stride:progress*stepLength*.27,
-        sling:unit((amount-walkEnd)/.31),clock:max(0,elapsed-(walkEnd+.31)*approach)};
+        y:previous.y+(target.y-previous.y)*ease(pan),
+        zoom:previous.zoom+(target.zoom-previous.zoom)*ease(pan)};
     }
     function view(){
       if(!d.person)return null;
-      const foot=focus.y-s.cam.y;
-      // A hunter walking north can put the speaker at the very bottom
-      // of the field. Narrow the crop just enough to clear the text box.
-      const limit=min(3.78,max(zoom,145/max(1,270-foot)));
+      const foot=focus.y-s.cam.y,limit=focus.zoom;
       const z=1+(limit-1)*d.weight,w=480/z,h=270/z;
       // Interpolate in screen space. At full zoom, both sets of boots are
       // above the text and the midpoint of the two faces is on the centreline.
       const u=(1-1/z)/(1-1/limit);
       const x=(focus.x-s.cam.x-240/limit)*u;
-      const y=(foot-125/limit)*u;
-      return {x:min(480-w,max(0,x)),y:min(270-h,max(0,y)),w,h};
+      // When walking north, the hunter starts near the bottom of the screen.
+      // Clear the panel before it fades in, then finish the zoom in place.
+      const lift=foot>bootLine?ease(amount,0,.62):d.weight;
+      const y=foot-(foot+(bootLine-foot)*lift)/z;
+      return {x:min(480-w,max(0,x)),y:max(0,y),w,h};
     }
     function actors(g,layer){
       const p=d.person,h=d.actor;
@@ -91,14 +90,16 @@
       const cx=R((p.x+h.x)/2),cy=R((h.y+p.y)/2);
       const ctx=layer(cx,cy,72,68);
       function drawHunter(){
-        if(h.moving)Hunter.draw(ctx,h,s.now);
-        else Hunter.listen(ctx,h,h.sling,h.clock);
+        h.etched=s.tale.special;
+        if(h.moving||!d.sling)Hunter.draw(ctx,h,s.now);
+        else Hunter.listen(ctx,h,d.sling,max(0,elapsed-shouldered*approach));
       }
       function drawSpeaker(){
         // Use the field miniature throughout the push-in and return shot.
         const f=speech<2.7?Math.floor(speech*24/2.7):24+Math.floor(elapsed*4)%12;
         ctx.save();ctx.translate(R(p.x),R(p.y));
-        Villagers.draw(ctx,p,h.x-p.x,f,s.now);
+        if(h.y<p.y&&hypot(h.x-p.x,h.y-p.y)<19)ctx.globalAlpha=.44;
+        Villagers.draw(ctx,p,h.x-p.x,f,s.now,amount>.11?h.y-p.y:0);
         ctx.restore();
       }
       for(const a of [p,h]){

@@ -41,8 +41,8 @@ export const clips={
   fill:    {n:24,once:true},
   bandage: {n:22,once:true},
   glass:   {n:8,dirs:5,once:true},
-  sling:   {n:13,gun:true,once:true},
-  listen:  {n:36,gun:true}
+  sling:   {n:13,dirs:5,gun:true,once:true},
+  listen:  {n:36,dirs:5,gun:true}
 };
 export function adjustUpper(h,lean,yaw,tilt,chin){
   const {torso,head}=h;
@@ -143,7 +143,7 @@ function free(h,name,c,u,dir){
 
 // The near hand guides the rifle around to the outside of the pack. After
 // releasing it, the hunter rests that hand on the strap and nods occasionally.
-function conversation(h,name,u){
+function conversation(h,name,u,dir){
   const idle=name==='listen',t=idle?u:0;
   const lift=idle?1:ease(u,0,.52),back=idle?1:ease(u,.23,.85),release=idle?1:ease(u,.62,1);
   const {head,rifle}=h;
@@ -160,7 +160,9 @@ function conversation(h,name,u){
   right.x-=sin(release*Math.PI)*4;
   hand(h,0,right);
   hand(h,1,grip(10.6).lerp(V(10,14,4),idle?1:ease(u,0,.39)));
-  return mix(-53,-64,lift);
+  // Start on the idle view so shouldering the rifle never turns a hunter
+  // who approached from the north or south into a side-on silhouette.
+  return mix(travel[dir],[-6,-33,-64,-132,-184][dir],lift);
 }
 export function pose(h,name,dir,frame){
   const c=clips[name],u=frame/(c.once?c.n-1:c.n);
@@ -171,7 +173,7 @@ export function pose(h,name,dir,frame){
     if(palm.parent!==parent)parent.add(palm);
     palm.rotation.set(0,0,0);
   }
-  const az=talking?conversation(h,name,u):c.gun?carry(h,name,c,u,dir):free(h,name,c,u,dir);
+  const az=talking?conversation(h,name,u,dir):c.gun?carry(h,name,c,u,dir):free(h,name,c,u,dir);
   // A walking or tool cycle can repeat several times in one breath.
   if(!['idle','low','rest','sit','roast','listen'].includes(name))h.eyes.scale.y=1;
   h.rig.updateMatrixWorld(true);

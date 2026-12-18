@@ -21,17 +21,25 @@
   const pixel=g=>(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(R(x),R(y),w,h)};
   // The boots stay on the same world pixel when the camera moves in.
   // Frames 56..63 turn through a front view as the hunter crosses the path.
-  function draw(g,a,dx,frame,now){
+  function draw(g,a,dx,frame,now,dy=0){
     if(!figures.naturalWidth)return;
     // Direction changes have their own short clock. Standing on the
     // centreline must not leave a resident frozen mid-turn.
     const prev=looks.get(a),dt=prev?now-prev.time:Infinity;
     const side=abs(dx)<2&&prev?prev.side:dx<0?-1:1;
-    const delta=dt>=0?dt*6:2;
-    const angle=prev?prev.angle+max(-delta,min(delta,side-prev.angle)):side;
+    // The normal field view is a three-quarter profile. In conversation
+    // turn through it to face a hunter standing on either side of the path.
+    const bearing=dy<-.5*abs(dx)?2:dy>2*abs(dx)?0:1;
+    const target=side*bearing,delta=dt>=0?dt*6:4;
+    const angle=prev?prev.angle+max(-delta,min(delta,target-prev.angle)):target;
     looks.set(a,{side,angle,time:now});
     const turn=R(abs(angle)*8);
-    if(turn<8)frame=56+turn;
+    if((turn===0&&bearing===0)||(turn===16&&bearing===2)){
+      // Same speech and breath cycles as the profile, sampled more sparsely.
+      const pose=frame<24?Math.floor(frame/2):frame<27?12:frame<31?13:14;
+      frame=(bearing===0?64:81)+pose;
+    }else if(turn<8)frame=56+turn;
+    else if(turn>8)frame=turn<13?79:80;
     g.save();
     if(angle<0)g.scale(-1,1);
     g.drawImage(figures,frame*64,a.look*64,64,64,-16,-30,32,32);

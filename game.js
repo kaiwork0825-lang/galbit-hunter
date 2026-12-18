@@ -892,8 +892,8 @@
   function blitField(x,y,w,h){
     blit(main,1920,1080,x,y,w,h);
   }
-  function drawView(){
-    const w=scene.work,shot=scene.conversation.view();
+  function drawView(shot){
+    const w=scene.work;
     if(shot){
       blitField(shot.x,shot.y,shot.w,shot.h);
     }else if(scene.arriving){
@@ -938,13 +938,25 @@
     }
   }
   function paint(){
-    const t=scene.now;
     sound.setNight(scene.sun.night,journey.warmth);
     sound.setEnvironment(scene);
     // Full-screen memories already paint every pixel. Only the opening
     // seconds beside the fallen animal still use the live terrain.
     const m=scene.tale.modal;
     if(m?.film&&(m.film!=='ending'||m.time>=5.1)){ui.render();return}
+    // A northward approach can leave too little ground below the speaker
+    // for the text box. Shift only the rendered patch, never the field camera.
+    const shot=scene.conversation.view();
+    const extra=shot?max(0,ceil(shot.y+shot.h-VH)):0;
+    if(extra){
+      const y=cam.y;
+      cam.y+=extra;shot.y-=extra;
+      try{paintField(shot)}finally{cam.y=y}
+    }else paintField(shot);
+    ui.render();
+  }
+  function paintField(shot){
+    const t=scene.now;
     g.save();g.translate(-cam.x,-cam.y);
     Marsh.paint(g,t,cam,scene.sun.p);
     Weather.ground(g,scene);
@@ -1066,8 +1078,7 @@
       else box(p.x,p.y,q,q,p.color);
     }
     g.restore();Daylight.weather(g,scene);Weather.air(g,scene);
-    drawView();
-    ui.render();
+    drawView(shot);
   }
   function aimEvent(e){
     const r=canvas.getBoundingClientRect();

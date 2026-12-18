@@ -14,6 +14,20 @@
     if(p.down)return p.diagonal?1:0;
     return 2;
   }
+  // Turn one eighth of a circle along the shorter arc, without taking a step.
+  function turnToward(p,other){
+    const dx=other.x-p.x,dy=other.y-p.y;
+    if(!dx&&!dy)return false;
+    const from=direction(p)*p.face,to=R(Math.atan2(dx,dy)*4/PI);
+    const delta=(to-from+12)%8-4;
+    if(!delta)return false;
+    const facing=(from+Math.sign(delta)+8)%8;
+    if(facing!==0&&facing!==4)p.face=facing<4?1:-1;
+    p.up=facing>=3&&facing<=5;
+    p.down=facing<2||facing===7;
+    p.diagonal=facing%2===1;
+    return Math.abs(delta)>1;
+  }
   function frame(name,t,dir=0,etched=false,loop=false){
     const {start,n,variants}=clips[name];
     const i=loop?floor((t-floor(t))*n):R(unit(t)*(n-1));
@@ -58,8 +72,9 @@
     g.restore();
   }
   function listen(g,p,raise,clock){
+    const dir=direction(p);
     atBoots(g,p);
-    stamp(g,raise<1?frame('sling',raise,0,p.etched):frame('listen',clock/3,0,p.etched,true));
+    stamp(g,raise<1?frame('sling',raise,dir,p.etched):frame('listen',clock/3,dir,p.etched,true));
     g.restore();
   }
   function inspect(g,p,t,progress=0){
@@ -252,5 +267,5 @@
     }
     return {at,blit};
   }
-  window.Hunter={draw,listen,drawWork,inspect,cooking,provision,layer};
+  window.Hunter={draw,turnToward,listen,drawWork,inspect,cooking,provision,layer};
 })();

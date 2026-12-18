@@ -49,7 +49,7 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
       doyunSheet.naturalWidth,doyunSheet.naturalHeight,
       new Set(portraits).size,new Set(people).size,issues.slice(0,5)];
   });
-  assert.deepEqual(assets,[true,true,true,720,1920,4096,1536,1280,1840,24,24,[]]);
+  assert.deepEqual(assets,[true,true,true,720,1920,6144,1536,1280,1840,24,24,[]]);
   // Render each resident's real conversation on a throwaway state. Neither
   // inventory numbers nor receipts from these fixtures enter the test run.
   const conversations=await ev(()=>{
@@ -155,11 +155,37 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
       const c=scene.conversation,a=c.person,b=c.actor,v=c.view(),cam=scene.cam;
       if(!a||!b||!v)return null;
       const x=(o)=>(o.x-cam.x-v.x)*480/v.w,y=(o)=>(o.y-cam.y-v.y)*270/v.h;
-      return [a.look,c.active,c.weight,Math.round((x(a)+x(b))*.5),b.face===Math.sign(a.x-b.x),
-        Math.abs(x(a)-x(b))>75,Math.min(y(a),y(b))>106,Math.max(y(a),y(b))<152,b.sling];
+      const dx=a.x-b.x,dy=a.y-b.y;
+      const ux=b.diagonal||!(b.down||b.up)?b.face:0,uy=b.up?-1:b.down?1:0;
+      const facing=!dx&&!dy||(dx*ux+dy*uy)>=.92*Math.hypot(dx,dy)*Math.hypot(ux,uy);
+      const top=Math.min(y(a)-30*270/v.h,y(b)-32*270/v.h);
+      return [a.look,c.active,c.weight,Math.round((x(a)+x(b))*.5),facing,
+        b===scene.hero&&!b.moving,top>12.5,Math.max(y(a),y(b))<134,c.sling];
     });
     assert.deepEqual(state,[id,true,1,240,true,true,true,true,1]);
   };
+  // World coordinates alone missed the old walk to a staged position and
+  // back. Check the boot pivot actually sent to the fine detail canvas.
+  await ev(()=>{
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage;
+    const log=window.bootCheck={count:0,speakers:0,walking:0,worst:0};
+    proto.drawImage=function(img,...args){
+      const npc=scene.conversation.person;
+      const speaker=npc&&img===residentActors&&args[1]===npc.look*64;
+      if(npc&&(img===hunterSheet||speaker)&&this.canvas.width===960&&this.canvas.height===540){
+        const m=this.getTransform(),p=speaker?npc:scene.hero,c=scene.cam;
+        const drift=Math.hypot(m.e/2+c.x-Math.round(p.x),m.f/2+c.y-Math.round(p.y));
+        log.worst=Math.max(log.worst,drift);
+        if(speaker)log.speakers++;
+        else{
+          log.count++;
+          if(scene.conversation.actor.moving!==p.moving)log.walking++;
+        }
+      }
+      return draw.call(this,img,...args);
+    };
+    window.stopBootCheck=()=>{proto.drawImage=draw;return log};
+  });
   // Seed 31 places a real deer print underneath the first conversation.
   const first=await ev(()=>scene.quest.sites[0]);
   await place(first.x+8,first.y+2);
@@ -187,9 +213,9 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
   await together(0);
   await tap('e');await together(0);
   assert.equal(await ev(()=>scene.phase),time);
+  prev=await zoom();
   await hud(680,460);
   assert.equal(await ev(()=>scene.tale.current.id),'meal');
-  prev=3.22;
   for(let i=0;i<11;i++){
     const z=await zoom();
     assert(z<prev&&prev-z<.31,'camera return '+i);
@@ -211,8 +237,11 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
   // Directly north or south, including the full lead of the field camera.
   for(const [dy,y] of [[-31,202],[31,88],[0,162]]){
     await ev(y=>scene.hero.viewY=y,y);await at(2,0,dy);
+    const before=await position();
     await tap('e');await tick(1.7);await together(2);
+    assert.deepEqual(await position(),before);
     await hud(822,346);await tick(1.27);assert.equal(await zoom(),1);
+    assert.deepEqual(await position(),before);
   }
   await ev(()=>{scene.frontier.permit=7;scene.tale.guide(false);scene.hero.viewY=162});
   for(let i=0;i<24;i++){
@@ -231,13 +260,25 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
     await tap('Escape');await tick(1.2);
     assert.equal(await zoom(),1);assert.deepEqual(await position(),before);
   }
-  // Walk immediately instead of waiting for the camera to finish returning.
-  await at(1,15,8);await tap('e');await tick(1.6);await together(1);
+  // Accept while standing still, then walk out of a second conversation
+  // immediately, without waiting for the camera to finish returning.
+  await at(1,-16.25,13.75);const beforeAccept=await position();
+  await tap('e');await tick(1.6);await together(1);
   await hud(415,456);
   assert(await ev(()=>!scene.book.opened&&scene.frontier.active?.id==='quest-0'));
-  await page.keyboard.down('s');await tick(1.35);await page.keyboard.up('s');
+  await tick(1.3);
+  assert.deepEqual(await position(),beforeAccept);
+  await at(1,15,8);await tap('e');await tick(1.6);await together(1);await tap('Escape');
+  await page.keyboard.down('s');await tick(.1);
+  assert(await ev(()=>scene.conversation.actor===scene.hero&&scene.hero.moving));
+  await tick(1.25);await page.keyboard.up('s');
   assert.equal(await zoom(),1);
   assert(await ev(()=>scene.hero.y>Villagers.folks[1].y+24));
+  const boots=await ev(()=>stopBootCheck());
+  assert(boots.count>600);
+  assert.equal(boots.speakers,boots.count);
+  assert.equal(boots.walking,0);assert.equal(boots.worst,0);
+  console.log(boots.count,'dialogue frames with no drift relative to the player');
   // Practice is a flashback, so both hunters appear here. Follow the
   // tutorial with the real inputs and check pointing, walking and kneeling.
   await tap('Escape');await click('tutorial');await tick(5.4);
@@ -280,5 +321,5 @@ module.exports=async function({page,ev,enter,tick,tap,place,hud,click}){
   assert(!(await frame()).some(w=>w.str==='첫 물살'&&w.x<290&&w.y<110));
   console.log('Tracker, concurrent chapter, notebook shortcut and Esc controls passed');
   console.log('Doyun guided, followed and examined tracks in practice, then the field job resumed');
-  console.log('24 portraits, 1536 resident frames, 368 Doyun frames, cancellation, close approaches and field jobs passed');
+  console.log('24 portraits, 2304 resident frames, 368 Doyun frames, cancellation, close approaches and field jobs passed');
 };

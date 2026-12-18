@@ -212,14 +212,28 @@ function resident(i){
  }
  return {rig,pose};
 }
-export const frames=64,rows=cast.length,size=64;
+// Keep the field poses in columns 0..63. With the hunter now free to
+// stand above or below the speaker, add two foreshortened speaking views
+// and the two intermediate turns between the side and rear views.
+export const frames=96,rows=cast.length,size=64;
+function renderPose(model,id){
+ if(id<64)return miniature(model.rig,model.pose(id));
+ if(id===79||id===80){
+   model.pose(0);
+   return miniature(model.rig,id===79?-83:-116);
+ }
+ const rear=id>=81,index=id-(rear?81:64);
+ const frame=index<12?index*2:[24,27,33][index-12];
+ const yaw=model.pose(frame);
+ return miniature(model.rig,yaw+(rear?-96:43));
+}
 export function strip(i,sample=false){
  const model=resident(i),out=document.createElement('canvas');
  const ids=sample?[0,11]:Array.from({length:frames},(_,k)=>k);
  out.width=64*ids.length;out.height=64;
  const g=out.getContext('2d');
  for(let n=0;n<ids.length;n++){
-   const frame=miniature(model.rig,model.pose(ids[n]));
+   const frame=renderPose(model,ids[n]);
    // Pivot is (64,76) in the render and (32,60) in its runtime tile.
    for(let y=0;y<frame.height;y++)for(let x=0;x<frame.width;x++){
      if(frame.data[(x+y*frame.width)*4+3]&&(x<=32||x>=95||y<=16||y>=79))
