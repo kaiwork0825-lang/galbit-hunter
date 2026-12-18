@@ -17,7 +17,7 @@
   const {west:X,north:Y,east:W,south:H}=Land;
   const VW=480,VH=270;
   const cam={x:0,y:0,rawX:0,rawY:0},camp={x:265,y:221};
-  const fx=(key,x=cam.x+240)=>sound.play(key,clamp((x-cam.x-240)/300,-1,1));
+  const fx=(key,x=cam.x+240,soft=false)=>sound.play(key,clamp((x-cam.x-240)/300,-1,1),soft);
   const storage={
     get(key){try{return Number(localStorage.getItem('goldmarsh.'+key))||0}catch{return 0}},
     set(key,v){try{localStorage.setItem('goldmarsh.'+key,String(v))}catch{}}
@@ -114,7 +114,7 @@
     if(day===1||!scene.totals)Object.assign(scene,{score:0,total:0,totals:{deer:0,boar:0,rabbit:0,crane:0,fox:0},record:false,followed:new Map()});
     stageAge=0;inputClock=0;freeze=0;scene.range=Gear.range(scene);
     hero={...Arrival.spawn,viewY:164,face:1,up:true,down:false,cast:0,cool:0,moving:false,stride:0,
-      stamina:1,recovery:0,exhausted:false,running:false,sneak:false,step:0};
+      stamina:1,recovery:0,exhausted:false,running:false,sneak:false};
     particles=[];missiles=[];rings=[];sparks=[];
     Object.assign(scene,{day,mode:'ready',paused:false,dayLength:18*60,sun:Daylight.path(0),
       cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day,scene.runSeed,plan),caught:0,
@@ -583,7 +583,7 @@
     const p=hero;
     let [x,y]=moveDir();
     if(p.cool>1&&p.cool-dt<=1)fx('bolt',p.x);
-    p.cool=max(0,p.cool-dt);p.cast=max(0,p.cast-dt);p.step-=dt;
+    p.cool=max(0,p.cool-dt);p.cast=max(0,p.cast-dt);
     p.sneak=sneaking();
     if(groundHeld)walkTo=Land.route(hero,pointer);
     if(x||y){walkTo=null;scene.returning=false;scene.approach=null}
@@ -597,7 +597,8 @@
     const water=Marsh.wet(p.x,p.y);
     const run=(held('Shift')||stick.run)&&!p.exhausted&&!p.sneak&&!scene.lens&&!scene.reading&&!scene.approach;
     let speed=(run?94:p.sneak?26:scene.returning?65:55)*(water?.69:1);
-    if(scene.tracking&&!scene.returning)speed*=.5;
+    const tracking=scene.tracking&&!scene.returning;
+    if(tracking)speed*=.5;
     if(scene.frontier.injury>0)speed*=.82;
     p.running=p.moving=false;p.travelY=y;
     if(x||y){
@@ -612,12 +613,15 @@
       if(!Terrain.wall(nx,p.y)&&Districts.allowed(scene,nx,p.y))p.x=nx;
       if(!Terrain.wall(p.x,ny)&&Districts.allowed(scene,p.x,ny))p.y=ny;
       p.moving=px!==p.x||py!==p.y;p.running=run&&p.moving;
+      // The boots land at 1/4 and 3/4 of the animated stride. Crossings
+      // follow actual travel, even when Q changes pace halfway through a step.
+      const previous=p.stride;
       p.stride+=hypot(p.x-px,p.y-py)*(run?.206:.245);
-      if(p.moving&&p.step<=0){
-        p.step=p.running?.162:p.sneak?.45:.238;
-        if(!p.sneak)fx(water?'splash':'step',p.x);
-        if(water)ripple(p.x,p.y);
-        if(!p.sneak)burst(p.x,p.y,p.running?4:2,water?'water':'dust');
+      if(F(p.stride/Math.PI+.5)!==F(previous/Math.PI+.5)){
+        const wet=Marsh.wet(p.x,p.y);
+        if(!p.sneak)fx(wet?'splash':'step',p.x,tracking);
+        if(wet)ripple(p.x,p.y);
+        if(!p.sneak)burst(p.x,p.y,p.running?4:2,wet?'water':'dust');
       }
     }else if(!scene.lens&&!scene.reading&&p.cast<=0&&inputClock>0){
       const dx=pointer.x-p.x,dy=pointer.y-p.y+13,d=hypot(dx,dy)||1;

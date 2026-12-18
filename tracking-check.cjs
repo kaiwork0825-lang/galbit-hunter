@@ -1,7 +1,7 @@
 // Play the new guide with real keys. Only approach positions, a controlled
 // sound source and an escape stimulus are staged in the disposable test page.
 const assert=require('node:assert/strict');
-module.exports=async function({ev,enter,tick,tap,hold,place,reload}){
+module.exports=async function({page,ev,enter,tick,tap,hold,place,reload}){
   await enter();
   const sites=await ev(()=>{
     const q=Contracts.jobs[4],s=scene;
@@ -131,4 +131,41 @@ module.exports=async function({ev,enter,tick,tap,hold,place,reload}){
   });
   assert.equal(art,26);
   console.log('26 distinct track silhouettes and 32 headings per species passed');
+
+  // Walk two straight, unobstructed paths with the same starting phase.
+  // Frames 4 and 12 of the 16-frame gait are the two boot contacts.
+  await ev(()=>{
+    const play=MarshAudio.play;
+    window.contacts=[];
+    MarshAudio.play=(name,pan,soft)=>{
+      if(name==='step'||name==='splash'){
+        const h=scene.hero;
+        contacts.push({name,soft,frame:Math.floor(h.stride*8/Math.PI)%16});
+      }
+      play(name,pan,soft);
+    };
+  });
+  const start=async x=>{
+    await place(x,316);
+    await ev(()=>{scene.hero.stride=0;contacts.length=0});
+  };
+  for(const [x,sound,count] of [[140,'step',12],[856,'splash',8]]){
+    for(const tracking of [false,true]){
+      if((await ev(()=>scene.tracking))!==tracking)await tap('q');
+      await start(x);await hold('d',2.8);await tick(.5);
+      const hits=await ev(()=>contacts);
+      assert.equal(hits.length,tracking?count/2:count);
+      assert(hits.every((h,i)=>h.name===sound&&h.soft===tracking&&h.frame===(i%2?12:4)));
+    }
+  }
+  await tap('q');await start(140);
+  await page.keyboard.down('d');
+  await tick(.3);await tap('q');await tick(.6);await tap('q');await tick(.4);
+  await page.keyboard.up('d');await tick(.5);
+  assert.deepEqual(await ev(()=>contacts.map(h=>h.soft)),[false,true,true,false,false]);
+  await start(140);await page.keyboard.down('c');await hold('d',1.2);await page.keyboard.up('c');
+  assert.equal(await ev(()=>contacts.length),0);
+  await start(140);await page.keyboard.down('Shift');await hold('d',1);await page.keyboard.up('Shift');
+  assert.deepEqual(await ev(()=>contacts.map(h=>h.frame)),[4,12,4,12,4,12]);
+  console.log('Dry and wet footfalls, mid-stride Q changes, stops, silent sneaking and sprinting passed');
 };

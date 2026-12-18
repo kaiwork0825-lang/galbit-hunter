@@ -570,7 +570,7 @@
     rustle(out,t,.29,4900,1950,.052,.045);
   }
 
-  function play(name, pan = 0) {
+  function play(name, pan = 0, soft = false) {
     if (!active || !ctx || ctx.state === 'closed') return;
     const out = channel(pan);
     const t = ctx.currentTime;
@@ -727,14 +727,29 @@
         [392, 494, 587, 784].forEach((f, i) => chime(out, t + i * 0.135, f, 0.102, 1.12));
         break;
       case 'step':
-        rustle(out, t, 0.12, random(600, 1150), 310, 0.14);
-        tone(out, t, 0.086, random(103, 137), 62, 0.063);
+        if (soft) {
+          rustle(out, t, 0.225, random(410, 720), 250, 0.064, 0.02);
+          tone(out, t, 0.14, random(91, 115), 58, 0.026, 'sine', 0.012);
+          rustle(out, t + 0.022, 0.27, random(1120, 1630), 630, 0.019, 0.035);
+        } else {
+          rustle(out, t, 0.12, random(600, 1150), 310, 0.14);
+          tone(out, t, 0.086, random(103, 137), 62, 0.063);
+        }
         break;
       case 'splash':
-        rustle(out, t, 0.29, 920, 3200, 0.15, 0.021);
-        for (let i = 0; i < 4; i++) {
-          const f = random(220, 590);
-          tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
+        if (soft) {
+          rustle(out, t, 0.37, random(500, 700), 1170, 0.069, 0.024);
+          rustle(out, t + 0.043, 0.41, random(1210, 1560), 650, 0.038, 0.046);
+          for (const offset of [0.02, 0.073, 0.124]) {
+            const f = random(210, 450);
+            tone(out, t + offset, 0.085, f, f * 1.57, 0.018 - offset * 0.07, 'sine', 0.008);
+          }
+        } else {
+          rustle(out, t, 0.29, 920, 3200, 0.15, 0.021);
+          for (let i = 0; i < 4; i++) {
+            const f = random(220, 590);
+            tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
+          }
         }
         break;
       case 'seal':

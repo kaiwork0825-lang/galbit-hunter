@@ -8438,7 +8438,7 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
     rustle(out,t,.29,4900,1950,.052,.045);
   }
 
-  function play(name, pan = 0) {
+  function play(name, pan = 0, soft = false) {
     if (!active || !ctx || ctx.state === 'closed') return;
     const out = channel(pan);
     const t = ctx.currentTime;
@@ -8595,14 +8595,29 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
         [392, 494, 587, 784].forEach((f, i) => chime(out, t + i * 0.135, f, 0.102, 1.12));
         break;
       case 'step':
-        rustle(out, t, 0.12, random(600, 1150), 310, 0.14);
-        tone(out, t, 0.086, random(103, 137), 62, 0.063);
+        if (soft) {
+          rustle(out, t, 0.225, random(410, 720), 250, 0.064, 0.02);
+          tone(out, t, 0.14, random(91, 115), 58, 0.026, 'sine', 0.012);
+          rustle(out, t + 0.022, 0.27, random(1120, 1630), 630, 0.019, 0.035);
+        } else {
+          rustle(out, t, 0.12, random(600, 1150), 310, 0.14);
+          tone(out, t, 0.086, random(103, 137), 62, 0.063);
+        }
         break;
       case 'splash':
-        rustle(out, t, 0.29, 920, 3200, 0.15, 0.021);
-        for (let i = 0; i < 4; i++) {
-          const f = random(220, 590);
-          tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
+        if (soft) {
+          rustle(out, t, 0.37, random(500, 700), 1170, 0.069, 0.024);
+          rustle(out, t + 0.043, 0.41, random(1210, 1560), 650, 0.038, 0.046);
+          for (const offset of [0.02, 0.073, 0.124]) {
+            const f = random(210, 450);
+            tone(out, t + offset, 0.085, f, f * 1.57, 0.018 - offset * 0.07, 'sine', 0.008);
+          }
+        } else {
+          rustle(out, t, 0.29, 920, 3200, 0.15, 0.021);
+          for (let i = 0; i < 4; i++) {
+            const f = random(220, 590);
+            tone(out, t + i * 0.032, 0.097, f, f * 1.95, 0.038);
+          }
         }
         break;
       case 'seal':
@@ -20256,7 +20271,7 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
   const {west:X,north:Y,east:W,south:H}=Land;
   const VW=480,VH=270;
   const cam={x:0,y:0,rawX:0,rawY:0},camp={x:265,y:221};
-  const fx=(key,x=cam.x+240)=>sound.play(key,clamp((x-cam.x-240)/300,-1,1));
+  const fx=(key,x=cam.x+240,soft=false)=>sound.play(key,clamp((x-cam.x-240)/300,-1,1),soft);
   const storage={
     get(key){try{return Number(localStorage.getItem('goldmarsh.'+key))||0}catch{return 0}},
     set(key,v){try{localStorage.setItem('goldmarsh.'+key,String(v))}catch{}}
@@ -20353,7 +20368,7 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
     if(day===1||!scene.totals)Object.assign(scene,{score:0,total:0,totals:{deer:0,boar:0,rabbit:0,crane:0,fox:0},record:false,followed:new Map()});
     stageAge=0;inputClock=0;freeze=0;scene.range=Gear.range(scene);
     hero={...Arrival.spawn,viewY:164,face:1,up:true,down:false,cast:0,cool:0,moving:false,stride:0,
-      stamina:1,recovery:0,exhausted:false,running:false,sneak:false,step:0};
+      stamina:1,recovery:0,exhausted:false,running:false,sneak:false};
     particles=[];missiles=[];rings=[];sparks=[];
     Object.assign(scene,{day,mode:'ready',paused:false,dayLength:18*60,sun:Daylight.path(0),
       cold:false,hurt:0,warmth:1,home:false,evening:false,returning:false,band:null,quest:Quests.make(day,scene.runSeed,plan),caught:0,
@@ -20822,7 +20837,7 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
     const p=hero;
     let [x,y]=moveDir();
     if(p.cool>1&&p.cool-dt<=1)fx('bolt',p.x);
-    p.cool=max(0,p.cool-dt);p.cast=max(0,p.cast-dt);p.step-=dt;
+    p.cool=max(0,p.cool-dt);p.cast=max(0,p.cast-dt);
     p.sneak=sneaking();
     if(groundHeld)walkTo=Land.route(hero,pointer);
     if(x||y){walkTo=null;scene.returning=false;scene.approach=null}
@@ -20836,7 +20851,8 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
     const water=Marsh.wet(p.x,p.y);
     const run=(held('Shift')||stick.run)&&!p.exhausted&&!p.sneak&&!scene.lens&&!scene.reading&&!scene.approach;
     let speed=(run?94:p.sneak?26:scene.returning?65:55)*(water?.69:1);
-    if(scene.tracking&&!scene.returning)speed*=.5;
+    const tracking=scene.tracking&&!scene.returning;
+    if(tracking)speed*=.5;
     if(scene.frontier.injury>0)speed*=.82;
     p.running=p.moving=false;p.travelY=y;
     if(x||y){
@@ -20851,12 +20867,15 @@ window.HunterFrames={clips:{"idle":{"start":0,"n":27,"views":5,"variants":2},"wa
       if(!Terrain.wall(nx,p.y)&&Districts.allowed(scene,nx,p.y))p.x=nx;
       if(!Terrain.wall(p.x,ny)&&Districts.allowed(scene,p.x,ny))p.y=ny;
       p.moving=px!==p.x||py!==p.y;p.running=run&&p.moving;
+      // The boots land at 1/4 and 3/4 of the animated stride. Crossings
+      // follow actual travel, even when Q changes pace halfway through a step.
+      const previous=p.stride;
       p.stride+=hypot(p.x-px,p.y-py)*(run?.206:.245);
-      if(p.moving&&p.step<=0){
-        p.step=p.running?.162:p.sneak?.45:.238;
-        if(!p.sneak)fx(water?'splash':'step',p.x);
-        if(water)ripple(p.x,p.y);
-        if(!p.sneak)burst(p.x,p.y,p.running?4:2,water?'water':'dust');
+      if(F(p.stride/Math.PI+.5)!==F(previous/Math.PI+.5)){
+        const wet=Marsh.wet(p.x,p.y);
+        if(!p.sneak)fx(wet?'splash':'step',p.x,tracking);
+        if(wet)ripple(p.x,p.y);
+        if(!p.sneak)burst(p.x,p.y,p.running?4:2,wet?'water':'dust');
       }
     }else if(!scene.lens&&!scene.reading&&p.cast<=0&&inputClock>0){
       const dx=pointer.x-p.x,dy=pointer.y-p.y+13,d=hypot(dx,dy)||1;
