@@ -243,18 +243,16 @@
       rect(0,0,960,540,'#19140fba');
       satchel();
       for(let i=0;i<order.length;i++){
-        const id=order[i],n=stock[id],active=id===item;
+        const id=order[i],n=stock[id],occupied=m.inPack(id),active=occupied&&id===item;
         const x=182+(i%3)*108,y=172+Math.floor(i/3)*109;
-        const hot=area('item-'+id,x,y,102,103);
+        const hot=occupied&&area('item-'+id,x,y,102,103);
         cut(x,y,102,103,active?gold:hot?'#edbf79':'#785236',5);
         cut(x+2,y+2,98,99,active?'#794522':'#281a16',4);
         cut(x+4,y+4,94,95,active?'#ad6d34':hot?'#634531':'#513527',3);
+        if(!occupied)continue;
         if(active)stitched(x+6,y+6,90,91,'#f3bc66');
-        g.save();
-        if(!n&&id!=='water')g.globalAlpha=.26;
         art(g,id,x+51,y+40,3);
-        g.restore();
-        const label=id==='water'?n+' mL':n?'× '+n:'없음';
+        const label=id==='water'?n+' mL':'× '+n;
         const w=max(52,Math.ceil(MenuArt.width(g,label,14))+16);
         cut(x+51-w/2,y+72,w,21,'#291b16de',3);
         word(label,x+51,y+83,14,!n?'#c39873':id==='water'?aqua:cream,'center',1);
@@ -296,17 +294,17 @@
         rect(610,334,241,1,'#845735');
         if(b.message)word(b.message,center,364,MenuArt.fit(g,b.message,235,15),red);
         else if(t)word('잘 익은 고기를 먹어 보세요.',center,364,16,gold);
-        else if(num&&!raw){
+        else if(!raw){
           const after=min(100,R(m.fullness+selected.food)),water=min(100,R(m.hydration+selected.drink));
           const gain='포만감 '+R(m.fullness)+' → '+after;
           word(gain,center,selected.drink?353:364,16,mint);
           if(selected.drink)word('수분 '+R(m.hydration)+' → '+water,center,377,16,aqua);
-        }else word(num?'화로를 펼치면 요리를 시작합니다.':raw?'사냥한 동물을 무두질해 보세요.':'다른 음식을 골라 보세요.',center,364,15,'#e6c293');
+        }else word('화로를 펼치면 요리를 시작합니다.',center,364,15,'#e6c293');
       }
       if(num)tag('use',611,399,238,46,refill?'마시기':raw?'화로 펼치기':'먹기',true,'E');
       else{
         cut(611,399,238,46,'#281c17',5);
-        word(refill?'물가에서 수통을 채우세요.':raw?'무두질로 획득':'남은 음식이 없어요.',730,423,15,'#c7a47e');
+        word('물가에서 수통을 채우세요.',730,423,15,'#c7a47e');
       }
       if(!s.pointer.touch){
         const w=refill?446:340;

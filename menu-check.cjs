@@ -64,6 +64,36 @@ module.exports = async function ({ page, ev, enter, tick, tap, place, hud, click
   assert(await ev(() => !scene.journey.panel));
   console.log('Pause tabs, restart cancellation, notebook and camp navigation passed');
 
+  // An empty food pocket has no silhouette, count, hover target or item details.
+  const emptyPocket = (x, y) => ev(([x, y]) => {
+    const g = document.getElementById('game').getContext('2d');
+    const data = g.getImageData(2 * x - 84, 2 * y - 86, 168, 172).data;
+    return new Set(new Uint32Array(data.buffer)).size === 1;
+  }, [x, y]);
+  await ev(() => Object.assign(scene.meals.stock, { roast: 1, raw: 0, char: 0, water: 0 }));
+  await tap('i');
+  for (const x of [341, 449]) {
+    await hud(x, 223);
+    assert(await emptyPocket(x, 223));
+    assert.deepEqual(await ev(() => [scene.meals.hot, scene.meals.pack.key]), ['', 'roast']);
+  }
+  await tap('ArrowRight');
+  assert.equal(await ev(() => scene.meals.pack.key), 'rice');
+  await tap('ArrowLeft');
+  assert.equal(await ev(() => scene.meals.pack.key), 'roast');
+  await hud(449, 332);
+  assert.equal(await ev(() => scene.meals.pack.key), 'water');
+  assert(!(await emptyPocket(449, 332)));
+  await tap('ArrowUp');
+  assert.equal(await ev(() => scene.meals.pack.key), 'roast');
+  await tap('e');
+  await tick(1.5);
+  await tap('i');
+  assert(await emptyPocket(233, 223));
+  assert.equal(await ev(() => scene.meals.pack.key), 'rice');
+  await tap('i');
+  console.log('Blank pockets, skipped selections, empty canteen and last serving passed');
+
   await ev(() => {
     scene.frontier.profile.canteen = 4;
     scene.meals.hydration = 45;

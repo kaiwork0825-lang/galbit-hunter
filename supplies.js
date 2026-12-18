@@ -32,7 +32,9 @@
       }
       s.wallet.stock=stock;
     }
-    const m={stock,fullness:t?22:82,hydration:t?32:76,pack:null,wheel:null,cook:null,action:null,
+    // An empty canteen is still gear the hunter carries.
+    const inPack=key=>key==='water'||stock[key]>0;
+    const m={stock,inPack,fullness:t?22:82,hydration:t?32:76,pack:null,wheel:null,cook:null,action:null,
       notice:'',noticeTime:0,hot:'',held:false,source:'',persist:changed,step,act,bandage,keyDown,release,point,recover,harvest,interrupt,
       get capacity(){return Gear.volume(s)},
       get portion(){return [100,300,m.capacity][m.pack?.portion||0]},
@@ -80,9 +82,23 @@
     }
     function bag(){
       stop();
-      const key=t&&t.roasted&&!t.ate?'roast':order.find(k=>stock[k]>0)||'water';
+      const key=order.find(inPack);
       m.pack={key,portion:0,message:''};m.hot='';m.noticeTime=0;
       fx('bag');report('배낭. 방향키로 고르고 Enter로 사용하세요.');sync();
+    }
+    function moveInPack(arrow){
+      const current=m.pack.key;
+      let next;
+      if(arrow==='ArrowLeft'||arrow==='ArrowRight'){
+        const items=order.filter(inPack),step=arrow==='ArrowLeft'?-1:1;
+        next=items[(items.indexOf(current)+step+items.length)%items.length];
+      }else{
+        // Both vertical arrows change rows. Prefer the same column, then the closest item.
+        const i=order.indexOf(current),row=i<3?3:0,col=i%3;
+        const columns=[0,1,2].sort((a,b)=>abs(a-col)-abs(b-col));
+        next=columns.map(c=>order[row+c]).find(inPack);
+      }
+      if(next&&next!==current)act('item-'+next);
     }
     function ring(hold){
       const edible=order.filter(k=>k!=='raw'&&stock[k]>0);
@@ -258,7 +274,9 @@
       }
       if(b){
         if(id.startsWith('item-')){
-          b.key=id.slice(5);b.message='';fx('tick');
+          const key=id.slice(5);
+          if(!inPack(key))return;
+          b.key=key;b.message='';fx('tick');
         }else if(id.startsWith('size-')){
           b.portion=Number(id.slice(5));b.message='';fx('tick');
         }else if(id==='use')use(b.key,'pack',m.portion);
@@ -291,10 +309,8 @@
           if(k==='KeyI')dismiss();
           else if(k==='Enter'||k==='KeyE')act('use');
           else if(k==='KeyG'&&b.key==='raw')act('use');
-          else if(k.startsWith('Arrow')){
-            const by={ArrowLeft:-1,ArrowRight:1,ArrowUp:-3,ArrowDown:3}[k];
-            act('item-'+order[(order.indexOf(b.key)+by+order.length)%order.length]);
-          }else if(/^Digit[123]$/.test(k)&&b.key==='water')act('size-'+(Number(k.slice(-1))-1));
+          else if(k.startsWith('Arrow'))moveInPack(k);
+          else if(/^Digit[123]$/.test(k)&&b.key==='water')act('size-'+(Number(k.slice(-1))-1));
         }else if(m.cook){
           if(k==='KeyG'||k==='Space'||k==='Enter')act('grill');
           if(k==='KeyE')act('eatNow');
