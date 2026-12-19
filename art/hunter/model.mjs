@@ -220,7 +220,7 @@ export function limbs(root,upper,cloth=[ochre,wax,amber,sun,citrus]){
   return {s,thigh,shin,shoe,sleeve,cuff};
  });
 }
-function gun(parent,etched){
+export function gun(parent,etched){
  const g=group(parent,'HuntersRifle');
  const v=vox(g,'WalnutStock',0,0,0,.5);
  // Local +X runs along the bore. The grip is at the origin.
