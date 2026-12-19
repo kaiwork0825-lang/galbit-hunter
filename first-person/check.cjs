@@ -1,4 +1,5 @@
-// Offline Chrome test. Use the art/hunter dependencies, never the user's profile.
+// Offline Chrome with isolated storage. Manual frames keep the timing checks
+// deterministic even on a machine using software WebGL.
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {pathToFileURL}=require('node:url'),{execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
@@ -12,105 +13,158 @@ async function main(){
     args:['--enable-webgl','--enable-unsafe-swiftshader']});
  const errors=[];
  async function open(options={}){
-  const page=await browser.newPage(options);
-  page.on('pageerror',e=>errors.push(e.message.slice(0,330)));
+  const page=await browser.newPage({viewport:{width:1280,height:720},...options});
+  page.on('pageerror',e=>{errors.push(e.stack?.slice(0,650));console.error(errors.at(-1))});
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,330))});
+  page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('offline request '+r.url())});
   await page.addInitScript(()=>{
     window.manualFrames=true;
-    localStorage.setItem('untouched','saved');
+    for(const k of ['expedition.v1','survey.v1','leather.1','tutorial.v1','mute','lastRun']){
+     localStorage.setItem('goldmarsh.'+k,'2D preserved');
+    }
   });
   await page.goto(pathToFileURL(file).href);
   const ev=(f,a)=>page.evaluate(f,a);
-  assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup');
+  assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup '+errors.join());
   return {page,ev,step:n=>ev(n=>review.step(n),n),key:k=>page.keyboard.press(k)}
  }
  try{
   build('--test-page',file);
-  const {page,ev,key,step}=await open({viewport:{width:1280,height:720}});
-  assert(!fs.readFileSync(path.join(__dirname,'index.html'),'utf8').includes('globalThis.review'));
-  await step(.73);
-  assert(await ev(()=>review.ui.mode==='ready'&&review.s.time>.69));
-  await page.mouse.click(640,614);
-  await step(.15);
-  assert(await ev(()=>review.ui.playing&&review.s.ammo===5));
-  const walk=async t=>{
-    await page.keyboard.down('w');await step(t);await page.keyboard.up('w');await step(.23)
-  };
-  const go=async(x,z,quiet=false)=>{
-    const dist=await ev(([x,z])=>{
-      const {s}=review;s.yaw=Math.atan2(x-s.x,s.z-z);
-      return Math.hypot(x-s.x,z-s.z)
-    },[x,z]);
-    await walk(dist/(quiet?1.46:2.92));
-    assert(await ev(([x,z])=>Math.hypot(review.s.x-x,review.s.z-z)<.11,[x,z]),'walk to '+[x,z])
-  };
-  const press=async button=>{await page.mouse.down({button});await page.mouse.up({button})};
-  const aim=async()=>{
-    await ev(()=>{
-      const {s,d,e}=review;
-      s.yaw=Math.atan2(d.x-s.x,s.z-d.z);
-      s.pitch=Math.atan2(d.y+1.01-e.position.y,Math.hypot(d.x-s.x,d.z-s.z))
-    });
-    await press('right');await page.keyboard.down('Shift');await step(1.1);
-    assert(await ev(()=>review.s.hit&&review.s.focus>.93&&review.s.aim===1),'steady on deer')
-  };
-  const inspect=async()=>{await key('e');await step(.63)};
-  await key('q');await inspect();await walk(8.9);
-  assert(await ev(()=>Math.abs(review.s.travel-8.9*1.46)<.05&&review.s.z<-11&&review.s.clues.length===1));
-  await inspect();await go(-.92,-12.85,true);await inspect();
-  assert(await ev(()=>review.s.clues.length===3&&!review.d.escaped));
-  await key('m');await step(.1);
-  const frozen=await ev(()=>review.s.time);
-  await walk(.44);assert.equal(await ev(()=>review.s.time),frozen);
-  await key('m');await step(.17);
-  await aim();
-  assert(await ev(()=>review.e.fov>30&&review.s.ammo===5));
-  await press('left');await page.keyboard.up('Shift');await step(3.1);
-  assert(await ev(()=>review.s.ammo===4&&review.d.fall===1&&!review.d.packed&&review.game.animal.model.rig.visible));
-  await go(-3.27,-13.77);await key('e');
-  const beats=await ev(()=>review.s.skin.checks.map(c=>c.start+1.31*c.goal));
-  assert(beats.length>=2&&beats.length<=4);
-  let last=0;
-  for(const t of beats){await step(t-last);await key('e');last=t}
-  await step(11.44-last);
-  assert(await ev(()=>review.s.quality==='특급'&&review.d.packed&&!review.game.animal.model.rig.visible));
-  await go(.82,-12.55);await go(-.63,-.53);await go(-2.45,2.5);await key('e');await step(.1);
-  assert(await ev(()=>review.ui.mode==='result'&&review.s.done));
-  console.log('OK   tracks, walking, scope, fall, '+beats.length+' skill checks, jeep');
-  await key('Enter');await step(.17);
-  assert(await ev(()=>!review.d.dead&&!review.s.shots&&review.s.clues.length===0));
-  await page.keyboard.down('Shift');await walk(2.35);await page.keyboard.up('Shift');await step(3.3);
-  assert(await ev(()=>review.d.escaped&&review.d.trail.length>=4&&!review.s.near));
-  await ev(()=>review.game.reset());
-  await key('z');await step(.62);
-  const fov=await ev(()=>review.e.fov);await page.mouse.wheel(0,-120);
-  await page.waitForFunction(()=>review.s.lens>4,null,{timeout:2500});
-  await step(.32);assert((await ev(()=>review.e.fov))<fov);
-  await key('Space');await step(1.76);assert(await ev(()=>review.s.ammo===4&&!review.d.dead&&review.d.escaped));
-  await key('r');await step(2.14);assert(await ev(()=>review.s.ammo===5&&!review.s.aiming));
-  await key('Escape');await step(.1);assert(await ev(()=>review.ui.mode==='menu'));
-  for(const [x,y] of [[253,143],[250,238],[233,280],[240,188],[243,141]]){
-    await page.mouse.click(x*4/3,y*4/3);await step(.1)
-  }
-  assert(await ev(()=>review.ui.mute&&review.ui.sens===3&&review.v.quality===2&&review.v.mode===2));
-  assert(await ev(()=>localStorage.length===1&&localStorage.getItem('untouched')==='saved'));
-  console.log('OK   reset, flight trail, miss, zoom, reload, pause, options, storage');
+  const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+  assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
+  const {page,ev,key,step}=await open();
+  assert(await ev(()=>{
+   const {c}=review,d=Districts.areas[0];
+   const local=p=>Districts.index(p.x,p.y)===0;
+   return [d.l,d.t,d.r,d.b].join()==='-1440,-1620,2400,540'&&
+    Crossings.spans.filter(local).length===27&&Terrain.falls.filter(local).length===3&&
+    c.journey.camps.filter(local).length===10&&Villagers.folks.filter(local).length===3&&
+    c.hero.x===230&&c.hero.y===455&&c.journey.car.x===178&&c.journey.car.y===478&&
+    !c.wallet.gold&&!c.wallet.items.length&&review.ui.mode==='ready';
+  }),'original boundaries and arrival');
+  await page.mouse.click(640,614);await step(.2);
+  assert(await ev(()=>review.c.tale.modal.film==='prologue'));
+  await key('Enter');await step(.04);
+  assert(await ev(()=>!!review.c.tutorial?.first&&review.c.marks.length===1),'first lesson');
+  await page.keyboard.down('w');await step(.32);await page.keyboard.up('w');
+  assert(await ev(()=>review.s.travel>.6&&review.c.hero.y<455),'W toward heading');
+  await key('q');await step(.3);
+  assert(await ev(()=>review.s.track));
+  // Stage the two stops beside the bridge. All investigation timers,
+  // collisions, the rifle ray and the knife use the actual play loop.
+  await ev(()=>{
+   const {s,c,step}=review;
+   window.walkToTestPoint=(x,y)=>{Object.assign(c.hero,{x,y});step(.12)};
+   for(const a of c.quest.sites){
+    walkToTestPoint(a.x,a.y);step(.22);
+    if(!c.reading||a.found)throw Error('premature clue');
+    step(.42);
+    if(!a.found)throw Error('clue not recorded');
+   }
+   const a=c.marks[0];
+   window.faceTestAnimal=()=>{
+    const {e,game}=review;
+    const p=game.animals.center(a),dx=p.x-e.position.x,dz=p.z-e.position.z;
+    s.pitch=Math.atan2(p.y-e.position.y,Math.hypot(dx,dz));s.yaw=Math.atan2(dx,-dz);
+    game.camera(0);game.target()
+   };
+   for(let k=0;k<12;k++){
+    const x=a.x+76*Math.sin(k*Math.PI/6),y=a.y+76*Math.cos(k*Math.PI/6);
+    if(c.collider(x/8,y/8)||Marsh.wet(x,y))continue;
+    walkToTestPoint(x,y);step(.28);faceTestAnimal();
+    if(c.hover===a)break
+   }
+   if(c.hover!==a)throw Error('3D stag ray');
+  });
+  await page.mouse.click(640,360,{button:'right'});await step(.55);
+  const fov=await ev(()=>review.e.fov);
+  await page.mouse.wheel(0,-120);await page.keyboard.down('Shift');await step(1.3);
+  assert(await ev(f=>review.e.fov<f&&review.s.breath<.9&&review.c.focus>.9,fov),'focus and zoom');
+  await ev(()=>{faceTestAnimal();review.draw()});
+  assert(await ev(()=>review.s.hit&&review.c.hover===review.c.marks[0]));
+  await page.mouse.click(640,360);await page.keyboard.up('Shift');await step(2.35);
+  assert(await ev(()=>review.c.bodies[0]?.fall===1&&review.s.ammo===4),'rifle shot');
+  await ev(()=>{const b=review.c.bodies[0];walkToTestPoint(b.x-14,b.y+1)});
+  await key('e');await step(3);
+  assert(await ev(()=>review.c.work?.active?.waiting),'practice knife stop');
+  await key('e');
+  await ev(()=>{const w=review.c.work,b=w.checks[1];review.step(b.start+b.sweep*b.center-w.t)});
+  await key('e');await step(5);
+  assert(await ev(()=>review.c.tutorial.pelt?.damage===0&&review.c.meals.stock.raw===1),'perfect practice hide');
+  await key('g');await step(1.15);await key('g');await ev(()=>review.step(Supplies.ending+.2));await key('g');await step(4.3);
+  assert(await ev(()=>review.c.tutorial.roasted),'cook');
+  await key('i');await step(.1);await key('Enter');await step(2);
+  assert(await ev(()=>review.c.tutorial.ate),'eat');
+  await ev(()=>walkToTestPoint(Supplies.river.x,Supplies.river.y));
+  await key('f');await step(1.2);await key('t');await step(2.1);
+  assert(await ev(()=>review.c.tutorial.filled),'river');
+  await page.keyboard.down('Alt');await step(.1);
+  const pt=await ev(()=>review.c.meals.wheel.points.find(p=>p.key==='water'));
+  await page.mouse.move(pt.x*4/3,pt.y*4/3);await page.keyboard.up('Alt');await step(2);
+  assert(await ev(()=>!!review.c.tutorial.result),'water wheel');
+  await key('Enter');await step(.2);
+  assert(await ev(()=>!review.c.tutorial&&review.c.hero.x===230&&review.c.tale.guided&&review.c.wallet.items.length===0),'practice isolated');
+  await ev(()=>{review.s.yaw=0});
+  await page.keyboard.down('w');await step(.4);await page.keyboard.up('w');
+  assert(await ev(()=>review.c.mode==='play'&&review.c.hero.y<454),'walking out of lesson');
+  await page.keyboard.down('s');await step(.4);await page.keyboard.up('s');
+  assert(await ev(()=>review.c.journey.near()===review.c.journey.car),'walk back to jeep');
+  console.log('연습 9단계 · 걷기 · 3D 조준과 무두질 · 요리와 물');
+  await key('j');await step(.1);await key('1');await step(1);
+  assert(await ev(()=>review.c.journey.car.driving),'mount');
+  await ev(()=>{review.s.yaw=0;review.step(1.25,{x:0,z:1,shift:false})});
+  assert(await ev(()=>review.c.journey.car.y<380&&review.c.journey.car.fuel<1),'drive across south bridge');
+  await key('j');await step(1);
+  assert(await ev(()=>!review.c.journey.mounted),'leave');
+  await ev(()=>walkToTestPoint(102,-57));await key('j');await step(.1);await key('1');await step(3.1);
+  assert(await ev(()=>review.c.journey.camps[0].fire>0),'make fire');
+  await key('j');await key('2');await key('4');await step(5.9);
+  assert(await ev(()=>review.v.mode===2&&Fauna.period(review.c)==='night'),'sleep');
+  await ev(()=>walkToTestPoint(431,238));await key('e');await step(1);
+  assert(await ev(()=>review.c.book.contact?.name==='윤호'),'resident');
+  await key('e');await step(.1);
+  assert(await ev(()=>Requests.job(review.c)?.name==='첫 물살'),'accept');
+  await key('m');await step(.15);assert(await ev(()=>review.c.atlas.opened));
+  await key('m');await key('n');await step(.15);assert(await ev(()=>review.c.book.opened));
+  await key('n');await key('l');await step(.15);assert(await ev(()=>review.c.book.tab===4));
+  await key('l');await step(.15);await key('p');await step(.15);
+  assert(await ev(()=>review.c.paused&&review.ui.mode==='menu'),'pause');
+  const seed=await ev(()=>review.c.runSeed);
+  await page.reload();await key('Enter');await step(.2);
+  assert(await ev(n=>{
+   const {c}=review;
+   return n===c.runSeed&&Requests.job(c)?.name==='첫 물살'&&!c.paused&&!c.tutorial&&c.journey.camps[0].built&&
+    Object.keys(localStorage).filter(k=>k.startsWith('goldmarsh.')).every(k=>localStorage.getItem(k)==='2D preserved')&&
+    localStorage.getItem('fp.goldmarsh.expedition.v1')&&!!localStorage.getItem('fp.goldmarsh.survey.v1')
+  },seed),'save isolation and resume');
+  await ev(()=>{
+   const {s,c,step}=review;
+   c.frontier.permit=1;Object.assign(c.hero,{x:-1439.9,y:65});s.yaw=-Math.PI/2;
+   step(.4,{x:0,z:1,shift:false});
+   if(c.hero.x< -1440||!c.alert.includes('통행 허가'))throw Error('next district access')
+  });
+  console.log('지프 · 다리 · 쉼터 · 시간대 · 의뢰와 이야기 수첩 · 저장 격리 · 경계');
   await page.close();
-  const mobile=await open({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:2});
+  const mobile=await open({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const tap=async(x,y)=>{
    const [u,v]=await mobile.ev(([x,y])=>{
      const r=document.querySelector('#field').getBoundingClientRect();return [r.x+x*r.width/960,r.y+y*r.height/540]
    },[x,y]);
-   await mobile.page.touchscreen.tap(u,v);await mobile.step(.36)
+   await mobile.page.touchscreen.tap(u,v);await mobile.step(.16)
   };
-  await tap(480,463);await tap(222,392);await tap(780,450);await tap(878,444);await tap(103,291);await mobile.step(.68);
-  assert(await mobile.ev(()=>review.s.clues.length===1&&review.s.aim===1&&review.s.focus>.93));
-  await tap(785,359);assert(await mobile.ev(()=>review.s.ammo===4));
-  await tap(907,48);assert(await mobile.ev(()=>review.ui.mode==='menu'));
+  await tap(480,460);await mobile.key('Enter');await mobile.step(.16);await tap(889,117);
+  await tap(225,392);
+  assert(await mobile.ev(()=>review.ui.touch&&review.s.track&&!review.c.tutorial),'touch tracking');
+  await tap(841,47);assert(await mobile.ev(()=>review.c.atlas.opened),'touch map');
+  await mobile.page.close();
+  const quests=await open();
+  const report=await require('./quest-check.cjs')(quests.page);
+  assert.equal(report.regionalClues,22);
+  assert.equal(report.localGold,1176);
   assert.deepEqual(errors,[]);
-  console.log('OK   touch controls, no browser errors')
+  console.log('1인칭 황금 습지 통과');
  }finally{
-  await browser.close();if(fs.existsSync(file))fs.unlinkSync(file);fs.rmdirSync(files)
+  await browser.close();fs.rmSync(files,{recursive:true,force:true})
  }
 }
-main().catch(e=>{console.error(String(e.stack).slice(0,1200));process.exitCode=1});
+main().catch(e=>{console.error(e);process.exitCode=1});

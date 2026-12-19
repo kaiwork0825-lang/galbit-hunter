@@ -11,35 +11,49 @@ import {controls} from './controls.mjs';
 import {breeze} from './breeze.mjs';
 
 function run(){
- const field=document.querySelector('#field'),canvas=document.querySelector('#world'),audio=window.MarshAudio;
+ const core=window.expeditionView,c=core.scene;
+ const field=document.querySelector('#field'),canvas=document.querySelector('#world');
  const v=renderer(canvas);
- marsh(v);outpost(v);
- const weapon=rifle(v),game=hunt(v),{s,d,update,act,look}=game,e=v.eye;
+ marsh(v);
+ const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
- const {ui,input,setMode,start}=controls(field,v,game);
- const environment={hero:{},mode:'play',journey:{car:{speed:0}},focus:0,paused:false};
+ const {ui,input,setMode,start,sync}=controls(field,v,game);
  if(ui.touch)v.qualityMode(0);
  let last=0;
- function draw(refresh=false){
-  air();trail();v.paint(s.time,refresh);weapon(s);
-  overlay(p,v,game,ui);panels(p,v,game,ui);
+ function draw(refresh=false,dt=0){
+  sync();
+  const sky=c.sun.night>.56?2:c.sun.amber>.35?1:0;
+  if(v.mode!==sky)v.light(sky);
+  if(ui.mode==='panel')game.camera(0);
+  if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
+   village(dt);game.animals.update(dt);game.target();
+   air();trail();v.paint(s.time,refresh);if(!c.conversation.active&&!c.journey.mounted)weapon(s);
+  }
+  if(ui.mode==='panel'){
+   p.g.clearRect(0,0,960,540);
+   core.render()
+  }else{
+   overlay(p,v,game,ui);panels(p,v,game,ui)
+  }
   ui.dirty=false
  }
  function step(dt,keys=input(dt)){
-  if(ui.playing||ui.mode==='ready'){
-   const steps=Math.max(1,Math.ceil(dt*60));
-   for(let i=0;i<steps;i++)update(dt/steps,keys,ui.playing);
-   if(s.done)setMode('result')
+  sync();
+  const steps=Math.max(1,Math.ceil(dt*60));
+  for(let i=0;i<steps;i++){
+   if(ui.playing||ui.mode==='ready')update(dt/steps,keys,ui.playing);
+   else if(ui.mode==='panel')core.update(dt/steps);
+   sync()
   }
-  environment.paused=!ui.playing;environment.focus=s.focus;
-  audio.setNight([0,.32,1][v.mode],ui.mode==='menu'?.23:0);
-  audio.setEnvironment(environment);
-  draw()
+  if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
+  MarshAudio.setNight(c.sun.night,c.journey.warmth);
+  MarshAudio.setEnvironment(c);
+  draw(false,dt)
  }
  function frame(now){
-  const dt=Math.min(.1,Math.max(0,(now-last)/1000));
+  const dt=Math.min(.12,Math.max(0,(now-last)/1000));
   if(document.hidden)last=now;
-  else if(ui.dirty||ui.playing||ui.mode==='ready'&&dt>=.032){
+  else if(ui.dirty||ui.playing||ui.mode==='panel'||ui.mode==='ready'&&dt>=.032){
    last=now;step(dt)
   }else if(ui.mode!=='ready')last=now;
   requestAnimationFrame(frame)
@@ -47,7 +61,7 @@ function run(){
  draw(true);document.querySelector('#boot').hidden=true;
  document.fonts.ready.then(()=>{ui.dirty=true});
  canvas.addEventListener('webglcontextrestored',()=>{ui.dirty=true;draw(true)});
- if(__DEBUG__)globalThis.review={v,e,game,act,look,s,d,draw,step,ui,input,start,setMode};
+ if(__DEBUG__)globalThis.review={v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode};
  if(!__DEBUG__||!globalThis.manualFrames)requestAnimationFrame(frame)
 }
 try{run()}catch(error){

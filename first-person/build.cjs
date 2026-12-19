@@ -1,22 +1,40 @@
-// The lens experiment shares the original art tools. Only the generated page is needed to play.
+// Compile a standalone game without writing to any source of the overhead edition.
 const fs=require('node:fs'),path=require('node:path');
 const search=[path.join(__dirname,'../art/hunter/node_modules'),...(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean)];
 const resolve=name=>require.resolve(name,{paths:[__dirname,path.resolve(__dirname,'../art/hunter')]});
 const esbuild=require(resolve('esbuild'));
 const debug=process.argv.indexOf('--test-page');
-const read=name=>fs.readFileSync(path.resolve(__dirname,name),'utf8');
-const fonts=['Galmuri11','Galmuri11-Bold'];
+const read=(name,encoding='utf8')=>fs.readFileSync(path.resolve(__dirname,name),encoding);
+const source=read('../index.source.html');
 const thirdParty=fs.readFileSync(path.resolve(path.dirname(resolve('three')),'../LICENSE'),'utf8');
-const code=esbuild.buildSync({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',
-  write:false,nodePaths:search,define:{__DEBUG__:String(debug>0)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'}).outputFiles[0].text
-  .replace(/[ \t]+$/gm,''); // Trailing spaces in the bundled GLSL templates.
-const html=read('page.html')
- .replace('<!-- FONT -->',()=>'<style>'+fonts.map((f,i)=>'@font-face{font-family:Galmuri;font-weight:'+(i?700:400)+';src:url(data:font/woff2;base64,'+fs.readFileSync(path.join(__dirname,'../fonts/'+f+'.woff2')).toString('base64')+') format("woff2")}').join('')+'</style>')
- .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+thirdParty+'\n'+read('../fonts/OFL-Galmuri.txt')+'\n</script>')
- .replace('<!-- GAME -->',()=>'<script>\n'+read('../audio.js')+'\n</script>\n<script>\n'+code.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>');
-if(debug>0){
- fs.writeFileSync(process.argv[debug+1],html);
-}else if(process.argv.includes('--check')){
- if(read('index.html')!==html)throw Error('Rebuild with node first-person/build.cjs');
-}else fs.writeFileSync(path.resolve(__dirname,'index.html'),html);
-console.log('황금 습지 · 1인칭',Buffer.byteLength(html),'bytes');
+const assets=s=>s.replace(/(?:art\/(?:hunter|portraits|residents|doyun)\.webp|fonts\/[\w-]+\.woff2)/g,name=>
+ 'data:'+(name.endsWith('webp')?'image/webp':'font/woff2')+';base64,'+read('../'+name,'base64'));
+const tags=s=>'<script>\n'+s.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>';
+const panels='<canvas id="game" width="1920" height="1080"></canvas>\n'+source.slice(source.indexOf('<textarea'),source.indexOf('</div>',source.indexOf('<textarea')));
+const sheets=source.slice(source.indexOf('<div id="notice"'),source.indexOf('<script src=')).replace('</main>','');
+const fonts=assets(source.match(/@font-face[^\n]*/g).join('\n'));
+const models={name:'figure-rigs',setup(b){
+ b.onLoad({filter:/[\\/]art[\\/]hunter[\\/](residents|doyun)\.mjs$/},a=>{
+  const villager=a.path.endsWith('residents.mjs');
+  const rig=read(a.path).split(villager?'// Keep the field poses':'const model=companion();')[0]
+   .replace("import {miniature} from './field.mjs';",'');
+  return {contents:rig+'\nexport {'+(villager?'resident':'companion,pose')+'};',loader:'js'};
+ });
+}};
+async function build(){
+ const code=(await esbuild.build({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',plugins:[models],
+  write:false,nodePaths:search,define:{__DEBUG__:String(debug>0)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'})).outputFiles[0].text;
+ const shared=require('./expedition.cjs')(source,read);
+ const html=read('page.html')
+ .replace('<!-- FONT -->',()=>'<style>'+fonts+'\n'+fonts.split('\n').slice(0,2).join('\n').replaceAll('Galmuri11','Galmuri')+'</style>')
+ .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
+ .replace('<!-- PANELS -->',()=>panels)
+ .replace('<!-- ASSETS -->',()=>assets(sheets))
+ .replace('<!-- GAME -->',()=>tags(shared)+'\n'+tags(code)).replace(/[ \t]+$/gm,'');
+ if(debug>0)fs.writeFileSync(process.argv[debug+1],html);
+ else if(process.argv.includes('--check')){
+  if(read('index.html')!==html)throw Error('Rebuild with node first-person/build.cjs');
+ }else fs.writeFileSync(path.resolve(__dirname,'index.html'),html);
+ console.log('황금 습지 · 1인칭',Buffer.byteLength(html),'bytes');
+}
+build().catch(e=>{console.error(e);process.exitCode=1});

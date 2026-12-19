@@ -6,12 +6,12 @@ export function pen(canvas){
  const g=canvas.getContext('2d');
  g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;
  const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(round(x),round(y),round(w),round(h))};
- function text(t,x,y,size=14,c=paper,align='left',bold=false,shadow=0){
+ function text(t,x,y,size=14,c=paper,align='left',bold=false,shadow=0,maxWidth=960){
   g.font=(bold?'700 ':'400 ')+size+'px Galmuri,monospace';
   g.textAlign=align;g.textBaseline='middle';
   x=round(x);y=round(y);
-  if(shadow){g.fillStyle='#160e13';g.fillText(t,x+shadow,y+shadow);g.fillText(t,x,y+shadow)}
-  g.fillStyle=c;g.fillText(t,x,y)
+  if(shadow){g.fillStyle='#160e13';g.fillText(t,x+shadow,y+shadow,maxWidth);g.fillText(t,x,y+shadow,maxWidth)}
+  g.fillStyle=c;g.fillText(t,x,y,maxWidth)
  }
  function diamond(x,y,r,c){
   for(let j=-r;j<=r;j++){const n=r-Math.abs(j);rect(x-n,y+j,2*n+1,1,c)}
@@ -92,7 +92,7 @@ export function lens(p,s,hitColor,mobile){
  }
  if(!s.noHud){
    if(!mobile)text('× '+s.zoom.toFixed(1)+'   휠로 배율 조절',41,503,13,muted,'left',false,1);
-   if(s.hit){bevelTag(p,'별등이',x,y-168,76);diamond(x-29,y-168,2,gold)}
+   if(s.hit){const w=40+s.label.length*14;bevelTag(p,s.label,x,y-168,w);diamond(x-w/2+11,y-168,2,gold)}
    const c=s.exhausted?red:s.focus>.18?mint:paper;
    const label=s.exhausted?'호흡 회복 중':s.focus>.18?'숨 고르기':mobile?'숨을 고르세요':'Shift   숨 고르기';
    if(!mobile){text(label,x,y+182,13,c,'center',true,1);bar(x-50,y+195,100,s.breath,c,3)}

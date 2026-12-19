@@ -1,19 +1,89 @@
+import {group} from '../art/hunter/voxel.mjs';
+import {resident} from '../art/hunter/residents.mjs';
+import {companion,pose} from '../art/hunter/doyun.mjs';
 import {Blocks,choose,palette,tint,WOOD,LAMP,BARK} from './blocks.mjs';
-import {round,rng,house,jeep,height,obstacle} from './land.mjs';
+import {round,rng,height,floorY,obstacle,angle,atan2,hypot,sin,cos,min} from './land.mjs';
+import {sites,dyes,lantern} from './sites.mjs';
 
-export function outpost(view){
- const b=new Blocks(view.scene,view.material,'field station',10),r=rng(311);
+// Use the very same articulated models as the resident sprite sheets.
+function actors(view,s){
+ const cast=Villagers.folks.filter(a=>!a.zone).map(a=>{
+   const x=a.x/8,z=a.y/8,y=floorY(x,z),person=resident(a.look);
+   view.scene.add(person.rig);
+   person.rig.position.set(x,y,z);
+   person.rig.rotation.y=a.person===1?-.8:.4;
+   view.shadow(x,z,.47,.34,.8);
+   view.shadow(x+.13,z+.47,.34,.72,.48,-.27);
+   const body={x,z,r:.28,floor:y,top:y+1.59};
+   obstacle.push(body);
+   return {...person,a,body}
+ });
+ let friend;
+ return dt=>{
+   const {hero,now}=s;
+   for(const {rig,pose,a,body} of cast){
+     const dx=hero.x-a.x,dz=hero.y-a.y,d=hypot(dx,dz);
+     body.x=s.tutorial?-1e4:a.x/8;
+     if(!(rig.visible=!s.tutorial&&d<550))continue;
+     const talking=s.conversation?.person===a||s.tale.modal?.person===a;
+     const clock=(now+a.look*4.73)%(12+3*a.person);
+     const frame=talking?Math.floor(now*11)%24:clock<3?36+Math.floor(clock*20/3):24+Math.floor(clock*4)%12;
+     const target=d>108?(a.person===1?-.8:.4):atan2(dx,dz);
+     rig.rotation.y+=angle(target-rig.rotation.y)*(dt?min(1,7*dt):1);
+     pose(frame)
+   }
+   const b=s.tutorial?.buddy;
+   if(!b){if(friend)friend.rig.visible=false;return}
+   if(!friend){friend=companion();view.scene.add(friend.rig)}
+   const rig=friend.rig,x=b.x/8,z=b.y/8;
+   rig.visible=!s.arriving;rig.position.set(x,floorY(x,z),z);
+   const to=(b.point||b.kneel)&&Tutorial.goal(s)||hero;
+   rig.rotation.y+=angle(atan2(to.x-b.x,to.y-b.y)-rig.rotation.y)*min(1,dt*9);
+   const row=b.moving?5:b.kneel?15:b.point?10:0;
+   const u=b.moving?b.stride*8/Math.PI%16:row?(b.kneel||b.point)*15:Math.floor(now*16/3)%16;
+   pose(friend,row,u)
+ }
+}
+
+export function outpost(view,s){
+ const town=new Blocks(view.scene,view.material,'갈대 나루');
+ const station=Villagers.houses[0],x=station.x/8,z=station.y/8,base=height(x,z);
+ // The source places a building at its doorstep, with Sujin on the path in front.
+ lodge(town,x,base,z-1.6,0,b=>obstacle.push(b));
+ view.shadow(x+.4,z+.2,4.3,4,.78);
+ view.shadow(x+.6,z+.4,3.6,4,.62);
+ for(const sign of [-1,1]){
+   const u=x+sign*4.75,y=height(u,z);
+   town.local(u,y,z);
+   for(const a of [-.84,0,.84]){
+     town.brick(a,-.18,0,.15,1.1,.16,0x67402b);
+     town.brick(a,.89,0,.18,.1,.2,0xc48649)
+   }
+   for(const dy of [.24,.57])town.brick(0,dy,.079,2,.18,.12,0x975331);
+   town.brick(0,.729,.08,2,.04,.13,0xd29252);
+   obstacle.push({x:u,z,w:1,h:.11,top:y+.98,floor:y-.19});
+ }
+ town.local(x+3.6,base,z+1.4);
+ town.brick(0,-.28,0,.16,2.78,.16,0x67412c);
+ town.brick(.45,2.32,0,1.21,.16,.19,0xc68848);
+ town.brick(.89,2.09,0,.04,.27,.04,0x362623);
+ lantern(town,.89,1.67,0);
+ town.reset();town.flush();
+ const animate=actors(view,s),car=vehicle(view,s),camp=sites(view,s,lodge);
+ view.maskTex.needsUpdate=true;
+ return (dt=0)=>{car();animate(dt);camp()}
+}
+
+function lodge(b,x,base,z,decor,block){
+ const r=rng(311);
  const pick=a=>choose(a,r()),log=palette('774220 874822 884925 935328 9b572e a15f33'),
-   roof=palette('6a2821 84321e 91381f 9d4425 aa5023 bc5a2b'),
+   roof=dyes[decor],
    brown=0x4d2921,oak=0xbd783b,light=0xffc355,black=0x2b2124;
  const box=(x,y,z,w,h,d,c,k=WOOD)=>b.brick(x,y,z,w,h,d,c,k,true);
  const post=(x,y,z,h)=>box(x,y,z,.18,h,.18,brown);
- const base=height(house.x,house.z);
- b.local(house.x,base,house.z);
- view.shadow(house.x+.4,house.z+1.8,4.3,4,.78);
- view.shadow(house.x+.6,house.z+2,3.6,4,.62);
- obstacle.push({...house,w:3.04,h:2.23,top:base+4,floor:base-.2});
- box(0,-.29,0,6.18,.54,4.65,0x685043);
+ b.local(x,base,z);
+ block({x,z,w:3.04,h:2.23,top:base+4,floor:base-.7});
+ box(0,-.74,0,6.18,.99,4.65,0x685043);
  for(let j=0;j<13;j++){
    const y=.18+.208*j;
    for(const s of [-1,1]){
@@ -67,7 +137,7 @@ export function outpost(view){
    box(.824*s,1.63,2.59,.23,.33,.21,0xffdd78,LAMP);
    for(const y of [1.579,1.94])box(.824*s,y,2.59,.29,.066,.27,black);
    box(.824*s,1.75,2.478,.08,.367,.23,black);
-   obstacle.push({x:house.x+1.96*s,z:house.z+3.53,w:.96,h:.092,top:base+1.08,floor:base});
+   block({x:x+1.96*s,z:z+3.53,w:.96,h:.092,top:base+1.08,floor:base});
  }
  box(0,-.05,3.892,2.04,.157,.32,0xb37843);
  for(const x of [-2.32,-1.65,2.41])for(let i=0;i<(x< -2?2:1);i++){
@@ -81,18 +151,16 @@ export function outpost(view){
    if(j===3||j===6)box(x,y+.054,2.387,.059,.244,.076,0xffdeb0);
  }
  box(0,2.86,2.344,.31,.43,.185,0xd6a96a);
- b.reset();b.flush();
- truck(view,b);b.flush();view.maskTex.needsUpdate=true
+ b.reset()
 }
 
-function truck(view,b){
- const y=height(jeep.x,jeep.z),ink=0x201c22,dark=0x39342c,black=0x31282a,rubber=0x393235,
+function vehicle(view,s){
+ const node=group(view.scene,'지프'),hood=group(view.scene,'운전석');
+ const b=new Blocks(node,view.material,'지프');
+ const ink=0x201c22,black=0x31282a,rubber=0x393235,
  sage=0x777a43,olive=0x55582e,bright=0x9b9b5a,shade=0x353f24,brass=0xe4b060,tan=0xae6027;
  const box=(x,y,z,w,h,d,c,k=BARK)=>b.brick(x,y,z,w,h,d,c,k,true);
- b.local(jeep.x,y,jeep.z);
- obstacle.push({...jeep,w:2.14,h:.932,top:y+2.15,floor:y+.1});
- view.shadow(jeep.x+.42,jeep.z+.62,2.87,1.53,.62);
- view.shadow(jeep.x,jeep.z,2.44,1.033,.84);
+ b.local(0,0,0);
  box(0,.316,0,3.98,.27,1.66,ink);
  box(.03,.48,0,4,.61,1.72,olive);
  box(-.62,.924,0,2.74,.92,1.75,olive);
@@ -145,5 +213,34 @@ function truck(view,b){
    box(-.47,2.014,s*.263,.977,.272,.643,0x906438);
    box(-.47+s*.31,2.035,0,.083,.27,1.224,0x39241d)
  }
- b.reset()
+ b.flush();
+ const driver=new Blocks(hood,view.material,'보닛').local(0,0,0);
+ driver.brick(1.35,.84,0,1.37,.32,1.69,olive);
+ driver.brick(1.35,1.15,0,1.42,.06,1.73,sage);
+ for(const sign of [-1,1]){
+   driver.brick(1.43,1.201,sign*.724,1.19,.025,.042,bright);
+   driver.brick(.82,1.2,sign*.58,.22,.052,.098,black);
+   driver.brick(.85,1.2,sign*.8,.07,.71,.07,shade);
+ }
+ driver.brick(.79,1.13,0,.21,.15,1.66,black);
+ for(let j=-4;j<=4;j++)driver.brick(1.43+.05*j,1.21,0,.024,.018,.57,shade);
+ driver.flush();
+ // Three small linked circles keep the door clear at diagonal parking angles.
+ const hull=[-1.24,0,1.24].map(dx=>{
+   const part={x:0,z:0,r:.95,dx};obstacle.push(part);return part
+ });
+ return ()=>{
+   const car=s.journey.car,x=car.x/8,z=car.y/8,y=floorY(x,z),yaw=atan2(-car.hy,car.hx);
+   // The original dismount can place the player by either door or at the
+   // back. Keep a clear view when a diagonal parking angle overlaps a boot.
+   const dx=s.hero.x/8-x,dz=s.hero.y/8-z;
+   const inside=Math.abs(dx*cos(yaw)-dz*sin(yaw))<2.1&&Math.abs(dx*sin(yaw)+dz*cos(yaw))<1;
+   node.visible=!car.driving&&!inside;hood.visible=!!car.driving;
+   const model=car.driving?hood:node;
+   model.position.set(x,y,z);model.rotation.y=yaw;
+   for(const part of hull){
+     part.x=node.visible?x+part.dx*cos(yaw):-1e4;part.z=z-part.dx*sin(yaw);
+     part.floor=y+.23;part.top=y+2.04
+   }
+ }
 }

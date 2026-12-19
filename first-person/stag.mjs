@@ -1,9 +1,9 @@
-// 별등이 · a single sika buck for the Golden Marsh. Axes and scale match the hunter.
+// Sika and water deer. Axes and scale match the hunter.
 // +Y is up and +Z points from rump to nose. The origin stays between the hooves.
 import {V,group,vox,PI,TAU,sin,cos,sqrt,min,max,abs,mix} from '../art/hunter/voxel.mjs';
 const clamp=t=>min(1,max(0,t)),ease=t=>{const k=clamp(t);return k*k*(3-2*k)};
 const round=Math.round,fl=Math.floor,S=[-1,1];
-const C={
+const autumn={
  ebony:'211923',ink:'33202a', umber:'52292a',wood:'743429',walnut:'863a23',rust:'a54822',
  coat:'bd5725',cinnamon:'d46928',chestnut:'e58331',ginger:'f19943',honey:'ffb354',
  cream:'ffd292',butter:'ffe6ac',pale:'fff1ca',white:'fff9e5',blush:'e68865',
@@ -20,12 +20,12 @@ const section=(vals,p)=>{
 const dots=[[-16,32,1.45],[-12.7,34.5,1.15],[-10.5,29,1.18],[-14,25.5,1.05],
   [-8,34,1],[-8.5,24.5,1.25],[-1,25.6,.86],[1.6,33.1,1.28],[3.2,28.7,1.35],
   [7.4,34.3,1.2],[8.5,30.5,.95],[11.1,32.4,.82]];
-function flank(z,y){
+function flank(z,y,star,C){
  const dx=abs(z+4.5),dy=abs(y-30);
- if((dx<=.57&&dy<=4.1)||(dx<=3.95&&dy<=.55)||dx+dy<2.65)return dx+dy<2?C.white:C.butter;
+ if(star&&((dx<=.57&&dy<=4.1)||(dx<=3.95&&dy<=.55)||dx+dy<2.65))return dx+dy<2?C.white:C.butter;
  for(const [u,v,r] of dots)if(((z-u)/r)**2+((y-v)/(r*.88))**2<1.12)return y<v?C.cream:C.pale;
 }
-function barrel(chest){
+function barrel(chest,C,kind,coatID){
  const coat=vox(chest,'Copper_Pelt');
  const profile=[[-21,28,32,2],[-20,24,35,4.8],[-17,21,37,7.6],[-13,20,38,8.6],
    [-9,21,37.7,8.3],[-5,20.4,37.2,7.6],[-1,19.7,37.4,7.85],
@@ -44,7 +44,8 @@ function barrel(chest){
     if(z<-16&&y>22&&y<34&&u<(33-y)*.4+3.3)c=y>31?C.cream:y<25?C.pale:C.butter;
     if(z<-17&&y<31&&u>6.4)c=C.walnut;
     if(z>14&&u<5&&t<.7)c=t<.36?C.cream:C.honey;
-    const fleck=u>3.9&&flank(z+.5,y+.5);
+    const fleck=kind==='deer'&&u>3.9&&flank(z+.5,y+.5,coatID==='star',C);
+    if(coatID==='legend0'&&t>.74+.04*sin(z*.6)+.025*(n%3))c=t>.84?C.white:C.pale;
     coat.at(x,y,z,fleck||c);
    }
   }
@@ -56,7 +57,7 @@ function barrel(chest){
    .b(-1,-1,-9,1,1,-7,C.white).b(-2,1,-6,2,3,-3,C.ginger,1).build();
  return tail;
 }
-function mantle(chest){
+function mantle(chest,C){
  const neck=group(chest,'Neck',0,30.8,10.3),v=vox(neck,'Bib');
  for(let y=-3;y<=21;y++){
    const [w,b,f]=section([[-3,6.8,-6.5,7],[2,7,-7,8.3],[7,6.1,-6,7.8],
@@ -79,9 +80,10 @@ function mantle(chest){
 
 // Tapering beams in half-sized voxels, with a forward brow tine, a
 // shorter fork and pale worn tips. Every branch grows out of a beam cell.
-function crown(head,s){
+function crown(head,s,amber){
  const rack=vox(head,'Antler_'+(s>0?'L':'R'),0,0,0,.5);
- const shades=['663621','844726','a8622d','c7843b','e8a253','ffca77','ffe3a0'];
+ const shades=amber?['883705','bd570b','e77b0a','ff9a12','ffbe33','ffdb5d','fff9b8']:
+   ['663621','844726','a8622d','c7843b','e8a253','ffca77','ffe3a0'];
  const sweep=path=>{
   for(let j=1;j<path.length;j++){
    const a=path[j-1],b=path[j],steps=Math.ceil(3*Math.hypot(...b.slice(0,3).map((q,k)=>q-a[k])));
@@ -105,7 +107,7 @@ function crown(head,s){
  sweep([[11.7,15.9,-7.4,1.04,3.1],[14,17.7,-7.8,.86,4],[16.2,20.7,-8,.64,5],[16.7,22.6,-7.7,.49,6]]);
  rack.build(undefined,false);
 }
-function portrait(chest){
+function portrait(chest,C,kind,coatID){
  const skull=group(chest,'Poll'),f=vox(skull,'Forehead');
  // Broad forehead and a tapered muzzle, lighter eye rings and two glossy
  // inset eyes. The muzzle sits forward of the chin so it reads head on.
@@ -164,12 +166,18 @@ function portrait(chest){
     if(y>7&&y<16)v.at(-s*2,y,bend+1,C.blush);
     if(y>4&&y<10)v.at(s*(h-2),y,bend+1,C.butter);
    }
-   v.build();ears.push(ear);crown(skull,s);
+   v.build();ears.push(ear);
+   if(kind==='deer')crown(skull,s,coatID==='legend0');
+   else{
+    ear.scale.set(1.1,1.34,1);
+    vox(skull,'Fang_'+id,s*3.2,-4.3,9,.5).b(-1,-7,-1,1,1,1,C.white)
+      .b(-1,-9,-2,1,-5,0,C.butter).build();
+   }
  }
  return {skull,eyes,ears,jaw};
 }
 
-function buildLeg(rig,s,rear){
+function buildLeg(rig,s,rear,C){
  const id=(rear?'Rear':'Fore')+(s>0?'L':'R');
  const top=group(rig,'Top_'+id),bone=group(rig,'Bone_'+id),
        shank=group(rig,'Shank_'+id),hoof=group(rig,'Fetlock_'+id);
@@ -236,12 +244,27 @@ function stride(leg,chest,u,w,g,l,fold){
  hoof.position.copy(foot);hoof.rotation.set(w*lift*(.52-.65*swing)+l*(!rear&&s===-1?.4:0)+.31*fold,s*.08,0,'YXZ');
 }
 
-export function stag(){
- const rig=group(null,'Byeoldeungi'),chest=group(rig,'Chest');
- rig.scale.setScalar(.032);
- const tail=barrel(chest),neck=mantle(chest);
- const {skull,eyes,ears,jaw}=portrait(chest);
- const legs=[false,true].flatMap(rear=>S.map(s=>buildLeg(rig,s,rear)));
+// Build a single master per coat. Clones share the expensive voxel meshes,
+// while every animal keeps its own skeleton and animation clock.
+export function stag(kind,coatID){
+ const rig=group(null,kind),chest=group(rig,'Chest');
+ const [wood,walnut,coat,chestnut,cream]=Fauna.ramp(kind,coatID);
+ const C=coatID==='star'?autumn:{...autumn,wood,walnut,coat,chestnut,cream,
+   rust:walnut,cinnamon:coat,ginger:chestnut,honey:cream};
+ barrel(chest,C,kind,coatID);mantle(chest,C);
+ portrait(chest,C,kind,coatID);
+ for(const rear of [false,true])for(const s of S)buildLeg(rig,s,rear,C);
+ return rig
+}
+export function poseStag(rig){
+ const get=name=>rig.getObjectByName(name);
+ const chest=get('Chest'),neck=get('Neck'),skull=get('Poll'),jaw=get('Jaw'),tail=get('Flag');
+ const pair=n=>[get(n+'_R'),get(n+'_L')];
+ const eyes=pair('Eye'),ears=pair('Ear');
+ const legs=[false,true].flatMap(rear=>S.map(s=>{
+   const id=(rear?'Rear':'Fore')+(s>0?'L':'R');
+   return {s,rear,top:get('Top_'+id),bone:get('Bone_'+id),shank:get('Shank_'+id),hoof:get('Fetlock_'+id)}
+ }));
  function pose(t=0,w=0,g=0,a=0,look=0,cycle=t/1.5,lift=0,fold=0){
   const c=(cycle%1+1)%1,step=c*TAU,clock=TAU*t/6;
   const breath=sin(clock*2),earFlick=(q,center,d)=>Math.exp(-(((q-center)/d)**2));
@@ -263,12 +286,11 @@ export function stag(){
     const s=S[i],swivel=twitch*(i?.36:1)+earFlick(q,3.18,.11)*(i?1:.12);
     const ear=ears[i];
     ear.rotation.set(-.28-.12*w-.07*g+.19*a-.48*swivel,
-      s*(.34+.14*slow-.26*a+.80*swivel),-s*(.98+.09*slow-.25*a+.27*swivel),'YXZ');
-    eyes[i].scale.y=1-.95*max(earFlick(q,2.41,.065),earFlick(q,5.38,.076));
+      s*(.34+.14*slow-.26*a+.80*swivel),-s*((rig.name==='waterdeer'?.58:.98)+.09*slow-.25*a+.27*swivel),'YXZ');
+    eyes[i].scale.y=(1-.95*max(earFlick(q,2.41,.065),earFlick(q,5.38,.076)))*(1-.94*fold);
   }
   tail.rotation.set(-.68+.06*breath+.21*w*sin(2*step)+1.29*a+.61*twitch,.14*slow+.36*twitch,0,'YXZ');
   for(const b of legs)stride(b,chest,c,w,g,lift,fold);
-  rig.updateMatrixWorld(true);
  }
- pose();return {rig,pose,legs,tail,neck,skull,chest,eyes,ears,jaw};
+ return pose;
 }

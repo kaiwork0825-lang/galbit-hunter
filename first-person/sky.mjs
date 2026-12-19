@@ -65,6 +65,12 @@ export function panorama(index){
    if(l>1&&r()<.3+l*.04)pine(x,y+2,ink,3+r()**2*(l*4))
   }
  }
+ // Warm river mist is thickest at the foot of the last tree line.
+ const haze=g.createLinearGradient(0,H-59,0,H+11);
+ haze.addColorStop(0,p.low+'00');
+ haze.addColorStop(1,p.low+(night?'57':'82'));
+ line(0,H-59,w,h-H+59,haze);
+ glow(137,night?'18':'69');
  const t=new T.CanvasTexture(c);t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;return t
 }
 export function sky(uniforms){
@@ -72,11 +78,16 @@ export function sky(uniforms){
   vertexShader:`varying vec2 ndc; void main(){ndc=position.xy;gl_Position=vec4(position.xy,1.,1.);}`,
   fragmentShader:`
   uniform sampler2D horizon;uniform mat3 eye;uniform vec2 windowSize;
+  uniform vec4 weather;
+  uniform vec3 skyColor;
   varying vec2 ndc;
   void main(){
     vec3 dir=normalize(eye*vec3(ndc*windowSize,-1.));
     vec2 pos=vec2(.5+atan(dir.x,-dir.z)/6.2831853,1.-649./800.+asin(dir.y)*.509296);
     vec3 c=texture2D(horizon,pos).rgb;
+    c=mix(c,c*vec3(.57,.69,.84)+vec3(.045,.057,.095),weather.x);
+    c=mix(c,vec3(.74,.79,.79)*skyColor,min(.92,weather.y*1.07)*(1.-smoothstep(.06,.57,dir.y)));
+    c+=vec3(.13,.16,.19)*weather.w;
     gl_FragColor=vec4(c,1.);
   }`});
  const m=new T.Mesh(new T.PlaneGeometry(2,2),mat);m.frustumCulled=false;m.renderOrder=-999;return m

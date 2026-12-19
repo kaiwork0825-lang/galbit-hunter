@@ -2,6 +2,7 @@ import {max,hypot} from './land.mjs';
 import {speed} from './book.mjs';
 
 export function controls(field,v,game){
+ const {c,core}=game,panels=document.querySelector('#panels');
  const audio=window.MarshAudio,keys=new Set();
  const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
@@ -14,7 +15,7 @@ export function controls(field,v,game){
   if(!active())requested=false;
   field.style.cursor=!active()?'default':locked()?'none':'grab'
  }
- function pause(){if(active())setMode('menu')}
+ function pause(){if(active()){core.pause(true);setMode('menu')}}
  function lock(){
   if(ui.touch||locked())return;
   requested=true;
@@ -24,13 +25,35 @@ export function controls(field,v,game){
   }catch{fallback()}
  }
  function fallback(){
-  requested=false;
+  requested=false;ui.unavailable=true;
   if(active()&&!ui.touch)game.notice('마우스를 끌거나 방향키로 시점을 돌리세요.',3.6)
  }
  function start(reset=false){
-  if(reset)game.reset();
+  if(reset){game.reset();core.restart()}
+  else if(c.awaitDeparture)core.start();
+  else if(c.paused)core.pause(false);
+  sync();
   field.focus({preventScroll:true});audio.unlock();
-  setMode('play');lock()
+  if(!modal()){setMode('play');lock()}
+ }
+ function modal(){
+  return !!(c.tale.modal||c.book.opened||c.atlas.opened||c.journey.panel||c.journey.rest||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
+ }
+ function sync(){
+  ui.mute=c.muted;
+  if(c.awaitDeparture)return;
+  const wanted=modal()?'panel':c.paused?'menu':'play';
+  if(ui.mode!==wanted){
+   panels.hidden=wanted!=='panel';
+   if(wanted==='panel'){core.ui.sync();game.lower()}
+   setMode(wanted)
+  }
+ }
+ function command(k){
+  if(k==='menu'||k==='Escape'||k==='KeyP'){pause();return}
+  if(k==='KeyH'){ui.hide=!ui.hide;return}
+  if(k==='KeyK'&&c.tutorial){core.leaveLesson();game.reset();sync();return}
+  game.act(k==='map'?'KeyM':k);sync()
  }
  function menuAction(name){
    if(!name)return;
@@ -38,24 +61,25 @@ export function controls(field,v,game){
    const confirmed=ui.confirm;ui.confirm=false;
    switch(name){
     case 'resume':start();break;
-    case 'map':setMode('map');break;
+    case 'practice':
+     if(c.tutorial)core.leaveLesson();else core.startLesson();
+     game.reset();sync();lock();break;
     case 'reset':
-     if(confirmed||ui.mode==='result')start(true);
-     else ui.confirm=true;break;
-    case 'light':v.light((v.mode+1)%3);break;
+     if(confirmed)start(true);else ui.confirm=true;break;
     case 'quality':v.qualityMode((v.quality+1)%3);break;
     case 'sens':ui.sens=(ui.sens+1)%speed.length;break;
-    case 'sound':
-     audio.mute(ui.mute=!ui.mute);
-     if(!ui.mute){audio.unlock();game.sound('soundOn')}break;
+    case 'sound':core.toggleSound();break;
     case 'hide':ui.hide=!ui.hide;break;
     case 'size':
      if(document.fullscreenElement)document.exitFullscreen()?.catch(()=>{});
      else document.documentElement.requestFullscreen?.()?.catch(()=>{});break;
+    default:
+     if(name.startsWith('Key')){core.pause(false);command(name)}
    }
  }
  document.addEventListener('pointerlockchange',()=>{
    if(locked()){
+    ui.unavailable=false;
     if(!requested||!active()){document.exitPointerLock();return}
     field.style.cursor='none';drag=null;
    }else if(requested&&active()){
@@ -66,33 +90,30 @@ export function controls(field,v,game){
  document.addEventListener('fullscreenchange',()=>{ui.dirty=true});
  window.addEventListener('blur',pause);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
- const responds=new Set(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','KeyC','KeyR','KeyF','KeyM','KeyH','ShiftLeft','ShiftRight',
-  'ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape','Space','Enter','KeyP','KeyZ']);
  window.addEventListener('keydown',ev=>{
    const k=ev.code;
-   if(ev.altKey||ev.metaKey||ev.ctrlKey||!responds.has(k))return;
+   if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt'))return;
+   if(ui.mode==='panel'){
+    core.onKey(ev);sync();
+    if(active())lock();
+    return
+   }
+   if(!/^(Key[A-Z]|Arrow\w+|Escape|Space|Enter|Alt\w+|Shift\w+)$/.test(k))return;
    ev.preventDefault();
    if(ev.repeat)return;
    if(ui.mode==='ready'){
-    if(k==='Enter'||k==='Space'||k==='KeyW'){start();if(k!=='KeyW')return}
-    else{if(k==='Escape')setMode('menu');return}
+    if(k==='Enter'||k==='Space'||k==='KeyW')start();
+    return
    }
-   if(k==='Escape'||k==='KeyP'){
-    if(performance.now()-leave<200||ui.mode==='result')return;
-    if(active())pause();else start();return
-   }
-   if(ui.mode==='result'){if(k==='Enter'||k==='Space')start(true);return}
-   if(k==='KeyM'){if(ui.mode==='map')start();else if(!game.s.skin)setMode('map');return}
+   if((k==='Escape'||k==='KeyP')&&performance.now()-leave<220)return;
    if(!active()){
-    if(k==='Enter')start();return
+    if(['Escape','KeyP','Enter'].includes(k))start();
+    return
    }
    keys.add(k);
-   if(k==='KeyH'){ui.hide=!ui.hide;return}
-   if(k==='KeyZ')game.act('aim');
-   else if(k==='Space')game.act(game.s.skin?'KeyE':'fire');
-   else game.act(k)
+   if(!['KeyW','KeyA','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow')&&!k.startsWith('Shift'))command(k)
  });
- window.addEventListener('keyup',ev=>keys.delete(ev.code));
+ window.addEventListener('keyup',ev=>{keys.delete(ev.code);sync()});
  function at(ev){
   const r=field.getBoundingClientRect();
   return {x:(ev.clientX-r.left)*960/r.width,y:(ev.clientY-r.top)*540/r.height,id:ev.pointerId}
@@ -105,13 +126,11 @@ export function controls(field,v,game){
    const a=at(ev),id=find(a);
    if(game.s.skin){game.act('KeyE');return}
    if(id){
-     if(id==='menu')pause();
-     else if(id==='map')setMode('map');
-     else if(id==='shift'){
+     if(id==='shift'){
       ui.shift=!ui.shift;
-      if(ui.shift&&!game.s.aiming){game.s.track=false;game.s.crouch=false}
+      if(ui.shift&&!game.s.aiming){if(c.tracking)core.key('KeyQ');game.s.crouch=false}
      }
-     else {if(id==='aim'||id==='KeyC'||id==='KeyQ')ui.shift=false;game.act(id)}
+     else {if(id==='aim'||id==='KeyC'||id==='KeyQ')ui.shift=false;command(id)}
      return
    }
    field.setPointerCapture(ev.pointerId);
@@ -124,11 +143,18 @@ export function controls(field,v,game){
   ev.preventDefault();game.act(ev.deltaY<0?'closer':'wider')
  },{passive:false});
  field.addEventListener('pointerdown',ev=>{
+   if(panels.contains(ev.target)){
+    sync();
+    if(active())lock();
+    return
+   }
    ev.preventDefault();
    ui.touch=ev.pointerType==='touch'||ev.pointerType==='pen';
+   c.pointer.touch=ui.touch;
    if(ui.mode==='ready'){start();return}
    if(!active()){menuAction(find(at(ev)));return}
    if(ui.touch){touchDown(ev);return}
+   if(!locked()&&!requested&&field.requestPointerLock&&!ui.unavailable)lock()
    if(ev.button===2){game.act('aim');return}
    if(ev.button!==0)return;
    if(game.s.skin){game.act('KeyE');return}
@@ -143,7 +169,7 @@ export function controls(field,v,game){
    if(active()&&locked()&&!ui.touch&&Math.abs(ev.movementX)<1600&&Math.abs(ev.movementY)<1200)mouse(ev.movementX,ev.movementY)
  });
  field.addEventListener('pointermove',ev=>{
-   if(locked())return;
+   if(locked()||ui.mode==='panel')return;
    const a=at(ev);
    if(!active()){
     const hover=find(a);if(hover!==ui.hover){ui.hover=hover;ui.dirty=true}
@@ -179,5 +205,5 @@ export function controls(field,v,game){
    return {x:down('KeyD')-down('KeyA')+ui.move.x,z:down('KeyW')-down('KeyS')+ui.move.z,
     shift:ui.shift||keys.has('ShiftLeft')||keys.has('ShiftRight')}
  }
- return {ui,input,setMode,start}
+ return {ui,input,setMode,start,sync}
 }

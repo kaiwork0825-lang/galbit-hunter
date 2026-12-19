@@ -1,10 +1,9 @@
 import {V} from '../art/hunter/voxel.mjs';
-import {sin,cos,PI,tau,atan2,angle,abs,distance,clamp,smooth,min,round,floor,jeep,clues,height} from './land.mjs';
+import {PI,atan2,angle,abs,distance,clamp,round,height} from './land.mjs';
 import {gold,paper,muted,brass,ivory,red,ink,lens} from './paint.mjs';
-import {range,focusRange} from './hunt.mjs';
+import {world} from './hunt.mjs';
 
 const directions=['북','북동','동','남동','남','남서','서','북서'];
-const heading=u=>directions[(8+round(u*4/PI))%8];
 const format=n=>round(n)+' m';
 function compass(p,s,goal){
  const {g,rect,text,diamond}=p,c=480,y=23;
@@ -25,6 +24,10 @@ function compass(p,s,goal){
  if(goal){
    const a=angle(atan2(goal.x-s.x,s.z-goal.z)-s.yaw);
    const u=clamp(a*115,-126,126);
+   if(abs(a)>1.1)for(let i=0;i<5;i++){
+    const x=c+Math.sign(a)*(141-i);
+    rect(x,26-i,2,2*i+1,gold)
+   }
    diamond(c+u,26,5,ink);diamond(c+u,26,4,gold);diamond(c+u,26,1,'#9d5022')
  }
 }
@@ -51,102 +54,29 @@ function rounds(p,s,x,y){
  text(s.reload?'장전':s.ammo,x+88,y+17,s.reload?12:17,ivory,'center',true);
  if(s.reload)bar(x+3,y+31,104,1-s.reload/1.68,gold,2)
 }
-function check(p,s,mobile){
- const {g,rect,text,bar,plaque,ring,key,vignette,bevel}=p,k=s.skin;
- const c=k.checks.find(c=>c.ready&&c.result===null);
- const x=480,y=263;
- vignette(.81);
- if(c){
-  const t=(k.elapsed-c.start)/1.31,a=t*tau-PI/2,b=c.goal*tau-PI/2;
-  ring(x,y,45,90,0,tau,'#170f16bb');ring(x,y,87,5,0,tau,ink);
-  ring(x,y,87,2,0,tau,ivory);
-  ring(x,y,80,1,0,tau,'#d0b37d');
-  ring(x,y,81,14,b-.103*tau,b+.103*tau,ivory);
-  ring(x,y,81,11,b-.098*tau,b+.098*tau,'#df9533');
-  ring(x,y,81,15,b-.031*tau,b+.031*tau,ivory);
-  for(let l=48;l<101;l++){
-   const w=1+floor((l-45)/16);rect(x+cos(a)*l-w/2,y+sin(a)*l-w/2,w,w,'#ff4b30')
-  }
-  plaque(x-23,y-20,46,41,true);text(mobile?'터치':'E',x,y+1,mobile?14:22,ivory,'center',true)
- }else if(k.tip>0)text(k.msg,x,y,20,gold,'center',true,2);
- plaque(302,36,356,81,false,true);
- text('무두질',480,57,16,gold,'center',true);
- bar(330,72,300,k.elapsed/10,gold,6);
- const tip=k.elapsed>9.38?'가죽을 접어 배낭에 넣는 중…':'바늘이 흰 구간에 올 때 '+(mobile?'화면을 터치하세요':'E를 누르세요');
- text(tip,480,96,13,paper,'center')
-}
-function marker(p,v,s,goal,label){
+function marker(p,v,s,goal,label,lift=.63){
  if(!goal)return;
- const a=V(goal.x,height(goal.x,goal.z)+.63,goal.z);
+ const a=V(goal.x,height(goal.x,goal.z)+lift,goal.z);
  if(a.clone().sub(v.eye.position).dot(v.eye.getWorldDirection(V()))<=0)return;
  a.project(v.eye);
  if(abs(a.x)>.88||abs(a.y)>.79)return;
  const x=480+round(a.x*480),y=round(270-270*a.y);
  const {text,bevel,diamond}=p;
  diamond(x,y,7,ink);diamond(x,y,5,gold);diamond(x,y,2,ink);
- if(distance(s,goal)>3.17){
-   const caption=label+'  '+format(distance(s,goal)),w=caption.length*9+18;
+ if(distance(s,goal)>3.17||lift>1){
+   const caption=label+(distance(s,goal)>3.17?'  '+format(distance(s,goal)):''),w=caption.length*9+18;
    bevel(x-w/2,y-32,w,19,'#251711bf');
    text(caption,x,y-22,12,ivory,'center',true)
  }
 }
-export function goalFor(s,d){
- if(d.packed)return {point:jeep,name:'지프로 복귀',label:'지프'};
- if(d.dead)return {point:d,name:'별등이 무두질',label:'별등이'};
- if(d.escaped){
-  const p=d.trail[d.point];
-  return p?{point:p,name:'새 발자국 추적',label:'발자국'}:
-   {point:d.run?d.trail.at(-1):d.mark,name:'별등이 찾기',label:'마지막 위치'}
- }
- const p=clues.find(a=>!s.clues.includes(a));
- return p?{point:p,name:'흔적 조사  '+s.clues.length+'/3',label:p.kind==='hair'?'흰 털':'발자국'}:
-   {point:d,name:'흰 별무늬 사슴 사냥',label:'별등이'}
-}
 export function overlay(p,v,game,ui){
- const {g,rect,plaque,diamond,text,vignette,bar,key,bevel}=p,{s,d}=game;
+ const {g,rect,plaque,diamond,text,vignette,bar,key,bevel}=p,{s,c}=game;
  const ready=ui.mode==='ready',mobile=ui.touch;
  const no=ui.hide&&ui.mode==='play';s.noHud=no;
- const goal=goalFor(s,d),brief=goal.name;
  g.clearRect(0,0,960,540);
- vignette(.17+s.focus*.38+s.tracking*.71,105,548,'#170f16');
- if(s.tracking>.01)rect(0,0,960,540,'rgba(24,15,24,'+.22*s.tracking+')');
+ vignette(.17+s.focus*.38+s.tracking*.66,105,548,'#170f16');
+ if(s.tracking>.01)rect(0,0,960,540,'rgba(24,15,24,'+.16*s.tracking+')');
  if(s.pop>.04)rect(0,0,960,540,'rgba(255,211,117,'+.72*s.pop+')');
- if(s.skin){check(p,s,mobile);return}
- if(s.aim>.55){
-  const color=s.hit?(s.range>range?'#ff5b38':s.range>focusRange?'#ffe258':'#76ff9f'):'#ffe4b5';
-  lens(p,s,color,mobile);
-  const closing=smooth(.55,.706,s.aim)*(1-smooth(.706,.91,s.aim));
-  if(closing>.01){
-   vignette(closing,8,305,'#0e0d12');
-   rect(0,0,960,540,'rgba(14,13,18,'+.78*closing+')')
-  }
-  if(!no&&s.aim>.88&&!mobile)rounds(p,s,815,474);
-  return
- }
- if(no||s.done||ui.mode==='map'||ui.mode==='menu')return;
- if(!ready){
-   const point=d.dead?goal.point:s.track&&distance(s,goal.point)>3.6?goal.point:null;
-   compass(p,s,point);
-   if(d.dead&&distance(s,goal.point)>2.75||s.track&&(!d.escaped&&s.clues.length<3||d.escaped))
-    marker(p,v,s,goal.point,goal.label);
-   if(!s.stowed&&s.tracking<.4){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
- }
- // Keep the details away from the sight line and the near riverbank.
- if(!mobile||!ui.playing){
-   const u=18,y=18;
-   if(!ready){
-    const label=d.packed?'별등이 가죽  ·  '+s.quality:d.dead?'사냥한 별등이':'별등이의 흔적';
-    plaque(u,y,195,62);
-    antler(p,u+21,y+19);
-    text(label,u+38,y+20,14,gold,'left',true);
-    text(brief,u+13,y+43,13,paper);
-    if(d.dead||d.escaped||s.clues.length===3){
-     text(format(distance(s,goal.point)),u+182,y+43,12,muted,'right')
-    }else if(!s.entered&&s.spent<14){
-     text('Q  추적',u+181,y+43,12,muted,'right')
-    }
-   }
- }else text(brief,16,24,15,paper,'left',true,1);
  if(ready){
   const cx=480;
   const shade=g.createLinearGradient(0,389,0,540);
@@ -157,38 +87,124 @@ export function overlay(p,v,game,ui){
   text('갈빛 사냥꾼  ·  1인칭',x+44,y+38,11,gold);
   plaque(cx-99,441,198,42,ui.hover==='start',true);
   diamond(cx-76,462,3,gold);diamond(cx+76,462,3,gold);
-  text(mobile?'터치해서 시작':'클릭해서 시작',cx,463,17,ivory,'center',true,1);
+  text(c.resuming?'이어하기':mobile?'터치해서 시작':'클릭해서 시작',cx,463,17,ivory,'center',true,1);
   text(mobile?'왼쪽은 이동   ·   오른쪽은 시점':'WASD  이동     ·     마우스  시점     ·     Esc  조작법',cx,505,13,paper,'center',false,1);
   return
  }
+
+ if(ui.mode!=='play')return;
+ if(c.work){
+  game.core.render();
+  g.drawImage(document.getElementById('game'),0,0,960,540);return
+ }
+ function message(t,y=404,color=paper){
+  if(!t)return;
+  g.font='14px Galmuri';const w=Math.min(706,g.measureText(t).width+35);
+  bevel(480-w/2,y-15,w,30,'#211816eb');
+  text(t,480,y+1,14,color,'center',false,1,w-20)
+ }
+ const job=Requests.job(c),ticket=Requests.ongoing(c),q=c.quest,t=c.tale;
+ if(s.aim>.55){
+  const reason=c.hover&&(Requests.locked(c,c.hover)||(Quests.locked(c,c.hover)?'먼저 단서를 모두 조사하세요.':''));
+  const color=c.lens?.glass?'#a6e7bb':reason?'#ffb071':c.band?.color||paper;
+  lens(p,s,color,mobile);
+  if(!no&&s.aim>.86){
+   if(!mobile&&!c.lens?.glass)rounds(p,s,815,474);
+   const a=Requests.owner(c,c.hover);
+   const watch=a&&Requests.job(c,a).type==='watch';
+   if(watch&&a.watch)bar(405,144,150,a.watch/2,gold,5);
+   message(c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:watch?Requests.status(c,a):reason||c.lens?.glass&&'쌍안경으로 관찰 중',385);
+  }
+  return
+ }
+ if(no)return;
+ const inMarsh=t.guided&&t.q.chapter===0;
+ const goal=objective(c,inMarsh,job,ticket);
+ const point=world(goal.point);
+ compass(p,s,point);
+ if(s.down<.5&&!s.stowed&&!c.journey.mounted){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
+ if(!c.tutorial)for(const a of Villagers.folks.slice(0,3)){
+  if(Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
+ }
+ if(point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
+  marker(p,v,s,point,goal.label,goal.point.village?2:.56);
+ const left=16,top=16;
+ plaque(left,top,273,61);
+ antler(p,36,36);
+ text(goal.title,54,36,15,gold,'left',true,0,point?162:217);
+ if(point)text(format(distance(s,point)),274,36,13,muted,'right');
+ text(goal.line,30,59,goal.line.length>22?11:13,paper,'left',false,0,245);
+ if(!c.tutorial&&(job||inMarsh||c.fieldDone)&&!c.frontier.settled){
+  const sub=c.fieldDone?'B  거래     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':inMarsh&&!mobile?'Y  안내 전환':'Q  흔적 추적');
+  bevel(20,80,265,25,'#221411c7');text(sub,152,93,13,ivory,'center',false,1,250)
+ }
+ const hp=c.frontier.health,car=c.journey.car;
  if(!mobile){
-   if(!s.stowed)rounds(p,s,832,489);
-   if(s.stamina<.99||s.run>.1)bar(24,507,133,s.stamina,s.tired?red:gold);
-   if(s.track||s.crouch){
-    const m=s.track?(s.crouch?'은신  ·  추적':'흔적 추적'):'은신 중';
-    bevel(18,465,104,28,'#251610cf');diamond(32,479,3,s.track?red:gold);
-    text(m,78,480,13,paper,'center',true)
-   }
+  const period={dawn:'새벽',day:'낮',night:'밤',dusk:'해질녘'}[Fauna.period(c)];
+  bevel(743,16,201,48,'#211615d6');
+  text(c.region,756,31,13,gold,'left',true);
+  text(period+' · '+c.weather.name,930,31,12,paper,'right');
+  text(c.tutorial?'K  연습 건너뛰기':'M 지도    N 의뢰    L 이야기',843,51,12,paper,'center');
+  if(car.driving){
+   bevel(766,479,176,43,'#211615db');
+   text('지프     연료 '+round(car.fuel*100)+'%',855,494,14,gold,'center',true);
+   bar(779,509,149,car.fuel,gold,5)
+  }else if(!s.stowed&&s.down<.9)rounds(p,s,832,489);
+  if(s.stamina<.99||s.run>.1)bar(24,515,151,s.stamina,s.tired?red:gold);
+  if(s.track||s.crouch||c.returning){
+   const m=c.returning?'본부 복귀 중':s.track?(s.crouch?'은신  ·  추적':'흔적 추적'):'은신 중';
+   bevel(18,470,117,28,'#251610cf');diamond(32,484,3,s.track?red:gold);
+   text(m,84,485,13,paper,'center',true)
+  }
  }
- if(d.alerted&&!d.dead){
-   const a=angle(atan2(d.x-s.x,s.z-d.z)-s.yaw);
-   const label=(d.run?'달아나는 중':'경계 중')+'  ·  '+heading(s.yaw+a);
-   bevel(406,49,148,28,'#211616c9');text(label,480,64,13,red,'center',true);
-   if(!d.run)bar(415,75,130,d.fear,red,2)
+ const danger=c.threat?.alive,need=c.meals.hungry||c.meals.thirsty;
+ if(hp<100||c.warmth<.96||need||danger){
+  const info=(danger?'위험   ':'')+'체력 '+round(hp)+'   체온 '+round(c.warmth*100)+'   포만 '+round(c.meals.fullness)+'   수분 '+round(c.meals.hydration);
+  message(info,125,hp<40||danger?red:paper)
  }
- if(s.note){
-   const w=min(556,s.note.text.length*13+46);
-   g.save();g.globalAlpha=clamp(s.note.life*4);
-   bevel(480-w/2,382,w,33,'#211816e3');text(s.note.text,480,399,14,paper,'center',false,1);
-   g.restore()
- }
- if(s.near&&!s.gather&&s.aim<.24){
-   const n=s.near,w=n.text.length*14+66;
-   plaque(480-w/2,446,w,36,false);
+ if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
+ const prog=c.reading?.progress||t.search?.progress;
+ if(prog>0&&prog<1)bar(425,322,110,prog,gold);
+ if(c.reward){
+  const item=c.reward;
+  message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
+ }else if(c.meals.noticeTime>0)message(c.meals.notice,390);
+ else if(c.hintTime>0)message(c.alert,390);
+ else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
+ else if(c.tracking||c.reading||q.readTime>0){
+  const [a,b]=Trails.message(c);
+  message(b,390);
+  if(c.tracking||c.reading)message(a,359,gold)
+ }else if(c.meals.action)message('준비 중…',390);
+ else if(c.meals.source&&!mobile)message('F   물 마시기     ·     T   수통 채우기',390);
+ if(s.near){
+   const w=s.near.length*14+66;
+   plaque(480-w/2,446,w,36);
    if(!mobile)key('E',480-w/2+23,464);
-   text(n.text+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
-   if(s.observe>0)bar(482-w/2,480,w-4,s.observe/.82,gold,3)
- }else if(s.spent<12&&!s.entered&&!s.aimed&&!s.note&&!mobile&&!d.dead){
-   bevel(344,462,272,25,'#1e1513c9');text('Q   흔적 추적      ·      우클릭   조준',480,475,13,paper,'center')
+   text(s.near+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
+ }else if(!mobile&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
+}
+
+function objective(c,story,job,ticket){
+ const t=c.tale,q=c.quest;
+ if(c.tutorial){
+  const a=Tutorial.instruction(c);
+  return {title:a.title,line:a.text,point:Tutorial.goal(c),label:a.title}
  }
+ if(c.returning||c.fieldDone)return {title:'남쪽 야영지',line:c.fieldDone?'사냥을 마치고 다음 기록으로':'이동 키로 자동 복귀 중단',point:c.camp,label:'본부'};
+ if(story){
+  const n=t.current,point=t.lead();
+  return {title:'1장  ·  '+n.name,point,label:point?.name||n.name,
+   line:({reed:'갈대 나루에서 수진 만나기',meal:'보리에게 고기 전달 또는 노 손질',pages:'묵은 불자리와 찢어진 천막 찾기',first:'붉은 발자국과 수첩 대조하기'})[n.id]}
+ }
+ if(job){
+  const point=Requests.next(c);
+  return {title:job.name,point,label:point.contact?point.place:point.sign||point.place,
+    line:Requests.guide(c,true,ticket)}
+ }
+ const pin=Requests.pin(c);
+ if(pin&&!pin.zone)return {title:pin.name,point:Villagers.spot(pin),line:pin.who+'에게 의뢰 받기',label:pin.who};
+ if(c.frontier.settled)return {title:'황금 습지',line:'N  주민 의뢰    ·    L  이야기',point:Villagers.folks[0],label:'갈대 나루'};
+ const point=Quests.next(q)||c.camp;
+ return {title:q.name+'  ·  '+Quests.status(q),point,line:q.done?'X  본부 복귀':Quests.guide(c),label:point.sign||'본부'}
 }

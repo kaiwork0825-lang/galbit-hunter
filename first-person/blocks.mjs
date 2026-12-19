@@ -24,7 +24,9 @@ export class Blocks{
   this.cells=new Map();this.meshes=[];this.transform=null;
  }
  chunk(x,z){
-  const key=floor(x/this.size)*4096+floor(z/this.size);
+  // Streaming tiles already partition their geometry by root position.
+  // size=0 keeps overhanging leaves and straw in the same draw call.
+  const key=this.size?floor(x/this.size)*4096+floor(z/this.size):0;
   let a=this.cells.get(key);
   if(!a){a={pos:[],n:[],c:[],i:[],w:[]};this.cells.set(key,a)}
   return a
