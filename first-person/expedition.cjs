@@ -20,8 +20,31 @@ function simulation(s){
  s=patch(s,'const barrier=Districts.boundary(scene,nx,ny);','const barrier=border(scene,nx,ny);');
  s=patch(s,'&&Districts.allowed(scene,nx,p.y)','&&allowed(nx,p.y)');
  s=patch(s,'&&Districts.allowed(scene,p.x,ny)','&&allowed(p.x,ny)');
- s=patch(s,'if(tracking)speed*=.5;', 'if(tracking)speed*=.5; if(scene.lens)speed*=.35;');
+ // The field uses eight source pixels per metre. Apply the demo's pace once,
+ // before the original collision and injury checks. Driving has its own clock.
+ s=edit(s,"    const run=(held('Shift')", '    if(scene.frontier.injury>0)speed',`
+    const careful=p.sneak||scene.tracking,aiming=scene.lens||scene.lowering;
+    const run=held('Shift')&&hypot(x,y)>.08&&!p.exhausted&&!careful&&!aiming&&
+      !scene.reading&&!scene.approach&&!scene.returning;
+    const pace=aiming?1.15:careful?1.46:run?5.43:2.92;
+    const stride=run?1.18:careful?.72:.89;
+    let speed=scene.returning?65*(water?.69:1):8*pace*(water?.67:1);
+ `);
+ s=patch(s,'*(run?.206:.245);','*Math.PI/(8*stride);');
+ s=patch(s,"if(!p.sneak)fx(wet?'splash':'step',p.x,tracking);","fx(wet?'splash':'step',undefined,!!(careful||aiming));");
+ s=edit(s,'  // Rest starts after a short delay.', '  function moveDir()',`
+  function stamina(dt){
+    const p=hero;
+    const rate=p.running?-.106*(scene.meals.thirsty?1.55:1)*Gear.power(scene,'pack'):
+      .108*(scene.meals.hungry?.52:1);
+    p.stamina=clamp(p.stamina+dt*rate,0,1);
+    p.exhausted=p.stamina===0||p.exhausted&&p.stamina<.31;
+  }`);
  s=patch(s,'const wantFocus=scene.lens&&focusKey&&!scene.lens.shot;', 'const wantFocus=scene.lens&&focusKey&&!scene.wind;');
+ s=patch(s,'scene.focus=clamp(scene.focus+(wantFocus?real/1.15:-real/.68),0,1);',
+   'scene.focus+=((wantFocus?1:0)-scene.focus)*(1-Math.exp(-real*(wantFocus?4.5:6)));');
+ s=patch(s,'      playerStep(real);\n      stamina(real);',
+   '      const travelTime=real*(1-.68*scene.focus);\n      playerStep(travelTime);\n      stamina(travelTime);');
  s=patch(s,'if(scene.lens&&Lens.advance(scene,real))closeLens();','');
 
  // The WebGL field replaces paintField, the cursor-based shot and the overhead
@@ -55,6 +78,7 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
+  if(file==='storyfilm.js')s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
   if(file==='marsh.js'){
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');
     s=patch(s,'herbSlot(x,y,s);','herbSlot(x,y,s);herbs.at(-1).flower=f;');

@@ -7,34 +7,38 @@ export function controls(field,v,game){
  const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
  const active=()=>ui.mode==='play',locked=()=>document.pointerLockElement===field;
- let requested=false,drag=null,leave=-1000;
+ // Capture on the start gesture, before the opening film can outlast
+ // browser activation. All interactive panels need their ordinary cursor.
+ const opening=()=>ui.mode==='panel'&&c.tale.modal?.film==='prologue'&&!c.tale.modal.replay;
+ const wantsMouse=()=>!ui.touch&&(active()||opening());
+ let pending=false,captured=false,leave=-1000;
  function setMode(mode){
   ui.mode=mode;ui.playing=active();ui.dirty=true;ui.confirm=false;ui.hover=null;
-  keys.clear();ui.shift=false;ui.move.x=ui.move.z=0;ui.look=ui.stick=drag=null;
-  if(!active()&&locked())document.exitPointerLock();
-  if(!active())requested=false;
-  field.style.cursor=!active()?'default':locked()?'none':'grab'
+  keys.clear();ui.shift=false;ui.move.x=ui.move.z=0;ui.look=ui.stick=null;
+  field.style.cursor=active()?'none':'default';
+  if(wantsMouse()){
+   field.focus({preventScroll:true});
+   lock()
+  }else releaseMouse()
  }
  function pause(){if(active()){core.pause(true);setMode('menu')}}
+ function releaseMouse(){
+  captured=false;
+  if(locked())document.exitPointerLock()
+ }
  function lock(){
-  if(ui.touch||locked())return;
-  requested=true;
+  if(!wantsMouse()||pending||locked()||!field.requestPointerLock||document.hidden)return;
+  pending=true;
   try{
-   if(!field.requestPointerLock)return fallback();
    field.requestPointerLock()?.catch(fallback)
   }catch{fallback()}
  }
- function fallback(){
-  requested=false;ui.unavailable=true;
-  if(active()&&!ui.touch)game.notice('마우스를 끌거나 방향키로 시점을 돌리세요.',3.6)
- }
+ function fallback(){pending=false}
  function start(reset=false){
   if(reset){game.reset();core.restart()}
   else if(c.awaitDeparture)core.start();
   else if(c.paused)core.pause(false);
-  sync();
-  field.focus({preventScroll:true});audio.unlock();
-  if(!modal()){setMode('play');lock()}
+  sync();audio.unlock()
  }
  function modal(){
   return !!(c.tale.modal||c.book.opened||c.atlas.opened||c.journey.panel||c.journey.rest||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
@@ -63,7 +67,7 @@ export function controls(field,v,game){
     case 'resume':start();break;
     case 'practice':
      if(c.tutorial)core.leaveLesson();else core.startLesson();
-     game.reset();sync();lock();break;
+     game.reset();sync();break;
     case 'reset':
      if(confirmed)start(true);else ui.confirm=true;break;
     case 'quality':v.qualityMode((v.quality+1)%3);break;
@@ -79,11 +83,12 @@ export function controls(field,v,game){
  }
  document.addEventListener('pointerlockchange',()=>{
    if(locked()){
-    ui.unavailable=false;
-    if(!requested||!active()){document.exitPointerLock();return}
-    field.style.cursor='none';drag=null;
-   }else if(requested&&active()){
-    leave=performance.now();pause()
+    pending=false;
+    if(!wantsMouse()){releaseMouse();return}
+    captured=true;
+   }else if(captured){
+    captured=false;
+    if(active()){leave=performance.now();pause()}
    }
  });
  document.addEventListener('pointerlockerror',fallback);
@@ -95,7 +100,6 @@ export function controls(field,v,game){
    if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt'))return;
    if(ui.mode==='panel'){
     core.onKey(ev);sync();
-    if(active())lock();
     return
    }
    if(!/^(Key[A-Z]|Arrow\w+|Escape|Space|Enter|Alt\w+|Shift\w+)$/.test(k))return;
@@ -111,6 +115,7 @@ export function controls(field,v,game){
     return
    }
    keys.add(k);
+   if(!locked()&&/^(Key[WASD]|Arrow)/.test(k))lock();
    if(!['KeyW','KeyA','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow')&&!k.startsWith('Shift'))command(k)
  });
  window.addEventListener('keyup',ev=>{keys.delete(ev.code);sync()});
@@ -145,28 +150,29 @@ export function controls(field,v,game){
  field.addEventListener('pointerdown',ev=>{
    if(panels.contains(ev.target)){
     sync();
-    if(active())lock();
     return
    }
    ev.preventDefault();
    ui.touch=ev.pointerType==='touch'||ev.pointerType==='pen';
    c.pointer.touch=ui.touch;
+   if(opening()&&locked()){
+    if(ev.button===0){core.key('Enter');sync()}
+    return
+   }
    if(ui.mode==='ready'){start();return}
    if(!active()){menuAction(find(at(ev)));return}
    if(ui.touch){touchDown(ev);return}
-   if(!locked()&&!requested&&field.requestPointerLock&&!ui.unavailable)lock()
+   if(!locked())lock();
    if(ev.button===2){game.act('aim');return}
    if(ev.button!==0)return;
    if(game.s.skin){game.act('KeyE');return}
-   if(locked())game.act('fire');
-   else{
-     field.setPointerCapture(ev.pointerId);
-     drag={...at(ev),length:0};field.style.cursor='grabbing'
-   }
+   if(game.s.aiming)game.act('fire')
  });
  function mouse(x,y){game.look(x*.00213*speed[ui.sens],y*.00213*speed[ui.sens])}
  document.addEventListener('mousemove',ev=>{
-   if(active()&&locked()&&!ui.touch&&Math.abs(ev.movementX)<1600&&Math.abs(ev.movementY)<1200)mouse(ev.movementX,ev.movementY)
+   // Relative motion also works without a held button while lock is pending
+   // or unavailable in an embedded browser.
+   if(active()&&!ui.touch&&Math.abs(ev.movementX)<1600&&Math.abs(ev.movementY)<1200)mouse(ev.movementX,ev.movementY)
  });
  field.addEventListener('pointermove',ev=>{
    if(locked()||ui.mode==='panel')return;
@@ -174,10 +180,6 @@ export function controls(field,v,game){
    if(!active()){
     const hover=find(a);if(hover!==ui.hover){ui.hover=hover;ui.dirty=true}
     field.style.cursor=hover?'pointer':'default';return
-   }
-   if(drag?.id===a.id){
-    const dx=a.x-drag.x,dy=a.y-drag.y;
-    mouse(dx*1.7,dy*1.7);drag={...a,length:drag.length+hypot(dx,dy)}
    }
    if(ui.look?.id===a.id){
     mouse((a.x-ui.look.x)*1.92,(a.y-ui.look.y)*1.92);ui.look=a
@@ -190,10 +192,6 @@ export function controls(field,v,game){
  const release=ev=>{
   if(ui.stick?.id===ev.pointerId){ui.stick=null;ui.move.x=ui.move.z=0}
   if(ui.look?.id===ev.pointerId)ui.look=null;
-  if(drag?.id===ev.pointerId){
-    if(drag.length<4&&ev.type==='pointerup')game.act('fire');
-    drag=null;field.style.cursor='grab'
-  }
  };
  for(const event of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(event,release);
  function input(dt){

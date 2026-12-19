@@ -152,6 +152,7 @@ export function hunt(view,core){
   if(hold&&s.focus<.018)sound('focus');
   s.breath=clamp(s.breath+dt*(hold?-.151:.215));s.exhausted=s.breath===0||s.exhausted&&s.breath<.45;
   c.wind=s.exhausted;
+  c.lowering=!c.lens&&s.aim-dt*3.26>.3;
   c.axis=[(x*cos(s.yaw)+z*sin(s.yaw))*f,(x*sin(s.yaw)-z*cos(s.yaw))*f];
   for(const [k,on] of [['ShiftLeft',input.shift&&!c.tracking],['KeyC',s.crouch&&!c.journey.mounted]]){
    if(on)c.keys.add(k);else c.keys.delete(k)
@@ -167,17 +168,19 @@ export function hunt(view,core){
    s.yaw=atan2(car.hx,-car.hy);s.pitch=-.07
   }
   const h=c.hero,prev=s.x,old=s.z;
+  const travelTime=dt*(1-.68*c.focus);
   Object.assign(s,world(h));
   const dist=hypot(prev-s.x,old-s.z);
   if(dist>6){s.y=floorY(s.x,s.z);s.walk=s.run=0}
   else{
-   s.travel+=dist;s.stride+=dist*PI/(h.running?1.37:s.crouch?.74:1.05);
-   s.walk=damp(s.walk,h.moving&&!c.journey.mounted?1:0,9,dt);
+   s.travel+=dist;s.stride=h.stride;
+   const walk=h.moving&&!c.journey.mounted?clamp(dist/(travelTime*1.72||1)):0;
+   s.walk=damp(s.walk,walk,9,travelTime);
    if(h.moving&&wet(s.x,s.z)&&(!s.splash||s.time-s.splash.time>.4))s.splash={x:s.x,z:s.z,time:s.time}
   }
   s.y=damp(s.y,floorY(s.x,s.z),14,dt);
   s.stamina=h.stamina;s.tired=h.exhausted;s.track=c.tracking;
-  s.run=damp(s.run,h.running?1:0,7,dt);s.creep=damp(s.creep,h.sneak?1:0,8.3,dt);
+  s.run=damp(s.run,h.running?1:0,7,travelTime);s.creep=damp(s.creep,h.sneak?1:0,8.3,travelTime);
   if(c.returning&&dist>.001)s.yaw+=angle(atan2(s.x-prev,old-s.z)-s.yaw)*clamp(dt*6);
   const b=c.work?.body;
   if(b){
@@ -186,7 +189,7 @@ export function hunt(view,core){
    s.skinPitch=-clamp(atan2(s.y+.75-floorY(b.x/8,b.y/8),hypot(dx,dz)),.28,1.23);
    s.skinYaw=atan2(dx,-dz)
   }else s.skin=null;
-  s.aiming=!!c.lens;s.focus=c.focus;s.time+=dt*(1-.72*s.focus);
+  s.aiming=!!c.lens;s.focus=c.focus;s.time+=travelTime;
   s.aim=clamp(s.aim+dt*(s.aiming?2.73:-3.26));
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);

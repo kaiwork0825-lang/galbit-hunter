@@ -145,6 +145,55 @@ async function main(){
   });
   console.log('지프 · 다리 · 쉼터 · 시간대 · 의뢰와 이야기 수첩 · 저장 격리 · 경계');
   await page.close();
+  const pc=await open();
+  const mouseLock=on=>pc.page.waitForFunction(expected=>
+   (document.pointerLockElement===document.querySelector('#field'))===expected,on,{timeout:4000});
+  const view=()=>pc.ev(()=>[review.s.yaw,review.s.pitch]);
+  await pc.page.mouse.click(640,614);await mouseLock(true);
+  await pc.step(35); // Allow the prologue to end without a second gesture.
+  assert(await pc.ev(()=>review.ui.playing&&!!review.c.tutorial));
+  await mouseLock(true);
+  const initial=await view();
+  await pc.page.mouse.move(750,537,{steps:3});
+  const turned=await view();
+  assert(turned[0]>initial[0]&&turned[1]>initial[1],'button-free mouse look after prologue');
+  await pc.key('k');await pc.key('m');await mouseLock(false);
+  const reading=await view();
+  await pc.page.mouse.move(455,530);
+  assert.deepEqual(await view(),reading,'no camera movement on map');
+  await pc.key('m');await mouseLock(true);
+  await pc.page.mouse.move(550,530,{steps:3});
+  assert.notEqual((await view())[0],reading[0],'button-free mouse look after map');
+  await pc.key('p');await mouseLock(false);
+  await pc.ev(()=>{document.querySelector('#field').requestPointerLock=undefined});
+  await pc.key('Enter');await mouseLock(false);
+  const unlocked=await view();
+  await pc.page.mouse.move(690,467,{steps:3});
+  assert.notDeepEqual(await view(),unlocked,'button-free mouse look without pointer lock support');
+  const measured=await pc.ev(()=>{
+    const {c,s,game}=review,p=c.hero;
+    const sample=({run=false,hide=false,track=false,scope=false,focus=false,water=false,diagonal=false})=>{
+      let x=230,y=455;
+      if(water){
+        for(y=410;y>370;y--)if(Marsh.wet(x,y)&&Marsh.wet(x,y-6)&&!c.collider(x/8,y/8)&&!c.collider(x/8,(y-6)/8))break;
+        if(y===370)throw Error('missing shallow water')
+      }
+      Object.assign(p,{x,y,stamina:1,exhausted:false,stride:0});
+      Object.assign(c,{tracking:track,lens:scope?{}:null,focus:focus?1:0});
+      Object.assign(s,{x:x/8,z:y/8,yaw:0,crouch:hide,aim:scope?1:0,aiming:scope,focus:c.focus});
+      for(let i=0;i<15;i++)game.update(1/60,{x:diagonal?1:0,z:1,shift:run||focus},true);
+      const metres=Math.hypot(p.x-x,p.y-y)/8;
+      if(!water&&!scope&&Math.abs(s.stride-metres*Math.PI/(run?1.18:hide||track?.72:.89))>.001)throw Error('stride');
+      if(run&&Math.abs(p.stamina-(1-.106/4))>.0001)throw Error('sprint stamina');
+      return +(metres*4).toFixed(4)
+    };
+    return [sample({}),sample({run:true}),sample({hide:true}),sample({track:true}),
+      sample({hide:true,track:true}),sample({diagonal:true}),sample({water:true}),
+      sample({scope:true}),sample({scope:true,focus:true})];
+  });
+  assert.deepEqual(measured,[2.92,5.43,1.46,1.46,1.46,2.92,1.9564,1.15,.368]);
+  console.log('마우스 시점 · 프롤로그 자동 종료 · 지도 복귀 · 포인터 고정 미지원 · 속도(m/s)',measured);
+  await pc.page.close();
   const mobile=await open({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const tap=async(x,y)=>{
    const [u,v]=await mobile.ev(([x,y])=>{
