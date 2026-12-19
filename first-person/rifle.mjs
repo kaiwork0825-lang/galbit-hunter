@@ -11,7 +11,8 @@ export function rifle(view){
  const hemi=new T.HemisphereLight(0xfff4d9,0xc59384,1.78);
  const key=new T.DirectionalLight(0xffdf9f,2.35),edge=new T.DirectionalLight(0xbcdaff,.82);
  key.position.set(-4,6,-4);edge.position.set(-3,2,5);
- scene.add(hemi,key,edge);
+ const ember=new T.PointLight(0xff8735,0,4.7,2);
+ scene.add(hemi,key,edge,ember);
  g.scale.setScalar(.0275);
  g.rotation.order='YXZ';
  const rim=vox(g,'Eyecup',-5.02,5.048,0,.138);
@@ -62,18 +63,23 @@ export function rifle(view){
  const handleItems=hands(scene);
  if(__DEBUG__)view.handScene=scene;
  const flash=new T.PointLight(0xff9636,0,3);flash.position.set(.07,-.05,-1.2);scene.add(flash);
- let prev=-1;
+ const palette=[[0xfff4d9,0xc59384,0xffdf9f],[0xedb6ae,0x97685b,0xffae6a],[0x9eaccb,0x5d6491,0x829bca]]
+  .map(p=>p.map(c=>new T.Color(c)));
  return function draw(s){
   const {aim=0,t=0,walk=0,stride=0,run=0,down=0,kick=0,tilt=0,cycle=0,dragX=0,dragY=0}=s;
   const working=handleItems(s);
   g.visible=aim<.705&&down<.999;
   if(!g.visible&&!working)return;
-  if(prev!==view.mode){
-   prev=view.mode;
-   hemi.color.set([0xfff4d9,0xedb6ae,0x9eaccb][prev]);
-   hemi.groundColor.set([0xc59384,0x97685b,0x5d6491][prev]);
-   key.color.set([0xffdf9f,0xffae6a,0x829bca][prev]);edge.intensity=prev===2?.39:.78;
-  }
+  const {bonfire,firelight,amber,night}=view.uniforms;
+  const i=night.value>.001?1:0,mixLight=i?night.value:amber.value;
+  hemi.color.lerpColors(palette[i][0],palette[i+1][0],mixLight);
+  hemi.groundColor.lerpColors(palette[i][1],palette[i+1][1],mixLight);
+  key.color.lerpColors(palette[i][2],palette[i+1][2],mixLight);
+  edge.intensity=.78-.39*night.value;
+  // The hands use a second camera. Put the fire in the same direction
+  // as it is in the landscape, even as the hunter turns away.
+  ember.position.copy(bonfire.value).applyMatrix4(view.eye.matrixWorldInverse);
+  ember.intensity=firelight.value*(.9+night.value*4.4)*smooth(.6,1.21,ember.position.length());
   const f=smooth(0,.89,aim);
   const yaw=.326+.007*sin(t*1.82)+walk*.022*cos(stride)+run*.22+cycle*.17;
   const breath=.0043*sin(t*1.91)+.0018*cos(t*.87);

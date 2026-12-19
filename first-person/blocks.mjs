@@ -52,14 +52,14 @@ export class Blocks{
  box(x,y,z,w,h,d,c,k=1,bottom=true,wind=0){
   for(let face=0;face<6;face++)if(bottom||face!==3)this.face(x,y,z,w,h,d,face,c,k,wind);
  }
- brick(x,y,z,w,h,d,c,k=1,bottom=false){this.box(x-w*.5,y,z-d*.5,w,h,d,c,k,bottom)}
- cap(x,y,z,w,d,c,k=FLAT){this.face(x-w/2,y,z-d/2,w,0,d,2,c,k)}
+ brick(x,y,z,w,h,d,c,k=1,bottom=false,wind=0){this.box(x-w*.5,y,z-d*.5,w,h,d,c,k,bottom,wind)}
+ cap(x,y,z,w,d,c,k=FLAT,wind=0){this.face(x-w/2,y,z-d/2,w,0,d,2,c,k,wind)}
  // A bent, double-sided sliver, shaded from the root to the tip.
- blade(x,y,z,width,h,yaw,lx,lz,col,wind=.07,kind=GRASS,tip=.34){
+ blade(x,y,z,width,h,yaw,lx,lz,col,wind=.07,kind=GRASS,tip=.34,rootWind=0){
   const m=this.chunk(x,z),a=cos(yaw)*width*.5,b=sin(yaw)*width*.5,base=m.pos.length/3;
   const tx=x+lx,tz=z+lz,dark=tint(col,.71);
-  this.vertex(m,x-a,y,z-b,0,.55,0,dark,kind,0);
-  this.vertex(m,x+a,y,z+b,0,.55,0,dark,kind,0);
+  this.vertex(m,x-a,y,z-b,0,.55,0,dark,kind,rootWind);
+  this.vertex(m,x+a,y,z+b,0,.55,0,dark,kind,rootWind);
   this.vertex(m,tx+tip*a,y+h,tz+tip*b,0,1,0,col,kind,wind);
   this.vertex(m,tx-tip*a,y+h,tz-tip*b,0,1,0,col,kind,wind);
   m.i.push(base,base+1,base+2,base,base+2,base+3)
@@ -74,7 +74,7 @@ export class Blocks{
    geo.setAttribute('wind',new T.Float32BufferAttribute(m.w,1));
    geo.setIndex(m.i);geo.computeBoundingSphere();
    const mesh=new T.Mesh(geo,this.material);mesh.name=this.name;
-   mesh.castShadow=!['field','meadow','불꽃','보닛'].includes(this.name);
+   mesh.castShadow=!['field','meadow','보닛'].includes(this.name);
    this.meshes.push(mesh);this.node.add(mesh)
   }
   this.cells.clear();return this.meshes

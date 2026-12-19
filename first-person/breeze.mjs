@@ -1,5 +1,5 @@
 import {T} from '../art/hunter/voxel.mjs';
-import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls} from './land.mjs';
+import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,track,bank,wet,hash,atan2} from './land.mjs';
 
 export function breeze(view,game){
  const {s}=game,random=rng(81717),scene=view.scene;
@@ -24,10 +24,64 @@ export function breeze(view,game){
  }));
  const seeds=Array.from({length:288},()=>({x:random()*56-28,z:random()*50-34,y:random()*3.91,seed:random()*61}));
  const drops=Array.from({length:880},()=>({x:random()*22,y:random()*12,z:random()*22,k:random()}));
- const water=new T.Mesh(new T.RingGeometry(.932,1,24),new T.MeshBasicMaterial({
-   color:0xfff4ce,transparent:true,opacity:.46,depthWrite:false,side:T.DoubleSide}));
- water.rotation.x=-PI/2;scene.add(water);view.skipReflection.push(water);
- let last=null,seen=0;
+ const insects=swarm(720),wings=swarm(350,.61);
+ swarms.push(insects,wings);
+ // The wings hinge along the thorax. Dragonflies dart and hover over
+ // reeds while pairs of butterflies drift in short arcs above the grass.
+ function skimmers(t,weather){
+   const calm=1-smooth(.05,.47,weather.rain+weather.snow+.46*weather.wind);
+   if(calm<.01||view.mode===2)return;
+   const size=4.7,u=floor(s.x/size),v=floor(s.z/size);
+   for(let i=u-3;i<=u+3;i++)for(let j=v-3;j<=v+3;j++){
+     const seed=hash(i,j+144),ox=(i+.14+.72*seed)*size,oz=(j+.12+.75*hash(j,i+57))*size;
+     const b=bank(ox,oz),blue=b<1.8;
+     if(b< -3.5||(!blue&&track(ox,oz)<1.6)||seed<(blue?.11:.45))continue;
+     const beat=seed*tau,turn=beat+t*(.57+.42*seed);
+     const dart=blue?1.36*sin(turn)-.35*sin(turn*2):turn;
+     const x=ox+1.18*sin(dart)+.16*cos(beat+t*2.7),z=oz+.89*cos(dart+beat)+.22*sin(t*2.1);
+     const range=hypot(x-s.x,z-s.z);
+     if(range>11||range<.55)continue;
+     const y=max(0,height(ox,oz))+(blue?.64:1.04)+.27*sin(turn*1.73)+.073*sin(beat+t*4.6);
+     const k=smooth(.61,1.48,range)*smooth(11,6.3,range)*calm*(1-s.aim*.65);
+     const yaw=atan2(-cos(dart),sin(dart+beat))+(blue?1.36*(1-sin(turn+1.6)):0);
+     const a=cos(yaw),d=sin(yaw);
+     const flap=blue?.14+.29*sin(t*55+beat):.71+.64*sin(beat+t*15.6+.72*sin(t*3));
+     const hue=blue?0x227278:seed>.74?0xfff7ca:0xfba321;
+     cube(insects,x,y,z,.017*k,.015*k,(blue?.136:.067)*k,blue?0x244653:0x462722,0,yaw);
+     if(blue)cube(insects,x-.027*d*k,y+.005*k,z-.027*a*k,.026*k,.023*k,.051*k,0x3dcac0,0,yaw);
+     for(const side of [-1,1]){
+       for(let m=0;m<2;m++){
+         const bend=flap*(m?.78:1),w=(blue?.093:m?.045:.064)*k;
+         const r=side*w*.53*cos(bend),h=y+w*.55*sin(bend),tip=(m?.015:-.022)*k;
+         cube(blue?wings:insects,x+r*a+tip*d,h,z-r*d+tip*a,w,.007*k,(blue?.024:.04)*k,
+          blue?0xd9f7f9:hue,0,yaw,bend*side);
+         if(!blue&&!m)cube(insects,x+r*a*1.82+tip*d,h+.4*w*sin(bend),z-r*d*1.82+tip*a,.015*k,.008*k,.042*k,
+           seed>.74?0xe3ce75:0x713526,0,yaw,bend*side)
+       }
+     }
+   }
+ }
+ const wakes=view.uniforms.wakes.value;
+ let last=null,seen=0,foot=null,hand=null,nextWake=0;
+ function touchWater(x,z,time){
+   wakes[nextWake].set(x,z,time);nextWake=(nextWake+1)%wakes.length
+ }
+ function surface(t){
+   if(s.splash&&s.splash!==foot){
+     foot=s.splash;touchWater(foot.x,foot.z,foot.time)
+   }
+   // When drinking from the bank, find the closest actual water in the
+   // forward half-circle. A scoop should leave a ring even at rest.
+   if(s.meal?.type==='drink'&&hand!==s.meal&&s.meal.time>=.12){
+     hand=s.meal;
+     for(const a of [0,.49,-.49,.97,-.97,1.55,-1.55,2.3,-2.3,PI]){
+       for(let r=.78;r<2.8;r+=.24){
+         const x=s.x+sin(s.yaw+a)*r,z=s.z-cos(s.yaw+a)*r;
+         if(wet(x,z)){touchWater(x,z,t);return}
+       }
+     }
+   }
+ }
  // Reuse the same drifting particles in adjacent cells, in world space.
  const wrap=(v,eye,size)=>v-size*Math.round((v-eye)/size);
  function precipitation(w,night){
@@ -52,13 +106,15 @@ export function breeze(view,game){
   const night=view.mode===2;
   for(const m of swarms)m.count=0;
   const weather=game.c?.weather;
-  if(weather)precipitation(weather,night);
+  if(weather){precipitation(weather,night);skimmers(t,weather)}
+  surface(t);
   for(const a of flakes){
    if(weather&&a.speed<weather.snow)continue;
-   const x=wrap(a.x+(weather?.drift||0)*.063,s.x,57)+sin(t*.68+a.angle)*.68+.92*cos(t*.45+a.angle);
+   const x=wrap(a.x+(weather?.drift||0)*.063+t*.23,s.x,57)+sin(t*.68+a.angle)*.68+.92*cos(t*.45+a.angle);
    const z=wrap(a.z,s.z,51)+.89*sin(t*.58+a.angle);
    if((x-s.x)**2+(z-s.z)**2>24**2)continue;
    const ground=max(.031,height(x,z));
+   if(ground<.09&&a.speed<.74)continue;
    const u=(t*(.057+a.speed*.053)+a.y)%1;
    const y=ground+(1-u)*6.87+.28*sin(t*2.41+a.angle)*sin(u*PI);
    const eye=view.eye.position;
@@ -72,10 +128,10 @@ export function breeze(view,game){
   for(const a of seeds){
     const x=wrap(a.x,s.x,57)+.77*cos(.75*t+a.seed),z=wrap(a.z,s.z,51)+.56*sin(t*.79+a.seed);
     if((x-s.x)**2+(z-s.z)**2>17**2)continue;
-    const y=max(0,height(x,z))+a.y*(night?.6:1)+.258*cos(a.seed*.333+.64*t)+.41;
+    const y=max(0,height(x,z))+a.y*(night?.37:1)+.221*cos(a.seed*.333+.64*t)+.41;
     const w=(night?.044:.024)*smooth(-.54,.84,sin(t*1.73+a.seed))*smooth(.64,2.02,hypot(x-s.x,z-s.z));
     if(w<.002)continue;
-    cube(dust,x,y,z,w,w,w,night?0xffe763:0xffedac)
+    cube(dust,x,y,z,w,w,w,night?0xffef7a:0xffedac)
   }
   // Spray rises on short arcs from the foot of each original curtain.
   for(const f of falls){
@@ -122,11 +178,6 @@ export function breeze(view,game){
      cube(sparks,point.x+q2*cos(a),point.y+q2*sin(a)+.26*q-.371*q*q,point.z+sin(i*1.23)*q2,
        w*2,w,w,[0xffdea1,0xcd7836,0xffab44,0x964729][i%4],a,q,spin)
    }
-  }
-  const ripple=s.splash?(t-s.splash.time)/.94:1;
-  water.visible=ripple<1;
-  if(water.visible){
-   water.position.set(s.splash.x,.021,s.splash.z);water.scale.setScalar(.13+.83*ripple);water.material.opacity=.61*(1-ripple)
   }
   for(const m of swarms){
    m.visible=m.count>0;

@@ -34,7 +34,7 @@ module.exports=function mealRules(file,s,patch,edit){
       if(!stock[key]){mistake`);
   s=edit(s,'      if(!water&&m.fullness>=99.95','      dismiss();stop();');
   // Use one timeline for the hand pose, head motion and audio cues.
-  s=patch(s,'    function use(key,from,amount=200){',`    const drinking={beats:[.73,1.55,2.37],duration:3.05};
+  s=patch(s,'    function use(key,from,amount=200){',`    const drinking={pourStart:.52,pourEnd:2.57,duration:3};
     const eating={beats:[.70,1.59,2.48],duration:3.25};
     const meat={...eating,toss:3.22,duration:3.95};
     function use(key,from,amount=200){`);
@@ -54,11 +54,8 @@ module.exports=function mealRules(file,s,patch,edit){
       // stop future sounds without having to cancel a Web Audio schedule.
       if(m.consuming){
         if(a.time+1e-9>=a.duration)a.time=a.duration;
-        const eat=a.type==='eat';
         const crossed=time=>before+1e-9<time&&a.time+1e-9>=time;
-        for(const at of a.beats){
-          if(crossed(at))fx(eat?'munch':'sip');
-        }
+        for(const at of a.beats||[])if(crossed(at))fx('munch');
         if(a.toss){
           if(crossed(a.toss))fx('boneToss');
           if(crossed(a.toss+.46))fx('boneLand');
@@ -70,13 +67,12 @@ module.exports=function mealRules(file,s,patch,edit){
       }`);
  }
  if(file==='tutorial.js'){
-  s=patch(s,'물 한 모금','물 세 모금');
   s=s.replaceAll('한 모금 마셔 보세요.','물을 마셔 보세요.');
-  s=patch(s,'본편에서는 길게 눌러 여러 모금 마셔요.','한 번 떠서 세 모금에 나눠 마셔요.');
+  s=patch(s,'본편에서는 길게 눌러 여러 모금 마셔요.','한 번 떠서 3초 동안 물을 마셔요.');
  }
  if(file==='fieldnotes.js'){
-  s=patch(s,'F를 길게 누르면 물을 마십니다.','F를 누르면 세 모금에 나눠 마십니다.');
-  s=patch(s,'마시기를 길게 누르면 물을 마십니다.','마시기를 누르면 세 모금에 나눠 마십니다.');
+  s=patch(s,'F를 길게 누르면 물을 마십니다.','F를 누르면 3초 동안 물을 마십니다.');
+  s=patch(s,'마시기를 길게 누르면 물을 마십니다.','마시기를 누르면 3초 동안 물을 마십니다.');
  }
  if(file==='backpack.js'){
   s=patch(s,"        if(b.message)word(b.message,center,364",`        if(m.refusal(item))word(m.refusal(item),center,364,15,red);
@@ -86,7 +82,7 @@ module.exports=function mealRules(file,s,patch,edit){
  }
  if(file==='audio.js'){
   // One bite per cue instead of the overhead edition's triple crunch.
-  s=edit(s,"      case 'munch':","      case 'sip':",`      case 'munch':
+  s=edit(s,"      case 'munch':","      case 'fill':",`      case 'munch':
         rustle(out,t,.104,3300,620,.155,.008);
         rustle(out,t+.055,.152,1410,340,.11,.025);
         tone(out,t+.093,.114,176,92,.046,'triangle');
@@ -100,6 +96,59 @@ module.exports=function mealRules(file,s,patch,edit){
         tone(out,t+.067,.061,337,128,.042,'triangle');
         rustle(out,t,.174,1880,390,.139,.006);
         break;`);
+  // A single stream follows the simulation clock. Resume partway through
+  // the same sound after a pause, with no future cues left in the queue.
+  s=patch(s,'  function setEnvironment(s) {',`  let drinkingClip,flow;
+  function waterClip(){
+    const rate=24000,clip=ctx.createBuffer(1,rate*3,rate),data=clip.getChannelData(0);
+    // Low, wet resonance under a finer hiss of water and overlapping bubbles.
+    let low=0,high=0;
+    for(let i=0;i<data.length;i++){
+      const n=random(-1,1);
+      low+=.061*(n-low);
+      high+=.36*(n-high);
+      data[i]=low*.15+(high-low)*.046;
+    }
+    for(let i=0;i<430;i++){
+      const start=Math.floor(random(0,data.length)),duration=random(.032,.095);
+      const freq=random(180,430)*(i%4?1:2.6),peak=random(.012,.05);
+      for(let j=0;j<duration*rate;j++){
+        const t=j/rate,u=t/duration;
+        data[(start+j)%data.length]+=peak*Math.min(1,20*u)*(1-u)**3*Math.sin(6.283*freq*t*(1+.28*u));
+      }
+    }
+    return clip;
+  }
+  function drinkFlow(a){
+    const now=ctx.currentTime;
+    if(!(a&&a.time>=a.pourStart&&a.time<a.pourEnd)){
+      if(flow){
+        ease(flow.gain.gain,0,.014);
+        flow.source.stop(now+.08);
+        flow=null;
+      }
+      return;
+    }
+    const elapsed=a.time-a.pourStart;
+    if(!flow){
+      const source=ctx.createBufferSource(),gain=ctx.createGain();
+      source.buffer=drinkingClip||=waterClip();
+      source.loop=true;
+      gain.gain.value=0;
+      source.connect(gain).connect(volume);
+      source.start(now,elapsed);
+      flow={source,gain};
+    }
+    const fullness=1-elapsed/(a.pourEnd-a.pourStart);
+    ease(flow.source.playbackRate,(a.type==='sip'?.84:.97)+.07*fullness+.04*Math.sin(elapsed*9),.052);
+    ease(flow.gain.gain,Math.min(1,elapsed*12,(a.pourEnd-a.time)*8)*(.6+.22*fullness),.029);
+  }
+
+  function setEnvironment(s) {`);
+  s=patch(s,'    const car = s.journey.car;',`    drinkFlow(menu?null:s.meals?.action);
+    const car = s.journey.car;`);
+  s=patch(s,'    active = audible;',`    active = audible;
+    if(!active)drinkFlow(null);`);
  }
  return s;
 };

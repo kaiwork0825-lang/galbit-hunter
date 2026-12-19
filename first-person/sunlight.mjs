@@ -3,14 +3,31 @@ import {T,V} from '../art/hunter/voxel.mjs';
 // The colour and shadow passes share the very same wind deformation.
 export const bend=`
  attribute float wind;
- uniform float clock;
+ uniform float clock,drift;
+ uniform vec3 observer;
  uniform vec4 weather;
  vec3 displaced(){
    vec3 world=(modelMatrix*vec4(position,1.)).xyz;
    if(wind>0.){
-     float a=sin(clock*1.65+world.x*.87+world.z*.45);
-     float b=sin(world.z*.88-clock*1.21+.35*world.x);
-     world.xz+=wind*vec2(a*.52+b*.5+weather.z*(1.2+.83*a),.18*a-.4*b);
+     // A broad gust travels down the meadow. Shorter eddies give each
+     // clump its own phase. Stem, seed head and shadow use the same field.
+     float sweep=world.x*.63+world.z*.21-clock*1.33-drift*.94;
+     float front=sin(sweep+.84*sin(world.z*.51-clock*.37));
+     float gust=smoothstep(-.34,1.,front)*(.74+.26*sin(.71*clock+world.z*.19));
+     float flutter=sin(world.x*2.34+world.z*1.49-clock*3.64);
+     vec2 flow=vec2(-.29+.25*front+.88*gust+.16*flutter,.21*cos(sweep*.72)+.14*flutter);
+     flow+=weather.z*vec2(.76+1.34*gust,.21+.15*front);
+     // Flexible stems part at the hunter's knees. Leave rigid blocks,
+     // roots and branches above the observer alone.
+     vec2 away=world.xz-observer.xz;
+     float radius=dot(away,away);
+     if(radius<.72&&world.y<observer.y+.12){
+       float part=1.-smoothstep(.015,.72,radius);
+       flow+=away*inversesqrt(radius+.02)*part*2.7;
+       world.y-=wind*part*.83;
+     }
+     world.xz+=wind*flow;
+     world.y-=wind*.115*dot(flow,flow);
    }
    return world;
  }`;
@@ -84,7 +101,7 @@ const combine=depth+`
    float len=length(ray);
    ray/=len;
    float forward=max(0.,dot(ray,sun));
-   float power=strength*(1.-night)*smoothstep(.32,.98,forward);
+   float power=strength*(1.-smoothstep(.04,.34,night))*smoothstep(.32,.98,forward);
    if(power<.002)return 0.;
    float z=texture2D(terrain,coord).x;
    float range=min(20.,len*planes.x*planes.y/(planes.y-z*(planes.y-planes.x)));
@@ -149,7 +166,7 @@ export function sunlight(gpu,scene,eye,u){
  };
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
-  uniforms:{clock:u.clock,weather:u.weather},side:T.DoubleSide,colorWrite:false,
+  uniforms:{clock:u.clock,weather:u.weather,observer:common.observer,drift:u.drift},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
  });
@@ -200,9 +217,13 @@ export function sunlight(gpu,scene,eye,u){
    };
    mat.needsUpdate=true
  }
+ function smoothTransition(n){
+   return Math.max(0,1-Math.abs(n-.42)*3.25)**2
+ }
  function project(){
    const sun=u.sun.value,weather=u.weather.value;
-   common.strength.value=(1-.83*weather.x)*(1-.52*weather.y)*(1-.69*u.night.value);
+   common.strength.value=(1-.83*weather.x)*(1-.52*weather.y)*(1-.69*u.night.value)*
+     (1-.96*smoothTransition(u.night.value));
    // Anchor the orthographic frustum to whole shadow texels while walking.
    axisX.set(sun.z,0,-sun.x).normalize();axisY.crossVectors(sun,axisX);
    const size=64/map.width;

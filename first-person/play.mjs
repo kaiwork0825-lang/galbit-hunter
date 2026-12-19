@@ -9,6 +9,7 @@ import {marks} from './trail.mjs';
 import {panels} from './book.mjs';
 import {controls} from './controls.mjs';
 import {breeze} from './breeze.mjs';
+import * as ground from './land.mjs';
 
 function run(){
  const core=window.expeditionView,c=core.scene;
@@ -46,8 +47,8 @@ function run(){
    sync()
   }
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
-  MarshAudio.setNight(c.sun.night,c.journey.warmth);
-  MarshAudio.setEnvironment(c);
+  MarshAudio.setNight(c.sun.night,c,s.yaw);
+  MarshAudio.setEnvironment(c,s.yaw,ground);
   draw(false,dt)
  }
  function frame(now){

@@ -67,6 +67,34 @@ export function hands(scene){
  const food=group(root,'Provisions'),items=provisions(food);
  const work=group(root,'Leatherwork'),dress=dressing(work,left,right);
  const pos=V(),q=new T.Quaternion(),euler=new T.Euler();
+ const stream=group(root,'Drinking stream'),cube=new T.BoxGeometry();
+ const start=V(),prev=V(),end=V(),axis=V(),along=V(0,0,1);
+ // A short falling ribbon. Moving reflections travel along it, independent
+ // of the angle of the canteen or the amount of water left in the palms.
+ for(let i=0;i<9;i++)stream.add(new T.Mesh(cube,new T.MeshStandardMaterial({
+  transparent:true,opacity:.78,roughness:.22
+ })));
+ const blue=new T.Color(0x63cddd),glint=new T.Color(0xe3ffff);
+ function pour(item,t,river,amount,startTime,endTime){
+  stream.visible=t>startTime&&t<endTime;
+  if(!stream.visible)return;
+  if(river)start.set(0,.012,.036).multiply(item.scale).add(item.position);
+  else start.set(0,item.userData.lip-.002,.002);
+  start.applyQuaternion(food.quaternion).add(food.position);
+  prev.copy(start);
+  const width=(river?.011:.013)*(1-.35*amount)*smooth(0,.09,t-startTime)*smooth(0,.17,endTime-t);
+  for(const [i,part] of stream.children.entries()){
+   const u=(i+1)/stream.children.length,phase=18*t-9*u;
+   end.set(start.x*(1-u)+.001*u*sin(phase),mix(start.y,-.079,u*u),mix(start.z,-.071,u));
+   axis.subVectors(end,prev);
+   const size=width*(1-.47*u+.08*sin(phase));
+   part.position.lerpVectors(prev,end,.5);
+   part.scale.set(size,size*.85,axis.length()*1.11);
+   part.quaternion.setFromUnitVectors(along,axis.normalize());
+   part.material.color.copy(blue).lerp(glint,.18+.68*max(0,cos(phase))**3);
+   prev.copy(end);
+  }
+ }
  const droplets=Array.from({length:7},(_,i)=>
    vox(food,'Drop',0,0,0,.002).b(-1,-1,-1,1,2,1,i%2?'a9ebea':'71c6cf').build());
  function palm(hand,x,y,z,tilt,turn,roll){
@@ -85,71 +113,66 @@ export function hands(scene){
   food.rotation.z+=w*.024*sin(p);
  }
  function drinking(s,item,t,remaining,river){
-  const lift=smooth(.04,.34,t)*smooth(0,.32,remaining);
-  const hold=smooth(.32,.6,t)*smooth(.30,.56,remaining);
-  let tip=0,nod=0,empty=0;
-  for(const time of s.meal.beats){
-   const u=t-time;
-   tip+=pulse(u,.32,.08,.38);
-   nod+=pulse(u,.075,.015,.13);
-   empty+=smooth(-.08,.14,u)/3;
-  }
+  const {pourStart,pourEnd}=s.meal;
+  const lift=smooth(.015,.35,t)*smooth(.015,.31,remaining);
+  const hold=smooth(.2,pourStart,t)*smooth(2.9,pourEnd,t);
+  const empty=clamp((t-pourStart)/(pourEnd-pourStart));
+  const tilt=smooth(0,1,empty);
   if(river){
    const scoop=1-lift;
-   food.position.set(.012*(1-hold),-.089-.258*scoop+.018*tip-.009*nod,
-    -.342+.078*hold+.088*tip);
-   food.rotation.set(.25+.12*hold+.18*tip+.036*nod,.022*sin(3*t),.012*cos(6*t));
-   sway(s,tip);
+   food.position.set(.012*(1-hold),-.089-.258*scoop+.044*hold,-.342+(.137+.013*tilt)*hold);
+   food.rotation.set(.25+(.12+.15*tilt)*hold,.015*sin(3*t),.012*cos(4*t),'YXZ');
+   sway(s,hold);
    for(const d of [-1,1])palm(d>0?right:left,(.039+.045*scoop)*d,.001,0,-.055,.013*d,.28*d);
-   item.scale.setScalar(.03+.97*max(0,1-empty)**.42);
-   item.scale.y*=1-.85*empty;
-   item.position.set(.002*sin(10*t),-.006-.002*empty,.004*tip);
+   const pool=(1-empty)**.42;
+   item.scale.set(pool,pool*(1-.62*empty),pool);
+   item.position.set(.002*sin(7*t),-.005*pool,.041*(1-pool)+.005*hold);
    for(const [i,dot] of item.userData.glints.entries()){
     const phase=8*t+2.7*i;
     dot.position.set(.031*cos(phase*.36),.0164,.021*sin(phase*.48));
     dot.scale.x=.53+.47*sin(phase);
    }
-   item.visible=empty<.999;
+   item.visible=empty<1;
   }else{
-   // Rotate around the open lip so each gulp tips the base, then lower
-   // the canteen a little to catch breath between swallows.
-   food.rotation.set(.21+.81*hold+.83*tip+.065*nod,-.14-.22*tip,.12+.17*tip,'YXZ');
-   food.position.set(.116-.075*hold-.034*tip,-.355+.396*lift-.094*hold-.012*tip-.005*nod,
-    -.403+.147*hold+.125*tip);
-   sway(s,tip);
+   // The open lip stays by the mouth while the base tips up steadily.
+   food.rotation.set(.21+(1.4+.34*tilt)*hold,-.14-.22*hold,.12+.17*hold,'YXZ');
+   food.position.set(.116-.105*hold,-.355+.378*lift-.056*hold,-.403+.243*hold);
+   sway(s,hold);
    food.position.sub(pos.set(0,item.userData.lip,0).applyQuaternion(food.quaternion));
    palm(right,.052,.087,.006,.07,-.28,1.34);
    palm(left,-.036,.002,.002,-.05,.21,-.38)
   }
+  pour(item,t,river,empty,pourStart,pourEnd);
  }
  function eat(s,item,t,remaining){
-  const {bone,bites:parts}=item.userData,berry=item===items.berry;
+  const {bone,bites:parts}=item.userData;
   const lift=smooth(.035,.31,t)*smooth(0,.39,remaining);
-  let reach=0,chew=0,shift=0;
+  let pressure=0,chew=0,shift=0;
   for(const [i,time] of s.meal.beats.entries()){
-   const u=t-time,up=pulse(u,.38,.065,.4);
+   const u=t-time,up=pulse(u,.19,.014,.23);
    parts[i].visible=u< -1e-9;
-   reach+=up;chew+=pulse(u,.08,.02,.14);
+   pressure+=up;chew+=pulse(u,.044,.009,.124);
    shift+=up*(i===0?1:i===1?-1:.42);
   }
   const toss=s.meal.toss;
   const gather=smooth(2.73,3.05,t),flick=bone?smooth(toss-.2,toss,t):0;
   const release=bone?smooth(2.63,2.96,t):0;
   const throwing=bone?smooth(toss,toss+.5,t):0;
-  const rest=bone?.031:.066;
-  const biteY=berry?-.095:bone?-.103:-.117;
-  const y=mix(-.103,biteY,reach)-.005*chew-.255*(1-lift);
-  food.position.set(rest*(1-reach)+shift*.019,y,-.351+.221*reach+.011*chew);
-  food.rotation.set(.13+.21*reach+.06*chew,-.14+.17*shift,.045+.13*shift,'YXZ');
+  // Settle at a single distance after the initial lift. Only the wrist
+  // and fingers yield at each bite. The free arm winds up after the meal.
+  const holdX=bone?.015:.049;
+  const y=-.107-.249*(1-lift)+.003*pressure-.0019*chew+.0013*sin(s.t*2.07);
+  food.position.set(holdX+.002*shift,y,-.317);
+  food.rotation.set(.16+.026*pressure-.009*chew,-.13+.028*shift,.035+.022*shift,'YXZ');
   if(bone){
    food.position.x+=.106*gather+.035*flick;
    food.position.y+=-.039*gather+.081*flick;
    food.position.z+=.087*gather-.148*flick;
    food.rotation.z+=.52*gather-.65*flick;
   }
-  sway(s,max(reach,flick));
+  sway(s,.93);
   if(!bone){
-   palm(right,.007,-.001,.003,-.04,-.22,.055+.12*chew);
+   palm(right,.007,-.001,.003,-.04,-.22,.055+.039*chew);
    return
   }
   // Keep the stripped bone on the hand through the windup. At release
@@ -170,14 +193,15 @@ export function hands(scene){
   if(river||a.type==='sip')drinking(s,item,t,remaining,river);
   else eat(s,item,t,remaining);
   for(const [i,drop] of droplets.entries()){
-   const age=(t-.16-i*.083)% .45;
-   drop.visible=river&&age>0&&age<.31&&remaining>.63;
+   const age=t-.16-i*.083;
+   drop.visible=river&&age>0&&age<.31;
    if(drop.visible)drop.position.set((i%2?1:-1)*(.004+.006*(i%3)),.004-2.5*age*age,.047+.009*(i%2))
   }
  }
  return function draw(s){
   const a=s.meal;
   work.visible=!!s.skin;
+  stream.visible=false;
   food.visible=!s.skin&&!!a;
   if(!(root.visible=work.visible||food.visible))return false;
   left.rest();right.rest();

@@ -1,3 +1,4 @@
+import {hearth,campfires} from './campfire.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,palette,tint,WOOD,LAMP} from './blocks.mjs';
 import {height,obstacle,sin,cos,tau,max,abs} from './land.mjs';
@@ -86,16 +87,9 @@ function marker(b,x,z){
  }
 }
 function stove(b,x,z,level,cold){
- at(b,x,z);
- b.brick(0,-.12,0,1.27,.18,1.18,cold?0x443733:0x663422);
- for(let j=0;j<12;j++){
-   const a=j*tau/12;
-   b.brick(.699*cos(a),-.22,.688*sin(a),.34,.42+.06*(j%3),.32,[0x635249,0x998365,0xc2aa82][j%3])
- }
+ hearth(b,x,z,ground(x,z),cold);
+ if(level<2)return;
  for(const s of [-1,1]){
-   b.brick(0,.066,s*.22,.94,.187,.19,cold?iron:log);
-   b.brick(s*.31,.23,0,.18,.132,.83,cold?iron:wood);
-   if(level<2)continue;
    b.brick(s*.83,-.22,0,.1,1.75,.11,log);
    b.brick(s*.29,1.04,0,.043,.42,.061,iron)
  }
@@ -106,20 +100,6 @@ function stove(b,x,z,level,cold){
    b.brick(0,1.04,0,.82,.09,.82,0x726259);
    b.brick(0,1.12,0,.66,.02,.66,0x79331b)
  }
-}
-function flames(node,material,x,z){
- const fire=group(node,'불씨',x,ground(x,z)+.109,z);
- const b=new Blocks(fire,material,'불꽃').local(0,0,0);
- for(let j=0;j<9;j++){
-   const a=tau*j/9,h=.37+.18*sin(j*17);
-   b.box(.31*sin(a)-.132,0,.31*cos(a)-.123,.265,h,.24,0xe5551f,LAMP,true,.056);
-   b.box(.32*sin(a)-.085,h*.71,.32*cos(a)-.087,.175,.18,.17,0xff9c26,LAMP,true,.082);
-   b.brick(.34*sin(a),.1,.34*cos(a),.241,.16,.21,0xffd44b,LAMP)
- }
- b.brick(0,.1,0,.44,.46,.44,0xffec81,LAMP);
- b.brick(.034,.52,0,.216,.21,.24,0xffad2d,LAMP);
- b.flush();
- return fire
 }
 function canvas(b,x,z,dye,ruin=false){
  at(b,x,z);
@@ -233,7 +213,7 @@ function evidence(b,p,old){
  }
 }
 export function sites(view,s,lodge){
- const turn=vane(view);
+ const turn=vane(view),burn=campfires(view);
  const groupSite=(p,name)=>({p,node:group(view.scene,name),solids:[]});
  const camps=[s.camp,...s.journey.camps.filter(o=>!Districts.index(o.x,o.y))].map(o=>{
    const x=o.x/8,z=o.y/8;
@@ -262,7 +242,6 @@ export function sites(view,s,lodge){
    stove(b,x+2.25,z-.49,level,false);
    display(b,x-(p.field?2.88:4.5),z+.9,trophy);
    b.flush();
-   c.fire=flames(node,view.material,x+2.25,z-.49);
    Object.assign(c,{level,decor,trophy})
  }
  const props=Storyline.chapters[0].steps.filter(n=>n.at).map(n=>groupSite(n,n.name));
@@ -275,9 +254,9 @@ export function sites(view,s,lodge){
      const o=c.p,home=o===s.camp;
      const level=home?1:o.built?o.level:0,decor=o.decor||0,key=home?s.frontier.trophy:o.trophy;
      if(c.level!==level||c.decor!==decor||c.trophy!==key)build(c,level,decor,key);
-     c.fire.visible=home||o.fire>0;
-     if(c.fire.visible)c.fire.scale.y=.9+.18*sin(t*15)+.1*sin(t*23)
+     c.lit=home||o.fire>0
    }
+   burn(camps,t,s.weather?.wind||0);
    for(const c of props){
      const {p,node}=c;
      node.visible=!s.tutorial&&(s.tale.q.read.includes(p.id)||s.tale.guided&&p===s.tale.current);

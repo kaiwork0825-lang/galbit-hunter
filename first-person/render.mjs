@@ -1,6 +1,7 @@
 import {T,V} from '../art/hunter/voxel.mjs';
-import {abs,PI,cos,sin,house,height} from './land.mjs';
-import {panorama,skies,sky} from './sky.mjs';
+import {abs,PI,cos,sin,house,height,smooth,clamp,mix} from './land.mjs';
+import {panorama,skies,sky,clouds,skyView} from './sky.mjs';
+import {ripples,waterSurface} from './ripples.mjs';
 import {sunlight,bend,shadowing} from './sunlight.mjs';
 
 const vert=bend+`
@@ -20,8 +21,8 @@ const air=`
  uniform vec4 weather;
  uniform vec2 dampness;
  uniform vec3 sun,mist,skyColor,castColor;
- uniform sampler2D horizon;
- uniform float haze;
+ ${skyView}
+ uniform float haze,dew;
  float rand(vec2 p){
    vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);
    return fract((p3.x+p3.y)*p3.z);
@@ -31,13 +32,22 @@ const air=`
    float fog=clamp(1.-exp(-pow(max(range-4.,0.)*haze,1.43)),0.,.995);
    vec3 base=mix(mist*.75,mist,glow*glow);
    vec3 color=mix(light,base,fog);
+   // Long, thin ribbons of mist pick up the first light. They sit low
+   // between reeds and break up as the day warms, leaving the sights clear.
+   if(world.y<2.3&&range>5.&&range<58.){
+     vec2 p=world.xz-vec2(.39,.12)*drift;
+     float layer=.57+.23*sin(p.y*1.01+sin(p.x*.45-clock*.27))+.19*sin(p.x*.46+p.y*.53);
+     float low=(1.-smoothstep(.07,layer*1.58+.25,max(world.y,0.)));
+     float ribbon=low*layer*smoothstep(5.,17.,range)*(1.-smoothstep(39.,58.,range));
+     color=mix(color,mix(vec3(.80,.87,.84)*skyColor,mist,.41+.38*glow),
+       ribbon*(.095+.32*dew+.32*weather.y));
+   }
    color+=vec3(1.,.73,.36)*pow(glow,19.)*(1.-night)*min(.22,range*.0048);
    // Distant static structures and the water plane outlive ground tiles.
    // Fade all three to the same pixel of the mountain panorama.
    if(range>48.){
      vec3 ray=normalize(world-cameraPosition);
-     vec2 pos=vec2(.5+atan(ray.x,-ray.z)/6.2831853,1.-649./800.+asin(ray.y)*.509296);
-     color=mix(color,texture2D(horizon,pos).rgb,smoothstep(48.,72.,range));
+     color=mix(color,skyline(ray),smoothstep(48.,72.,range));
    }
    color=mix(color,color*vec3(.57,.69,.84)+vec3(.045,.057,.095),weather.x);
    float vapor=weather.y*smoothstep(1.,37.,range);
@@ -50,7 +60,7 @@ const frag=air+shadowing+`
  varying vec3 paint,nor;varying float kind;
  uniform sampler2D shade;
  uniform vec3 lodge,bonfire;
- uniform float lantern;
+ uniform float lantern,firelight;
  void main(){
   if(mirror>.5&&world.y<.015)discard;
   vec3 toEye=cameraPosition-world;
@@ -86,6 +96,10 @@ const frag=air+shadowing+`
   mask=mix(mask,1.,.65*strength*(1.-smoothstep(18.,30.,range)));
   vec3 light=(ambient-.16+.15*top)*skyColor*(1.-vec3(.18,.123,.03)*darkness)
     +direct*castColor*.41*(1.-.96*darkness);
+  // Soft bands of cloud shade travel across the rigid terrain as well
+  // as the moving grass. Leave lamp and hearth emission independent.
+  float cloud=sin(.15*world.x+.043*world.z-.31*drift)+.61*cos(.16*world.z-.13*drift);
+  light*=1.-smoothstep(.45,1.54,cloud)*(.081+.12*weather.x)*(1.-night)*(.6+.4*mask);
   vec3 env=mix(vec3(.60,.64,.76),vec3(1.),mask);
   if(k>4.5)env=mix(env,vec3(1.),.42);
   vec3 color=base*light*env;
@@ -98,8 +112,16 @@ const frag=air+shadowing+`
     float lamps=min(length(vec3(abs(q.x)-1.65,q.y,q.z)),length(q-vec3(4.49,.37,.65)));
     color+=vec3(1.,.51,.125)*pow(max(0.,1.-lamps*.31),2.)*(.21+.54*night+.034*sin(clock*4.2));
   }
-  float flame=max(0.,1.-length(world-bonfire)*.245);
-  color+=vec3(1.,.43,.073)*flame*flame*(.29+.59*night+.082*sin(clock*9.8)+.041*sin(clock*21.));
+  vec3 toFire=bonfire-world;
+  float fireDist=length(toFire);
+  if(fireDist<4.7&&firelight>0.){
+    float face=max(0.,dot(nor,toFire/max(.01,fireDist)));
+    float glow=1.-fireDist/4.7;
+    float light=firelight*(.17+.68*night+.19*amber)*glow*glow;
+    // Let split logs stay dark on the outside. Warm light rakes the
+    // inward faces of the stones and catches the edge of the tent.
+    color+=vec3(1.,.44,.095)*light*(.20+.87*face)*(.53+base);
+  }
   if(k>6.5) {
     float drop=floor(world.y*2.4+clock*8.);
     float foam=rand(vec2(floor(world.x*8.),drop));
@@ -110,30 +132,7 @@ const frag=air+shadowing+`
   if(fire)color=paint*(.98+.07*sin(clock*4.)+.03*sin(clock*11.));
   gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;
-const waterFrag=air+shadowing+`
- uniform sampler2D reflection;uniform vec2 viewport;
-
- void main(){
-   vec3 d=world-cameraPosition;float range=length(d);
-   vec3 ray=d/range;vec2 a=world.xz;
-   vec2 uv=vec2(gl_FragCoord.x/viewport.x,1.-gl_FragCoord.y/viewport.y);
-   vec2 cells=floor(a*vec2(1.8,11.)+vec2(clock*.47,clock*.32));
-   float w=rand(cells),w2=rand(floor(a*vec2(3.7,13.)-vec2(clock*.78,-clock*.37)));
-   float r=sin(a.y*34.+sin(a.x*3.+clock*.72)+clock*2.)*.38+sin(a.y*18.+a.x*1.6+clock*2.7)*.32+(w-.5)*.58;
-   vec2 samplePos=uv+vec2(.002*(w2-.5),.001+.013*r);
-   vec3 refl=texture2D(reflection,clamp(samplePos,vec2(.004),vec2(.996))).rgb;
-   float fresnel=pow(1.-abs(ray.y),2.3);
-   vec3 pond=mix(vec3(.22,.43,.46),vec3(.46,.65,.62),.6+w*.18+r*.13)*skyColor;
-
-   float light=dot(normalize(ray.xz),normalize(sun.xz));
-   float openSky=1.-shadowAt(world);
-   vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
-   float path=openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
-   color+=vec3(1.,.75,.39)*(1.-night*.61)*path*(.31+step(.58,w+r*.26)*.16);
-   float shine=openSky*step(.93-path*.4,w+.13*r)*step(.44,w2+.45*r);
-   color=mix(color,mix(vec3(.88,.96,.85),vec3(1.,.93,.61),path),shine*(.43+.36*path)*(1.-night*.46));
-   gl_FragColor=vec4(atmosphere(color,range),1.);
- }`;
+const waterFrag=air+shadowing+waterSurface;
 const color=n=>V((n>>16)/255,((n>>8)&255)/255,(n&255)/255);
 export function renderer(canvas){
  const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:false,stencil:false});
@@ -149,10 +148,12 @@ export function renderer(canvas){
  const uniforms={
   clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},
   weather:{value:new T.Vector4(0,0,0,0)},dampness:{value:new T.Vector2()},
-  lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},
+  lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},firelight:{value:0},
   sun:{value:V()},mist:{value:V()},skyColor:{value:V()},castColor:{value:V()},
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},
-  horizon:{value:null},reflection:{value:texture.texture},shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
+  horizon:{value:null},horizonB:{value:null},cloudLayer:{value:clouds()},
+  transition:{value:0},dew:{value:0},drift:{value:0},amber:{value:0},orbit:{value:new T.Vector2()},
+  reflection:{value:texture.texture},shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
  };
  const sunPass=sunlight(gpu,scene,eye,uniforms);
  const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
@@ -170,19 +171,41 @@ export function renderer(canvas){
   [0x5d6d9a,0x867d99,0x7184c5,0xffcca9]
  ];
  let mode=0,previous=-1,quality=1;
- function light(n){
-   mode=n;const opt=skies[n],sw=swatches[n];
-   uniforms.horizon.value=images[n]??=panorama(n);
-   uniforms.skyColor.value=color(sw[0]);uniforms.castColor.value=color(sw[1]);
-   uniforms.sun.value.set(sin(opt.yaw)*cos(opt.elev),sin(opt.elev),-cos(opt.yaw)*cos(opt.elev));
-   uniforms.mist.value=color(opt.haze);uniforms.night.value=n===2?1:0;
-   uniforms.haze.value=[.026,.028,.031][n];
-   hemi.color.set(sw[2]);hemi.groundColor.set(n===2?0x514677:0xe2b8a0);
-   lamp.position.set(-2.3,4.5,2);lamp.color.set(sw[3]);lamp.intensity=n===2?.58:1.54;
-   rim.position.copy(uniforms.sun.value);rim.intensity=[2.68,2.2,.85][n];
-   scene.fog=new T.FogExp2(opt.haze,[.015,.02,.024][n]);
-   previous=-1
+ const tones=swatches.map((sw,i)=>({
+   sky:color(sw[0]),cast:color(sw[1]),mist:color(skies[i].haze),fog:new T.Color(skies[i].haze),
+   hemi:new T.Color(sw[2]),ground:new T.Color(i===2?0x514677:0xe2b8a0),lamp:new T.Color(sw[3])
+ }));
+ scene.fog=new T.FogExp2(skies[0].haze,.015);
+ lamp.position.set(-2.3,4.5,2);
+ function daylight(path,w){
+   const night=path.night,dusk=night>.001?1:path.amber;
+   const i=night>.001?1:0,j=i+1,f=i?night:dusk;
+   const a=tones[i],b=tones[j];
+   uniforms.horizon.value=images[i]??=panorama(i);
+   uniforms.horizonB.value=f>.001?(images[j]??=panorama(j)):images[i];
+   uniforms.transition.value=f;
+   uniforms.night.value=night;uniforms.amber.value=dusk;
+   uniforms.drift.value=w.cloud;
+   uniforms.skyColor.value.lerpVectors(a.sky,b.sky,f);
+   uniforms.castColor.value.lerpVectors(a.cast,b.cast,f);
+   uniforms.mist.value.lerpVectors(a.mist,b.mist,f);
+   uniforms.haze.value=.026+.002*dusk+.003*night;
+   // Follow the original day clock. Move the light between sunset and
+   // moonrise while its intensity is at its minimum.
+   const day=clamp((path.p-.148)/.94),lunar=smooth(.29,.59,night);
+   uniforms.dew.value=1-smooth(.025,.26,day)+.36*night;
+   const yaw=mix(-.345+.16*day+.4*smooth(.26,.84,day),-.235,lunar);
+   const elev=mix(.235+.094*sin(day*PI/.88)-.124*smooth(.5,.87,day),.29,lunar);
+   uniforms.orbit.value.set(yaw,elev);
+   uniforms.sun.value.set(sin(yaw)*cos(elev),sin(elev),-cos(yaw)*cos(elev));
+   hemi.color.lerpColors(a.hemi,b.hemi,f);hemi.groundColor.lerpColors(a.ground,b.ground,f);
+   lamp.color.lerpColors(a.lamp,b.lamp,f);lamp.intensity=(1.54-.96*night)*(1-.56*w.cover);
+   rim.position.copy(uniforms.sun.value);
+   rim.intensity=(2.68-.48*dusk-1.35*night)*(1-.63*w.cover);
+   scene.fog.color.lerpColors(a.fog,b.fog,f);
+   scene.fog.density=.015+.005*dusk+.004*night+w.fog*.047
  }
+ function light(n){mode=n;previous=-1}
  function qualityMode(index){
    quality=index;
    const w=[480,640,960][index],h=w*9/16;
@@ -201,7 +224,7 @@ export function renderer(canvas){
    const v=Math.tan(camera.fov*PI/360);
    uniforms.windowSize.value.set(v*16/9,v)
  }
- const skipReflection=[],beforePaint=[];
+ const skipReflection=[],beforePaint=[ripples(uniforms)];
  function paint(t,refresh=false){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
@@ -211,15 +234,8 @@ export function renderer(canvas){
      if(w){
        uniforms.weather.value.set(w.cover,w.fog,w.wind,w.pulse);
        uniforms.dampness.value.set(w.wet,w.snow);
-       scene.fog.density=[.015,.02,.024][mode]+w.fog*.047;
-       lamp.intensity=(mode===2?.58:1.54)*(1-.56*w.cover);
-       rim.intensity=[2.68,2.2,.85][mode]*(1-.63*w.cover)
+       daylight(field.sun,w)
      }
-     let active=field.camp;
-     for(const p of field.journey.camps)if(p.fire>0&&
-       abs(p.x/8-eye.position.x)<17&&abs(p.y/8-eye.position.z)<17)active=p;
-     const x=active.x/8+2.25,z=active.y/8-.49;
-     uniforms.bonfire.value.set(x,height(x,z)+.58,z)
    }
    for(const step of beforePaint)step(eye.position,t);
    sunPass.project();

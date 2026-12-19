@@ -127,11 +127,12 @@ async function main(){
      step(t-(s.meal?.time||0));
      const group=v.handScene.getObjectByName('Provisions');
      const visible=group.children.filter(n=>n.isGroup&&n.visible);
-     const empty=type==='drink'&&t>=2.51;
+     const empty=type==='drink'&&t>=2.57;
      if(s.meal?.type!==type||!group.visible||visible.length!==(empty?0:1)||(!empty&&visible[0].name!==k))
        throw Error('missing gesture '+k+' at '+t);
      const item=group.getObjectByName(k),{bites,bone}=item.userData;
-     return {z:group.position.z,tilt:group.rotation.x,height:item.scale.y,
+     return {x:group.position.x,y:group.position.y,z:group.position.z,tilt:group.rotation.x,height:item.scale.y,
+       pouring:v.handScene.getObjectByName('Drinking stream').visible,duration:s.meal.duration,
        parts:bites?.map(p=>Number(p.visible)).join(''),bone:bone?.position.toArray(),
        left:v.handScene.getObjectByName('Left hand').getObjectByName('Open palm').scale.x,
        right:v.handScene.getObjectByName('Right hand').getObjectByName('Open palm').scale.x}
@@ -142,9 +143,12 @@ async function main(){
     assert.equal(first.parts,'111');
     for(const [t,parts] of [[.74,'011'],[1.63,'001'],[2.52,'000']]){
       const bite=await sample(t);assert.equal(bite.parts,parts,key+' at '+t);
-      assert(bite.z>first.z+.14,'bring '+key+' to mouth');
-      rest=await sample(t+.39);
-      assert(rest.z<bite.z-.13,'lower '+key+' after bite')
+      rest=await sample(t+.17);
+      for(const hand of [bite,rest]){
+       assert(Math.abs(hand.z-first.z)<.003,'steady depth throughout '+key);
+       assert(Math.hypot(hand.x-first.x,hand.y-first.y)<.012,'small hand motion '+key)
+      }
+      assert(Math.abs(bite.tilt-rest.tilt)>.004,'subtle movement at each bite')
     }
     if(['roast','char'].includes(key)){
      assert(rest.bone&&rest.parts==='000','only a bone remains');
@@ -153,12 +157,15 @@ async function main(){
     }
    }else{
     if(type==='drink')assert.deepEqual([first.left,first.right],[1,-1],'thumbs outward');
-    for(const t of [.73,1.55,2.37]){
-      const gulp=await sample(t),next=await sample(t+.36);
-      assert(gulp.tilt>next.tilt+.12,'tip for each gulp '+key);
-      if(type==='drink')assert(next.height<rest.height,'less water in hands');
+    assert.equal(first.duration,3);
+    assert(!first.pouring,'raise before pouring');
+    for(const t of [.54,.7,1,1.26,1.58,1.83,2.12,2.36,2.55]){
+      const next=await sample(t);
+      assert(next.pouring&&next.tilt>=rest.tilt,'continuous drink '+key+' at '+t);
+      if(type==='drink')assert(next.height<rest.height,'water drains steadily');
       rest=next
     }
+    assert(!(await sample(2.8)).pouring,'stop pouring on the way down')
    }
    await step(.65);
    assert(await ev(()=>!review.c.meals.action&&!review.s.meal&&!review.v.handScene.getObjectByName('Field hands').visible),'lower hands '+key)
@@ -209,8 +216,17 @@ async function main(){
   await ev(()=>{walkToTestPoint(230,423);review.c.meals.hydration=100});
   await key('f');
   assert(await ev(()=>!review.c.meals.action&&review.c.meals.notice.includes('수분')),'refuse stream');
+  await ev(()=>{review.c.meals.hydration=60;review.s.yaw=-.86});
+  const wakes=()=>ev(()=>review.v.uniforms.wakes.value.map(p=>p.z));
+  const still=await wakes();
+  await key('f');await step(.22);
+  const scoop=await wakes();
+  assert.equal(scoop.filter((time,i)=>time!==still[i]).length,1,'scooping makes a ripple');
+  await step(1.2);
+  assert.deepEqual(await wakes(),scoop,'one ripple per scoop');
+  await step(1.7);
   await ev(()=>walkToTestPoint(230,455));
-  console.log('세 입 · 세 모금 · 뼈 던지기 · 추적 속도 보행 · 포만과 수분 제한 · 칼질과 가죽 말기');
+  console.log('제자리 세 입 · 3초 연속 음수 · 뼈 던지기 · 추적 속도 보행 · 포만과 수분 제한 · 칼질과 가죽 말기');
   await ev(()=>{review.s.yaw=0});
   await page.keyboard.down('w');await step(.4);await page.keyboard.up('w');
   assert(await ev(()=>review.c.mode==='play'&&review.c.hero.y<454),'walking out of lesson');
@@ -225,6 +241,21 @@ async function main(){
   assert(await ev(()=>!review.c.journey.mounted),'leave');
   await ev(()=>walkToTestPoint(102,-57));await key('j');await step(.1);await key('1');await step(3.1);
   assert(await ev(()=>review.c.journey.camps[0].fire>0),'make fire');
+  await ev(()=>{
+    const {v,c,step,draw}=review,site=c.journey.camps[0];
+    const sparks=v.scene.getObjectByName('불티'),flames=v.scene.getObjectByName('불길과 숯불');
+    const first=sparks.instanceMatrix.array.slice(0,16);
+    step(.15);
+    if(!sparks.visible||sparks.count<10||flames.count<50||
+       first.every((n,i)=>n===sparks.instanceMatrix.array[i]))throw Error('moving embers');
+    // The distant permanent home fire remains even when this fire goes out.
+    const fuel=site.fire;
+    site.fire=0;draw(true);
+    if(sparks.visible||flames.count>4)throw Error('campfire without fuel');
+    site.fire=fuel;draw(true);
+    if(!sparks.visible||flames.count<50)throw Error('campfire relight')
+  });
+  console.log('물을 뜰 때 한 번 퍼지는 파문 · 모닥불과 불티 움직임 · 소화와 재점화');
   await key('j');await key('2');await key('4');await step(5.9);
   assert(await ev(()=>review.v.mode===2&&Fauna.period(review.c)==='night'),'sleep');
   await ev(()=>walkToTestPoint(431,238));await key('e');await step(1);

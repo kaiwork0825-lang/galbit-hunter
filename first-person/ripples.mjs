@@ -1,0 +1,129 @@
+import {T} from '../art/hunter/voxel.mjs';
+import {bank,abs,round,clamp} from './land.mjs';
+
+export function ripples(uniforms){
+ uniforms.wakes={value:Array.from({length:4},()=>new T.Vector3(0,0,-100))};
+ uniforms.rainfall={value:0};
+ // Match the centres of the half-metre terrain cells. Reuse the overlapping
+ // part of the window, so a walk only samples the newly exposed banks.
+ const n=96,half=(n-1)*.5,center=new T.Vector2(1e4,1e4);
+ const bed=new T.DataTexture(new Uint8Array(n*n),n,n,T.RedFormat);
+ let next=new Uint8Array(n*n),previous=-1;
+ bed.minFilter=bed.magFilter=T.LinearFilter;
+ uniforms.bedDepth={value:bed};uniforms.bedCenter={value:center};
+ return ({x,z},t)=>{
+  if(t<previous)for(const wake of uniforms.wakes.value)wake.z=-100;
+  previous=t;
+  uniforms.rainfall.value=window.expeditionView?.scene.weather?.rain||0;
+  if(abs(x-center.x)<6&&abs(z-center.y)<6)return;
+  const cx=round(x*2)*.5,cz=round(z*2)*.5;
+  const dx=(cx-center.x)*2,dz=(cz-center.y)*2,old=bed.image.data;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const a=i+dx,b=j+dz;
+   next[i+n*j]=a>=0&&a<n&&b>=0&&b<n?old[a+n*b]:
+    round(255*clamp(-bank(cx+(i-half)*.5,cz+(j-half)*.5)/3));
+  }
+  center.set(cx,cz);bed.image.data=next;next=old;bed.needsUpdate=true;
+ }
+}
+export const waterSurface=`
+ uniform sampler2D reflection,bedDepth;
+ uniform vec2 viewport,bedCenter;
+ uniform vec3 wakes[4];
+ uniform float rainfall;
+
+ // A bright rim, the darker trough following it, then a weaker second
+ // ring. The horizontal slope bends the reflected image along the radius.
+ vec3 rings(vec2 delta,float age,float radius){
+   float dist=length(delta);
+   float x=(dist/radius-age)*(radius>.5?37.:20.);
+   if(x>1.||x< -7.)return vec3(0.);
+   float wave=1.-smoothstep(.09,1.,abs(x));
+   wave-=.48*(1.-smoothstep(.0,1.4,abs(x+1.3)));
+   wave+=.44*(1.-smoothstep(.0,1.1,abs(x+3.1)));
+   wave-=.23*(1.-smoothstep(.0,1.4,abs(x+4.5)));
+   wave*=smoothstep(0.,.07,age)*(1.-smoothstep(.14,1.,age))*smoothstep(0.,.055,dist/radius);
+   return vec3(delta/max(.001,dist),1.)*wave;
+ }
+ // Every transient lives in world space. Jitter both the time and the
+ // point of impact after each cycle, leaving room for the expanding rim.
+ vec3 drops(vec2 p){
+   vec2 cell=floor(p);
+   float cycle=clock*1.47+rand(cell);
+   vec2 key=cell+floor(cycle)*vec2(7.,13.);
+   vec2 hit=.225+.55*vec2(rand(key),rand(key+17.));
+   return rings(fract(p)-hit,fract(cycle),.23);
+ }
+ // Small integer seeds keep the position of a rise stable on mobile GPUs.
+ float riseSeed(vec2 key){
+   float h=mod(dot(key,vec2(21.,47.)),113.);
+   return mod(h*(h+39.)+11.,113.)/113.;
+ }
+ vec3 fish(vec2 p){
+   vec2 cell=floor(p/9.);
+   float cycle=clock*.071+riseSeed(cell+47.);
+   float age=fract(cycle)*6.;
+   if(age>=1.)return vec3(0.);
+   vec2 key=cell+floor(cycle)*vec2(5.,29.);
+   vec2 hit=cell*9.+1.42+6.16*vec2(riseSeed(key),riseSeed(key-13.));
+   float clear=texture2D(bedDepth,.5+(hit-bedCenter)/48.).r;
+   return rings(p-hit,age,1.27)*smoothstep(.2,.53,clear);
+ }
+
+ void main(){
+   vec3 d=world-cameraPosition;float range=length(d);
+   vec3 ray=d/range;vec2 a=world.xz;
+   vec2 uv=vec2(gl_FragCoord.x/viewport.x,1.-gl_FragCoord.y/viewport.y);
+   // Use the same travelling gust as the reeds. Keep the long facets of
+   // sun on the lake visible between runs of short, wind-blown ripples.
+   float front=a.x*.63+a.y*.21-clock*1.33-drift*.94;
+   float gust=smoothstep(-.34,1.,sin(front+.84*sin(a.y*.51-clock*.37)));
+   float breeze=gust*(.27+.73*weather.z);
+   float flow=clock*.31+drift*.37;
+   float w=rand(floor(a*vec2(1.8,11.)-vec2(.83,.48)*flow));
+   float w2=rand(floor(a*vec2(3.7,13.)-vec2(1.3,-.62)*flow));
+   float r=sin(a.y*34.+sin(a.x*3.-flow)+clock*2.)*.36+sin(a.y*18.+a.x*1.6+clock*2.7)*.32+(w-.5)*.58;
+   r+=breeze*(.27*sin(a.x*12.+a.y*3.7-flow*8.)+.34*(w2-.5));
+   vec3 swell=vec3(0.);
+   if(range<17.){
+     // The front of a wake breaks up against the fine waves already there.
+     vec2 p=floor(a*64.+.5)/64.+vec2(w2-.5,r)*.025;
+     for(int i=0;i<4;i++){
+       float age=(clock-wakes[i].z)/1.72;
+       if(age>=0.&&age<1.)swell+=rings(p-wakes[i].xy,age,1.61);
+     }
+     swell+=fish(p)*.78*(1.-rainfall);
+     swell.z*=.31+.24*w2+.23*abs(r);
+     if(rainfall>.015){
+       swell+=drops(a*1.17)*(.69*rainfall);
+       if(rainfall>.51)swell+=drops(a.yx*1.42+12.5)*((rainfall-.51)*1.33);
+     }
+     swell*=1.-smoothstep(10.,17.,range);
+   }
+   vec3 slope=mat3(viewMatrix)*vec3(swell.x,0.,swell.y);
+   vec2 samplePos=uv+vec2(.002*(w2-.5)+.002*breeze*r,.001+.013*r);
+   samplePos+=vec2(.014*slope.x,.021*slope.z+.009*swell.z);
+   vec3 refl=texture2D(reflection,clamp(samplePos,vec2(.004),vec2(.996))).rgb;
+   float fresnel=pow(1.-abs(ray.y),2.3);
+   vec3 pond=mix(vec3(.22,.43,.46),vec3(.46,.65,.62),.6+w*.18+r*.13)*skyColor;
+   if(range<16.){
+     float depth=texture2D(bedDepth,.5+(a-bedCenter)/48.).r;
+     float shallow=(1.-smoothstep(.02,.84,depth))*(1.-smoothstep(8.,16.,range));
+     vec2 bottom=a+.022*swell.xy+vec2(.018*r,.015*(w2-.5));
+     float sand=rand(floor(bottom*13.));
+     float cobble=rand(floor(bottom*vec2(5.,6.)));
+     vec3 bed=mix(vec3(.48,.69,.61),vec3(.29,.62,.61),smoothstep(.0,.66,depth));
+     bed*=.91+floor(sand*4.)*.032+step(.86,cobble)*.15-step(.94,sand)*.12;
+     pond=mix(pond,bed*skyColor,shallow*(.77-.53*fresnel));
+   }
+
+   float light=dot(ray.xz/max(.001,length(ray.xz)),normalize(sun.xz));
+   float openSky=1.-shadowAt(world);
+   vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
+   float path=openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
+   color+=vec3(1.,.75,.39)*(1.-night*.61)*path*(.31+step(.58,w+r*.26)*.16);
+   float shine=openSky*step(.93-path*.4,w+.13*r)*step(.44,w2+.45*r);
+   color=mix(color,mix(vec3(.88,.96,.85),vec3(1.,.93,.61),path),shine*(.43+.36*path)*(1.-night*.46));
+   color+=skyColor*vec3(.42,.45,.4)*clamp(swell.z,-.42,1.)*(.59+.31*openSky);
+   gl_FragColor=vec4(atmosphere(color,range),1.);
+ }`;

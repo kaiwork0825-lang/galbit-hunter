@@ -1,4 +1,5 @@
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD} from './blocks.mjs';
+import {understory,sprig} from './understory.mjs';
 import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,grid,unit,height,ground,bank,track,bridges,bridgeY,falls,steps,obstacle,protectedSite,limit} from './land.mjs';
 const size=16;
 const tileId=(x,z)=>floor(x/size)*4096+floor(z/size);
@@ -177,7 +178,7 @@ function trees(view,plot){
  return trunk.flush()
 }
 function basePale(pale,bark,birch){return pale?birch:bark}
-function grasses(view,left,north){
+function grasses(view,left,north,plot){
  const r=rng(seed(left,north)),grass=new Blocks(view.scene,view.material,'meadow',0),rock=grass;
  const green=palette('47572b 555c27 6c7027 7d7a24 8e8b33 96923f b8a542 c0b15a');
  const straw=palette('846124 9f782c b39131 cc9f38 e1b543 f6ce50 f7dc78 ffdf8a');
@@ -192,6 +193,8 @@ function grasses(view,left,north){
     const w=range(.37,.73)*wide,k=1-l;
     rock.brick(xx,y-.14,zz,w,f*.78,w*.91,pickColor(c,.17+k*.35+.06*r()),CROWN);
     rock.brick(xx,y-.14+f*.72,zz,w*.84,.13*wide,w*.84,pickColor(c,.28+k*.33+.21*r()),CROWN);
+    if(j%2===0)sprig(grass,xx,y-.17+f*.72+.13*wide,zz,a,.2+.11*wide,
+      pickColor(c,.59+k*.33),j===4&&c===leaves[3]);
     for(let n=0;n<2;n++)grass.blade(xx+range(-.23,.23),y+f*.49,zz+range(-.15,.15),.09,range(.17,.38),r()*tau,range(-.17,.17),.12,pickColor(c,.3+k*.5+.16*r()),.04,GRASS,.61)
   }
  }
@@ -209,11 +212,11 @@ function grasses(view,left,north){
     grass.blade(u,b-.05,v,.026,h+.05,a,stem,bend,0x67702d,.055,GRASS,.8);
     grass.blade(u,b+.052,v,.05,h*.65,PI-a,range(-.24,.24),bend,pick(green),.048,GRASS,.52);
     const cx=u+stem,cz=v+bend;
-    grass.blade(cx,b+h-w*.48,cz,w,w,a,0,0,color,.056,GRASS,1);
-    grass.blade(cx,b+h-w*.36,cz,w*.93,w*.74,a+PI/2,0,0,color,.056,GRASS,1);
+    grass.blade(cx,b+h-w*.48,cz,w,w,a,0,0,color,.055,GRASS,1,.055);
+    grass.blade(cx,b+h-w*.36,cz,w*.93,w*.74,a+PI/2,0,0,color,.055,GRASS,1,.055);
     {
-     grass.cap(cx,b+h,cz,w*1.4,w*.66,color,GRASS);
-     grass.cap(cx,b+h+.004,cz,.052,.052,0xdb7721,GRASS)
+     grass.cap(cx,b+h,cz,w*1.4,w*.66,color,GRASS,.055);
+     grass.cap(cx,b+h+.004,cz,.052,.052,0xdb7721,GRASS,.055)
     }
    }
  }
@@ -223,8 +226,8 @@ function grasses(view,left,north){
     const a=r()*tau,bend=range(-.11,.13);
     grass.blade(u,-.16,v,.05,h+.11,a,bend,.05,pick([0x786132,0x8a7439,0x5c5630]),.058,GRASS,.6);
     if(i%2===0){
-     grass.brick(u+bend,h-.11,v+.05,.066,.206,.058,pick([0x552e2a,0x6b3328,0x784334]),CROWN,true);
-     grass.brick(u+bend,h+.091,v+.05,.051,.032,.041,0xe5b665,CROWN,true)
+     grass.brick(u+bend,h-.11,v+.05,.066,.206,.058,pick([0x552e2a,0x6b3328,0x784334]),CROWN,true,.058);
+     grass.brick(u+bend,h+.091,v+.05,.051,.032,.041,0xe5b665,CROWN,true,.058)
     }
     for(let k=0;k<3;k++)grass.blade(u,-.12,v,.07,h*range(.58,1.12),a+k,
      range(-.26,.26),range(-.17,.18),pick(green),.074,GRASS,.13)
@@ -267,12 +270,17 @@ function grasses(view,left,north){
    const offset=range(-.18,.18);
    for(let j=0;j<4;j++){
      const u=x+range(-.2,.2),v=z+range(-.19,.19),h=range(.32,1.28)*tall;
-     grass.blade(u,y-.09,v,range(.03,.083),.082+h,r()*PI,range(-.151,.17),range(-.135,.14),
-       pickColor(hue,offset+.43+.28*r()+.2*m),h*.23,GRASS,.24)
+     const w=range(.03,.083),a=r()*PI,dx=range(-.151,.17),dz=range(-.135,.14);
+     const c=pickColor(hue,offset+.43+.28*r()+.2*m);
+     // Trade a few grass blades for the shrubs and ferns under trees.
+     // Sample first so the original wildflower locations remain exact.
+     if(j===3&&plot?.length&&(region==='pine'||region==='maple'||i%2===0))continue;
+     grass.blade(u,y-.09,v,w,.082+h,a,dx,dz,c,h*.23,GRASS,.24)
    }
    if(!open&&m>.46&&r()<.072)flowers(x,z,3+floor(5*r()));
    else if(r()<.061)rock.cap(x,y+.007,z,.09,.07,pick([0xe3a331,0x814e24,0xae651b,0xd6b041]));
  }
+ understory(grass,plot,rng(seed(left,north)^0x431bcd),left,north,size);
  return grass.flush()
 }
 const pickColor=pick;
@@ -428,7 +436,7 @@ export function marsh(view){
     tile={left,north,land};tiles.set(id,tile)
    }
    if(d<38&&!tile.grass){
-    tile.grass=grasses(view,left,north);
+    tile.grass=grasses(view,left,north,plots.get(id));
     view.skipReflection.push(...tile.grass)
    }
   }

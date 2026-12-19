@@ -96,6 +96,7 @@ module.exports=(source,read)=>{
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
   s=mealRules(file,s,patch,edit);
+  if(file==='audio.js')s=require('./environment-sound.cjs')(s,patch,edit);
   if(file==='leatherui.js'){
     // Keep the hands visible between the timing dial and the status bar.
     s=patch(s,'const x=480+183*w.side, y=240;','const x=143, y=225;');

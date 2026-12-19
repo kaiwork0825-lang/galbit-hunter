@@ -117,21 +117,20 @@ export function hunt(view,core){
   s.kneel=damp(s.kneel,s.skin?1:0,7,dt);
   s.zoom=damp(s.zoom,s.lens,11,dt);
   const aMeal=s.meal;
-  const scoop=aMeal?.type==='drink'?smooth(0,.24,aMeal.time)*smooth(0,.31,aMeal.duration-aMeal.time):0;
+  const scoop=aMeal?.type==='drink'?smooth(0,.23,aMeal.time)*smooth(.82,.26,aMeal.time):0;
   eye.position.set(s.x,s.y+mix((c.journey.mounted?1.68:1.61)-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
   const a=s.aim*sway;
   const pitch=s.pitch+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
   const turn=s.yaw+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
   let pitchView=mix(pitch,s.skinPitch,s.kneel),yawView=turn+angle(s.skinYaw-turn)*s.kneel;
-  if(aMeal){
+  if(aMeal?.type==='eat'){
    const t=aMeal.time,remaining=aMeal.duration-t;
-   const eat=aMeal.type==='eat',bottle=aMeal.type==='sip';
-   const lift=smooth(.24,.52,t)*smooth(.09,.36,remaining);
-   let offset=t-aMeal.beats[0];
-   for(const at of aMeal.beats)if(abs(t-at)<abs(offset))offset=t-at;
-   const tip=smooth(-.34,-.03,offset)*smooth(.36,.07,offset);
-   const swallow=smooth(-.02,.09,offset)*smooth(.28,.09,offset);
-   pitchView+=lift*(bottle?.071:-.022)-.082*scoop+(eat?-.014:bottle?.05:.032)*tip-.015*swallow;
+   pitchView-=.015*smooth(.04,.42,t)*smooth(.05,.48,remaining);
+  }else if(aMeal){
+   const {time:t,duration,pourStart,pourEnd}=aMeal;
+   const lift=smooth(.14,pourStart,t)*smooth(duration,pourEnd,t);
+   const tilt=smooth(pourStart,pourEnd,t);
+   pitchView+=lift*(aMeal.type==='sip'?.071+.056*tilt:-.028+.034*tilt)-.082*scoop;
   }
   if(talk&&w){
    const tx=talk.x/8,tz=talk.y/8,dx=tx-s.x,dz=tz-s.z,dist=hypot(dx,dz);
