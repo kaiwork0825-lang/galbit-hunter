@@ -14,7 +14,6 @@ export function ripples(uniforms){
  return ({x,z},t)=>{
   if(t<previous)for(const wake of uniforms.wakes.value)wake.z=-100;
   previous=t;
-  uniforms.rainfall.value=window.expeditionView?.scene.weather?.rain||0;
   if(abs(x-center.x)<6&&abs(z-center.y)<6)return;
   const cx=round(x*2)*.5,cz=round(z*2)*.5;
   const dx=(cx-center.x)*2,dz=(cz-center.y)*2,old=bed.image.data;

@@ -9,12 +9,13 @@ import {marks} from './trail.mjs';
 import {panels} from './book.mjs';
 import {controls} from './controls.mjs';
 import {breeze} from './breeze.mjs';
+import {campView} from './camp-view.mjs';
 import * as ground from './land.mjs';
 
 function run(){
  const core=window.expeditionView,c=core.scene;
  const field=document.querySelector('#field'),canvas=document.querySelector('#world');
- const v=renderer(canvas);
+ const v=renderer(canvas),vista=campView(v);
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
@@ -25,14 +26,20 @@ function run(){
   sync();
   const sky=c.sun.night>.56?2:c.sun.amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
-  if(ui.mode==='panel')game.camera(0);
+  if(ui.mode==='panel'||vista.wide)game.camera(0);
+  vista.prepare(c);
   if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
-   village(dt);game.animals.update(dt);game.target();
-   air();trail();v.paint(s.time,refresh);if(!c.conversation.active&&!c.journey.mounted)weapon(s);
+   village(dt);game.animals.update(dt);
+   if(!vista.wide)game.target();
+   const weather=vista.sky(c.weather);
+   air(weather);trail(vista.wide);v.paint(s.time,refresh,weather);
+   if(!vista.wide&&!c.conversation.active&&!c.journey.mounted)weapon(s);
   }
   if(ui.mode==='panel'){
    p.g.clearRect(0,0,960,540);
    core.render()
+  }else if(vista.active&&ui.playing){
+   vista.overlay(p,ui)
   }else{
    overlay(p,v,game,ui);panels(p,v,game,ui)
   }
@@ -47,9 +54,10 @@ function run(){
    sync()
   }
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
-  MarshAudio.setNight(c.sun.night,c,s.yaw);
-  MarshAudio.setEnvironment(c,s.yaw,ground);
-  draw(false,dt)
+  draw(false,dt);
+  const heading=vista.wide?-e.rotation.y:s.yaw;
+  MarshAudio.setNight(c.sun.night,c,heading);
+  MarshAudio.setEnvironment(c,heading,ground)
  }
  function frame(now){
   const dt=Math.min(.12,Math.max(0,(now-last)/1000));

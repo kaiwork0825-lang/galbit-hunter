@@ -11,6 +11,22 @@ function patch(s,from,to){
  if(!s.includes(from))throw Error('Missing simulation hook '+from);
  return s.replace(from,()=>to);
 }
+function weather(s){
+ // Give each pair of fronts one dry passage over the lowlands. Vary the
+ // crossover by expedition and pair, keeping both ends clear so wind and
+ // rain still ease in and out. Time advances across sleep and save/restore.
+ s=patch(s,'const time=mod(s.phase+[0,143,47][s.day-1]+s.journey.mornings*58,282);',
+   `const span=fronts.at(-1)[0],period=2*span;
+    const elapsed=s.phase+s.journey.mornings*s.dayLength*Outposts.cycle+[0,143,47][s.day-1];
+    const offset=mod(elapsed,period);
+    const angle=(s.runSeed&255)*PI/128+2.4*F(elapsed/period)+s.day;
+    const split=span*(1+.16*sin(angle));
+    const dry=offset<split;
+    const time=dry?span*offset/split:span*(offset-split)/(period-split);`);
+ s=patch(s,'const rain=val(1)*(1-hill),','const rain=dry?0:val(1)*(1-hill),');
+ return patch(s,'w.cover=mix(w.cover,val(4),lerp);',
+   'w.cover=mix(w.cover,val(4)*(dry?mix(.54,1,hill):1),lerp);');
+}
 function simulation(s){
  s=patch(s,"getContext('2d',{alpha:false})","getContext('2d')");
  s=edit(s,'  function depart()', '  function disembark()');
@@ -95,6 +111,7 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
+  if(file==='weather.js')s=weather(s);
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js')s=require('./environment-sound.cjs')(s,patch,edit);
   if(file==='leatherui.js'){

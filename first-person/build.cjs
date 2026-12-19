@@ -1,5 +1,6 @@
 // Compile a standalone game without writing to any source of the overhead edition.
 const fs=require('node:fs'),path=require('node:path');
+const {createHash}=require('node:crypto');
 const search=[path.join(__dirname,'../art/hunter/node_modules'),...(process.env.NODE_PATH||'').split(path.delimiter).filter(Boolean)];
 const resolve=name=>require.resolve(name,{paths:[__dirname,path.resolve(__dirname,'../art/hunter')]});
 const esbuild=require(resolve('esbuild'));
@@ -25,16 +26,22 @@ async function build(){
  const code=(await esbuild.build({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',plugins:[models],
   write:false,nodePaths:search,define:{__DEBUG__:String(debug>0)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'})).outputFiles[0].text;
  const shared=require('./expedition.cjs')(source,read);
- const html=read('page.html')
+ const template=read('page.html')
  .replace('<!-- FONT -->',()=>'<style>'+fonts+'\n'+fonts.split('\n').slice(0,2).join('\n').replaceAll('Galmuri11','Galmuri')+'</style>')
  .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
  .replace('<!-- PANELS -->',()=>panels)
  .replace('<!-- ASSETS -->',()=>assets(sheets))
- .replace('<!-- GAME -->',()=>tags(shared)+'\n'+tags(code)).replace(/[ \t]+$/gm,'');
+ .replace('<!-- GAME -->',()=>tags('Promise.resolve(marshReady).then(start=>{\nif(!start)return;\n'+shared+'\n'+code+'\n});')).replace(/[ \t]+$/gm,'');
+ const version=createHash('sha256').update(template).digest('hex').slice(0,16);
+ const html=template.replace('__GAME_VERSION__',version);
+ const manifest=JSON.stringify({version})+'\n';
  if(debug>0)fs.writeFileSync(process.argv[debug+1],html);
  else if(process.argv.includes('--check')){
-  if(read('index.html')!==html)throw Error('Rebuild with node first-person/build.cjs');
- }else fs.writeFileSync(path.resolve(__dirname,'index.html'),html);
+  if(read('index.html')!==html||read('version.json')!==manifest)throw Error('Rebuild with node first-person/build.cjs');
+ }else{
+  fs.writeFileSync(path.resolve(__dirname,'index.html'),html);
+  fs.writeFileSync(path.resolve(__dirname,'version.json'),manifest);
+ }
  console.log('황금 습지 · 1인칭',Buffer.byteLength(html),'bytes');
 }
 build().catch(e=>{console.error(e);process.exitCode=1});

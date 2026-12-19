@@ -1,5 +1,6 @@
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
+import {drift,waiting} from './camp-view.mjs';
 
 export const world=p=>p&&({x:p.x/8,z:p.y/8});
 export function hunt(view,core){
@@ -168,8 +169,9 @@ export function hunt(view,core){
   for(const [k,on] of [['ShiftLeft',input.shift&&!c.tracking],['KeyC',s.crouch&&!c.journey.mounted]]){
    if(on)c.keys.add(k);else c.keys.delete(k)
   }
-  const driving=c.journey.car.driving;
+  const driving=c.journey.car.driving,rest=c.journey.rest,previous=c.weather;
   core.update(dt);
+  if(waiting(rest))drift(c.weather,previous,dt,rest.t);
   if(!c.tutorial&&c.frontier.permit>s.permit&&c.hintTime<=0){
    s.permit=c.frontier.permit;
    notice('여울강 하류 통행 허가를 얻었습니다. 1인칭 탐험은 황금 습지까지입니다.',5)

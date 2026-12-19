@@ -42,7 +42,9 @@ export function marks(view,game){
   mesh.rotation.set(-PI/2,-atan2(p.dx||0,-(p.dy||-1)),0,'YXZ');
   mesh.scale.setScalar((main?.71:.41)*(glow?1+clamp((d-3)/8)*.93:1))
  }
- return function draw(){
+ return function draw(hidden=false){
+  path.visible=!hidden;
+  if(hidden)return;
   count=0;
 
   const q=c.trailGuide;

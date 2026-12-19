@@ -225,14 +225,15 @@ export function renderer(canvas){
    uniforms.windowSize.value.set(v*16/9,v)
  }
  const skipReflection=[],beforePaint=[ripples(uniforms)];
- function paint(t,refresh=false){
+ function paint(t,refresh=false,weather){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
    if(field){
      uniforms.lantern.value=7.9+1.8*Gear.rank(field,'lantern');
-     const w=field.weather;
+     const w=weather||field.weather;
      if(w){
        uniforms.weather.value.set(w.cover,w.fog,w.wind,w.pulse);
+       uniforms.rainfall.value=w.rain;
        uniforms.dampness.value.set(w.wet,w.snow);
        daylight(field.sun,w)
      }

@@ -2,6 +2,50 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="game-version" content="__GAME_VERSION__">
+<script>
+// Start the small version request while the embedded art and code load.
+const marshReady=(()=>{
+ if(!/^https?:$/.test(location.protocol))return true;
+ const build=document.querySelector('meta[name="game-version"]').content;
+ const url=new URL(location.href),retry=url.searchParams.has('fp-update');
+ if(retry||url.searchParams.has('rev')){
+   url.searchParams.delete('fp-update');
+   url.searchParams.delete('rev');
+   url.pathname=new URL('./',url).pathname;
+   history.replaceState(history.state,'',url)
+ }
+ let checking=false;
+ async function current(){
+   if(checking)return true;
+   checking=true;
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+   try{
+     const manifest=new URL('version.json',url);
+     manifest.searchParams.set('check',Date.now());
+     const response=await fetch(manifest,{cache:'no-store',signal:controller.signal});
+     if(!response.ok)return true;
+     const {version}=await response.json();
+     if(!/^[a-f0-9]{16}$/.test(version)||version===build)return true;
+     // A player may have left the title while a background check was in flight.
+     if(window.expeditionView&&!window.expeditionView.scene.awaitDeparture)return true;
+     const next=new URL(url);
+     next.pathname=new URL('index.html',url).pathname;
+     next.searchParams.set('fp-update',version+'-'+Date.now());
+     location.replace(next);
+     return false
+   }catch{return true}
+   finally{clearTimeout(timer);checking=false}
+ }
+ function revisit(){
+   if(!document.hidden&&window.expeditionView?.scene.awaitDeparture)current()
+ }
+ window.addEventListener('pageshow',e=>{if(e.persisted)revisit()});
+ document.addEventListener('visibilitychange',revisit);
+ // At most one new document per visit, even if the CDN is still publishing.
+ return retry||current()
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>갈빛 사냥꾼 · 황금 습지 | 1인칭 탐험</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%232e1d19' d='M3 0h18v2h3v20h-3v2H3v-2H0V2h3z'/%3E%3Cpath fill='%23ffc864' d='M2 4h2v4h2V3h2v6h2v2H7v-1H4V9H2zM22 4h-2v4h-2V3h-2v6h-2v2h3v-1h3V9h2zM5 12h5v2h4v-2h5v2h-2v2h-2v3h-1v2h-4v-2H9v-3H7v-2H5z'/%3E%3Cpath fill='%23fff3ba' d='M11 10h2v4h-2zM10 17h4v2h-4z'/%3E%3C/svg%3E">

@@ -99,13 +99,12 @@ export function breeze(view,game){
    }
   }
  }
- function update(){
+ function update(weather){
   const t=s.time;
   if(last!==null&&t<last){seen=0}
   last=t;
   const night=view.mode===2;
   for(const m of swarms)m.count=0;
-  const weather=game.c?.weather;
   if(weather){precipitation(weather,night);skimmers(t,weather)}
   surface(t);
   for(const a of flakes){

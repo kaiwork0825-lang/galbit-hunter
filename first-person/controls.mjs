@@ -1,5 +1,6 @@
 import {max,hypot} from './land.mjs';
 import {speed} from './book.mjs';
+import {waiting} from './camp-view.mjs';
 
 export function controls(field,v,game){
  const {c,core}=game,panels=document.querySelector('#panels');
@@ -47,7 +48,8 @@ export function controls(field,v,game){
   sync();audio.unlock()
  }
  function modal(){
-  return !!(c.tale.modal||c.book.opened||c.atlas.opened||c.journey.panel||c.journey.rest||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
+  return !!(c.tale.modal||c.book.opened||c.atlas.opened||c.journey.panel||
+    c.journey.rest&&!waiting(c.journey.rest)||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
  }
  function sync(){
   ui.mute=c.muted;

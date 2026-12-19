@@ -256,8 +256,49 @@ async function main(){
     if(!sparks.visible||flames.count<50)throw Error('campfire relight')
   });
   console.log('물을 뜰 때 한 번 퍼지는 파문 · 모닥불과 불티 움직임 · 소화와 재점화');
-  await key('j');await key('2');await key('4');await step(5.9);
+  const heading=await ev(()=>[review.s.yaw,review.s.pitch]);
+  await key('j');await key('2');await key('4');await step(.04);await step(.81);
+  const viewAtRest=()=>ev(()=>{
+   const {s,e,c,game,ui}=review;
+   game.look(1,.4);
+   return {heading:[s.yaw,s.pitch],offset:Math.hypot(e.position.x-s.x,e.position.z-s.z),
+    height:e.position.y-s.y,fov:e.fov,mode:ui.mode,waiting:!!c.journey.rest}
+  });
+  const rising=await viewAtRest();
+  assert(rising.waiting&&rising.mode==='play'&&rising.offset>7&&rising.height>3,'leave first-person at camp');
+  await step(1.85);
+  const wide=await viewAtRest();
+  assert(wide.height>rising.height+1&&wide.offset>rising.offset+1&&wide.fov>60,'moving wide shot');
+  await step(1.53);
+  assert.deepEqual((await viewAtRest()).heading,heading,'look input does not turn the hunter during sleep');
+  await step(1.4);
+  const awake=await ev(()=>{
+   const {e,s,c}=review;
+   return !c.journey.rest&&Math.hypot(e.position.x-s.x,e.position.z-s.z)<.001&&
+    Math.abs(e.position.y-s.y-1.61)<.05&&Math.abs(e.fov-57)<.01&&
+    Math.abs(e.rotation.x-s.pitch)<.002&&Math.abs(e.rotation.y+s.yaw)<.002
+  });
+  assert(awake,'first-person eye and field of view restored');
   assert(await ev(()=>review.v.mode===2&&Fauna.period(review.c)==='night'),'sleep');
+  console.log('시간 보내기 · 야영지 원경 · 눈높이와 시선 복귀');
+  const fronts=await ev(()=>{
+    function count(x,y){
+     const s={hero:{x,y},day:1,dayLength:1080,journey:{mornings:0},runSeed:57,focus:0,now:0,phase:0,sun:Daylight.path(0)};
+     Weather.reset(s);
+     let wet=false,showers=0,snow=false;
+     for(let i=0;i<1128;i++){
+      s.now=s.phase=i;s.sun=Daylight.path(i/s.dayLength);
+      Weather.step(s,1);
+      if(!wet&&s.weather.rain>.12)showers++;
+      wet=s.weather.rain>.12;
+      if(s.weather.snow>.21)snow=true
+     }
+     return {showers,snow}
+    }
+    return [count(230,455),count(-150,-1380)]
+  });
+  assert.equal(fronts[0].showers,2,'two rainy spells over four lowland fronts');
+  assert(fronts[1].snow,'mountain snow preserved');
   await ev(()=>walkToTestPoint(431,238));await key('e');await step(1);
   assert(await ev(()=>review.c.book.contact?.name==='윤호'),'resident');
   await ev(()=>{
@@ -408,6 +449,8 @@ async function main(){
   const report=await require('./quest-check.cjs')(quests.page);
   assert.equal(report.regionalClues,22);
   assert.equal(report.localGold,1176);
+  await quests.page.close();
+  await require('./update-check.cjs')(browser);
   assert.deepEqual(errors,[]);
   console.log('1인칭 황금 습지 통과');
  }finally{
