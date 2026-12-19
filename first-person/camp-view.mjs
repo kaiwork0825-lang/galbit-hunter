@@ -12,39 +12,49 @@ const shots={
  home:[-.61,-.16,15], brook:[.52,.31,12.6], mist:[-.13,.19,14],
  lake:[-.74,-.53,13.4], east:[.24,-.21,15], maple:[-.43,-.06,14],
  willow:[-.63,-.18,15], pine:[-.72,-.54,12], birch:[.28,.081,11.4],
- ford:[.37,-.09,15], sky:[-.52,-.12,14]
+ ford:[.37,-.09,15], sky:[-.52,-.12,14],
+ delta:[-.42,-.09,14], sawmill:[.48,.19,12], cloud:[-.28,.14,12],
+ moon:[4.22,3.84,13.6], summit:[.24,-.13,13], ridge:[-.57,-.21,13], tiger:[-.25,.21,14]
 };
+const arrival=5.36;
+const progress=t=>smooth(0,arrival,t);
 
 // Journey resets the forecast on waking. Keep the clouds and raindrops
 // moving through the handoff without changing elapsed time or the forecast.
-export function drift(w,previous,dt,t){
+export function drift(c,previous,dt,rest){
+ const {t,started,trip}=rest,w=c.weather;
+ // Use the same easing for the arc, the horizon and the moving shadows.
+ // Once the sky reaches its target only wind, wildlife and the fire move.
+ const hour=mix(started,trip.to+(trip.newDay?Outposts.cycle:0),progress(t));
+ const tomorrow=trip.newDay&&hour>=Outposts.cycle;
+ c.sun=Daylight.path(tomorrow?hour-Outposts.cycle:hour);
+ if(trip.newDay&&!tomorrow&&hour>1.08){
+   const night=smooth(Outposts.cycle,1.08,hour);
+   c.sun=Daylight.path(0);
+   c.sun.night=night;c.sun.strength*=1-night;c.sun.amber=night
+ }
  w.fall=previous.fall+dt;
  w.drift=previous.drift+dt*42*w.wind;
- w.cloud=previous.cloud+dt*(.42+2.46*w.wind+8*smooth(.4,1.7,t)*smooth(5,3.6,t))
+ w.cloud=previous.cloud+dt*(.42+2.46*w.wind+8*smooth(0,1.7,t)*smooth(arrival,3.6,t))
 }
 
 export function campView(view){
- const {eye,gpu}=view;
- const still=document.createElement('canvas');
- let rest,weather,entered,leaving,wide;
+ const {eye}=view;
+ let rest,weather;
  function prepare(c){
    const r=waiting(c.journey.rest)?c.journey.rest:null;
    if(r!==rest){
-     rest=r;entered=leaving=false;weather=c.weather
+     rest=r;weather=c.weather
    }
-   wide=false;
    if(!r)return;
    const {o,t}=r;
-   if((!entered&&t<.58)||leaving)return;
-   wide=true;
    const [start,end,radius]=shots[o.id]||shots.home;
-   const sweep=smooth(-.38,5.49,t);
-   const rise=smooth(-.1,2.75,t)-.37*smooth(3,5.6,t);
-   const angle=mix(start,end,sweep),distance=radius-4.3*(1-rise);
+   const rise=progress(t);
+   const angle=mix(start,end,rise),distance=mix(3.9,radius,rise);
    const x=o.x/8,z=o.y/8;
-   eye.position.set(x-sin(angle)*distance,floorY(x,z)+3.6+4.05*rise,z+cos(angle)*distance);
-   eye.rotation.set(-.113-.051*rise,-angle,0,'YXZ');
-   eye.fov=60+4*rise;
+   eye.position.set(x-sin(angle)*distance,floorY(x,z)+mix(1.65,7.65,rise),z+cos(angle)*distance);
+   eye.rotation.set(mix(-.214,-.164,rise),-angle,0,'YXZ');
+   eye.fov=57+7*rise;
    eye.updateProjectionMatrix();eye.updateMatrixWorld()
  }
  function sky(w){
@@ -53,25 +63,12 @@ export function campView(view){
    for(const k of ['rain','snow','wet','cover','wind','fog','pulse'])v[k]=mix(weather[k],w[k],blend);
    return v
  }
- // Dissolve only at the cuts. Keep a copy of the outgoing frame so even
- // a phone needs just one 3D render per frame, with no fly-through of trees.
+ // The last three seconds are a clean live landscape, then a hard cut.
  function overlay(p,ui){
    const {t,o,trip}=rest,{g}=p;
    g.clearRect(0,0,960,540);
    ui.buttons.length=0;
-   if((!entered&&!wide)||(wide&&t>=4.83)){
-     const canvas=gpu.domElement;
-     still.width=canvas.width;still.height=canvas.height;
-     still.getContext('2d').drawImage(canvas,0,0);
-     leaving=wide;
-   }else{
-     const fade=leaving?smooth(5.36,4.83,t):smooth(.58,0,t);
-     if(fade>0&&entered){
-       g.globalAlpha=fade;g.drawImage(still,0,0,960,540);g.globalAlpha=1
-     }
-   }
-   entered=true;
-   const a=smooth(.31,1,t)*smooth(4.96,4.26,t);
+   const a=smooth(.1,.66,t)*smooth(arrival,4.48,t);
    if(a===0||ui.hide)return;
    g.globalAlpha=a;
    p.vignette(.27,168,560,'#170f16');
@@ -80,5 +77,5 @@ export function campView(view){
    p.text(trip.label+'까지',493,503,13,gold,'left',false,1);
    g.globalAlpha=1
  }
- return {prepare,sky,overlay,get active(){return !!rest},get wide(){return wide}}
+ return {prepare,sky,overlay,get wide(){return !!rest}}
 }

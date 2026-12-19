@@ -6,7 +6,7 @@ module.exports=async function(page){
   const key=code=>core.key(code),use=()=>key('KeyE');
   const tick=frames=>{for(let i=0;i<frames;i++)core.update(1/60)};
   const place=(o,dx=0,dy=0)=>Object.assign(s.hero,{x:o.x+dx,y:o.y+dy});
-  const assert=(v,message)=>{if(!v)throw Error('황금 습지 '+s.runSeed+' · '+message)};
+  const assert=(v,message)=>{if(!v)throw Error('갈빛 사냥꾼 '+s.runSeed+' · '+message)};
   core.start();
   assert(s.tale.modal?.film==='prologue','missing prologue');
   key('Enter');if(s.tutorial)core.leaveLesson();tick(2);
@@ -43,12 +43,12 @@ module.exports=async function(page){
   // Independent unlock path. A previously earned story permit would mask
   // a broken legend reward, so start a second run through the game's reset.
   core.restart();key('Enter');tick(2);
-  const c=s.frontier,jobs=Contracts.jobs.filter(q=>q.zone===0),legend=jobs[9];
+  const c=s.frontier,jobs=Contracts.jobs;
   const base=s.wallet.gold;
-  assert(!c.permit&&jobs.length===10&&!Requests.available(s,legend),'legend starts locked');
-  let clues=0;
-  function investigate(b){
-   assert(b&&Districts.index(b.x,b.y)===0,'missing local evidence');
+  assert(!c.permit&&jobs.length===80&&!Requests.available(s,jobs[9]),'legend starts locked');
+  let clues=0,regionalClues,localGold;
+  function investigate(b,zone=0){
+   assert(b&&Districts.index(b.x,b.y)===zone,'missing evidence in district '+zone);
    place(b);
    assert(Trails.select(s,b),'cannot examine '+b.id);
    Trails.step(s,.5);
@@ -73,19 +73,25 @@ module.exports=async function(page){
    use();
   }
   for(const q of jobs){
-   assert(!c.permit&&!Requests.available(s,Contracts.jobs[10]),'premature district unlock');
-   assert(Requests.available(s,legend)===(q.i>=5),'legend threshold '+q.i);
+   const legend=jobs[q.zone*10+9],next=jobs[(q.zone+1)*10];
+   assert(c.permit===q.zone&&(!next||!Requests.available(s,next)),'premature district unlock '+q.id);
+   assert(Requests.trust(s,q.zone)===q.i&&Requests.available(s,legend)===(q.i>=5),'legend threshold '+q.id);
    if(q.i<5){
     place(Villagers.spot(legend));
     assert(!Requests.accept(s,legend),'premature legend acceptance');
    }
+   // A previous pelt may also have yielded meat. Start each food exchange
+   // with an empty meat pocket so the last required portion is tested.
+   if(q.type==='food')s.meals.stock.raw=s.meals.stock.roast=0;
    visit(q);
    const ticket=Requests.ongoing(s,q),goals=()=>Requests.objectives(s,q);
    assert(ticket&&!Requests.accept(s,q)&&!Requests.claim(s,q),'initial state '+q.id);
    if(q.type==='food'){
     const harvest=()=>{for(let n=0;n<100;n++)if(s.meals.harvest())return true};
-    assert(harvest()&&!Requests.ready(s)&&!Requests.claim(s),'insufficient portions');
-    assert(harvest()&&Requests.progress(s,q).count==='2/2','two portions');
+    for(let n=1;n<=q.amount;n++){
+     assert(!Requests.ready(s)&&!Requests.claim(s),'insufficient portions '+q.id);
+     assert(harvest()&&Requests.progress(s,q).count===n+'/'+q.amount,'portion '+n+' '+q.id)
+    }
    }else{
     const a=s.roaming.animal(ticket.target);
     assert(a?.alive&&a.kind===q.kind&&(!q.coat||q.coat===a.coat)&&Requests.locked(s,a),'protected target '+q.id);
@@ -99,12 +105,12 @@ module.exports=async function(page){
     for(const [i,point] of ticket.sites.entries()){
      const b=Requests.near(s,point.x,point.y,2);
      assert(b?.id===a.id&&b.site===i&&!Marsh.wet(b.x,b.y),'wrong trace '+q.id);
-     if(q.type==='watch'&&point===late){
+     if(!q.hunt&&q.hour!=='any'&&point===late){
       s.phase=wrong*s.dayLength;Requests.inspect(s,b);
       assert(!point.found,'observation outside hours');
       s.phase=at*s.dayLength;
      }
-     investigate(b);
+     investigate(b,q.zone);
      assert(point.found,'unread trace '+q.id);
     }
     assert(Requests.confirm(ticket),'incomplete trail '+q.id);
@@ -133,7 +139,8 @@ module.exports=async function(page){
      s.hover=a;Requests.watch(s,1.95);
      assert(!Requests.ready(s)&&Requests.locked(s,a),'continuous observation');
      Requests.watch(s,.06);s.hover=s.lens=null;Requests.watch(s,.01);
-    }else assert(q.type==='sample'&&late.type==='scat','sample collection');
+    }else assert((q.type==='sample'&&late.type==='scat'||q.type==='plant'&&late.type==='feed')&&
+     Requests.progress(s,q).full,'sample collection '+q.id);
    }
    assert(Requests.ready(s)&&goals().filter(g=>!g.done).length===1,'handoff '+q.id);
    place(s.camp);
@@ -149,9 +156,17 @@ module.exports=async function(page){
    if(!q.key)assert(Gear.rank(s,'glass')===1,'binoculars');
    if(q.type==='pelt'||q.legend)assert(c.vouchers===vouchers+1,'voucher '+q.id);
    key('KeyN');
+   if(q.legend){
+    assert(c.permit===Math.min(7,q.zone+1)&&(!next||Requests.available(s,next))&&
+      c.cleared.length===q.key+1&&c.log.length===q.key+1,'legend unlock '+q.id);
+    if(!q.zone){
+     localGold=s.wallet.gold-base;regionalClues=clues;
+     assert(localGold===1176&&regionalClues===22,'golden marsh contract totals')
+    }
+   }
   }
-  const localGold=s.wallet.gold-base,regionalClues=clues;
-  assert(c.permit===1&&Requests.available(s,Contracts.jobs[10])&&c.cleared.length===10&&c.log.length===10,'legend unlock');
+  const totalGold=s.wallet.gold-base,totalClues=clues;
+  assert(totalGold===13608&&totalClues===208,'all contract totals');
   const daily=[];
   for(const [i,name] of ['별등이','은갈기','달꼬리'].entries()){
    const q=s.quest,a=s.roaming.animal(q.targetId),gold=s.wallet.gold;
@@ -167,14 +182,14 @@ module.exports=async function(page){
    key('Enter');
    const reward=[80,140,220][i];
    assert(s.mode===(i===2?'win':'next')&&s.wallet.gold===gold+reward&&s.bonus===300,'settlement '+name);
-   assert(s.frontier.cleared.length===10&&s.frontier.permit===1,'persistent contracts '+name);
+   assert(s.frontier.cleared.length===jobs.length&&s.frontier.permit===7,'persistent contracts '+name);
    daily.push({name,reward});
    if(i<2){key('Enter');tick(2)}
   }
   const saved=Expedition.read();
-  assert(saved?.frontier.settled&&saved.frontier.cleared.length===10&&saved.done,'final save');
-  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,daily,dailyClues:clues-regionalClues};
+  assert(saved?.frontier.settled&&saved.frontier.cleared.length===jobs.length&&saved.frontier.permit===7&&saved.done,'final save');
+  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,totalClues,totalGold,daily,dailyClues:clues-totalClues};
  });
- console.log('황금 습지 퀘스트',report);
+ console.log('황금 습지 1장 · 전 지역 의뢰',report);
  return report;
 };

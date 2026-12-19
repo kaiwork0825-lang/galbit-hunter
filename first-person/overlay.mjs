@@ -83,7 +83,7 @@ export function overlay(p,v,game,ui){
   shade.addColorStop(0,'#10081000');shade.addColorStop(1,'#110c11ac');rect(0,389,960,151,shade);
   const x=17,y=17;
   plaque(x,y,178,54,false,true);antler(p,x+25,y+26);
-  text('황금 습지',x+45,y+19,16,ivory,'left',true);
+  text(c.region,x+45,y+19,16,ivory,'left',true);
   text('갈빛 사냥꾼  ·  1인칭',x+44,y+38,11,gold);
   plaque(cx-99,441,198,42,ui.hover==='start',true);
   diamond(cx-76,462,3,gold);diamond(cx+76,462,3,gold);
@@ -105,7 +105,7 @@ export function overlay(p,v,game,ui){
  }
  const job=Requests.job(c),ticket=Requests.ongoing(c),q=c.quest,t=c.tale;
  if(s.aim>.55){
-  const reason=c.hover&&(Requests.locked(c,c.hover)||(Quests.locked(c,c.hover)?'먼저 단서를 모두 조사하세요.':''));
+  const reason=c.hover&&(c.tale.cat?.blocked(c.hover)||Requests.locked(c,c.hover)||(Quests.locked(c,c.hover)?'먼저 단서를 모두 조사하세요.':''));
   const color=c.lens?.glass?'#a6e7bb':reason?'#ffb071':c.band?.color||paper;
   lens(p,s,color,mobile);
   if(!no&&s.aim>.86){
@@ -118,13 +118,13 @@ export function overlay(p,v,game,ui){
   return
  }
  if(no)return;
- const inMarsh=t.guided&&t.q.chapter===0;
- const goal=objective(c,inMarsh,job,ticket);
+ const guided=t.guided;
+ const goal=objective(c,guided,job,ticket);
  const point=world(goal.point);
  compass(p,s,point);
  if(s.down<.5&&!s.stowed&&!c.journey.mounted){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
- if(!c.tutorial)for(const a of Villagers.folks.slice(0,3)){
-  if(Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
+ if(!c.tutorial)for(const a of Villagers.folks){
+  if(Districts.allowed(c,a.x,a.y)&&Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
  }
  if(point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,goal.point.village?2:.56);
@@ -134,8 +134,8 @@ export function overlay(p,v,game,ui){
  text(goal.title,54,36,15,gold,'left',true,0,point?162:217);
  if(point)text(format(distance(s,point)),274,36,13,muted,'right');
  text(goal.line,30,59,goal.line.length>22?11:13,paper,'left',false,0,245);
- if(!c.tutorial&&(job||inMarsh||c.fieldDone)&&!c.frontier.settled){
-  const sub=c.fieldDone?'B  거래     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':inMarsh&&!mobile?'Y  안내 전환':'Q  흔적 추적');
+ if(!c.tutorial&&(job||guided||c.fieldDone)&&!c.frontier.settled){
+  const sub=c.fieldDone?'B  거래     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':guided&&!mobile?'Y  안내 전환':'Q  흔적 추적');
   bevel(20,80,265,25,'#221411c7');text(sub,152,93,13,ivory,'center',false,1,250)
  }
  const hp=c.frontier.health,car=c.journey.car;
@@ -173,7 +173,7 @@ export function overlay(p,v,game,ui){
  }else if(c.hintTime>0)message(c.alert,390);
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
  else if(c.tracking||c.reading||q.readTime>0){
-  const [a,b]=Trails.message(c);
+  const [a,b]=guided&&s.track&&(t.cat?.message()||StoryField.sense(c,t))||Trails.message(c);
   message(b,390);
   if(c.tracking||c.reading)message(a,359,gold)
  }else if(c.meals.action)message('준비 중…',390);
@@ -195,8 +195,8 @@ function objective(c,story,job,ticket){
  if(c.returning||c.fieldDone)return {title:'남쪽 야영지',line:c.fieldDone?'사냥을 마치고 다음 기록으로':'이동 키로 자동 복귀 중단',point:c.camp,label:'본부'};
  if(story){
   const n=t.current,point=t.lead();
-  return {title:'1장  ·  '+n.name,point,label:point?.name||n.name,
-   line:({reed:'갈대 나루에서 수진 만나기',meal:'보리에게 고기 전달 또는 노 손질',pages:'묵은 불자리와 찢어진 천막 찾기',first:'붉은 발자국과 수첩 대조하기'})[n.id]}
+  return {title:(t.q.chapter+1)+'장  ·  '+n.name,point,label:point?.name||n.name,
+   line:t.cat?.detail()||({reed:'갈대 나루에서 수진 만나기',meal:'보리에게 고기 전달 또는 노 손질',pages:'묵은 불자리와 찢어진 천막 찾기',first:'붉은 발자국과 수첩 대조하기'})[n.id]||n.hint}
  }
  if(job){
   const point=Requests.next(c);
@@ -204,8 +204,11 @@ function objective(c,story,job,ticket){
     line:Requests.guide(c,true,ticket)}
  }
  const pin=Requests.pin(c);
- if(pin&&!pin.zone)return {title:pin.name,point:Villagers.spot(pin),line:pin.who+'에게 의뢰 받기',label:pin.who};
- if(c.frontier.settled)return {title:'황금 습지',line:'N  주민 의뢰    ·    L  이야기',point:Villagers.folks[0],label:'갈대 나루'};
+ if(pin&&Districts.open(c,pin.zone))return {title:pin.name,point:Villagers.spot(pin),line:pin.who+'에게 의뢰 받기',label:pin.who};
+ if(c.frontier.settled){
+  const area=Districts.at(c.hero.x,c.hero.y);
+  return {title:area.name,line:'N  주민 의뢰    ·    L  이야기',point:area,label:area.village}
+ }
  const point=Quests.next(q)||c.camp;
  return {title:q.name+'  ·  '+Quests.status(q),point,line:q.done?'X  본부 복귀':Quests.guide(c),label:point.sign||'본부'}
 }

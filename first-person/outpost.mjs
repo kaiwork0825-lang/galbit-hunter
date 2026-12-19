@@ -3,28 +3,36 @@ import {villager,guide} from './resident-poses.mjs';
 import {Blocks,choose,palette,tint,WOOD,LAMP,BARK} from './blocks.mjs';
 import {round,rng,height,floorY,obstacle,atan2,hypot,sin,cos} from './land.mjs';
 import {sites,dyes,lantern} from './sites.mjs';
+import {workshop} from './hamlets.mjs';
 
 // Use the very same articulated models as the resident sprite sheets.
 function actors(view,s){
- const cast=Villagers.folks.filter(a=>!a.zone).map(a=>{
-   const x=a.x/8,z=a.y/8,y=floorY(x,z),person=villager(a);
-   view.scene.add(person.rig);
-   person.rig.position.set(x,y,z);
+ const cast=Villagers.folks.map(a=>{
+   const x=a.x/8,z=a.y/8,y=floorY(x,z);
    view.shadow(x,z,.47,.34,.8);
    view.shadow(x+.13,z+.47,.34,.72,.48,-.27);
    const body={x,z,r:.33,floor:y,top:y+2.04};
    obstacle.push(body);
-   return {...person,a,body}
+   return {a,body}
  });
  let friend;
  return dt=>{
    const {hero,now}=s;
-   for(const {rig,animate,a,body} of cast){
+   for(const person of cast){
+     const {a,body}=person;
      const dx=hero.x-a.x,dz=hero.y-a.y,d=hypot(dx,dz);
-     body.x=s.tutorial?-1e4:a.x/8;
-     if(!(rig.visible=!s.tutorial&&d<550))continue;
+     const visible=!s.tutorial&&Districts.open(s,a.zone)&&d<550;
+     body.x=visible?a.x/8:-1e4;
+     if(!visible){if(person.rig)person.rig.visible=false;continue}
+     // Only instantiate the articulated figures when their station comes into view.
+     if(!person.rig){
+       Object.assign(person,villager(a));
+       person.rig.position.set(body.x,body.floor,body.z);
+       view.scene.add(person.rig)
+     }
+     person.rig.visible=true;
      const talking=s.book?.contact===a||s.tale.modal?.person===a;
-     animate(now,dt,atan2(dx,dz),d,talking)
+     person.animate(now,dt,atan2(dx,dz),d,talking)
    }
    const b=s.tutorial?.buddy;
    if(!b){if(friend)friend.rig.visible=false;return}
@@ -37,12 +45,35 @@ function actors(view,s){
 }
 
 export function outpost(view,s){
- const town=new Blocks(view.scene,view.material,'갈대 나루');
- const station=Villagers.houses[0],x=station.x/8,z=station.y/8,base=height(x,z);
- // The source places a building at its doorstep, with Sujin on the path in front.
- lodge(town,x,base,z-1.6,0,b=>obstacle.push(b));
- view.shadow(x+.4,z+.2,4.3,4,.78);
- view.shadow(x+.6,z+.4,3.6,4,.62);
+ const stations=Villagers.houses.map(({x,y,zone})=>{
+   x/=8;
+   const z=y/8,base=height(x,z),node=group(view.scene,Districts.areas[zone].village);
+   view.shadow(x+.4,z+.2,4.3,4,.78);
+   view.shadow(x+.6,z+.4,3.6,4,.62);
+   return {x,z,base,zone,node}
+ });
+ const animate=actors(view,s),car=vehicle(view,s),camp=sites(view,s,lodge);
+ view.maskTex.needsUpdate=true;
+ return (dt=0)=>{
+   let nearest=Infinity;
+   for(const station of stations){
+     const {x,z,base,zone,node}=station,d=hypot(s.hero.x/8-x,s.hero.y/8-z);
+     node.visible=d<120&&Districts.open(s,zone);
+     if(!node.visible)continue;
+     if(!node.children.length)buildStation(view,station);
+     if(d<nearest){
+       nearest=d;
+       view.uniforms.lodge.value.set(x,base+1.56,z+.75)
+     }
+   }
+   car();animate(dt);camp()
+ }
+}
+
+function buildStation(view,{x,z,base,zone,node}){
+ const town=new Blocks(node,view.material,node.name,0);
+ // Match Villagers.house's roof dyes and keep the doorway on the original path.
+ lodge(town,x,base,z-1.6,[0,2,0,1,2,3,1,0][zone],b=>obstacle.push(b),zone===5);
  for(const sign of [-1,1]){
    const u=x+sign*4.75,y=height(u,z);
    town.local(u,y,z);
@@ -59,13 +90,11 @@ export function outpost(view,s){
  town.brick(.45,2.32,0,1.21,.16,.19,0xc68848);
  town.brick(.89,2.09,0,.04,.27,.04,0x362623);
  lantern(town,.89,1.67,0);
+ if(zone)workshop(town,x,z,zone);
  town.reset();town.flush();
- const animate=actors(view,s),car=vehicle(view,s),camp=sites(view,s,lodge);
- view.maskTex.needsUpdate=true;
- return (dt=0)=>{car();animate(dt);camp()}
 }
 
-function lodge(b,x,base,z,decor,block){
+function lodge(b,x,base,z,decor,block,snow=false){
  const r=rng(311);
  const pick=a=>choose(a,r()),log=palette('774220 874822 884925 935328 9b572e a15f33'),
    roof=dyes[decor],
@@ -115,9 +144,14 @@ function lodge(b,x,base,z,decor,block){
    const x=(j+.5)*.254*s,y=4.724-.146*j;
    box(x,y-.05,.47,.33,.22,6.72,brown);
    for(let i=0;i<16;i++)box(x,y+.052,(i-7.5)*.421+.47,.335,.168+r()*.036,.416,pick(roof));
-   box(x,y+.029,3.864,.39,.204,.151,oak)
+   box(x,y+.029,3.864,.39,.204,.151,oak);
+   if(snow){
+     box(x,y+.237,.51,.35,.155,6.82,j%4?0xe1e8da:0xf1f0df);
+     if(j%3===0)box(x,y-.072,3.94,.082,.35,.089,0xc6d9d8)
+   }
  }
  box(0,4.832,.47,.36,.22,6.999,0x683323);
+ if(snow)box(0,5.042,.47,.46,.116,7.05,0xf4f3df);
  for(let i=0;i<7;i++)box(1.92,3.38+.27*i,-.8,.72,.263,.75,i%2?0x6c5346:0x866757);
  box(1.92,5.206,-.8,.88,.19,.86,0x423136);
  for(let i=0;i<27;i++)box((i-13)*.232,.058,3,.225,.152,1.5,pick(log));

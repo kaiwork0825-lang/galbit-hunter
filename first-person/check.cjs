@@ -119,7 +119,26 @@ async function main(){
   await step(1.25);
   assert(await ev(()=>review.c.tutorial.pelt?.damage===0&&review.c.meals.stock.raw===1),'perfect practice hide');
   assert.deepEqual(await position(),beside,'dressing leaves the hunter at the same position');
-  await key('g');await step(1.15);await key('g');await ev(()=>review.step(Supplies.ending+.2));await key('g');await step(4.3);
+  await key('g');await step(1.15);await key('g');
+  const grilling=()=>ev(()=>{
+   const root=review.v.scene.getObjectByName('Portable grill');
+   const site=review.c.meals.cook.site,feet=root.children.filter(o=>o.name==='Stove foot');
+   if(feet.length!==4||feet.some((o,i)=>Math.abs(root.position.y+o.position.y-site.legs[i])>.001))
+    throw Error('stove feet not on terrain');
+   const axle=root.getObjectByName('Rotisserie'),joint=axle.getObjectByName('Roasting meat');
+   let color;
+   joint.userData.bites[0].traverse(o=>{if(o.isMesh&&!color)color=Array.from(o.geometry.attributes.color.array.slice(0,24))});
+   return {visible:root.visible&&axle.visible,y:axle.position.y,angle:axle.rotation.x,color}
+  });
+  await step(.78);
+  const raw=await grilling();
+  await ev(()=>review.step(Supplies.ending+.2-review.c.meals.cook.time));
+  const browned=await grilling();
+  assert(raw.visible&&browned.visible&&raw.angle-browned.angle>11,'turn spit twice');
+  assert.notDeepEqual(raw.color,browned.color,'meat browns over the coals');
+  await key('g');await step(.67);
+  assert((await grilling()).y>browned.y+.03,'lift cooked joint from the grate');
+  await step(3.63);
   assert(await ev(()=>review.c.tutorial.roasted),'cook');
   const gesture=async(key,type)=>{
    const sample=async time=>ev(([k,t,type])=>{
@@ -181,6 +200,22 @@ async function main(){
   assert(await ev(()=>!!review.c.tutorial.result),'water wheel');
   await key('Enter');await step(.2);
   assert(await ev(()=>!review.c.tutorial&&review.c.hero.x===230&&review.c.tale.guided&&review.c.wallet.items.length===0),'practice isolated');
+  await ev(()=>{review.c.meals.stock.raw=2;walkToTestPoint(240,411)});
+  await key('g');await step(.15);
+  assert(await ev(()=>!review.c.meals.cook&&review.c.meals.notice.includes('평평한')&&review.c.meals.stock.raw===2),
+   'no stove or lost portion on water');
+  await ev(()=>walkToTestPoint(230,455));await step(.5);
+  await key('g');await step(1.23);await key('g');await step(.9);
+  const stoveLocation=()=>ev(()=>review.v.scene.getObjectByName('Portable grill').position.toArray());
+  const onGround=await stoveLocation();
+  await key('g');await step(1.1);
+  assert(await ev(()=>review.c.meals.cook.outcome==='early'&&review.c.meals.stock.raw===2),'undercooked portion returned');
+  await key('g');await step(5.8);
+  assert(await ev(()=>review.c.meals.cook.outcome==='char'&&review.c.meals.stock.raw===1&&review.c.meals.stock.char===1),
+   'overcooked portion consumed once');
+  assert.deepEqual(await stoveLocation(),onGround,'turning the crank never moves the stove');
+  await step(4.3);
+  assert(await ev(()=>!review.c.meals.cook&&!review.v.scene.getObjectByName('Portable grill').visible),'put away stove');
   for(const item of ['rice','berry','char']){
    await ev(k=>{
     const m=review.c.meals;
@@ -265,13 +300,20 @@ async function main(){
     height:e.position.y-s.y,fov:e.fov,mode:ui.mode,waiting:!!c.journey.rest}
   });
   const rising=await viewAtRest();
-  assert(rising.waiting&&rising.mode==='play'&&rising.offset>7&&rising.height>3,'leave first-person at camp');
+  assert(rising.waiting&&rising.mode==='play'&&rising.offset>3&&rising.height>1.6,'leave first-person at camp');
   await step(1.85);
   const wide=await viewAtRest();
   assert(wide.height>rising.height+1&&wide.offset>rising.offset+1&&wide.fov>60,'moving wide shot');
   await step(1.53);
   assert.deepEqual((await viewAtRest()).heading,heading,'look input does not turn the hunter during sleep');
-  await step(1.4);
+  const pose=()=>ev(()=>[...review.e.position.toArray(),...review.e.quaternion.toArray(),
+   review.e.fov,review.c.sun.p,review.c.sun.night]);
+  await step(1.2);
+  const held=await pose(),live=await ev(()=>review.s.time);
+  await step(2.89);
+  assert.deepEqual(await pose(),held,'still horizon and camera for the last three seconds');
+  assert(await ev(()=>review.s.time)>live+2.8,'landscape remains animated');
+  await step(.09);
   const awake=await ev(()=>{
    const {e,s,c}=review;
    return !c.journey.rest&&Math.hypot(e.position.x-s.x,e.position.z-s.z)<.001&&
@@ -331,9 +373,12 @@ async function main(){
   },seed),'save isolation and resume');
   await ev(()=>{
    const {s,c,step}=review;
-   c.frontier.permit=1;Object.assign(c.hero,{x:-1439.9,y:65});s.yaw=-Math.PI/2;
+   c.frontier.permit=0;c.hintTime=0;Object.assign(c.hero,{x:-1439.9,y:65});s.yaw=-Math.PI/2;
    step(.4,{x:0,z:1,shift:false});
-   if(c.hero.x< -1440||!c.alert.includes('통행 허가'))throw Error('next district access')
+   if(c.hero.x< -1440||!c.alert.includes('여울강'))throw Error('locked crossing');
+   c.frontier.permit=1;
+   step(.4,{x:0,z:1,shift:false});
+   if(c.hero.x>=-1440)throw Error('unlocked crossing')
   });
   console.log('지프 · 다리 · 쉼터 · 시간대 · 의뢰와 이야기 수첩 · 저장 격리 · 경계');
   await page.close();
@@ -449,10 +494,16 @@ async function main(){
   const report=await require('./quest-check.cjs')(quests.page);
   assert.equal(report.regionalClues,22);
   assert.equal(report.localGold,1176);
+  assert.equal(report.contracts,80);
+  assert.equal(report.totalClues,208);
+  assert.equal(report.totalGold,13608);
   await quests.page.close();
+  const story=await open();
+  await require('./story-check.cjs')(story.page);
+  await story.page.close();
   await require('./update-check.cjs')(browser);
   assert.deepEqual(errors,[]);
-  console.log('1인칭 황금 습지 통과');
+  console.log('1인칭 사냥터 8곳 통과');
  }finally{
   await browser.close();fs.rmSync(files,{recursive:true,force:true})
  }

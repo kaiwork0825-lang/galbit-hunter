@@ -40,7 +40,7 @@ function rice(root){
  for(const piece of parts)piece.build();
 }
 
-function joint(root,burnt){
+export function joint(root,burnt){
  const p=burnt?['241c24','302633','4b3e3e','604d44','806054','9d725b']:
   ['4e2720','763425','a94d24','cb6729','e98f2b','ffbf42'];
  const parts=food(root,.0036),bone=root.userData.bone=group(root,'Bone');

@@ -19,6 +19,12 @@ module.exports=function mealRules(file,s,patch,edit){
   s=patch(s,'function proceed(){','function proceed(){\n    if(scene.meals.action&&!scene.paused)return;');
  }
  if(file==='supplies.js'){
+  s=patch(s,'      dismiss();stop();m.noticeTime=0;',`
+      const site=s.pickFireSite();
+      if(!site){say('물 밖의 평평한 땅에 화로를 펼쳐 주세요.');return}
+      dismiss();stop();m.noticeTime=0;`);
+  s=patch(s,"m.cook={stage:'setup'","m.cook={site,stage:'setup'");
+  s=patch(s,"c.stage='result';c.outcome=result;c.time=0;","c.removedAt=c.time;c.stage='result';c.outcome=result;c.time=0;");
   s=patch(s,'      get capacity(){',`      get consuming(){
         const a=m.action;
         return !!a&&(a.type==='eat'||a.type==='sip'||a.type==='drink');
@@ -75,6 +81,9 @@ module.exports=function mealRules(file,s,patch,edit){
   s=patch(s,'마시기를 길게 누르면 물을 마십니다.','마시기를 누르면 3초 동안 물을 마십니다.');
  }
  if(file==='backpack.js'){
+  // Keep the original beat game and its touch targets below the spit.
+  s=edit(s,'      const m=s.meals,c=m.cook,v=CampArt.view(s);',"      if(c.stage==='close'||c.stage==='setup')return;",`      const m=s.meals,c=m.cook;
+      const footY=215,px=512,top=420;`);
   s=patch(s,"        if(b.message)word(b.message,center,364",`        if(m.refusal(item))word(m.refusal(item),center,364,15,red);
         else if(b.message)word(b.message,center,364`);
   s=patch(s,"const detail=!info?'':selected==='water'?", "const detail=!info?'':m.refusal(selected)|| (selected==='water'?");

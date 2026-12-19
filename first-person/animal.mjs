@@ -1,8 +1,9 @@
-import {T,V} from '../art/hunter/voxel.mjs';
+import {T,V,vox,group} from '../art/hunter/voxel.mjs';
 import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,height,floorY,wet,obstacleBetween} from './land.mjs';
 import {stag,poseStag} from './stag.mjs';
 import {mammal,poseMammal} from './mammals.mjs';
 import {bird,poseBird} from './cranes.mjs';
+import {beast,poseBeast,build as anatomy} from './reserve-fauna.mjs';
 
 // Metres per voxel, centre of the chest, half-width, shadow length, stride.
 // All positions, identities, activity and falls belong to the source census.
@@ -14,15 +15,65 @@ const shape={
  badger:    [mammal,poseMammal,.021,11,8,.46,.62],
  rabbit:    [mammal,poseMammal,.016,10,7,.26,.68],
  crane:     [bird,poseBird,.025,27,7,.41,1.1],
- duck:      [bird,poseBird,.020,10,6,.32,.51]
+ duck:      [bird,poseBird,.020,10,6,.32,.51],
+ swan:      [bird,poseBird,.029,11,8,.51,.72],
+ pheasant:  [bird,poseBird,.017,10,6,.33,.48],
+ snowhare:  [mammal,poseMammal,.018,10,7,.30,.79],
+ ibex:      [stag,poseStag,.029,29,9,.88,1.29],
+ mouflon:   [stag,poseStag,.026,29,9,.83,1.14],
+ moose:     [stag,poseStag,.047,29,9,1.41,1.89],
+ reindeer:  [stag,poseStag,.035,29,9,1.08,1.63]
 };
+for(const [kind,voxel,length,stride] of [
+ ['otter',.018,.43,.58],['beaver',.020,.44,.53],['raccoon',.018,.39,.55],
+ ['squirrel',.008,.16,.37],['wolf',.031,.77,1.32],['bear',.042,1.05,1.48],
+ ['buffalo',.048,1.29,1.58],['lynx',.024,.60,.97],['leopard',.028,.76,1.28],
+ ['tiger',.036,1.01,1.58],['croc',.040,1.39,1.01]
+]){
+ const [h,,r]=anatomy[kind];
+ shape[kind]=[beast,poseBeast,voxel,h,r,length,stride];
+}
+const draft={crane:4.4,duck:7.25,swan:8.2,otter:10.5,beaver:13,croc:8.6};
+function depth(a){return a.state==='submerged'&&a.kind==='croc'?12.25:draft[a.kind]||0}
+
+// In chapter six the hidden animal is heard well before it can be hunted.
+// This brief reflection in the undergrowth never participates in ray tests.
+function glint(view){
+ const rig=group(view.scene,'Moonlit brush');
+ const leaf=vox(rig,'Leaf',0,0,0,.058);
+ leaf.b(-7,-4,-3,7,3,2,'25261d',2).b(-7,-3,0,7,0,4,'292c22',1);
+ for(let i=0;i<9;i++){
+   const x=Math.round(10*sin(i*3.73)),y=Math.round(4+2*cos(i*1.48));
+   leaf.b(x-3,y-2,-2,x+4,y+2,3,'414622',1)
+    .b(x-2,y+1,-2,x+3,y+3,2,'71743a',1);
+ }
+ const foliage=leaf.build();
+ foliage.material=foliage.material.clone();
+ const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:true});
+ const eyes=vox(rig,'Glint',0,0,0,.045);
+ for(const x of [-3,3])eyes.b(x-1,0,3,x+2,1,4,'ffb434').at(x,0,4,'fffec9');
+ const gaze=eyes.build(mat);
+ foliage.material.transparent=true;
+ gaze.castShadow=foliage.castShadow=false;rig.visible=false;
+ return (tale,t)=>{
+   const a=tale?.cat?.shadow,eye=view.eye.position;
+   rig.visible=!!(a&&tale.guided&&!tale.q.closed&&tale.cat.glimmer>.01);
+   if(!rig.visible)return;
+   const x=a.x/scale,z=a.y/scale;
+   rig.visible=hypot(eye.x-x,eye.z-z)>27/scale;
+   rig.position.set(x+.035*sin(t*4.2),max(0,height(x,z))+.84,z);
+   rig.rotation.y=atan2(eye.x-x,eye.z-z);
+   mat.opacity=foliage.material.opacity=min(1,tale.cat.glimmer*1.7);
+ }
+}
 
 export function wildlife(view,scene){
  const masters=new Map(),active=new Map(),ray=new T.Raycaster(),look=V(),delta=V();
  const circle=new T.CircleGeometry(1,14),ring=new T.RingGeometry(.94,1,28);
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wake=new T.MeshBasicMaterial({color:0xfff7ce,transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide});
- const key=a=>a.uid??a;
+ const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
+ const glimpse=glint(view);
  let frame=0,clock=0;
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
@@ -34,17 +85,16 @@ export function wildlife(view,scene){
    rig.traverse(o=>{
      if(!o.isMesh)return;
      if(o.name.startsWith('Antler'))o.visible=!(a.bare??Wildlife.bare(a));
-     else if(!/Tail|ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw/.test(o.name))body.push(o);
+     else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw|Horn/.test(o.name))body.push(o);
    });
-   const bird=kind==='crane'||kind==='duck';
-   const shade=new T.Mesh(circle,shadow),ripple=bird?new T.Mesh(ring,wake.clone()):null;
+   const shade=new T.Mesh(circle,shadow),ripple=draft[kind]?new T.Mesh(ring,wake.clone()):null;
    shade.rotation.set(-PI/2,0,0,'YXZ');
    view.scene.add(rig,shade);
    if(ripple){ripple.rotation.x=-PI/2;view.scene.add(ripple)}
    const yaw=(a.face||1)*1.32;
    return {kind,coat,rig,shade,ripple,body,pose:pose(rig),h,r,k,length:length*size,stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
-     at:V(),phase:a.phase||0};
+     at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
    view.scene.remove(d.rig,d.shade);
@@ -52,7 +102,7 @@ export function wildlife(view,scene){
  }
  function show(a,dt,dead){
    const x=a.x/scale,z=a.y/scale,eye=view.eye.position;
-   if(!shape[a.kind]||Districts.index(a.x,a.y)!==0||(x-eye.x)**2+(z-eye.z)**2>74**2)return;
+   if(!shape[a.kind]||(x-eye.x)**2+(z-eye.z)**2>74**2)return;
    const id=key(a);
    let d=active.get(id);
    if(!d||d.kind!==a.kind||d.coat!==a.coat){
@@ -70,28 +120,37 @@ export function wildlife(view,scene){
    const fold=smooth(.02,.68,fall),t=(dead?d.still+fall:clock)+d.phase;
    const altitude=dead?(a.altitude||0)*(1-fall*fall):a.flight||0;
    const flight=smooth(0,7,altitude);
-   const moving=['walk','run','fly'].includes(a.state);
+   const charging=['rush','attack'].includes(a.state);
+   const moving=charging||['walk','run','fly','stalk','flee'].includes(a.state)||
+     a.state==='submerged'&&!!(a.vx||a.vy);
    const ds=hypot(x-d.x,z-d.z);
    if(!dead){
-     if(moving&&(a.vx||a.vy)){
-       const dir=atan2(a.vx,a.vy);
-       d.yaw+=clamp(angle(dir-d.yaw),-dt*6.5,dt*6.5);
+     const growl=a.state==='snarl';
+     if(growl||moving&&(a.vx||a.vy)){
+       const dir=growl?atan2(scene.hero.x-a.x,scene.hero.y-a.y):atan2(a.vx,a.vy);
+       const rate=dt*(growl||charging?9:6.5);
+       d.yaw+=clamp(angle(dir-d.yaw),-rate,rate);
      }
-     const listening=a.warning>0||a.state==='alert';
+     const listening=a.warning>0||a.state==='alert'||growl||charging;
      const turn=angle(atan2(eye.x-x,eye.z-z)-d.yaw);
      d.turn=damp(d.turn,listening?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
      d.alert=damp(d.alert,listening||a.state==='run'?1:0,7,dt);
-     const nibble=a.state==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
+     const nibble=a.state==='drink'?.88+.12*sin(t*2.1):a.state==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
      d.graze=damp(d.graze,moving||listening?0:nibble,4,dt);
      d.walk=damp(d.walk,moving?1:0,11,dt);
-     d.cycle+=min(ds/d.stride,dt*(a.state==='run'?3.8:2.5));
+     d.snarl=damp(d.snarl,growl||charging?1:0,9,dt);
+     d.rest=damp(d.rest,a.state==='rest'?1:0,3,dt);
+     d.cycle+=min(ds/d.stride,dt*(a.state==='run'||charging?3.8:2.5));
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
    const afloat=inWater&&ripple&&!flight;
-   const dip=afloat?(a.kind==='duck'?-7.25:-4.4)*k+.008*sin(3.8*t):0;
-   const bounce=abs(sin(d.cycle*PI*(a.kind==='rabbit'?1:2)));
-   const hop=afloat?0:(a.kind==='rabbit'?.122:.049)*bounce*d.walk*(1-fold);
+   const immersion=afloat?depth(a):0;
+   d.depth=d.depth===null?immersion:damp(d.depth,immersion,9,dt);
+   const dip=-d.depth*k+(afloat?.008*sin(3.8*t):0);
+   const jump=a.kind==='rabbit'||a.kind==='snowhare'||a.kind==='squirrel';
+   const bounce=abs(sin(d.cycle*PI*(jump?1:2)));
+   const hop=afloat?0:(jump?.122:.049)*bounce*d.walk*(1-fold);
    const y=ground+.013+hop+altitude/scale+dip*(1-drop)-h*k*.19*fold*(1-drop)+r*k*.94*drop;
    // Compensate for the rotation around the feet so the fallen chest
    // comes to rest at the original dressing location, including on banks.
@@ -99,9 +158,14 @@ export function wildlife(view,scene){
    rig.position.set(x+shift*cos(d.yaw),y,z-shift*sin(d.yaw));
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
    d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
-     d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight);
+     d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
+     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold));
    rig.updateMatrixWorld(true);
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
+   if(!dead){
+     if(d.rest&&anatomy[a.kind])d.at.y-=h*k*.46*d.rest;
+     d.at.y=max(d.at.y,ground+.022);
+   }
    shade.position.set(x,ground+.019,z);
    shade.rotation.y=d.yaw;
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
@@ -118,14 +182,17 @@ export function wildlife(view,scene){
    frame++;clock+=dt;
    for(const a of scene.marks)if(a.alive)show(a,dt,false);
    for(const b of scene.bodies)show(b,dt,true);
+   const fallen=scene.tale?.q?.fallen;
+   if(fallen&&!scene.tale.q.closed)show(fallen,dt,true);
+   glimpse(scene.tale,clock);
    for(const [id,d] of active)if(d.frame!==frame){remove(d);active.delete(id)}
  }
  function center(a){
    const d=active.get(key(a));
    const x=a.x/scale,z=a.y/scale,meta=shape[a.kind];
    if(d?.a===a&&d.x===x&&d.z===z)return d.at.clone();
-   const dip=!a.flight&&wet(x,z)?a.kind==='duck'?7.25:a.kind==='crane'?4.4:0:0;
-   const y=max(0,height(x,z),floorY(x,z))+(meta?meta[2]*(meta[3]-dip)*(a.scale||1):.5);
+   const dip=!a.flight&&wet(x,z)?depth(a):0;
+   const y=max(0,height(x,z),floorY(x,z))+max(.022,meta?meta[2]*(meta[3]-dip)*(a.scale||1):.5);
    return V(x,y+(a.flight||0)/scale,z)
  }
  function sight(){
@@ -137,10 +204,18 @@ export function wildlife(view,scene){
      if(d.dead||!d.a.alive)continue;
      delta.subVectors(d.at,eye);
      const u=delta.dot(look);
-     if(u<0||delta.lengthSq()-u*u>2.85||closest&&u>closest.distance+1.75)continue;
+     const span=max(1.75,d.length*2.4);
+     if(u<0||delta.lengthSq()-u*u>span*span||closest&&u>closest.distance+span)continue;
      const hit=ray.intersectObjects(d.body,false)[0];
-     if(hit&&hit.point.y>=0&&(!closest||hit.distance<closest.distance))
-       closest={a:d.a,point:hit.point,distance:hit.distance}
+     if(hit&&hit.point.y>=0&&(!closest||hit.distance<closest.distance)){
+       closest={a:d.a,point:hit.point,distance:hit.distance};
+       if(d.a.storyAnimal){
+         // Moontrail.resolve uses the original side profile. Keep the heart
+         // above the near foreleg and the skull between +13 and +20.
+         const p=d.rig.worldToLocal(hit.point.clone());
+         closest.vital={u:min(19.9,p.z*7/11),v:p.y*13/d.h,focus:scene.focus||0};
+       }
+     }
    }
    return closest&&obstacleBetween(eye,closest.point)===Infinity?closest:null
  }

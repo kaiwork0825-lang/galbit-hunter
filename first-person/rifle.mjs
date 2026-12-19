@@ -68,7 +68,7 @@ export function rifle(view){
  return function draw(s){
   const {aim=0,t=0,walk=0,stride=0,run=0,down=0,kick=0,tilt=0,cycle=0,dragX=0,dragY=0}=s;
   const working=handleItems(s);
-  g.visible=aim<.705&&down<.999;
+  g.visible=!s.cook&&aim<.705&&down<.999;
   if(!g.visible&&!working)return;
   const {bonfire,firelight,amber,night}=view.uniforms;
   const i=night.value>.001?1:0,mixLight=i?night.value:amber.value;

@@ -42,6 +42,6 @@ async function build(){
   fs.writeFileSync(path.resolve(__dirname,'index.html'),html);
   fs.writeFileSync(path.resolve(__dirname,'version.json'),manifest);
  }
- console.log('황금 습지 · 1인칭',Buffer.byteLength(html),'bytes');
+ console.log('갈빛 사냥꾼 · 1인칭',Buffer.byteLength(html),'bytes');
 }
 build().catch(e=>{console.error(e);process.exitCode=1});

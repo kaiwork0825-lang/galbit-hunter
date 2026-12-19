@@ -47,7 +47,7 @@ function torso(body,kind,coat,c,h){
  fur.build();
 }
 
-function face(body,kind,c,z){
+function face(body,kind,c,z,snow){
  const boar=kind==='boar',fox=kind==='fox',rabbit=kind==='rabbit',badger=kind==='badger';
  const head=group(body,'Head',0,boar?1:fox?4:rabbit?3:0,z),v=vox(head,'Muzzle');
  const [dark,shade,coat,light,cream]=c;
@@ -95,6 +95,7 @@ function face(body,kind,c,z){
   if(rabbit){
    e.b(-2,0,-2,2,13,2,coat,1).b(-2,11,-2,2,15,1,shade,1)
     .b(-2,3,0,2,13,2,cream).b(-1,3,1,1,13,2,'dd8574').b(-1,5,1,1,10,2,'f3ad95');
+   if(snow)e.b(-2,12,-2,2,16,1,dark,1).b(-1,12,0,1,14,2,light);
   }else if(badger){
    e.b(-2,-1,-2,2,4,2,cream,1).b(-1,1,1,1,3,2,dark);
   }else{
@@ -109,11 +110,12 @@ function face(body,kind,c,z){
  v.build();
 }
 
-export function mammal(kind,coatID){
- const c=shades[coatID]?.split(' ')||Fauna.ramp(kind,coatID);
+export function mammal(species,coatID){
+ const snow=species==='snowhare',kind=snow?'rabbit':species;
+ const c=shades[coatID]?.split(' ')||Fauna.ramp(species,coatID);
  const [h,x,rear,fore,z]=anatomy[kind];
- const rig=group(null,kind),body=group(rig,'Chest',0,h,0);
- torso(body,kind,coatID,c,h);face(body,kind,c,z);
+ const rig=group(null,species),body=group(rig,'Chest',0,h,0);
+ torso(body,kind,coatID,c,h);face(body,kind,c,z,snow);
  const fox=kind==='fox',rabbit=kind==='rabbit',boar=kind==='boar';
  const tail=group(body,'Tail',0,3,outlines[kind][0][0]+2),tuft=vox(tail,'Brush');
  if(fox){
@@ -136,20 +138,20 @@ export function mammal(kind,coatID){
   fur.build();
   const foot=group(leg,'Foot',0,1-len,0),bottom=len-h-1;
   vox(foot,'Paw').b(-2,bottom,-2,2,1,2,c[fox?0:1],1)
-   .b(-2,bottom,-2,2,bottom+3,rabbit&&back?7:4,c[rabbit?4:0],1).build();
+   .b(-2,bottom,-2,2,bottom+3,rabbit&&back?(snow?9:7):4,c[rabbit?4:0],1).build();
  }
  return rig
 }
 
 export function poseMammal(rig){
  const get=n=>rig.getObjectByName(n);
- const [h]=anatomy[rig.name],head=get('Head'),body=get('Chest'),tail=get('Tail');
+ const [h]=anatomy[rig.name==='snowhare'?'rabbit':rig.name],head=get('Head'),body=get('Chest'),tail=get('Tail');
  const limbs=sides.flatMap(s=>sides.map(end=>{
   const leg=get('Leg'+s+'/'+end);
   return {s,end,leg,foot:leg.getObjectByName('Foot')}
  }));
  const ears=sides.map(s=>get('Ear'+s)),eyes=sides.map(s=>get('Eye'+s));
- const rabbit=rig.name==='rabbit',boar=rig.name==='boar',fox=rig.name==='fox';
+ const rabbit=rig.name==='rabbit'||rig.name==='snowhare',boar=rig.name==='boar',fox=rig.name==='fox';
  return (t,w,g,alert,look,cycle,lift,fold)=>{
   const step=TAU*cycle,sway=sin(t*2.7),twitch=max(0,sin(t*4.4))**25;
   body.rotation.set(.09*g+.035*w*sin(step),.04*w*sin(step),.023*sway);

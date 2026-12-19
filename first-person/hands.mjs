@@ -5,7 +5,7 @@ import {dressing} from './dressing.mjs';
 
 // View-space metres. The wrist follows the object, while the sleeve points
 // from the elbow to the wrist rather than pivoting with the fingers.
-function arm(parent,side){
+export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
  const palm=group(parent,side>0?'Right hand':'Left hand');
  const grip=group(palm,'Grip'),cup=group(palm,'Open palm');
  const sleeve=group(parent,'Waxed jacket');
@@ -47,7 +47,7 @@ function arm(parent,side){
  // A closed fist wraps the knife. Supinating for a scoop moves the
  // thumbs to the outside, and the short little fingers meet at centre.
  grip.scale.x=side;cup.scale.x=-side;
- const up=V(0,1,0),elbow=V(.357*side,-.486,-.055),axis=V();
+ const up=V(0,1,0),axis=V();
  const clenched=V(.021*side,-.047,.003),openWrist=V(.018*side,-.033,.036);
  function place(position,rotation,closed=false){
   palm.visible=sleeve.visible=true;

@@ -9,7 +9,18 @@ function stamp(kind,type,on){
  g.imageSmoothingEnabled=false;
  if(on){g.shadowColor='#ff502c';g.shadowBlur=5}
  const b={x:24,y:24,dx:0,dy:-1,kind,type};
- if(type==='print')Footprints.draw(g,b,26,on?Footprints.warm:['#5b3c25','#9d7440','#b28a54','#37201a']);
+ if(type==='boot'||type==='over'){
+  g.fillStyle='#4d3429';g.fillRect(15,6,18,15);g.fillRect(15,27,18,9);
+  g.fillStyle=on?'#ffdf71':'#b79b61';
+  for(const y of [9,15,30])g.fillRect(18,y,12,3);
+  if(type==='over')Footprints.draw(g,{...b,x:28,y:26},29,Footprints.red)
+ }else if(type==='ripple'){
+  g.fillStyle='#fffaeb';g.fillRect(8,23,24,3);g.fillRect(26,29,15,3)
+ }else if(type==='blood'){
+  Footprints.draw(g,b,26,Footprints.red);
+  g.fillStyle='#a42614';g.fillRect(4,22,9,6);g.fillRect(7,31,3,3);
+  g.fillStyle='#ee6541';g.fillRect(7,22,3,3)
+ }else if(type==='print')Footprints.draw(g,b,26,on?Footprints.warm:['#5b3c25','#9d7440','#b28a54','#37201a']);
  else{
   g.scale(3,3);b.x=b.y=8;
   Trails.ink(g,b,on?'#ff7955':'#d4ad72',on?'#731616':'#634632',true)
@@ -39,7 +50,7 @@ export function marks(view,game){
   }
   mesh.visible=true;mesh.material=material;
   mesh.position.set(x,Math.max(.025,deck(x,z)?floorY(x,z):height(x,z))+.028,z);
-  mesh.rotation.set(-PI/2,-atan2(p.dx||0,-(p.dy||-1)),0,'YXZ');
+  mesh.rotation.set(-PI/2,-atan2(p.dx??0,-(p.dy??-1)),0,'YXZ');
   mesh.scale.setScalar((main?.71:.41)*(glow?1+clamp((d-3)/8)*.93:1))
  }
  return function draw(hidden=false){
@@ -49,7 +60,18 @@ export function marks(view,game){
 
   const q=c.trailGuide;
   if(c.tale.guided&&c.tale.search?.id===c.tale.current.id){
-   for(const p of c.tale.search.points)print({...p,dx:-cos(p.theta),dy:-sin(p.theta)},true)
+   const plot=c.tale.search;
+   for(const p of plot.points)print({...p,kind:plot.id==='pack'?'wolf':p.k%2?'tiger':'moon',
+    dx:-cos(p.theta),dy:-sin(p.theta)},true)
+  }
+  if(c.tale.guided&&c.tale.q.chapter>=6){
+   const story=c.tale.q,boots=story.chapter===6;
+   const signs=boots?story.boots:story.marks;
+   for(let i=(signs?.length||0)-1;i>=0;i--){
+    const m=signs[i];
+    const type=m.wet?'ripple':boots?(m.over?'over':'boot'):m.blood?'blood':'print';
+    print({...m,type},s.track||!!m.over)
+   }
   }
   print(q?.clue,true);
   print(q?.flight,true);

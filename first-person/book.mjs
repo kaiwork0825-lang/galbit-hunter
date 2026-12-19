@@ -20,7 +20,7 @@ function button(p,ui,id,x,y,w,h,label,value=null,hot=false){
 function menu(p,v,game,ui){
  const {g,rect,plaque,key,diamond,text}=p,l=184,r=492;
  plaque(158,34,644,472,false,true);
- text('황금 습지',l,74,23,gold,'left',true);text('잠시 쉬어가기',r,75,16,muted);
+ text(game.c.region,l,74,23,gold,'left',true);text('잠시 쉬어가기',r,75,16,muted);
  rect(l,102,592,1,'#734629');rect(l,103,592,1,ink);
  const rows=[
    ['sound','소리',ui.mute?'꺼짐':'켜짐'],

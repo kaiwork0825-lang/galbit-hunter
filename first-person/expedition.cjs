@@ -49,7 +49,8 @@ function simulation(s){
     if(b.fall<1||missiles.length)return;
  `);
  s=edit(s,'  function moveDir()', '  function playerStep(dt)', '  function moveDir(){return scene.approach?[0,0]:scene.axis||[0,0]}');
- s=patch(s,'const barrier=Districts.boundary(scene,nx,ny);','const barrier=border(scene,nx,ny);');
+ s=patch(s,'function shoot(animal,band){','function shoot(animal,band,vital){');
+ s=patch(s,'vital:animal.storyAnimal?Lens.vitals(scene,animal):null','vital:animal.storyAnimal?vital:null');
  s=patch(s,'&&Districts.allowed(scene,nx,p.y)','&&allowed(nx,p.y)');
  s=patch(s,'&&Districts.allowed(scene,p.x,ny)','&&allowed(p.x,ny)');
  // The field uses eight source pixels per metre. Apply the demo's pace once,
@@ -90,10 +91,7 @@ function simulation(s){
  s=edit(s,'    if(scene.lens?.glass', "    if(k==='KeyL')");
  s=edit(s,"    if(k.startsWith('Control')){","  window.addEventListener('keyup'",'  }');
  s=edit(s,'  function blur(){',null,[
-   '  function border(s,x,y){',
-   "    return Districts.boundary(s,x,y)||(Districts.index(x,y)?Districts.at(x,y).name+'  ·  통행 허가 획득  ·  1인칭 탐험 준비 중':'');",
-   '  }',
-   '  function allowed(x,y){return !Districts.index(x,y)&&(scene.returning||scene.approach||!scene.collider?.(x/8,y/8))}',
+   '  function allowed(x,y){return Districts.allowed(scene,x,y)&&(scene.returning||scene.approach||!scene.collider?.(x/8,y/8))}',
    '  window.expeditionView={scene,ui,begin,update,hint,pause,proceed,startLesson,leaveLesson,returnHome,bandFor,',
    '    shoot,clearInput,toggleSound,',
    '    start(){scene.awaitDeparture=false;if(scene.resuming)pause(false);else startDay()},',
@@ -112,6 +110,7 @@ module.exports=(source,read)=>{
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
   if(file==='weather.js')s=weather(s);
+  if(file==='moontrail.js')s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer}');
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js')s=require('./environment-sound.cjs')(s,patch,edit);
   if(file==='leatherui.js'){
@@ -128,8 +127,10 @@ module.exports=(source,read)=>{
   }
   if(file==='roaming.js')s=patch(s,'distance(a,b)/metre','distance(a,b)/8');
   if(file==='journey.js'){
-    s=patch(s,'if(Districts.allowed(s,x,y)&&','if(!Districts.index(x,y)&&Districts.allowed(s,x,y)&&');
-    s=patch(s,'if(Crossings.at(x,y,-1))return true;', "if(Districts.index(x,y)){reason='통행 허가 획득  ·  다음 지역 준비 중';return false}if(Crossings.at(x,y,-1))return true;");
+    // Keep fast travel and pitching a tent on the original schedule.
+    s=patch(s,'if(t>=(r.sleep?5.36:2.6)){','if(t>=(r.sleep?5.36+(r.trip.destination?0:3):2.6)){');
+    s=patch(s,'if(t>4.4){p.up=false;', 'if(t>4.4&&t<5.36){p.up=false;');
+    s=patch(s,'p.y+=min(1,(t-4.4)/.9)*12}', 'p.y+=min(1,(t-4.4)/.9)*12}else if(t>=5.36){p.moving=false;p.y+=12}');
   }
   // Only the text shown in this edition changes. A materialized footprint
   // and the compass use the same eight source pixels per metre.

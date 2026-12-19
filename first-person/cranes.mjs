@@ -58,14 +58,66 @@ function mallard(body,[black,ink,ash,ice,white],rare){
  bill.build();
 }
 
+function swan(body,[black,ink,ash,ice,white]){
+ const feathers=vox(body,'Plumes');
+ feathers.b(-7,-5,-12,7,5,10,ice,3).b(-6,-4,-9,6,6,12,white,3)
+ .b(-5,0,-16,5,4,-5,ice,2).b(-3,2,-18,3,5,-11,white,1);
+ for(const s of [-1,1])for(let i=0;i<6;i++){
+   const x=s>0?5:-8,z=4-i*3;
+   feathers.b(x,-2,z-4,x+3,5+i,z+4,i%2?ice:white,1)
+    .b(x,2,z-5,x+3,6+i,z,white,1);
+ }
+ feathers.build();
+ const neck=group(body,'Neck',0,2,9);
+ const throat=vox(neck,'Throat');
+ for(let i=0;i<23;i++){
+   const z=Math.round(2+3*sin(i*.3)),r=i<6?3:2;
+   throat.b(-r,i,z-r,r,i+1,z+r,white).b(-1,i,z-r,1,i+1,z-r+1,ice);
+ }
+ throat.build();
+ const head=group(neck,'Head',0,22,3);
+ vox(head,'Mask').b(-3,-2,-3,3,5,5,white,2).b(-3,-1,3,3,3,6,black,1)
+   .b(-2,0,4,2,3,7,'251d21').b(-2,-2,5,2,1,12,'e56822',1)
+   .b(-1,-3,10,1,-1,12,black).b(-1,1,6,1,2,9,'ff9337')
+   .at(-3,1,4,'f1d48a').at(2,1,4,'f1d48a').build();
+}
+
+function pheasant(body,[black,ink,ash,ice,white],rare){
+ const wing=vox(body,'Copper wings');
+ wing.b(-6,-5,-9,6,6,8,ash,3).b(-5,-3,4,5,6,10,ink,2)
+   .b(-5,1,-11,5,6,4,ice,2);
+ for(const s of [-1,1])for(let i=0;i<6;i++){
+   const x=s>0?4:-7,z=4-i*3;
+   wing.b(x,-1,z-5,x+3,4,z+2,i%2?ink:ash,1)
+    .b(x,2,z-4,x+3,5,z+1,i%2?ash:ice,1)
+    .at(x+(s>0?2:0),1,z,white);
+ }
+ wing.build();
+ const tail=vox(body,'Tail');
+ for(let i=0;i<29;i++){
+   const z=-9-i,y=2+Math.floor(i*.27),w=i<8?4:i<20?3:i<25?2:1;
+   tail.b(-w,y,z,w,y+2,z+1,i%4===2?black:i%4===1?ink:ice);
+ }
+ tail.build();
+ const neck=group(body,'Neck',0,3,6),green=rare?ash:'155247';
+ vox(neck,'Collar').b(-3,-1,-3,3,7,4,ash,1).b(-3,5,-2,3,7,4,white,1)
+   .b(-3,7,-3,3,12,4,green,1).build();
+ const head=group(neck,'Head',0,11,1),hood=vox(head,'Hood');
+ hood.b(-3,-2,-4,3,5,5,green,2).b(-1,0,4,1,2,9,white)
+   .b(-2,1,4,2,3,7,ice,1);
+ for(const x of [-4,2])hood.b(x,-1,0,x+2,4,4,rare?ink:'bb3322',1)
+   .b(x,2,2,x+2,3,4,black).at(x<0?x:x+1,2,3,'ffd349')
+   .b(x,3,-6,x+2,5,-2,green).b(x,4,-8,x+2,6,-5,black);
+ hood.build();
+}
 export function bird(kind,coat){
  const long=kind==='crane';
  const ramp=coat==='silk'?['20161e','5c4d3c','bc9555','e8c883','fff3c7']:
-   coat?Fauna.ramp(kind,coat):long?['191929','292631','a6b5af','dce3d3','fff8db']:
+   coat||kind==='swan'||kind==='pheasant'?Fauna.ramp(kind,coat):long?['191929','292631','a6b5af','dce3d3','fff8db']:
      ['201f25','675850','aaa694','d4cfb8','fff6dc'];
  const [black,ink,ash,ice,white]=ramp;
  const rig=group(null,kind),h=long?25:10,body=group(rig,'Plumage',0,h,0);
- if(long)crane(body,ramp);else mallard(body,ramp,coat);
+ ({crane,duck:mallard,swan,pheasant})[kind](body,ramp,coat);
  for(const s of [-1,1]){
    const foot=group(rig,'Foot'+s,s*(long?3:2),h,s*2),leg=vox(foot,'Webbing');
    if(long)leg.b(0,-h,0,1,0,1,black).b(-1,-12,0,1,-10,2,ink)
@@ -73,7 +125,7 @@ export function bird(kind,coat){
    else leg.b(-1,-h,-1,1,0,1,'e28923').b(-2,-h,0,2,-h+1,5,'ffa931',1);
    leg.build();
    const arm=group(body,'Wing'+s,5*s,3,0),v=vox(arm,'Flight');
-   const count=long?9:5;
+   const count=long||kind==='swan'?9:5;
    for(let j=0;j<count;j++){
     const u=s>0?j*5:-j*5-5;
     v.b(u,0,-9-j*.5|0,u+5,2,8-(j>count-4?j-count+4:0),long?j>6?ash:white:ice)
@@ -86,7 +138,7 @@ export function bird(kind,coat){
 export function poseBird(rig){
  const get=n=>rig.getObjectByName(n);
  const body=get('Plumage'),neck=get('Neck'),head=get('Head'),feet=[get('Foot-1'),get('Foot1')];
- const wings=[get('Wing-1'),get('Wing1')],long=rig.name==='crane';
+ const wings=[get('Wing-1'),get('Wing1')],long=rig.name==='crane'||rig.name==='swan';
  return (t,w,g,alert,look,cycle,lift,fold,flight)=>{
    const peck=(.71+.29*cos(t*2.5))*g+.3*fold;
    body.rotation.x=.05+.19*peck;

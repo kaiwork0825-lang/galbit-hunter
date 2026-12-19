@@ -1,6 +1,7 @@
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
 import {drift,waiting} from './camp-view.mjs';
+import {cookingSite} from './grilling.mjs';
 
 export const world=p=>p&&({x:p.x/8,z:p.y/8});
 export function hunt(view,core){
@@ -17,6 +18,7 @@ export function hunt(view,core){
   s.y=floorY(s.x,s.z);camera(0)
  }
  c.collider=(x,z)=>blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8);
+ c.pickFireSite=()=>cookingSite(s);
  function look(x,y){
   if(c.work||c.journey.busy)return;
   const scale=1/(1+(s.zoom-.86)*s.aim);
@@ -51,7 +53,7 @@ export function hunt(view,core){
   if(!s.ammo){reload();return}
   const hit=animals.sight(),a=hit?.a;
   if(a){
-   const reason=Districts.boundary(c,a.x,a.y)||Requests.locked(c,a)||
+   const reason=Districts.boundary(c,a.x,a.y)||c.tale.cat?.blocked(a)||Requests.locked(c,a)||
     (Quests.locked(c,a)?'조사하지 않은 의뢰 단서가 남아 있어요.':'');
    if(reason){notice(reason,3);return}
    if(!core.bandFor(a).chance){notice('사정거리 밖입니다. 조금 더 가까이 가세요.');return}
@@ -60,8 +62,8 @@ export function hunt(view,core){
   s.shots++;s.ammo--;s.bolt=1.18;s.pop=1;s.kick=1;
   if(a){
    const before=c.bodies.length;
-   core.shoot(a,core.bandFor(a));
-   s.flash={time:s.time,point:hit.point,hit:false,before};
+   core.shoot(a,core.bandFor(a),hit.vital);
+   s.flash={time:s.time,point:hit.point,hit:false,story:!!a.storyAnimal,before};
   }else{
    s.flash=null;sound('report');sound('miss');c.roaming.spook(c.hero.x,c.hero.y,245)
   }
@@ -82,10 +84,10 @@ export function hunt(view,core){
   if(code==='KeyQ')sound(c.tracking?'rustle':'trailStep');
   if(code==='KeyX'&&!c.tutorial)return core.returnHome();
   if(code==='KeyY'&&!c.tutorial){
-   if(c.tale.q.chapter===0){
+   if(!c.tale.q.closed){
     c.tale.guide(!c.tale.guided);
     notice(c.tale.guided?'이야기  ·  '+c.tale.current.name:Requests.job(c)?.name||c.quest.title)
-   }else notice('여울강 하류 통행 허가를 얻었습니다. 1인칭 탐험은 황금 습지까지입니다.',4);
+   }else notice('이야기를 마쳤습니다. L로 수첩을 다시 읽을 수 있습니다.',4);
    return
   }
   if(code==='KeyE'&&c.fieldDone&&!c.near&&!c.tale.near())return core.proceed();
@@ -124,7 +126,16 @@ export function hunt(view,core){
   const pitch=s.pitch+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
   const turn=s.yaw+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
   let pitchView=mix(pitch,s.skinPitch,s.kneel),yawView=turn+angle(s.skinYaw-turn)*s.kneel;
-  if(aMeal?.type==='eat'){
+  const pan=c.meals.cook;
+  if(pan)s.stoveSite=pan.site;
+  const crouched=pan?(pan.stage==='close'?smooth(.56,0,pan.time):smooth(0,.89,pan.age)):
+   s.stoveSite&&aMeal?.from==='fire'?smooth(.6,0,aMeal.time):0;
+  if(crouched){
+   const site=s.stoveSite;
+   eye.position.y=mix(eye.position.y,site.y+.482+.002*breath,crouched);
+   pitchView=mix(pitchView,-.847,crouched);
+   yawView+=angle(site.yaw-yawView)*crouched
+  }else if(aMeal?.type==='eat'){
    const t=aMeal.time,remaining=aMeal.duration-t;
    pitchView-=.015*smooth(.04,.42,t)*smooth(.05,.48,remaining);
   }else if(aMeal){
@@ -143,7 +154,7 @@ export function hunt(view,core){
    pitchView=mix(pitchView,atan2(floorY(tx,tz)+1.61-eye.position.y,gap-.29)-.165,w);
   }
   eye.rotation.set(pitchView,-yawView,.002*wiggle*sin(s.stride),'YXZ');
-  const fov=mix(57+2.4*s.run-1.95*s.tracking,360/PI*Math.atan(.543/s.zoom),zoom)-12*w;
+  const fov=mix(57+2.4*s.run-1.95*s.tracking,360/PI*Math.atan(.543/s.zoom),zoom)-12*w-9*crouched;
   if(eye.fov!==fov){eye.fov=fov;eye.updateProjectionMatrix()}
   eye.updateMatrixWorld()
  }
@@ -171,10 +182,10 @@ export function hunt(view,core){
   }
   const driving=c.journey.car.driving,rest=c.journey.rest,previous=c.weather;
   core.update(dt);
-  if(waiting(rest))drift(c.weather,previous,dt,rest.t);
+  if(waiting(rest))drift(c,previous,dt,rest);
   if(!c.tutorial&&c.frontier.permit>s.permit&&c.hintTime<=0){
    s.permit=c.frontier.permit;
-   notice('여울강 하류 통행 허가를 얻었습니다. 1인칭 탐험은 황금 습지까지입니다.',5)
+   notice(Districts.areas[s.permit].name+' 통행 허가를 얻었습니다.',5)
   }
   if(!driving&&c.journey.car.driving){
    const car=c.journey.car;
@@ -214,7 +225,7 @@ export function hunt(view,core){
   s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.journey.mounted||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
-  if(s.flash&&!s.flash.hit&&c.bodies.length>s.flash.before){s.flash.hit=true;s.tag=.34}
+  if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}
   if(s.flash?.hit&&s.time-s.flash.time>1.64){lower();s.flash=null;sound('rustle')}
   if(s.bolt>0){
    const prev=s.bolt;s.bolt=max(0,s.bolt-dt);

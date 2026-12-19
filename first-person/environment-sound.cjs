@@ -41,7 +41,7 @@ function fieldSound(layer){
    const x=s.hero.x-18,y=s.hero.y+3.92;
    let dx=s.camp.x-x,dz=s.camp.y-y,d2=dx*dx+dz*dz;
    for(const site of s.journey.camps){
-     if(!(site.fire>0)||Districts.index(site.x,site.y))continue;
+     if(!(site.fire>0))continue;
      const u=site.x-x,v=site.y-y,r2=u*u+v*v;
      if(r2<d2){dx=u;dz=v;d2=r2}
    }

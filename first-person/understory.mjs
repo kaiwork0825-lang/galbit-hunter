@@ -1,5 +1,5 @@
 import {palette,choose,tint,GRASS,SOIL} from './blocks.mjs';
-import {height,track,bank,protectedSite,noise,cos,sin,tau,PI} from './land.mjs';
+import {height,track,bank,protectedSite,noise,cos,sin,tau,PI,snowy} from './land.mjs';
 
 const moss=palette('47572c 5e6d33 6e7932 848640 909442');
 const fronds=palette('6d8e42 7da045 8da741 a2b04a bdc64c');
@@ -60,7 +60,30 @@ export function understory(g,plot,r,left,north,size){
    g.cap(u-w*.16,y+h*1.1,v+w*.12,w*.23,w*.18,0xffce80,GRASS);
   }
  }
- for(const {x,z,rad,wood,type} of plot||[]){
+ function drift(x,z,rad){
+  for(let i=0;i<7;i++){
+   const a=i*2.4,d=rad*(.91+r()*.87),u=x+d*cos(a),v=z+d*sin(a),y=height(u,v);
+   if(y<=0)continue;
+   const w=.34+.46*r();
+   g.brick(u,y-.08,v,w,.13+.12*r(),w*.8,pick([0xa0b9cd,0xbad0dc,0xdcecf0]),SOIL)
+  }
+  // Small red berries on bare twigs survive the snow below the firs.
+  if(r()>.26)return;
+  const a=tau*r(),u=x+cos(a),v=z+sin(a),y=height(u,v);
+  if(y<.09||track(u,v)<1.5||protectedSite(u,v))return;
+  for(let i=0;i<5;i++){
+   const angle=a+i*2.4,h=.24+.26*r(),dx=.26*cos(angle),dz=.26*sin(angle);
+   g.blade(u,y-.034,v,.048,h+.034,angle+PI*.5,dx,dz,0x6a4636,.018,GRASS,.42);
+   for(const side of [-1,1]){
+    const tx=u+dx-dz*side*.34,tz=v+dz+dx*side*.34;
+    g.blade(u+dx*.6,y+h*.6,v+dz*.6,.028,h*.4,angle,.4*dx-dz*side*.34,.4*dz+dx*side*.34,0x79432e,.018,GRASS,.4,.01);
+    g.brick(tx,y+h-.025,tz,.071,.069,.071,side===1?0xd83721:0xa92318,GRASS,true,.018)
+   }
+  }
+ }
+ for(const {x,z,rad,wood,type,frost,hidden} of plot||[]){
+  if(hidden)continue;
+  if(frost){drift(x,z,rad);continue}
   const pine=wood===2,fallen=leafFall[pine?3:type],turn=r()*tau;
   // A broken apron of moss and dark humus follows the ground steps.
   for(let i=0;i<8;i++){
@@ -120,6 +143,7 @@ export function understory(g,plot,r,left,north,size){
  for(let i=0;i<88;i++){
   const x=left+r()*size,z=north+r()*size,b=bank(x,z);
   if(b<-2.61||b>1.43||protectedSite(x,z)||track(x,z)<1.49)continue;
+  if(snowy(Land.region(x*8,z*8),x,z))continue;
   const n=noise(x*.24+13,z*.24-8);
   if(n<.31)continue;
   if(b<-.32){if(n>.47&&r()<.72)pond(x,z);continue}
@@ -143,7 +167,9 @@ export function understory(g,plot,r,left,north,size){
  if(plot?.length)for(let i=0;i<11;i++){
   const x=left+r()*size,z=north+r()*size;
   if(height(x,z)<.36||track(x,z)<1.94||protectedSite(x,z))continue;
-  const pine=Land.region(x*8,z*8)==='pine';
+  const region=Land.region(x*8,z*8);
+  if(snowy(region,x,z))continue;
+  const pine=region==='pine';
   if(noise(x*.34+2,z*.34)<(pine?.43:.61))continue;
   const angle=r()*tau,c=pine?0x86a13c:pick(fronds);
   for(let j=0;j<4;j++){

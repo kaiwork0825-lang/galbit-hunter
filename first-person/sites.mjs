@@ -2,6 +2,8 @@ import {hearth,campfires} from './campfire.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,palette,tint,WOOD,LAMP} from './blocks.mjs';
 import {height,obstacle,sin,cos,tau,max,abs} from './land.mjs';
+import {landmarks} from './landmarks.mjs';
+import {fieldSites} from './field-sites.mjs';
 
 // Campsite.draw and Campsite.kit share these four dye colours.
 export const dyes=['33473c 53735a 708954 8d9e5e 96a360','612e28 904330 b14a29 bf5a33 d56438',
@@ -214,8 +216,10 @@ function evidence(b,p,old){
 }
 export function sites(view,s,lodge){
  const turn=vane(view),burn=campfires(view);
+ const visit=landmarks(view,s,lantern,pennant);
+ const field=fieldSites(view,s,{lodge,evidence,destroy,lantern});
  const groupSite=(p,name)=>({p,node:group(view.scene,name),solids:[]});
- const camps=[s.camp,...s.journey.camps.filter(o=>!Districts.index(o.x,o.y))].map(o=>{
+ const camps=[s.camp,...s.journey.camps].map(o=>{
    const x=o.x/8,z=o.y/8;
    view.shadow(x-1.5,z-.76,2.61,1.87,.42);
    view.shadow(x+2.27,z-.38,.98,.87,.6);
@@ -233,7 +237,7 @@ export function sites(view,s,lodge){
    const b=new Blocks(node,view.material,node.name);
    if(p.field){marker(b,x+4,z);kit(b,x,z,level,decor)}
    if(level===5){
-     lodge(b,x-.75,ground(x-.75,z-3.89),z-3.89,decor,block)
+     lodge(b,x-.75,ground(x-.75,z-3.89),z-3.89,decor,block,Districts.index(p.x,p.y)===5)
    }else if(level){
      canvas(b,x-1.2,z-1.92,decor);
      const y=ground(x-1.2,z-1.92);
@@ -244,29 +248,20 @@ export function sites(view,s,lodge){
    b.flush();
    Object.assign(c,{level,decor,trophy})
  }
- const props=Storyline.chapters[0].steps.filter(n=>n.at).map(n=>groupSite(n,n.name));
  return ()=>{
    const t=s.now;
-   turn(t);
+   turn(t);visit(t);field();
    for(const c of camps){
      // A practice run swaps Journey and its inventory, then restores the original.
      if(c.p.field)c.p=s.journey.camps.find(o=>o.id===c.p.id);
      const o=c.p,home=o===s.camp;
+     c.node.visible=Districts.allowed(s,o.x,o.y)&&
+       (s.hero.x-o.x)**2+(s.hero.y-o.y)**2<(120*8)**2;
+     if(!c.node.visible){c.lit=false;continue}
      const level=home?1:o.built?o.level:0,decor=o.decor||0,key=home?s.frontier.trophy:o.trophy;
      if(c.level!==level||c.decor!==decor||c.trophy!==key)build(c,level,decor,key);
      c.lit=home||o.fire>0
    }
    burn(camps,t,s.weather?.wind||0);
-   for(const c of props){
-     const {p,node}=c;
-     node.visible=!s.tutorial&&(s.tale.q.read.includes(p.id)||s.tale.guided&&p===s.tale.current);
-     if(!node.visible)continue;
-     const a=s.tale.mark(p,0);
-     if(a===c.pos)continue;
-     destroy(node);
-     const b=new Blocks(node,view.material,p.name);
-     evidence(b,a,p.art==='ruin');
-     b.flush();c.pos=a
-   }
  }
 }

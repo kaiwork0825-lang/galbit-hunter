@@ -10,6 +10,7 @@ import {panels} from './book.mjs';
 import {controls} from './controls.mjs';
 import {breeze} from './breeze.mjs';
 import {campView} from './camp-view.mjs';
+import {grilling} from './grilling.mjs';
 import * as ground from './land.mjs';
 
 function run(){
@@ -20,25 +21,31 @@ function run(){
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
+ let stove;
  if(ui.touch)v.qualityMode(0);
  let last=0;
  function draw(refresh=false,dt=0){
   sync();
   const sky=c.sun.night>.56?2:c.sun.amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
+  s.cook=c.meals.cook;
+  if(s.cook){s.t+=dt;s.time+=dt}
   if(ui.mode==='panel'||vista.wide)game.camera(0);
+  if(s.cook)stove??=grilling(v);
+  stove?.(s.cook,s.meal);
   vista.prepare(c);
   if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
    village(dt);game.animals.update(dt);
    if(!vista.wide)game.target();
    const weather=vista.sky(c.weather);
-   air(weather);trail(vista.wide);v.paint(s.time,refresh,weather);
+   air(weather);trail(vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
+   v.paint(s.time,refresh,weather);
    if(!vista.wide&&!c.conversation.active&&!c.journey.mounted)weapon(s);
   }
   if(ui.mode==='panel'){
    p.g.clearRect(0,0,960,540);
    core.render()
-  }else if(vista.active&&ui.playing){
+  }else if(vista.wide&&ui.playing){
    vista.overlay(p,ui)
   }else{
    overlay(p,v,game,ui);panels(p,v,game,ui)

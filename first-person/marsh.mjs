@@ -1,8 +1,6 @@
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD} from './blocks.mjs';
 import {understory,sprig} from './understory.mjs';
-import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,grid,unit,height,ground,bank,track,bridges,bridgeY,falls,steps,obstacle,protectedSite,limit} from './land.mjs';
-const size=16;
-const tileId=(x,z)=>floor(x/size)*4096+floor(z/size);
+import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
 const biome={
  pine:palette('394231 424d33 4d5a36 56613d 626938 737940 828147 8e9150 999951'),
@@ -10,7 +8,15 @@ const biome={
  maple:palette('603b24 783e24 914524 a95420 b16527 c8782c d78732 e8993a f4ac4d'),
  falls:palette('404532 4c513c 545d3d 666946 70744e 878452 938d5e a1955c bba664')
 };
-biome.lake=biome.river;
+const moonShore=palette('344a42 475847 58694c 6c7b53 81905e 94a166 a4ac70 b8b97a cecd8c');
+const riverGrass=palette('345440 47663c 56783c 718936 819a40 9aaa4a b1b454 cbc367');
+const redLeaves=palette('4a2530 6a2930 8c2624 ab2f1c cc431b e9571b fa7729 ff8b29 ffa943');
+const larches=palette('35462e 475834 596c39 738139 919340 a9ab42 b9bd56 ccd365 e3da79');
+const spruce=palette('193036 203e44 2a4b4c 325657 44666a 547a78 718e8d');
+const powder=palette('95abbc aabfcd bed1df ccdfe5 d8e6e9 e1efef ecf4f2 f6faf6');
+const ice=palette('72899f 8ba6b9 9cbac9 a8c8d7 c5dce3 d8eff0');
+const snowTrack=palette('726c68 84796d 968c80 a79887 b6a991 c5bfae d3d3c3');
+const stalks=palette('62544b 756355 967b5d ab926f b39d72 c8b689 d8ca9e');
 const groundColors=palette('615836 736238 806b3d 8c783e 988444 a38d4a b09a53 bba25a c4aa5c cfb267 d3b871');
 const road=palette('83633f 9c7349 ab8050 ba8f59 c59b65 d3aa73 e3bf82');
 const edge=palette('665c46 7b704f 8d815c a1936d b3a687 c0b18f d4c6a3');
@@ -37,9 +43,11 @@ function terrain(view,left,north){
    const gravel=hash(x/grid,z/grid),path=track(x,z),b=banks[k];
    const value=cl*.47+.3*stain+gravel*.23;
    const way=path<1.56+.94*(stain-.5)+.44*(gravel-.5);
-   const soil=biome[Land.region(x*8,z*8)]||groundColors;
+   const region=Land.region(x*8,z*8);
+   const soil=region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;
    let pal=way?road:moss+.35*cl>.64?soil:shade;
    if(b<.75+.64*(stain-.5))pal=b<.3?silt:edge;
+   if(snowy(region,x,z))pal=b<.43?ice:way?snowTrack:powder;
    const col=pick(pal,value*.91+.04);
    land.face(x,y,z,grid,0,grid,2,col,SOIL);
    for(const [index,ix] of [[0,k+1],[1,k-1],[4,k+n],[5,k-n]]){
@@ -58,20 +66,23 @@ function terrain(view,left,north){
 // species and tree form avoids rasterising 240 offscreen painting layers.
 function groveIndex(view){
  const plots=new Map();
- function add(x,z,h,type,wood){
+ function add(x,z,h,type,wood,region){
   const r=rng(seed(x,z)),rad=h*(wood===1?.026:wood===2?.037:.033)*mix(.82,1.18,r());
   const y=height(x,z),id=tileId(x,z),plot=plots.get(id)||[];
-  obstacle.push({x,z,r:rad*.91,top:y+h*.77,floor:y-.15});
+  const tree={x,z,h,type,wood,rad,y,region,frost:snowy(region,x,z),hidden:clueSite(x,z),
+     r:rad*.91,top:y+h*.77,floor:y-.15};
+  registerTree(tree);
+  plot.push(tree);plots.set(id,plot);
+  if(tree.hidden)return;
   view.shadow(x,z,rad*2.7,rad*2.1,.46);
   for(let i=0;i<7;i++)view.shadow(x+i*h*.045,z+i*h*.117,rad*1.05,h*.11,.34,-.36);
   view.shadow(x+h*.34,z+h*.91,h*.24,h*.37,.36,-.31);
   for(let i=0;i<8;i++){
    view.shadow(x+h*(.1+.53*r()),z+h*(.65+.68*r()),h*.115,h*.14,.23,-.31)
   }
-  plot.push({x,z,h,type,wood,rad,y});plots.set(id,plot)
  }
  for(const [x,y,h] of Marsh.trees){
-   if(!protectedSite(x/8,y/8))add(x/8,y/8,h/8,choose([0,1,0,1,2],hash(x,y)),1)
+   if(!protectedSite(x/8,y/8,false))add(x/8,y/8,h/8,choose([0,1,0,1,2],hash(x,y)),1,'marsh')
  }
  function code(i,j,k){
    let n=Math.imul(i,73856093)^Math.imul(j,19349663)^Math.imul(k,83492791);
@@ -82,8 +93,8 @@ function groveIndex(view){
    const n=code(i,j,42),x=i*40+n%40,y=j*34+(n>>>13)%34;
    if(Land.isWetland(x,y))continue;
    const d=Terrain.shore(x,y);
-   if(d<4||Terrain.reserve(x,y)||Terrain.reserve(x,y-49)||Terrain.trail(x,y)<14||
-     Journey.clearing(x,y)||Districts.reserve(x,y)||Discoveries.list.some(a=>abs(x-a.x)<32&&abs(y-a.y)<29)||Crossings.at(x,y,6))continue;
+   if(d<4||Terrain.reserve(x,y-49)||Terrain.trail(x,y)<14||
+     Districts.reserve(x,y)||protectedSite(x/8,y/8,false)||Crossings.at(x,y,6))continue;
    const place=Terrain.region(x,y),next=rng(n);
    const density={snow:.32,pine:.51,maple:.39,meadow:.075,falls:.33,lake:.18,river:.19,marsh:.15}[place]||.12;
    const grove=sin(x*.022+sin(y*.021))*.31+cos(y*.042+x*.009)*.21+sin(y*.011-x*.015)*.36;
@@ -94,7 +105,7 @@ function groveIndex(view){
    const id=floor(next()*12),a=rng(code(id,type.charCodeAt(0),11))();
    const h=type==='fir'?59+floor(34*a):type==='willow'?39+floor(16*a):41+floor(32*a);
    const pal=type==='willow'?3:type==='maple'?2:id%2;
-   add(x/8,y/8,h/8,pal,type==='fir'?2:type==='birch'?1:0)
+   add(x/8,y/8,h/8,pal,type==='fir'?2:type==='birch'?1:0,place)
  }
  return plots
 }
@@ -107,7 +118,36 @@ function trees(view,plot){
  const range=(a,b)=>mix(a,b,r());
  const bark=palette('38262a 523128 674124 804b2b 905f36');
  const birch=palette('92866e b5ae96 cec6a5 e4d8b5 eee1c2 f4ebd3');
- function tree({x,z,h,type,wood,rad,y}){
+ // The upper forests have staggered whorls with light between them.
+ // Keep even the lowest hanging tips above the hunter's line of sight.
+ function fir(x,y,z,h,frost){
+  const first=max(2.48,h*range(.24,.35)),n=5+floor(r()*3);
+  const dy=(h-first)/n,reach=h*range(.18,.241),twist=r()*tau;
+  const colors=frost?spruce:pineColors;
+  for(let j=0;j<n;j++){
+   const t=j/n,w=reach*(1-.97*t)*range(.86,1.06),level=y+first+j*dy;
+   const c=pick(colors,.13+.6*t+r()*.21),radius=w*range(.48,.6);
+   leaf.brick(x,level,z,2*radius,dy*1.07,radius*1.87,c,CROWN,true,.02);
+   const count=5+j%2;
+   for(let k=0;k<count;k++){
+    const a=twist+2.4*j+tau*k/count+range(-.15,.15),dx=cos(a),dz=sin(a);
+    const l=w*range(.52,.76),u=x+dx*l,v=z+dz*l,span=w*range(.57,.85);
+    const bottom=level-dy*range(.03,.22),height=dy*range(.38,.72);
+    leaf.brick(u,bottom,v,span,height,span*.91,tint(c,range(.81,1.19)),CROWN,true,.026);
+    if(frost&&r()>.09){
+     const cap=dy*range(.093,.23),snow=pick(powder,.13+t*.44+r()*.37);
+     leaf.brick(u,bottom+height-.042,v,span*1.04,cap+.056,span*.93,snow,CROWN,true,.026)
+    }
+    const tip=span*range(.28,.59),xx=u+dx*.46*span,zz=v+dz*.43*span;
+    leaf.brick(xx,bottom-.09,zz,tip,height*.72,tip,tint(c,range(.83,1.31)),CROWN,true,.045);
+    leaf.blade(xx,bottom+.09,zz,tip,-.17,a+PI*.5,dx*.16,dz*.16,c,.072,CROWN,.41,.045)
+   }
+  }
+  const tip=h*.037;
+  leaf.brick(x,y+h-.16,z,tip,.42,tip,pick(colors,.9),CROWN,true,.03);
+  if(frost)leaf.brick(x,y+h+.11,z,tip*1.08,.24,tip*1.08,0xe5f3f3,CROWN,true,.03)
+ }
+ function tree({x,z,h,type,wood,rad,y,frost,region}){
   r=rng(seed(x,z));
   const pale=wood===1,conifer=wood===2,base=pale?birch:bark;
   const s=4;
@@ -129,6 +169,8 @@ function trees(view,plot){
     const a=i*PI/2+r()*.6;
     trunk.brick(x+cos(a)*rad,y-.09,z+sin(a)*rad,rad*1.28,rad*1.09+.07,rad*1.2,pale?0x93846d:0x493126);
   }
+  const zone=Districts.index(x*8,z*8);
+  if(conifer&&zone)return fir(tx,y,tz,h,frost);
   if(conifer){
     for(let j=0;j<7;j++){
       const t=j/7,w=h*(.35-.271*t),a=h*(.23+.103*j);
@@ -142,7 +184,8 @@ function trees(view,plot){
     }
     return
   }
-  const colors=leaves[type],scale=h*(pale?.18:.245);
+  const colors=type===2&&zone===6?redLeaves:region==='lake'&&zone===4&&type===1?larches:leaves[type];
+  const scale=h*(pale?.18:.245);
   const lobes=8;
   for(let j=0;j<lobes;j++){
    const t=j/(lobes-1),a=j*2.399+r()*.69,b=scale*(1-t*.96)*range(.68,1.05);
@@ -168,13 +211,14 @@ function trees(view,plot){
       const w=W*(.10+r()*.29),size=.087+.24*r();
       leaf.brick(x1,y+k+H*(q-.23),z1,w,size+.13*W,w*.85,pick(colors,base+q*.55+range(-.18,.14)),CROWN,true,.028);
       if(i%2===0){
-        leaf.blade(x1+w*.46,y+k+q*H,z1,w*.6,-.23-size,turn,.24,.16,pick(colors,base+q*.64),.054,CROWN,.75);
+        const trailing=type===3&&zone;
+        leaf.blade(x1+w*.46,y+k+q*H,z1,w*.6,trailing?-.57-3.1*size:-.23-size,turn,.24,.16,pick(colors,base+q*.64),trailing?.14:.054,CROWN,trailing?.31:.75);
       }
     }
    }
   }
  }
- for(const p of plot)tree(p);
+ for(const p of plot)if(!p.hidden)tree(p);
  return trunk.flush()
 }
 function basePale(pale,bark,birch){return pale?birch:bark}
@@ -198,11 +242,15 @@ function grasses(view,left,north,plot){
     for(let n=0;n<2;n++)grass.blade(xx+range(-.23,.23),y+f*.49,zz+range(-.15,.15),.09,range(.17,.38),r()*tau,range(-.17,.17),.12,pickColor(c,.3+k*.5+.16*r()),.04,GRASS,.61)
   }
  }
- function rockery(x,z,w){
+ function rockery(x,z,w,frost=false){
    const y=max(-.22,height(x,z)),h=w*range(.34,.71),co=pick(stone);
 
    rock.brick(x,y-.17,z,w,h*.8+.16,w*.77,co);
    rock.brick(x+.04,y+h*.65,z,w*.82,h*.33,w*.66,tint(co,1.16));
+   if(frost){
+    rock.brick(x+.04,y+h*.9,z,w*.86,h*.19,w*.69,pick(powder));
+    rock.brick(x-.09*w,y+h,z+.04*w,w*.52,h*.19,w*.51,0xdcecf0)
+   }
  }
  function flowers(x,z,count,f){
    const hue=r(),color=[0xffd135,0xfff5d0,0xfb942d][f]??(hue>.88?0xe1702d:hue<.32?0xfff3c9:0xffce19);
@@ -247,6 +295,16 @@ function grasses(view,left,north,plot){
  for(let i=0;i<103;i++){
    const x=left+r()*size,z=north+r()*size,b=bank(x,z);
    if(protectedSite(x,z))continue;
+   if(z<-202.5&&snowy(Land.region(x*8,z*8),x,z)){
+    if(b>-.69&&track(x,z)>1.95&&r()<(b<1.1?.69:.09))rockery(x,z,range(.38,1.31),true);
+    else if(b>-.89&&b<0){
+     // Thin fragments keep the actual ford and the open water visible.
+     const w=range(.23,.66);
+     rock.brick(x,-.085,z,w,.12,w*.78,pick(ice));
+     rock.cap(x+w*.12,.038,z,w*.49,w*.53,pick(powder))
+    }
+    continue
+   }
    if(b<.31&&b>-1.95&&r()<.51)reeds(x,z);
    else if(b>-1.22&&b<-.41){
     for(let j=0;j<4;j++){
@@ -266,7 +324,12 @@ function grasses(view,left,north,plot){
    const open=road<1.33+.71*(m-.42)||protectedSite(x,z);
    if(open&&r()>.06||n+.74*m<.64&&r()>.17)continue;
    const region=Land.region(x*8,z*8);
-   const tall=open?.13:.13+n*n*.57,amber=noise(.16*x,.16*z)<(region==='pine'?.18:.58),hue=amber?straw:green;
+   const winter=snowy(region,x,z);
+   if(winter&&(open||r()>.135))continue;
+   const zone=Districts.index(x*8,z*8);
+   const tall=winter?.11+n*n*.28:open?.13:.13+n*n*.57;
+   const amber=noise(.16*x,.16*z)<(region==='pine'?.18:zone===7?.26:.58);
+   const hue=winter?stalks:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
    const offset=range(-.18,.18);
    for(let j=0;j<4;j++){
      const u=x+range(-.2,.2),v=z+range(-.19,.19),h=range(.32,1.28)*tall;
@@ -277,6 +340,7 @@ function grasses(view,left,north,plot){
      if(j===3&&plot?.length&&(region==='pine'||region==='maple'||i%2===0))continue;
      grass.blade(u,y-.09,v,w,.082+h,a,dx,dz,c,h*.23,GRASS,.24)
    }
+   if(winter)continue;
    if(!open&&m>.46&&r()<.072)flowers(x,z,3+floor(5*r()));
    else if(r()<.061)rock.cap(x,y+.007,z,.09,.07,pick([0xe3a331,0x814e24,0xae651b,0xd6b041]));
  }
@@ -284,11 +348,14 @@ function grasses(view,left,north,plot){
  return grass.flush()
 }
 const pickColor=pick;
-function crossings(view,r){
+function crossings(view,marshRandom){
  const b=new Blocks(view.scene,view.material,'oak bridges',size);
  const oak=palette('955627 a8662e aa6b32 b8793e be8547 ce904d b07336');
+ const extra=rng(95674);
  for(const span of bridges){
   const {x,y,dx,dy}=span,L=span.length/8,w=(span.r-1)/8;
+  const r=Districts.index(x,y)?extra:marshRandom;
+  const frost=snowy(Land.region(x,y),x/8,y/8);
   const posts=max(2,round((L-.6)/2.8)),gap=(L-.6)/posts;
   b.local(x/8,bridgeY,y/8,Math.atan2(dx,dy));
   for(const s of [-1,1]){
@@ -297,6 +364,7 @@ function crossings(view,r){
     const k=.3+i*gap;
     b.brick(w*s,-1.16,k,.195,1.88,.216,0x65341d,WOOD,true);
     b.brick(w*s,.67,k,.23,.085,.24,0xd5984d,WOOD,true);
+    if(frost)b.brick(w*s,.754,k,.25,.085,.26,0xe2eff2,WOOD,true);
     b.brick(w*s,.58,k,.236,.089,.235,0x432425,WOOD,true);
     for(let t=0;t<3;t++)b.brick(w*s,.369+t*.045,k,.214,.036,.234,t===1?0xac8147:0xe4ba76,WOOD,true);
     if(!i||i===posts){
@@ -319,8 +387,33 @@ function crossings(view,r){
     const offset=(r()-.5)*(wide-.53);
     b.cap(offset,v+.001,p+r()*.202-.105,.11+r()*.43,.013,tint(c,r()>.4?.81:1.12),WOOD)
    }
-   for(const s of [-1,1])b.cap((w-.21)*s,v+.002,p,.042,.038,0x583a2b,WOOD)
+   for(const s of [-1,1]){
+    b.cap((w-.21)*s,v+.002,p,.042,.038,0x583a2b,WOOD);
+    if(frost){
+     const drift=.12+.63*noise(p*.91,x*s);
+     b.brick((w-drift*.5)*s,v-.015,p,drift,.024+.055*drift,length+.008,choose(powder,r()),WOOD)
+    }
+   }
   }
+ }
+ // Low, open stone approaches. Recess the first courses below the last
+ // plank so two angled runs meet without overlapping top faces.
+ const rock=palette('736958 7b7366 917e68 968774 9f917e a29885 b0a293'),r=extra;
+ for(const {x,y,length,dx,dy,r:radius} of approaches){
+   const w=radius/8,L=length/8,rows=Math.ceil((L+.48)/.52),gap=(L+.48)/rows;
+   b.local(x/8,bridgeY-.047,y/8,Math.atan2(dx,dy));
+   b.brick(0,-1.02,L/2-.24,2*w-.09,.89,L+.48,0x554439);
+   for(let i=0;i<rows;i++){
+    const z=(i+.5)*gap-.48,n=i%2?6:5;
+    for(let k=0;k<n;k++){
+      const tone=choose(rock,r()),a=2*w/n;
+      b.brick(-w+(k+.5)*a,-.17,z,a-.012,.17+r()*.018,gap-.011,tone)
+    }
+    for(const side of [-1,1]){
+      b.brick(side*w,-.81,z,.2,.85,gap-.015,0x675343);
+      b.brick(side*w,.035,z,.24,.072,gap-.015,choose(rock,r()))
+    }
+   }
  }
  b.reset();
  for(const {x,z,r} of steps){
@@ -335,20 +428,45 @@ function waterfalls(view,r){
  const moss=palette('36452d 4a582f 687336 898e41 a7a24f cec166');
  const cascade=palette('76a599 97bcb0 86b2ac a2cac3 c6e2d7 cbdfce');
  const b=new Blocks(view.scene,view.material,'falls',size);
+ // Break the skyline behind the upper cascades. The shelves and trees
+ // stay inside the source rock wall, clear of the falling water.
+ function escarpment(f,w,h,Y,frost){
+  const q=rng(seed(f.x,f.y)),colors=frost?powder:moss;
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+   const d=side*(w-2.3)*(1-i*.124),v=h*(.2+.37*q());
+   const base=Y-.74,w1=2.87+q()*1.63,height=1.32+Y*(.29+.31*q())*sin((i+.4)*.46);
+   for(let k=0;k<3;k++){
+    const wide=w1*(1-k*.181),y=base+k*height/3,top=base+(k+1)*height/3;
+    b.brick(d,y-.2,v,wide,top-y+.24,wide,choose(frost?spruce:stone,.29+q()*.29));
+    b.brick(d,top-.08,v,wide+.07,.25,wide+.04,choose(colors,.41+q()*.37))
+   }
+   if(q()>.68)continue;
+   const y=base+height,len=1.49+q()*3.36;
+   b.brick(d,y,v,.24,len*.82,.26,0x4f3527);
+   for(let k=0;k<4;k++){
+    const width=len*(.57-.113*k),top=y+len*(.39+.19*k);
+    const hue=frost?spruce:f.x>3000?redLeaves:moss;
+    b.brick(d,top-len*.126,v,width,len*.26,width*.97,choose(hue,.12+.126*k),CROWN,true);
+    if(frost)b.brick(d,top+len*.08,v,width+.07,len*.089,width,0xcbdce7,CROWN,true)
+   }
+  }
+ }
  for(const f of falls){
   const x=f.x/8,z=f.y/8,w=f.w/8,h=f.h/8,Y=h*1.4;
+  const frost=snowy('falls',x,z);
   obstacle.push({x,z,w,h,top:Y,floor:-.7});
   b.local(x,0,z);
   b.brick(0,-.61,0,w*2-1.1,Y+.21,2*h-2.55,0x313c37);
+  if(Districts.index(f.x,f.y))escarpment(f,w,h,Y,frost);
   for(const side of [-1,1])for(let j=0;j<5;j++)for(let i=-w;i<w;){
    const width=min(w-i,1.09+r()*2.25),a=i+width*.5;
    const water=side===1&&f.veils.some(([u,v])=>abs(8*a-u)<v+4*width-1);
    const y=Y*j/5-.56,top=Y*(j+1)/5-.23+r()*(j===4&&!water?.92:.46);
    const edge=h-(water?.62:.18)-r()*.39;
-   const c=choose(stone,r()*.47+.15);
+   const c=choose(frost?spruce:stone,r()*.47+.15);
    b.brick(a,y,side*(edge-.89),width+.18,top-y,1.78,c);
    b.brick(a,top-.29,side*(edge-.6),width+.25,.24,1.31,tint(c,1.26));
-   b.brick(a,top-.095,side*(edge-.67),width+.25,.14,1.52,tint(c,1.56));
+   b.brick(a,top-.095,side*(edge-.67),width+.25,.14,1.52,frost?choose(powder,r()):tint(c,1.56));
    if(!water){
     // Broken strata, dark seams and curtains of hanging moss.
     for(let q=0;q<7;q++){
@@ -357,10 +475,11 @@ function waterfalls(view,r){
     }
     if(r()<.53||j===4){
      const u=a+(r()-.5)*width*.7,k=.21+r()*.64;
-     b.brick(u,top-.12,side*edge,k+.42,.24,.54,choose(moss,.37+r()*.58),GRASS);
+     b.brick(u,top-.12,side*edge,k+.42,.24,.54,choose(frost?powder:moss,.37+r()*.58),GRASS);
      for(let q=0;q<8;q++){
-      const len=.16+r()*.77;
-      b.brick(u-k*.5+q*k/8,top-len,side*(edge+.18),.12,len,.17,choose(moss,.13+r()*.53),GRASS);
+      const len=.16+r()*(frost?1.49:.77),xx=u-k*.5+q*k/8;
+      b.brick(xx,top-len,side*(edge+.18),.12,len,.17,choose(frost?ice:moss,.13+r()*.53),GRASS);
+      if(frost)b.brick(xx,top-len-.17,side*(edge+.18),.052,.18,.075,0xc3e5eb)
      }
     }
     if(!j)for(let q=0;q<4;q++){
@@ -393,6 +512,7 @@ function waterfalls(view,r){
 // Geometry is disposable. Landmark positions and collision tests never
 // depend on camera visibility, the streaming order or tile lifetimes.
 export function marsh(view){
+ refreshClues();
  const r=rng(735903),plots=groveIndex(view);
  crossings(view,r);waterfalls(view,r);
  view.maskTex.needsUpdate=true;
@@ -406,6 +526,17 @@ export function marsh(view){
   }
  }
  function stream({x,z}){
+  // Restarting an expedition can move the evidence. Rebuild just the
+  // affected patches, not the entire forest or the collision list.
+  const changed=refreshClues();
+  if(changed)for(const id of changed){
+   for(const tree of plots.get(id)||[])tree.hidden=clueSite(tree.x,tree.z);
+   const t=tiles.get(id);
+   if(t){
+    release(t.land);if(t.grass)release(t.grass);
+    tiles.delete(id);lastX=Infinity
+   }
+  }
   const delta=hypot(x-lastX,z-lastZ);
   if(delta>1.8){
    lastX=x;lastZ=z;pending.length=0;

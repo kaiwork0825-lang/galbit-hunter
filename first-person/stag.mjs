@@ -80,9 +80,11 @@ function mantle(chest,C){
 
 // Tapering beams in half-sized voxels, with a forward brow tine, a
 // shorter fork and pale worn tips. Every branch grows out of a beam cell.
-function crown(head,s,amber){
+function crown(head,s,kind,coat){
  const rack=vox(head,'Antler_'+(s>0?'L':'R'),0,0,0,.5);
- const shades=amber?['883705','bd570b','e77b0a','ff9a12','ffbe33','ffdb5d','fff9b8']:
+ const shades=coat==='legend0'?['883705','bd570b','e77b0a','ff9a12','ffbe33','ffdb5d','fff9b8']:
+   coat==='legend3'?['77634d','988665','b9aa85','d3c19b','e8dabc','f7edcf','fffbe4']:
+   kind!=='deer'?['3d3031','60433a','805d46','aa805c','caab80','dad1a2','ffedbf']:
    ['663621','844726','a8622d','c7843b','e8a253','ffca77','ffe3a0'];
  const sweep=path=>{
   for(let j=1;j<path.length;j++){
@@ -99,12 +101,41 @@ function crown(head,s,amber){
    }
   }
  };
+ if(kind==='ibex'||kind==='mouflon'){
+   // Ribbed alpine horns. The ram's spiral wraps below its ears before turning forward.
+   const ram=kind==='mouflon',path=[];
+   for(let j=0;j<=32;j++){
+    const u=j/32,a=u*(ram?5.46:1.96),r=ram?11-6*u:21;
+    path.push([3.5+(ram?10:6)*u,ram?4+r*sin(a):5+r*sin(a),
+      ram?-6+r*cos(a):2-1.32*r*(1-cos(a)),
+      (ram?3.55:2.34)*(1-.82*u)+(j%2?.28:0),1+4*u-(j%2?.74:0)]);
+   }
+   sweep(path);
+ }else if(kind==='moose'){
+   sweep([[3,5,-1,1.8,.6],[8,8,-2,1.8,1.5],[15,9,-1,1.6,2.4]]);
+   const w=coat==='legend4'?1.23:1;
+   for(let i=-9;i<=9;i++){
+    const r=1-(i/10)**2;
+    sweep([[11,8,-1,1.3,1.5],[15*w,9,i*.71-1,1.35,2.4],
+      [(16+6*r)*w,10+5*r,i-2,1.2,3.65]]);
+    if(i%3===0)sweep([[(16+6*r)*w,10+5*r,i-2,1.2,3.45],[(20+6*r)*w,13+6*r,i*1.3-2,1,4.5],
+      [(21+6*r)*w,15+8*r,i*1.58-2,.6,6]]);
+   }
+ }else if(kind==='reindeer'){
+   sweep([[3,4,-1,1.46,1],[7,10,-7,1.4,2],[12,19,-11,1.28,3],[13,25,-9,1.1,4],
+     [13,28,-3,1,4.7],[12,29,4,.7,5.4],[12,32,6,.6,6]]);
+   sweep([[6,8,-6,1.24,2],[6,11,1,1,3],[5,10,9,.92,4],[4,12,13,.6,6]]);
+   sweep([[6,10,7,.93,4],[6,14,9,.65,6]]);
+   sweep([[11,17,-10,1.14,3],[10,21,-6,.79,4],[10,23,0,.56,6]]);
+   for(let i=0;i<3;i++)sweep([[13,26+i,-7+i*4,1,4],[14,30+i,-8+i*4,.8,5],[14,33+i,-7+i*4,.54,6]]);
+ }else{
  sweep([[3.7,4.1,-1.3,1.62,.1],[4.5,7,-1.5,1.55,.65],[6.5,10,-3,1.34,1.7],
    [9,12.3,-5.9,1.16,2.3],[11.8,16,-7.4,1.0,3],[12.4,19.2,-7.8,.82,4],
    [11.5,22.2,-7.6,.55,5.8]]);
  sweep([[5.3,8.3,-2.2,1.16,1.85],[5.4,10,1.45,.98,2.65],[4.9,12.2,4.1,.77,4.2],[4.3,15.2,5.55,.54,6]]);
  sweep([[8.7,12.1,-5.6,1.12,2.2],[8,15.6,-3.7,.94,3.2],[7.3,18.5,-2.1,.73,4.3],[7.6,21.5,.7,.49,6]]);
  sweep([[11.7,15.9,-7.4,1.04,3.1],[14,17.7,-7.8,.86,4],[16.2,20.7,-8,.64,5],[16.7,22.6,-7.7,.49,6]]);
+ }
  rack.build(undefined,false);
 }
 function portrait(chest,C,kind,coatID){
@@ -167,12 +198,20 @@ function portrait(chest,C,kind,coatID){
     if(y>4&&y<10)v.at(s*(h-2),y,bend+1,C.butter);
    }
    v.build();ears.push(ear);
-   if(kind==='deer')crown(skull,s,coatID==='legend0');
+   if(kind!=='waterdeer')crown(skull,s,kind,coatID);
    else{
     ear.scale.set(1.1,1.34,1);
     vox(skull,'Fang_'+id,s*3.2,-4.3,9,.5).b(-1,-7,-1,1,1,1,C.white)
       .b(-1,-9,-2,1,-5,0,C.butter).build();
    }
+ }
+ if(kind==='moose'){
+   skull.scale.set(1.09,1.12,1.24);
+   vox(skull,'Muzzle').b(-5,-7,6,5,1,13,C.walnut,2).b(-4,-6,11,4,-1,15,C.wood,2)
+     .b(-3,-5,14,3,-2,16,C.ink,1).b(-2,-13,1,2,-4,5,C.wood,1)
+     .b(-1,-15,2,1,-9,4,C.umber).build();
+ }else if(kind==='ibex'){
+   vox(skull,'Tuft').b(-2,-10,7,2,-5,11,C.wood,1).b(-1,-13,7,1,-9,10,C.ink,1).build();
  }
  return {skull,eyes,ears,jaw};
 }
@@ -251,7 +290,23 @@ export function stag(kind,coatID){
  const [wood,walnut,coat,chestnut,cream]=Fauna.ramp(kind,coatID);
  const C=coatID==='star'?autumn:{...autumn,wood,walnut,coat,chestnut,cream,
    rust:walnut,cinnamon:coat,ginger:chestnut,honey:cream};
- barrel(chest,C,kind,coatID);mantle(chest,C);
+ barrel(chest,C,kind,coatID);
+ const neck=mantle(chest,C);
+ if(kind==='moose'||kind==='reindeer'){
+   const moose=kind==='moose';
+   neck.scale.set(moose?1.4:1.19,moose?.82:.94,1.2);
+   const tuft=vox(neck,'Mane');
+   for(let i=-5;i<=5;i++){
+    const l=moose?C.walnut:C.pale;
+    tuft.b(i,-5-Math.abs(i%2),6,i+1,11,10-~~(abs(i)/2),l);
+    tuft.b(i,8,5,i+1,16,8,moose?C.coat:C.cream);
+    tuft.b(i,-2,-10,i+1,12-i%2,-4,moose?C.rust:C.wood);
+   }
+   tuft.build();
+ }else if(kind==='ibex'||kind==='mouflon'){
+   neck.scale.set(1.19,.7,1.11);
+   chest.getObjectByName('Copper_Pelt').scale.x=1.1;
+ }
  portrait(chest,C,kind,coatID);
  for(const rear of [false,true])for(const s of S)buildLeg(rig,s,rear,C);
  return rig
@@ -277,7 +332,7 @@ export function poseStag(rig){
   chest.position.add(V(.5*w*sin(step),.22*breath-.82*g+.49*w*cos(2*step)+.38*a,0));
   const bend=.54+w*(.11+.045*sin(2*step))-.21*a+.02*breath;
   neck.rotation.set(mix(bend,2.28+.041*bob,g),-.092+.06*slow+.17*look,.022*slow,'YXZ');
-  skull.position.copy(V(0,20.1,0).applyQuaternion(neck.quaternion).add(neck.position));
+  skull.position.copy(V(0,20.1*neck.scale.y,0).applyQuaternion(neck.quaternion).add(neck.position));
   skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a,.94+.081*bob,g),
     -.28+.11*slow-.22*a+.55*look+.05*w*cos(step),.028*slow+.042*a,'YXZ');
   const bite=.5-.5*cos(clock*12);

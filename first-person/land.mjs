@@ -18,17 +18,74 @@ export function noise(x,z){
 export const scale=8,grid=.5,unit=.09;
 const fromMap=({x,y})=>({x:x/scale,z:y/scale});
 export const home=fromMap(Arrival.spawn),jeep=fromMap(Arrival.park),house=fromMap(Villagers.houses[0]);
-const area=Districts.areas[0];
-const locals=Villagers.folks.filter(p=>p.zone===0);
-const camps=(window.expeditionView?.scene.journey||Journey.create({},{})).camps.filter(p=>!Districts.index(p.x,p.y)).map(fromMap);
-export const limit={west:area.l/scale,east:(area.r-.01)/scale,north:area.t/scale,south:(area.b-20)/scale};
+const scene=window.expeditionView.scene;
+export const limit={west:Land.west/scale,east:Land.east/scale,north:Land.north/scale,south:Land.south/scale};
+export const size=16,tileId=(x,z)=>floor(x/size)*4096+floor(z/size);
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 export const bank=(x,z)=>Marsh.shore(x*scale,z*scale)/scale;
-export const bridges=Crossings.spans.filter(b=>!Districts.index(b.x,b.y));
-export const falls=Terrain.falls.filter(f=>!Districts.index(f.x,f.y));
+export const bridges=Crossings.spans,falls=Terrain.falls;
+// Nine abutments on the outlying rivers end in shallows. These short
+// causeways start at the original end posts and reach firm ground on the
+// corresponding bank. Keep the atlas spans and permission checks intact.
+const landings=new Map();
+export const approaches=[
+ [-2064,78,-2091,34],[-1907,163,-1885,238],[-2220,-772,-2220,-764],
+ [-2392,-1559,-2386,-1576],[-1329,-2677,-1263,-2677],[2048,-2406,2080,-2379],
+ [3477,-2236,3465,-2237],[3111,157,3051,164],[2837,-46,2862,57]
+].map(([x,y,u,v])=>{
+ const {r}=bridges.find(b=>b.x===x&&b.y===y||b.u===x&&b.v===y);
+ const length=hypot(u-x,v-y),dx=(u-x)/length,dy=(v-y)/length;
+ const span={x,y,u,v,r,length,dx,dy,approach:true};
+ indexBox(landings,{x:(x+u)/16,z:(y+v)/16,span},(abs(u-x)/2+r+36)/scale,(abs(v-y)/2+r+36)/scale);
+ return span
+});
+// The isolated 3D simulation consults this same function for footsteps,
+// water, vehicle guidance and crossing clearance. Overlap the posts so
+// the jeep's one-pixel safety inset does not leave a gap at either seam.
+const onBridge=Crossings.at;
+Crossings.at=(x,y,pad=0)=>{
+ const b=onBridge(x,y,pad);
+ if(b)return b;
+ const local=landings.get(tileId(x/scale,y/scale));
+ if(local)for(const {span:s} of local){
+  const t=(x-s.x)*s.dx+(y-s.y)*s.dy;
+  if(t>=-4-pad&&t<=s.length+pad&&abs((y-s.y)*s.dx-(x-s.x)*s.dy)<s.r+pad)return s
+ }
+};
+// Beyond the marsh, eight bridge ends sit off the drivable forest
+// tracks. Join them to the nearest dry bend without bypassing the
+// simulation's water, cliff, fuel or district checks.
+const spurs=new Map(),trail=Terrain.trail;
+for(const path of [
+ [[-2226,-913],[-2228,-932],[-2200,-951],[-2148,-966],[-2076,-956]],
+ [[-2220,-764],[-2215,-738],[-2165,-722],[-2078,-733],[-2030,-747]],
+ [[-2362,-1388],[-2351,-1377],[-2316,-1408]],
+ [[794,-2334],[790,-2342],[796,-2369],[822,-2414],[884,-2474],[992,-2562]],
+ [[928,-2370],[957,-2381],[976,-2433],[1030,-2508],[1078,-2555]],
+ [[1877,-2436],[1856,-2430],[1863,-2396]],
+ [[3465,-2237],[3441,-2232],[3439,-2168],[3477,-2093],[3533,-2043]],
+ [[3460,-1400],[3472,-1386],[3456,-1364],[3422,-1341]]
+])for(let i=1;i<path.length;i++){
+ const [x,y]=path[i-1],[u,v]=path[i],dx=u-x,dy=v-y;
+ const line={x:(x+u)/16,z:(y+v)/16,X:x,Y:y,dx,dy,inv:1/(dx*dx+dy*dy)};
+ indexBox(spurs,line,(abs(dx)/2+32)/scale,(abs(dy)/2+32)/scale)
+}
+Terrain.trail=(x,y)=>{
+ const d=trail(x,y),local=spurs.get(tileId(x/scale,y/scale));
+ if(!local)return d;
+ let r2=d*d;
+ for(const s of local){
+   const u=x-s.X,v=y-s.Y,t=clamp((u*s.dx+v*s.dy)*s.inv);
+   r2=min(r2,(u-t*s.dx)**2+(v-t*s.dy)**2)
+ }
+ return sqrt(r2)
+};
 export const deck=(x,z)=>!!Crossings.at(x*scale,z*scale);
 export const bridgeY=.54;
 export const wet=(x,z)=>Marsh.wet(x*scale,z*scale);
+// Rock strata take precedence over the forest label in the source map.
+// Carry the snow line across the northern cliff and its plunge pool, too.
+export const snowy=(region,x,z)=>region==='snow'||region==='falls'&&Districts.index(x*scale,z*scale)===5;
 export const steps=Array.from({length:11},(_,i)=>({
  x:(258+round(5*sin(i*.9)))/scale,z:(377+6*i)/scale,r:(3+floor(hash(i,377)*5))/scale
 })).filter(p=>wet(p.x,p.z));
@@ -39,16 +96,73 @@ export function track(x,z){
   abs(Y-90-X*.15)+max(0,X-195),abs(X-705-sin(Y/56)*53),
   abs(Y-372-37*sin(X/80))+max(0,213-X)):Terrain.trail(X,Y))/scale;
 }
-export function protectedSite(x,z){
- const X=x*scale,Y=z*scale;
- return Journey.clearing(X,Y)||Terrain.reserve(X,Y)||Crossings.at(X,Y,5)||
-   (X-265)**2+(Y-221)**2<36**2||yard(x,z)<6.6||
-   locals.some(v=>(v.x-X)**2+(v.y-Y)**2<9**2)||
-   (X-Discoveries.list[0].x)**2+(Y-Discoveries.list[0].y)**2<14**2||
+// Keep height samples local. A tile has at most one or two level pads
+// even with all stations, camps and the investigation sites loaded.
+function indexBox(map,p,w,h=w,changed){
+ for(let i=floor((p.x-w)/size);i<=floor((p.x+w)/size);i++)
+  for(let j=floor((p.z-h)/size);j<=floor((p.z+h)/size);j++){
+   const k=i*4096+j;
+   changed?.add(k);
+   if(!map.has(k))map.set(k,[]);
+   map.get(k).push(p)
+  }
+}
+const pads=new Map(),clearings=new Map(),clues=new Map();
+for(const a of scene.journey.camps){
+ const {x,z}=fromMap(a);
+ indexBox(pads,{x,z:z-1.25,w:5,h:5,fade:4,shore:2},9);
+ // A fully upgraded lodge reaches north of the original tent clearing.
+ indexBox(clearings,{x,z,w:5.625,h:7},7)
+}
+for(const [i,a] of Villagers.houses.entries()){
+ const {x,z}=fromMap(a);
+ const pad=i?{x,z,w:10.25,h:6.75,fade:5,shore:1.2}:
+   {x,z:z+1.5,w:6.5,h:6.5,fade:5.5,shore:1.2};
+ indexBox(pads,pad,pad.w+pad.fade,pad.h+pad.fade);
+ indexBox(clearings,{...pad,w:pad.w+.2,h:pad.h+.2},pad.w+.2,pad.h+.2)
+}
+for(const p of Discoveries.list)indexBox(clearings,{...fromMap(p),w:4,h:3.625},4);
+let seed,cabin,changed;
+const reserved=new Set();
+// Request sites and animal dens can appear long after a grove is loaded.
+// Only dirty their own tile(s), once per location in this expedition.
+export function reserveSite(p,w=2.6,h=w,dz=-.54){
+ const k=p.x+','+p.y;
+ if(reserved.has(k))return;
+ reserved.add(k);
+ const {x,z}=fromMap(p);
+ indexBox(clues,{x,z:z+dz,w,h},w,h,changed??=new Set())
+}
+// Use the simulation's seeded locations. Merely visiting a tile must not
+// commit a cabin position or reveal anything in the journal.
+export function refreshClues(){
+ if(scene.tutorial)return false;
+ const actual=scene.tale.q.cabin;
+ if(scene.runSeed!==seed){
+  changed=new Set(clues.keys());
+  seed=scene.runSeed;cabin=null;clues.clear();reserved.clear();
+  for(const [i,ch] of Storyline.chapters.entries())for(const n of ch.steps){
+   if(!n.at||n.id==='cabin')continue;
+   const p=Tale.locate(seed,i,n);
+   if(p)reserveSite(p,3,3.35)
+  }
+  for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
+ }
+ if(actual&&actual!==cabin){
+  cabin=actual;reserveSite(cabin,5.6,5.75,-2.8)
+ }
+ const dirty=changed;changed=null;
+ return dirty
+}
+const inside=(sites,x,z)=>sites?.some(p=>abs(x-p.x)<p.w&&abs(z-p.z)<p.h);
+export const clueSite=(x,z)=>!!inside(clues.get(tileId(x,z)),x,z);
+export function protectedSite(x,z,story=true){
+ const X=x*scale,Y=z*scale,k=tileId(x,z);
+ return inside(clearings.get(k),x,z)||story&&inside(clues.get(k),x,z)||
+   Terrain.reserve(X,Y)||Crossings.at(X,Y,5)||
+   (X-265)**2+(Y-221)**2<36**2||
    (x-jeep.x)**2+(z-jeep.z)**2<10||(x-home.x)**2+(z-home.z)**2<3;
 }
-// The station and the three residents share one level courtyard.
-export const yard=(x,z)=>max(abs(x-house.x),abs(z-house.z-1.5));
 // Keep the shallow margins and every bridge end walkable. Only the relief
 // between source landmarks is new. Heights are quantised after blending.
 export function ground(x,z,b=bank(x,z)){
@@ -59,16 +173,22 @@ export function ground(x,z,b=bank(x,z)){
  let h=.055+min(b*.2,.42)+smooth(.25,4,b)*(.09+n*.33+l*.63)
    +smooth(3,12,b)*(.25+ridge)+smooth(3,29,edge)*(2.7+ridge*4);
  const X=x*scale,Y=z*scale;
- if(Crossings.at(X,Y,4))h=min(h,bridgeY-.12);
- // Flatten the tent pads and blend back into the hills beyond the lodge.
- for(const p of camps){
-   const d=max(abs(x-p.x),abs(z-p.z+1.25));
-   if(d<9)h=mix(h,.72,(1-smooth(5,9,d))*smooth(.2,2,b))
+ // Taper each approach down to the plank height instead of cutting a
+ // vertical step across the path on the higher banks.
+ const span=Crossings.at(X,Y,22);
+ if(span){
+   const u=X-span.x,v=Y-span.y,t=u*span.dx+v*span.dy;
+   const d=max(-t,t-span.length,abs(v*span.dx-u*span.dy)-span.r);
+   h=mix(min(h,bridgeY-.12),h,smooth(4,22,d))
+ }
+ const local=pads.get(tileId(x,z));
+ if(local)for(const p of local){
+   const d=max(abs(x-p.x)-p.w,abs(z-p.z)-p.h);
+   if(d<p.fade)h=mix(h,.72,(1-smooth(0,p.fade,d))*smooth(.2,p.shore,b))
  }
  if(z>12&&z<68&&x>13&&x<62){
    const dist=min(hypot(x-265/scale,z-221/scale),hypot(x-jeep.x,z-jeep.z));
    h=mix(h,.63,(1-smooth(4.75,7,dist))*smooth(0,1.7,b))
-   h=mix(h,.72,(1-smooth(6.5,12,yard(x,z)))*smooth(0,1.2,b))
  }
  return h
 }
@@ -80,15 +200,29 @@ export function floorY(x,z){
  return max(-.38,ground(x,z))
 }
 export const obstacle=[];
+// Groves form the fixed prefix of the obstacle list. Camp upgrades and the
+// moving jeep follow it and retain their existing mutable collision bodies.
+const trunks=new Map();
+let treeCount=0;
+export function registerTree(body){
+ obstacle.push(body);treeCount++;
+ indexBox(trunks,body,body.r+.5)
+}
 export function blocked(x,z,r=.29){
  if(Terrain.wall(x*scale,z*scale))return true;
  const span=Crossings.at(x*scale,z*scale,r*scale);
- if(span){
+ if(span&&!span.approach){
   const u=x*scale-span.x,v=z*scale-span.y;
   const along=u*span.dx+v*span.dy,side=abs(v*span.dx-u*span.dy);
   if(along>2&&along<span.length-2&&abs(side-span.r+1)<.65+r*scale)return true;
  }
- for(const b of obstacle){
+ if(r<=.5){
+   const near=trunks.get(tileId(x,z));
+   if(near)for(const b of near)if(!b.hidden&&(b.x-x)**2+(b.z-z)**2<(b.r+r)**2)return true;
+ }
+ for(let i=r<=.5?treeCount:0;i<obstacle.length;i++){
+  const b=obstacle[i];
+  if(b.hidden)continue;
   if(b.w!==undefined){if(abs(b.x-x)<b.w+r&&abs(b.z-z)<b.h+r)return true}
   else if((b.x-x)**2+(b.z-z)**2<(b.r+r)**2)return true;
  }
@@ -97,21 +231,30 @@ export function blocked(x,z,r=.29){
 export function obstacleBetween(o,t){
  const dx=t.x-o.x,dz=t.z-o.z,length=hypot(dx,dz)||.001;
  let first=Infinity;
- for(const b of obstacle){
+ function intersect(b){
+   if(b.hidden)return;
    const x=b.x-o.x,z=b.z-o.z;
    let u;
    if(b.w!==undefined){
     const x0=(x-b.w)/(dx||1e-9),x1=(x+b.w)/(dx||1e-9);
     const z0=(z-b.h)/(dz||1e-9),z1=(z+b.h)/(dz||1e-9);
     u=max(0,min(x0,x1),min(z0,z1));
-    if(u>min(1,max(x0,x1),max(z0,z1)))continue;
+    if(u>min(1,max(x0,x1),max(z0,z1)))return;
    }else{
     u=clamp((x*dx+z*dz)/(length*length));
-    if((x-dx*u)**2+(z-dz*u)**2>=b.r*b.r)continue;
+    if((x-dx*u)**2+(z-dz*u)**2>=b.r*b.r)return;
    }
    const y=mix(o.y,t.y,u);
    if(y>=b.floor&&y<=b.top)first=min(first,u*length);
  }
+ // The tree index includes trunk radii across tile boundaries, so the
+ // sight line only needs the cells spanned by its two endpoints.
+ for(let i=floor(min(o.x,t.x)/size);i<=floor(max(o.x,t.x)/size);i++)
+  for(let j=floor(min(o.z,t.z)/size);j<=floor(max(o.z,t.z)/size);j++){
+   const near=trunks.get(i*4096+j);
+   if(near)for(const b of near)intersect(b)
+  }
+ for(let i=treeCount;i<obstacle.length;i++)intersect(obstacle[i]);
  for(let l=.3;l<length-.06&&l<first;l+=.22){
    const u=l/length,x=o.x+dx*u,z=o.z+dz*u;
    if(mix(o.y,t.y,u)<(deck(x,z)?bridgeY:height(x,z)))return l

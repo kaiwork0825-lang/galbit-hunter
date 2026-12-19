@@ -1,8 +1,14 @@
 import {T,V} from '../art/hunter/voxel.mjs';
-import {abs,PI,cos,sin,house,height,smooth,clamp,mix} from './land.mjs';
+import {abs,PI,cos,sin,house,height,smooth,clamp,mix,limit} from './land.mjs';
 import {panorama,skies,sky,clouds,skyView} from './sky.mjs';
 import {ripples,waterSurface} from './ripples.mjs';
 import {sunlight,bend,shadowing} from './sunlight.mjs';
+
+// Cover the full watershed with the same static shade texture budget.
+// The near-field dynamic shadow pass keeps its independent resolution.
+const centerX=(limit.west+limit.east)/2,centerZ=(limit.north+limit.south)/2;
+const width=limit.east-limit.west+64,depth=limit.south-limit.north+100;
+const maskX=width/2-centerX,maskZ=depth/2-centerZ;
 
 const vert=bend+`
  attribute vec4 tint;
@@ -60,12 +66,13 @@ const frag=air+shadowing+`
  varying vec3 paint,nor;varying float kind;
  uniform sampler2D shade;
  uniform vec3 lodge,bonfire;
+ uniform vec4 stove;
  uniform float lantern,firelight;
  void main(){
   if(mirror>.5&&world.y<.015)discard;
   vec3 toEye=cameraPosition-world;
   float range=length(toEye);
-  float mask=texture2D(shade,(world.xz+vec2(196.,224.))/vec2(512.,320.)).r;
+  float mask=texture2D(shade,(world.xz+vec2(${maskX},${maskZ}))/vec2(${width},${depth})).r;
   float a=dot(nor,sun);
   float k=kind;
   bool ground=k<.5;
@@ -103,6 +110,17 @@ const frag=air+shadowing+`
   vec3 env=mix(vec3(.60,.64,.76),vec3(1.),mask);
   if(k>4.5)env=mix(env,vec3(1.),.42);
   vec3 color=base*light*env;
+  if(stove.w>0.&&range<2.5){
+    vec2 delta=world.xz-stove.xy;
+    float r=length(delta);
+    if(blade&&r<.53)discard;
+    vec2 axis=vec2(cos(stove.z),sin(stove.z));
+    vec2 q=abs(vec2(dot(delta,axis),dot(delta,vec2(-axis.y,axis.x))));
+    float shade=1.-smoothstep(.0,.095,length(max(q-vec2(.166,.061),0.)));
+    float feet=1.-smoothstep(.02,.059,length(q-vec2(.192,.078)));
+    color*=1.-stove.w*min(.81,.53*shade+.46*feet);
+    color+=vec3(.127,.040,.008)*stove.w*(1.-shade)*(1.-smoothstep(.15,.46,r))*(1.+.09*sin(clock*19.));
+  }
   float pool=max(0.,1.-range/lantern);
   if(mirror<.5)color+=night*base*vec3(.94,.54,.22)*pool*pool;
   // Light the porch and hearth with their emissive blocks. Low lanterns
@@ -143,11 +161,12 @@ export function renderer(canvas){
  const shade=document.createElement('canvas');shade.width=3072;shade.height=1920;
  const shadowCanvas=shade.getContext('2d',{alpha:false});
  shadowCanvas.fillStyle='#fff';shadowCanvas.fillRect(0,0,shade.width,shade.height);
- shadowCanvas.scale(6,6);shadowCanvas.translate(196,224);
+ shadowCanvas.scale(shade.width/width,shade.height/depth);shadowCanvas.translate(maskX,maskZ);
  const maskTex=new T.CanvasTexture(shade);maskTex.flipY=false;maskTex.generateMipmaps=false;maskTex.minFilter=T.LinearFilter;maskTex.magFilter=T.NearestFilter;
  const uniforms={
   clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},
   weather:{value:new T.Vector4(0,0,0,0)},dampness:{value:new T.Vector2()},
+  stove:{value:new T.Vector4(0,0,0,0)},
   lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},firelight:{value:0},
   sun:{value:V()},mist:{value:V()},skyColor:{value:V()},castColor:{value:V()},
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},
@@ -157,10 +176,10 @@ export function renderer(canvas){
  };
  const sunPass=sunlight(gpu,scene,eye,uniforms);
  const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
- const water=new T.Mesh(new T.PlaneGeometry(720,520),new T.ShaderMaterial({uniforms,vertexShader:`
+ const water=new T.Mesh(new T.PlaneGeometry(width+160,depth+160),new T.ShaderMaterial({uniforms,vertexShader:`
    varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
    fragmentShader:waterFrag,side:T.DoubleSide}));
- water.rotation.x=-PI/2;water.position.set(60,0,-68);water.renderOrder=1;
+ water.rotation.x=-PI/2;water.position.set(centerX,0,centerZ);water.renderOrder=1;
  const dome=sky(uniforms);scene.add(water,dome);
  const hemi=new T.HemisphereLight(0xfff3de,0xf7b699,1.68);
  const lamp=new T.DirectionalLight(0xffecb7,2.12),rim=new T.DirectionalLight(0xffce78,1.93);
