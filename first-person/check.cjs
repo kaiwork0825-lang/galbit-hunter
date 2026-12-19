@@ -84,26 +84,69 @@ async function main(){
   assert(await ev(()=>review.s.hit&&review.c.hover===review.c.marks[0]));
   await page.mouse.click(640,360);await page.keyboard.up('Shift');await step(2.35);
   assert(await ev(()=>review.c.bodies[0]?.fall===1&&review.s.ammo===4),'rifle shot');
-  await ev(()=>{const b=review.c.bodies[0];walkToTestPoint(b.x-14,b.y+1)});
-  await key('e');await step(3);
+  // Approach from a different angle than the overhead edition's fixed
+  // dressing spot. A held movement key must not walk us to that spot.
+  const position=()=>ev(()=>[review.c.hero.x,review.c.hero.y,review.s.x,review.s.z,review.s.travel]);
+  await ev(()=>{const b=review.c.bodies[0];walkToTestPoint(b.x-19.5,b.y+16.5)});
+  const beside=await position();
+  await page.keyboard.down('w');await key('e');
+  assert(await ev(()=>{
+    const {c}=review;
+    return c.work?.t===0&&c.work.body===c.bodies[0]&&!c.approach&&!c.walk
+  }),'dressing starts immediately at the interaction point');
+  await step(3);await page.keyboard.up('w');
+  assert.deepEqual(await position(),beside,'no travel during dressing with W held');
   assert(await ev(()=>review.c.work?.active?.waiting),'practice knife stop');
+  const grip=()=>ev(()=>review.v.handScene.getObjectByName('Skinning knife').position.toArray());
+  const knifeReady=await grip();
   await key('e');
+  await step(.14);
+  assert.notDeepEqual(await grip(),knifeReady,'knife reacts to a successful stroke');
   await ev(()=>{const w=review.c.work,b=w.checks[1];review.step(b.start+b.sweep*b.center-w.t)});
-  await key('e');await step(5);
+  await key('e');await ev(()=>review.step(10.66-review.c.work.t));
+  assert(await ev(()=>review.v.handScene.getObjectByName('Leather tie').visible),'roll and tie');
+  await step(1.25);
   assert(await ev(()=>review.c.tutorial.pelt?.damage===0&&review.c.meals.stock.raw===1),'perfect practice hide');
+  assert.deepEqual(await position(),beside,'dressing leaves the hunter at the same position');
   await key('g');await step(1.15);await key('g');await ev(()=>review.step(Supplies.ending+.2));await key('g');await step(4.3);
   assert(await ev(()=>review.c.tutorial.roasted),'cook');
-  await key('i');await step(.1);await key('Enter');await step(2);
+  const gesture=async(key,type)=>{
+   await step(.31);
+   const before=await ev(([k,type])=>{
+     const {s,v}=review,group=v.handScene.getObjectByName('Provisions');
+     const visible=group.children.filter(n=>n.isGroup&&n.visible);
+     if(s.meal?.type!==type||!group.visible||visible.length!==1||visible[0].name!==k||
+       type==='eat'&&!visible[0].userData.bite.visible)throw Error('missing gesture '+k);
+     return group.position.z
+   },[key,type]);
+   await step(type==='eat'?.33:.22);
+   assert(await ev(([k,z])=>{
+     const group=review.v.handScene.getObjectByName('Provisions');
+     return group.position.z>z+.08&&!group.getObjectByName(k).userData.bite?.visible
+   },[key,before]),'raise and consume '+key);
+   await step(1);
+   assert(await ev(()=>!review.c.meals.action&&!review.s.meal&&!review.v.handScene.getObjectByName('Field hands').visible),'lower hands '+key);
+  };
+  await key('i');await step(.1);await key('Enter');await gesture('roast','eat');
   assert(await ev(()=>review.c.tutorial.ate),'eat');
   await ev(()=>walkToTestPoint(Supplies.river.x,Supplies.river.y));
-  await key('f');await step(1.2);await key('t');await step(2.1);
+  await key('f');await gesture('drink','drink');await key('t');await step(2.1);
   assert(await ev(()=>review.c.tutorial.filled),'river');
   await page.keyboard.down('Alt');await step(.1);
   const pt=await ev(()=>review.c.meals.wheel.points.find(p=>p.key==='water'));
-  await page.mouse.move(pt.x*4/3,pt.y*4/3);await page.keyboard.up('Alt');await step(2);
+  await page.mouse.move(pt.x*4/3,pt.y*4/3);await page.keyboard.up('Alt');await gesture('water','sip');
   assert(await ev(()=>!!review.c.tutorial.result),'water wheel');
   await key('Enter');await step(.2);
   assert(await ev(()=>!review.c.tutorial&&review.c.hero.x===230&&review.c.tale.guided&&review.c.wallet.items.length===0),'practice isolated');
+  for(const item of ['rice','berry','char']){
+   await ev(k=>{
+    const m=review.c.meals;
+    m.stock[k]=2;m.fullness=50;m.act('pack');m.act('item-'+k)
+   },item);
+   await step(.08);await key('Enter');await gesture(item,'eat');
+   assert.equal(await ev(k=>review.c.meals.stock[k],item),1,'consume only one '+item)
+  }
+  console.log('고기 두 종류 · 주먹밥 · 산딸기 · 손으로 물 뜨기 · 수통 · 칼질과 가죽 말기');
   await ev(()=>{review.s.yaw=0});
   await page.keyboard.down('w');await step(.4);await page.keyboard.up('w');
   assert(await ev(()=>review.c.mode==='play'&&review.c.hero.y<454),'walking out of lesson');
@@ -164,6 +207,31 @@ async function main(){
   await pc.key('m');await mouseLock(true);
   await pc.page.mouse.move(550,530,{steps:3});
   assert.notEqual((await view())[0],reading[0],'button-free mouse look after map');
+  // Chrome may release pointer lock on Escape. Check both edges of one
+  // physical press, then verify the lock survives the following frame.
+  const escapeToField=async label=>{
+   const playing=()=>pc.ev(()=>review.ui.mode==='play'&&review.ui.playing&&!review.c.paused&&document.querySelector('#panels').hidden);
+   await pc.page.keyboard.down('Escape');
+   await pc.step(.05);
+   assert(await playing(),label+' Escape closes without opening the pause menu');
+   await pc.page.keyboard.up('Escape');await mouseLock(true);
+   await pc.step(.1);
+   assert(await playing(),label+' stays in play after keyup');
+   assert(await pc.ev(()=>document.pointerLockElement===document.querySelector('#field')),label+' restores mouse capture')
+  };
+  for(const k of ['i','n','m','l','j']){
+   await pc.key(k);await pc.step(.08);await mouseLock(false);
+   assert(await pc.ev(k=>{
+    const {c,ui}=review;
+    return ui.mode==='panel'&&!!({i:c.meals.pack,n:c.book.opened&&c.book.tab===0,m:c.atlas.opened,
+      l:c.book.opened&&c.book.tab===4,j:c.journey.panel===c.journey.car})[k]
+   },k),k+' opens its own panel');
+   await escapeToField(k)
+  }
+  await pc.key('Escape');await mouseLock(false);await pc.step(.08);
+  assert(await pc.ev(()=>review.ui.mode==='menu'&&review.c.paused),'Escape in the field pauses');
+  await escapeToField('pause menu');
+  console.log('I · N · M · L · J 닫기와 마우스 고정 복구 · Esc 일시정지와 재개');
   await pc.key('p');await mouseLock(false);
   await pc.ev(()=>{document.querySelector('#field').requestPointerLock=undefined});
   await pc.key('Enter');await mouseLock(false);

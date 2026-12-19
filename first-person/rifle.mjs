@@ -1,4 +1,5 @@
 import {T,group,vox} from '../art/hunter/voxel.mjs';
+import {hands} from './hands.mjs';
 import {gun} from '../art/hunter/model.mjs';
 import {sin,cos,PI,clamp,abs,smooth,mix} from './land.mjs';
 
@@ -58,47 +59,15 @@ export function rifle(view){
    cuff.rotation.set(s*.51,.19,-.79,'ZXY');
  }
  sleeve(left,1);sleeve(right,-1);
- const fieldwork=group(scene,'Leatherwork');
- const pull=left.clone(),tool=right.clone();
- fieldwork.add(pull,tool);fieldwork.scale.setScalar(.023);
- const knife=vox(tool,'Belt knife',0,0,0,.25);
- knife.b(-3,-13,-3,3,13,3,'6a341e',1)
-   .b(-3,9,-4,3,11,4,'d89036',1).b(-3,-12,-4,3,-9,4,'cf8226',1)
-   .b(-5,11,-4,6,13,4,'e4b464',2);
- for(let j=0;j<22;j++){
-  const taper=j<12?0:Math.floor((j-11)*.72);
-  knife.b(-4,13+j,-1,5-taper,14+j,1,'738694')
-    .b(-5,13+j,-1,-3,14+j,1,'e2e4cf')
-    .b(3-taper,13+j,-1,5-taper,14+j,1,'404151')
- }
- knife.build();
- const hide=group(pull,'Folded hide');
- const leather=vox(hide,'Copper fur',0,0,0,.3);
- leather.b(-13,3,-12,15,6,10,'73351f',3)
-  .b(-12,6,-12,15,9,10,'ffda91',2)
-  .b(-14,8,-13,14,12,10,'ad4c1b',4)
-  .b(-12,10,-13,11,13,8,'ca6727',3);
- for(const [x,z] of [[2,2],[-5,-1],[-3,4],[-8,5],[6,-4]])leather.b(x,12,z,x+2,14,z+2,'ffe4a1');
- leather.b(-1,4,-13,2,14,11,'753e25',1).build();
- function handleHide(s){
-   const k=s.skin?.elapsed??(s.kneel>.04?10.5:0);
-   const beat=sin(k*4.19),gather=smooth(8.7,9.83,k);
-   fieldwork.visible=s.kneel>.05;
-   hide.visible=k>8.68;
-   fieldwork.position.set(0,-.39*(1-(s.kneel||0)),0);
-   pull.position.set(-8+.83*beat+gather*2,-10.17+beat*.46+gather*4.2,-23+gather*2);
-   pull.rotation.set(-.45,.27,-.22,'XYZ');hide.rotation.set(1.39,-.08,.09);
-   hide.scale.setScalar(.06+.94*gather);
-   tool.position.set(10.54+1.33*beat,-9.28+.51*cos(4.19*k)-gather*7.1,-22+.83*beat);
-   tool.rotation.set(-.325,.14,.74+.085*beat,'XYZ')
- }
+ const handleItems=hands(scene);
+ if(__DEBUG__)view.handScene=scene;
  const flash=new T.PointLight(0xff9636,0,3);flash.position.set(.07,-.05,-1.2);scene.add(flash);
  let prev=-1;
  return function draw(s){
   const {aim=0,t=0,walk=0,stride=0,run=0,down=0,kick=0,tilt=0,cycle=0,dragX=0,dragY=0}=s;
-  handleHide(s);
+  const working=handleItems(s);
   g.visible=aim<.705&&down<.999;
-  if(!g.visible&&!fieldwork.visible)return;
+  if(!g.visible&&!working)return;
   if(prev!==view.mode){
    prev=view.mode;
    hemi.color.set([0xfff4d9,0xedb6ae,0x9eaccb][prev]);

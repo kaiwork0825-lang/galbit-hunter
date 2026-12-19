@@ -11,8 +11,8 @@ export function hunt(view,core){
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
-   skin:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,
-   lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0});
+   skin:null,meal:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,
+   lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
   s.y=floorY(s.x,s.z);camera(0)
  }
  c.collider=(x,z)=>blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8);
@@ -114,13 +114,20 @@ export function hunt(view,core){
   const sway=Gear.power(c,"scope")*(1-s.focus*.967)*(.0039+.0048*s.walk+.005*(1-s.stamina))*(s.crouch?.7:1);
   const wiggle=s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track?.5:1);
   const bob=wiggle*(.026+.027*s.run)*sin(2*s.stride);
-  s.kneel=damp(s.kneel,s.skin?1:0,6,dt);
+  s.kneel=damp(s.kneel,s.skin?1:0,7,dt);
   s.zoom=damp(s.zoom,s.lens,11,dt);
-  eye.position.set(s.x,s.y+mix((c.journey.mounted?1.68:1.61)-.53*s.creep,.934,s.kneel)+.006*breath+bob,s.z);
+  const aMeal=s.meal;
+  const scoop=aMeal?.type==='drink'?smooth(0,.24,aMeal.time)*smooth(0,.31,aMeal.duration-aMeal.time):0;
+  eye.position.set(s.x,s.y+mix((c.journey.mounted?1.68:1.61)-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
   const a=s.aim*sway;
   const pitch=s.pitch+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
   const turn=s.yaw+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
   let pitchView=mix(pitch,s.skinPitch,s.kneel),yawView=turn+angle(s.skinYaw-turn)*s.kneel;
+  if(aMeal){
+   const t=aMeal.time,remaining=aMeal.duration-t;
+   const lift=smooth(.24,.52,t)*smooth(.09,.36,remaining);
+   pitchView+=lift*(aMeal.type==='sip'?.116:-.029)-.082*scoop+.006*lift*sin(17*t);
+  }
   if(talk&&w){
    const tx=talk.x/8,tz=talk.y/8,dx=tx-s.x,dz=tz-s.z,dist=hypot(dx,dz);
    const targetYaw=atan2(dx,-dz);
@@ -184,16 +191,21 @@ export function hunt(view,core){
   if(c.returning&&dist>.001)s.yaw+=angle(atan2(s.x-prev,old-s.z)-s.yaw)*clamp(dt*6);
   const b=c.work?.body;
   if(b){
-   s.skin={elapsed:c.work.t};
-   const dx=b.x/8-s.x,dz=b.y/8-s.z;
-   s.skinPitch=-clamp(atan2(s.y+.75-floorY(b.x/8,b.y/8),hypot(dx,dz)),.28,1.23);
-   s.skinYaw=atan2(dx,-dz)
+   s.skin=c.work;
+   const dx=b.x/8-s.x,dz=b.y/8-s.z,range=hypot(dx,dz);
+   const lift=smooth(9.7,10.55,c.work.t);
+   // Stand a little taller directly over the body, without moving the feet.
+   s.skinHeight=.98+.6*(1-smooth(.04,1.36,range));
+   s.skinPitch=-clamp(atan2(s.y+s.skinHeight-.21-floorY(b.x/8,b.y/8),range)+.063,.2,1.53)+.097*lift;
+   s.skinYaw=range<.12?s.yaw:atan2(dx,-dz)
   }else s.skin=null;
+  const action=c.meals.action;
+  s.meal=action&&['eat','sip','drink'].includes(action.type)?action:null;
   s.aiming=!!c.lens;s.focus=c.focus;s.time+=travelTime;
   s.aim=clamp(s.aim+dt*(s.aiming?2.73:-3.26));
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
-  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.journey.mounted||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,10,dt);
+  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.journey.mounted||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&c.bodies.length>s.flash.before){s.flash.hit=true;s.tag=.34}

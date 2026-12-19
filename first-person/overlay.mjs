@@ -162,6 +162,7 @@ export function overlay(p,v,game,ui){
   const info=(danger?'위험   ':'')+'체력 '+round(hp)+'   체온 '+round(c.warmth*100)+'   포만 '+round(c.meals.fullness)+'   수분 '+round(c.meals.hydration);
   message(info,125,hp<40||danger?red:paper)
  }
+ if(s.meal)return;
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
  const prog=c.reading?.progress||t.search?.progress;
  if(prog>0&&prog<1)bar(425,322,110,prog,gold);

@@ -11,7 +11,7 @@ export function controls(field,v,game){
  // browser activation. All interactive panels need their ordinary cursor.
  const opening=()=>ui.mode==='panel'&&c.tale.modal?.film==='prologue'&&!c.tale.modal.replay;
  const wantsMouse=()=>!ui.touch&&(active()||opening());
- let pending=false,captured=false,leave=-1000;
+ let pending=false,captured=false,leave=-1000,resumingWithEscape=false;
  function setMode(mode){
   ui.mode=mode;ui.playing=active();ui.dirty=true;ui.confirm=false;ui.hover=null;
   keys.clear();ui.shift=false;ui.move.x=ui.move.z=0;ui.look=ui.stick=null;
@@ -24,13 +24,15 @@ export function controls(field,v,game){
  function pause(){if(active()){core.pause(true);setMode('menu')}}
  function releaseMouse(){
   captured=false;
-  if(locked())document.exitPointerLock()
+  // A new panel can open after the browser grants capture but before it
+  // delivers pointerlockchange. Don't leave the next request blocked.
+  if(locked()){pending=false;document.exitPointerLock()}
  }
  function lock(){
-  if(!wantsMouse()||pending||locked()||!field.requestPointerLock||document.hidden)return;
+  if(resumingWithEscape||!wantsMouse()||pending||locked()||!field.requestPointerLock||document.hidden)return;
   pending=true;
   try{
-   field.requestPointerLock()?.catch(fallback)
+   field.requestPointerLock()?.then(()=>{pending=false},fallback)
   }catch{fallback()}
  }
  function fallback(){pending=false}
@@ -88,16 +90,20 @@ export function controls(field,v,game){
     captured=true;
    }else if(captured){
     captured=false;
-    if(active()){leave=performance.now();pause()}
+    if(active()&&!resumingWithEscape){leave=performance.now();pause()}
    }
  });
  document.addEventListener('pointerlockerror',fallback);
  document.addEventListener('fullscreenchange',()=>{ui.dirty=true});
- window.addEventListener('blur',pause);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+ function loseFocus(){resumingWithEscape=false;pause()}
+ window.addEventListener('blur',loseFocus);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
  window.addEventListener('keydown',ev=>{
    const k=ev.code;
    if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt'))return;
+   // The browser can release a newly acquired lock with the same Escape
+   // that dismissed a panel. Wait for that physical key to come back up.
+   if(k==='Escape'&&!ev.repeat&&(ui.mode==='panel'||ui.mode==='menu'))resumingWithEscape=true;
    if(ui.mode==='panel'){
     core.onKey(ev);sync();
     return
@@ -118,7 +124,13 @@ export function controls(field,v,game){
    if(!locked()&&/^(Key[WASD]|Arrow)/.test(k))lock();
    if(!['KeyW','KeyA','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow')&&!k.startsWith('Shift'))command(k)
  });
- window.addEventListener('keyup',ev=>{keys.delete(ev.code);sync()});
+ window.addEventListener('keyup',ev=>{
+   keys.delete(ev.code);sync();
+   if(ev.code==='Escape'&&resumingWithEscape){
+     resumingWithEscape=false;
+     lock()
+   }
+ });
  function at(ev){
   const r=field.getBoundingClientRect();
   return {x:(ev.clientX-r.left)*960/r.width,y:(ev.clientY-r.top)*540/r.height,id:ev.pointerId}

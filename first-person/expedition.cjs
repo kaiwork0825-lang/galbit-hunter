@@ -16,7 +16,22 @@ function simulation(s){
  s=edit(s,'  // Show the opening', "  window.addEventListener('pagehide'",'  scene.awaitDeparture=true;');
  s=edit(s,'  function arrive(){','  function disembark()', '  function arrive(){begin();disembark()}');
  s=edit(s,'  function closeLens()', '  function aim(a)', '  function updateAim(){}');
- s=edit(s,'  function moveDir()', '  function playerStep(dt)', '  function moveDir(){return scene.axis||[0,0]}');
+ // E and touch both select the nearest body with Pelts.select. Keep the
+ // hunter at the point of interaction, even during the last frames of a fall.
+ // Pelts.start and the original work clock still own every timing check.
+ s=edit(s,'    let face=hero.x<=b.x?1:-1;', '    clearInput();pelts.start(b);',`
+    clearInput();scene.hintTime=0;scene.reward=null;
+    scene.approach=b;
+    workIfReady();
+  }
+  function workIfReady(){
+    const b=scene.approach;
+    if(!b)return;
+    if(scene.threat?.alive){clearInput();hint('추격을 벗어난 뒤 무두질하세요.',2.6);return}
+    if(!scene.bodies.includes(b)){clearInput();return}
+    if(b.fall<1||missiles.length)return;
+ `);
+ s=edit(s,'  function moveDir()', '  function playerStep(dt)', '  function moveDir(){return scene.approach?[0,0]:scene.axis||[0,0]}');
  s=patch(s,'const barrier=Districts.boundary(scene,nx,ny);','const barrier=border(scene,nx,ny);');
  s=patch(s,'&&Districts.allowed(scene,nx,p.y)','&&allowed(nx,p.y)');
  s=patch(s,'&&Districts.allowed(scene,p.x,ny)','&&allowed(p.x,ny)');
@@ -44,7 +59,7 @@ function simulation(s){
  s=patch(s,'scene.focus=clamp(scene.focus+(wantFocus?real/1.15:-real/.68),0,1);',
    'scene.focus+=((wantFocus?1:0)-scene.focus)*(1-Math.exp(-real*(wantFocus?4.5:6)));');
  s=patch(s,'      playerStep(real);\n      stamina(real);',
-   '      const travelTime=real*(1-.68*scene.focus);\n      playerStep(travelTime);\n      stamina(travelTime);');
+   '      const travelTime=real*(1-.68*scene.focus);\n      playerStep(travelTime);\n      stamina(travelTime);\n      if(hero.moving)scene.near=pelts.select(hero.x,hero.y,true);');
  s=patch(s,'if(scene.lens&&Lens.advance(scene,real))closeLens();','');
 
  // The WebGL field replaces paintField, the cursor-based shot and the overhead
@@ -78,6 +93,16 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
+  // Play the chew and swallow at the lip contact, including repeated sips.
+  if(file==='audio.js')s=patch(s,'const t = ctx.currentTime;',
+    "const t = ctx.currentTime + (name==='munch'?.54:name==='sip'?.43:0);");
+  if(file==='leatherui.js'){
+    // Keep the hands visible between the timing dial and the status bar.
+    s=patch(s,'const x=480+183*w.side, y=240;','const x=143, y=225;');
+    s=patch(s,'const x=480+w.side*183;','const x=143;');
+    s=patch(s,'plate(278,397,404,96);','g.translate(0,32);plate(278,397,404,96);');
+  }
+  if(file==='tutorial.js')s=patch(s,'사슴 옆으로 다가가고 있어요.','사슴이 쓰러지면 무두질을 시작해요.');
   if(file==='storyfilm.js')s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
   if(file==='marsh.js'){
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');
