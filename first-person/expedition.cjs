@@ -1,6 +1,7 @@
 // Bind the shipped simulation to the 3D camera. Keep chapter scripts, encounter
 // IDs, transactions, time windows, save migration and modal controls in one place.
 // Fail the build if a source hook moves instead of silently shipping stale rules.
+const mealRules=require('./meal-rules.cjs');
 function edit(source,begin,end,replacement=''){
  const a=source.indexOf(begin),b=end?source.indexOf(end,a+begin.length):source.length;
  if(a<0||b<0)throw Error('Missing simulation hook '+begin+' .. '+end);
@@ -38,7 +39,8 @@ function simulation(s){
  // The field uses eight source pixels per metre. Apply the demo's pace once,
  // before the original collision and injury checks. Driving has its own clock.
  s=edit(s,"    const run=(held('Shift')", '    if(scene.frontier.injury>0)speed',`
-    const careful=p.sneak||scene.tracking,aiming=scene.lens||scene.lowering;
+    const careful=p.sneak||scene.tracking||scene.meals.consuming;
+    const aiming=!scene.meals.consuming&&(scene.lens||scene.lowering);
     const run=held('Shift')&&hypot(x,y)>.08&&!p.exhausted&&!careful&&!aiming&&
       !scene.reading&&!scene.approach&&!scene.returning;
     const pace=aiming?1.15:careful?1.46:run?5.43:2.92;
@@ -93,9 +95,7 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
-  // Play the chew and swallow at the lip contact, including repeated sips.
-  if(file==='audio.js')s=patch(s,'const t = ctx.currentTime;',
-    "const t = ctx.currentTime + (name==='munch'?.54:name==='sip'?.43:0);");
+  s=mealRules(file,s,patch,edit);
   if(file==='leatherui.js'){
     // Keep the hands visible between the timing dial and the status bar.
     s=patch(s,'const x=480+183*w.side, y=240;','const x=143, y=225;');

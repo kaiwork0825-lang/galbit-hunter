@@ -1,47 +1,38 @@
 import {group} from '../art/hunter/voxel.mjs';
-import {resident} from '../art/hunter/residents.mjs';
-import {companion,pose} from '../art/hunter/doyun.mjs';
+import {villager,guide} from './resident-poses.mjs';
 import {Blocks,choose,palette,tint,WOOD,LAMP,BARK} from './blocks.mjs';
-import {round,rng,height,floorY,obstacle,angle,atan2,hypot,sin,cos,min} from './land.mjs';
+import {round,rng,height,floorY,obstacle,atan2,hypot,sin,cos} from './land.mjs';
 import {sites,dyes,lantern} from './sites.mjs';
 
 // Use the very same articulated models as the resident sprite sheets.
 function actors(view,s){
  const cast=Villagers.folks.filter(a=>!a.zone).map(a=>{
-   const x=a.x/8,z=a.y/8,y=floorY(x,z),person=resident(a.look);
+   const x=a.x/8,z=a.y/8,y=floorY(x,z),person=villager(a);
    view.scene.add(person.rig);
    person.rig.position.set(x,y,z);
-   person.rig.rotation.y=a.person===1?-.8:.4;
    view.shadow(x,z,.47,.34,.8);
    view.shadow(x+.13,z+.47,.34,.72,.48,-.27);
-   const body={x,z,r:.28,floor:y,top:y+1.59};
+   const body={x,z,r:.33,floor:y,top:y+2.04};
    obstacle.push(body);
    return {...person,a,body}
  });
  let friend;
  return dt=>{
    const {hero,now}=s;
-   for(const {rig,pose,a,body} of cast){
+   for(const {rig,animate,a,body} of cast){
      const dx=hero.x-a.x,dz=hero.y-a.y,d=hypot(dx,dz);
      body.x=s.tutorial?-1e4:a.x/8;
      if(!(rig.visible=!s.tutorial&&d<550))continue;
-     const talking=s.conversation?.person===a||s.tale.modal?.person===a;
-     const clock=(now+a.look*4.73)%(12+3*a.person);
-     const frame=talking?Math.floor(now*11)%24:clock<3?36+Math.floor(clock*20/3):24+Math.floor(clock*4)%12;
-     const target=d>108?(a.person===1?-.8:.4):atan2(dx,dz);
-     rig.rotation.y+=angle(target-rig.rotation.y)*(dt?min(1,7*dt):1);
-     pose(frame)
+     const talking=s.book?.contact===a||s.tale.modal?.person===a;
+     animate(now,dt,atan2(dx,dz),d,talking)
    }
    const b=s.tutorial?.buddy;
    if(!b){if(friend)friend.rig.visible=false;return}
-   if(!friend){friend=companion();view.scene.add(friend.rig)}
+   if(!friend){friend=guide();view.scene.add(friend.rig)}
    const rig=friend.rig,x=b.x/8,z=b.y/8;
    rig.visible=!s.arriving;rig.position.set(x,floorY(x,z),z);
    const to=(b.point||b.kneel)&&Tutorial.goal(s)||hero;
-   rig.rotation.y+=angle(atan2(to.x-b.x,to.y-b.y)-rig.rotation.y)*min(1,dt*9);
-   const row=b.moving?5:b.kneel?15:b.point?10:0;
-   const u=b.moving?b.stride*8/Math.PI%16:row?(b.kneel||b.point)*15:Math.floor(now*16/3)%16;
-   pose(friend,row,u)
+   friend.animate(now,dt,atan2(to.x-b.x,to.y-b.y),b)
  }
 }
 

@@ -1,0 +1,105 @@
+// Adapt the original inventory, need meters and tutorial in memory. A serving
+// is booked once, at the same point as before, so resuming a save mid-bite
+// cannot spend a second portion or drop a previously granted recovery.
+module.exports=function mealRules(file,s,patch,edit){
+ if(file==='game.js'){
+  // Cooking, pouring into the canteen and first aid still require a stop.
+  // While eating or drinking use the regular world tick, including collision,
+  // weather, daylight, wildlife, danger and quest progression.
+  s=patch(s,'if(meals.cook||meals.action){','if(meals.cook||(meals.action&&!meals.consuming)){');
+  s=patch(s,'    meals.step(real);\n    if(scene.tutorial)Weather.step',`
+    meals.step(real);
+    if(scene.tutorial?.result){
+      Tutorial.tick(scene,real,report);
+      storage.set('tutorial.v1',2);
+      return;
+    }
+    if(scene.tutorial)Weather.step`);
+  s=patch(s,'function returnHome(){','function returnHome(){\n    if(scene.meals.action)return;');
+  s=patch(s,'function proceed(){','function proceed(){\n    if(scene.meals.action&&!scene.paused)return;');
+ }
+ if(file==='supplies.js'){
+  s=patch(s,'      get capacity(){',`      get consuming(){
+        const a=m.action;
+        return !!a&&(a.type==='eat'||a.type==='sip'||a.type==='drink');
+      },
+      refusal(key){
+        if(key==='water')return round(m.hydration)>=100?'수분이 충분해요.':'';
+        return foods[key]?.food&&round(m.fullness)>=100?'지금은 배가 불러요.':'';
+      },
+      get capacity(){`);
+  s=patch(s,'sipAmount(amount=200){return min(', "sipAmount(amount=200){return m.refusal('water')?0:min(");
+  s=patch(s,'      if(!stock[key]){mistake',`      const reason=m.refusal(key);
+      if(reason){mistake(reason);return}
+      if(!stock[key]){mistake`);
+  s=edit(s,'      if(!water&&m.fullness>=99.95','      dismiss();stop();');
+  // Use one timeline for the hand pose, head motion and audio cues.
+  s=patch(s,'    function use(key,from,amount=200){',`    const drinking={beats:[.73,1.55,2.37],duration:3.05};
+    const eating={beats:[.70,1.59,2.48],duration:3.25};
+    const meat={...eating,toss:3.22,duration:3.95};
+    function use(key,from,amount=200){`);
+  s=patch(s,'duration:water?1:1.27,from',`...(water?drinking:key==='roast'||key==='char'?meat:eating),from,amount:water?sip:1`);
+  s=patch(s,"changed();fx(water?'sip':'munch');",'changed();');
+  s=patch(s,"      changed();fx('sip');",'      changed();');
+  s=patch(s,'if(fill?stock.water===m.capacity:m.hydration>=100)',"if(fill?stock.water===m.capacity:m.refusal('water'))");
+  // A single press scoops one portion. Holding F cannot book another portion
+  // after walking away from the bank with the water already in hand.
+  s=patch(s,'duration:fill?1.95:.92','...(fill?{duration:1.95}:drinking)');
+  s=patch(s,'start:stock.water,next:.5,location','start:stock.water,location');
+  s=patch(s,'else{m.held=!t;takeDrink()}','else takeDrink();');
+  s=edit(s,'    function refresh(a,dt){',"      if(a.type==='fill'){",`    function refresh(a,dt){
+      const before=a.time;
+      a.time+=dt;
+      // Emit only on crossing a contact frame, so pause and interruptions
+      // stop future sounds without having to cancel a Web Audio schedule.
+      if(m.consuming){
+        if(a.time+1e-9>=a.duration)a.time=a.duration;
+        const eat=a.type==='eat';
+        const crossed=time=>before+1e-9<time&&a.time+1e-9>=time;
+        for(const at of a.beats){
+          if(crossed(at))fx(eat?'munch':'sip');
+        }
+        if(a.toss){
+          if(crossed(a.toss))fx('boneToss');
+          if(crossed(a.toss+.46))fx('boneLand');
+        }
+      }`);
+  s=patch(s,'      if(m.action){refresh(m.action,dt);return}',`      if(m.action){
+        if(m.consuming)m.source=source(s.hero);
+        refresh(m.action,dt);return
+      }`);
+ }
+ if(file==='tutorial.js'){
+  s=patch(s,'물 한 모금','물 세 모금');
+  s=s.replaceAll('한 모금 마셔 보세요.','물을 마셔 보세요.');
+  s=patch(s,'본편에서는 길게 눌러 여러 모금 마셔요.','한 번 떠서 세 모금에 나눠 마셔요.');
+ }
+ if(file==='fieldnotes.js'){
+  s=patch(s,'F를 길게 누르면 물을 마십니다.','F를 누르면 세 모금에 나눠 마십니다.');
+  s=patch(s,'마시기를 길게 누르면 물을 마십니다.','마시기를 누르면 세 모금에 나눠 마십니다.');
+ }
+ if(file==='backpack.js'){
+  s=patch(s,"        if(b.message)word(b.message,center,364",`        if(m.refusal(item))word(m.refusal(item),center,364,15,red);
+        else if(b.message)word(b.message,center,364`);
+  s=patch(s,"const detail=!info?'':selected==='water'?", "const detail=!info?'':m.refusal(selected)|| (selected==='water'?");
+  s=patch(s,"R(m.hydration+info.drink)):'');","R(m.hydration+info.drink)):''));");
+ }
+ if(file==='audio.js'){
+  // One bite per cue instead of the overhead edition's triple crunch.
+  s=edit(s,"      case 'munch':","      case 'sip':",`      case 'munch':
+        rustle(out,t,.104,3300,620,.155,.008);
+        rustle(out,t+.055,.152,1410,340,.11,.025);
+        tone(out,t+.093,.114,176,92,.046,'triangle');
+        break;
+      case 'boneToss':
+        rustle(out,t,.19,560,2530,.126,.052);
+        rustle(out,t+.066,.23,1520,610,.071,.04);
+        break;
+      case 'boneLand':
+        tone(out,t,.088,410,157,.092,'triangle');
+        tone(out,t+.067,.061,337,128,.042,'triangle');
+        rustle(out,t,.174,1880,390,.139,.006);
+        break;`);
+ }
+ return s;
+};

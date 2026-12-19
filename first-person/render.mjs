@@ -1,21 +1,14 @@
 import {T,V} from '../art/hunter/voxel.mjs';
 import {abs,PI,cos,sin,house,height} from './land.mjs';
 import {panorama,skies,sky} from './sky.mjs';
+import {sunlight,bend,shadowing} from './sunlight.mjs';
 
-const vert=`
+const vert=bend+`
  attribute vec4 tint;
- attribute float wind;
- uniform float clock;
- uniform vec4 weather;
  varying vec3 world,paint,nor;
  varying float kind;
  void main(){
-   world=(modelMatrix*vec4(position,1.)).xyz;
-   if(wind>0.){
-     float a=sin(clock*1.65+world.x*.87+world.z*.45);
-     float b=sin(world.z*.88-clock*1.21+.35*world.x);
-     world.xz+=wind*vec2(a*.52+b*.5+weather.z*(1.2+.83*a),.18*a-.4*b);
-   }
+   world=displaced();
    nor=normalize(mat3(modelMatrix)*normal);
    paint=tint.rgb;
    kind=tint.w*255.;
@@ -53,7 +46,7 @@ const air=`
    return color;
  }
 `;
-const frag=air+`
+const frag=air+shadowing+`
  varying vec3 paint,nor;varying float kind;
  uniform sampler2D shade;
  uniform vec3 lodge,bonfire;
@@ -89,7 +82,10 @@ const frag=air+`
     float s=rand(floor((world.xz+world.y*vec2(.7,1.1))*6.));
     base*=.95+step(.84,s)*.095+step(.977,s)*.07;
   }
-  vec3 light=(ambient-.16+.15*top)*skyColor+direct*castColor*.41;
+  float darkness=shadowAt(world);
+  mask=mix(mask,1.,.65*strength*(1.-smoothstep(18.,30.,range)));
+  vec3 light=(ambient-.16+.15*top)*skyColor*(1.-vec3(.18,.123,.03)*darkness)
+    +direct*castColor*.41*(1.-.96*darkness);
   vec3 env=mix(vec3(.60,.64,.76),vec3(1.),mask);
   if(k>4.5)env=mix(env,vec3(1.),.42);
   vec3 color=base*light*env;
@@ -114,7 +110,7 @@ const frag=air+`
   if(fire)color=paint*(.98+.07*sin(clock*4.)+.03*sin(clock*11.));
   gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;
-const waterFrag=air+`
+const waterFrag=air+shadowing+`
  uniform sampler2D reflection;uniform vec2 viewport;
 
  void main(){
@@ -128,11 +124,13 @@ const waterFrag=air+`
    vec3 refl=texture2D(reflection,clamp(samplePos,vec2(.004),vec2(.996))).rgb;
    float fresnel=pow(1.-abs(ray.y),2.3);
    vec3 pond=mix(vec3(.22,.43,.46),vec3(.46,.65,.62),.6+w*.18+r*.13)*skyColor;
-   vec3 color=mix(pond,refl,.26+fresnel*.53);
+
    float light=dot(normalize(ray.xz),normalize(sun.xz));
-   float path=pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
+   float openSky=1.-shadowAt(world);
+   vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
+   float path=openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
    color+=vec3(1.,.75,.39)*(1.-night*.61)*path*(.31+step(.58,w+r*.26)*.16);
-   float shine=step(.93-path*.4,w+.13*r)*step(.44,w2+.45*r);
+   float shine=openSky*step(.93-path*.4,w+.13*r)*step(.44,w2+.45*r);
    color=mix(color,mix(vec3(.88,.96,.85),vec3(1.,.93,.61),path),shine*(.43+.36*path)*(1.-night*.46));
    gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;
@@ -156,6 +154,7 @@ export function renderer(canvas){
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},
   horizon:{value:null},reflection:{value:texture.texture},shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
  };
+ const sunPass=sunlight(gpu,scene,eye,uniforms);
  const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
  const water=new T.Mesh(new T.PlaneGeometry(720,520),new T.ShaderMaterial({uniforms,vertexShader:`
    varying vec3 world; void main(){world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`,
@@ -188,6 +187,7 @@ export function renderer(canvas){
    quality=index;
    const w=[480,640,960][index],h=w*9/16;
    gpu.setSize(w,h,false);uniforms.viewport.value.set(w,h);
+   sunPass.resize(w,h,index);
    texture.setSize(w/2,h/2);previous=-1
  }
  function shadow(x,z,rx,rz,opacity=.5,angle=0){
@@ -222,6 +222,7 @@ export function renderer(canvas){
      uniforms.bonfire.value.set(x,height(x,z)+.58,z)
    }
    for(const step of beforePaint)step(eye.position,t);
+   sunPass.project();
    const moved=abs(eye.rotation.x-mirror.rotation.x*-1)+abs(eye.rotation.y-mirror.rotation.y)>.006||
     abs(eye.position.x-mirror.position.x)+abs(eye.position.z-mirror.position.z)>.04||abs(eye.position.y+mirror.position.y)>.04;
    if(refresh||previous<0||moved||abs(eye.fov-mirror.fov)>.1||t-previous>.15){
@@ -232,7 +233,7 @@ export function renderer(canvas){
      gpu.setRenderTarget(texture);gpu.clear();gpu.render(scene,mirror);gpu.setRenderTarget(null);
      for(const m of hide)m.visible=true;water.visible=true;uniforms.mirror.value=0;
    }
-   prepare(eye);gpu.clear();gpu.render(scene,eye)
+   prepare(eye);sunPass.present()
  }
  light(0);qualityMode(1);
  return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,paint,get quality(){return quality},get mode(){return mode}}

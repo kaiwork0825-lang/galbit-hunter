@@ -1,0 +1,115 @@
+import {resident} from '../art/hunter/residents.mjs';
+import {companion,pose} from '../art/hunter/doyun.mjs';
+import {V} from '../art/hunter/voxel.mjs';
+import {reach} from '../art/hunter/model.mjs';
+import {angle,clamp,smooth,mix,sin,cos,PI,abs,floorY,height,deck,damp,steps} from './land.mjs';
+
+const eyeLevel=1.61;
+const turn=(rig,target,dt)=>{
+ rig.rotation.y+=angle(target-rig.rotation.y)*(1-Math.exp(-7*dt))
+};
+function blink(eyes,t,period){
+ const u=abs(t%period-.67*period);
+ eyes.scale.y=.08+.92*smooth(.018,.115,u)
+}
+
+// Sample the original IK curves continuously. Blend the joints only across
+// action changes, so motion within a walk or gesture follows its own clock.
+function transition(rig){
+ const joints=[];
+ rig.traverse(o=>{
+   if(o.isGroup&&o!==rig&&o.name!=='Eyes'&&o.name!=='Mouth'){
+     joints.push({o,p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()})
+   }
+ });
+ let last,start;
+ return (mode,now,sample)=>{
+   if(now<start)last=undefined;
+   if(last!==mode){
+     for(const {o,p,q,s} of joints){
+       p.copy(o.position);q.copy(o.quaternion);s.copy(o.scale)
+     }
+     start=last===undefined?now-1:now;
+     last=mode
+   }
+   sample();
+   const blend=1-smooth(0,.25,now-start);
+   if(blend>0)for(const {o,p,q,s} of joints){
+     o.position.lerp(p,blend);o.quaternion.slerp(q,blend);o.scale.lerp(s,blend)
+   }
+ }
+}
+
+export function villager(a){
+ const {rig,pose}=resident(a.look),sample=transition(rig);
+ const waist=rig.getObjectByName('Waist'),head=rig.getObjectByName('Head');
+ const eyes=rig.getObjectByName('Eyes'),mouth=rig.getObjectByName('Mouth');
+ const staff=rig.getObjectByName('Walking staff'),hat=rig.getObjectByName('Hat');
+ // Leave the boots at ground level and the head near its original size.
+ // The sprite's shorter leg and torso proportions would put the eyes at 1.18 m.
+ rig.scale.set(rig.scale.x*1.12,.038,rig.scale.z*1.12);
+ waist.scale.y=1.075;head.scale.set(.91,.8,.91);
+ const rise=eyeLevel/rig.scale.y-waist.position.y-
+   waist.scale.y*(head.position.y+eyes.position.y*head.scale.y);
+ rig.getObjectByName('Leather boots').scale.y=1+rise/15;
+ if(staff)staff.scale.y=(rise+15+6*waist.scale.y)/23;
+ if(hat)hat.scale.set(1.009,1.003,1.009);
+ const rest=a.person===1?-.8:.4;
+ rig.rotation.y=rest;
+ let speech=null;
+ function animate(now,dt,yaw,d,talking){
+   if(!talking)speech=null;
+   else speech??=now;
+   const t=now+a.look*4.73,clock=t%(12+3*a.person);
+   const attention=1-smooth(36,108,d),work=clock<3&&d>48&&!talking;
+   const voice=talking?now-speech:0;
+   const frame=talking?(voice*9.3)%24:work?36+clock*20/3:24+t*4%12;
+   turn(rig,d<108?yaw:rest,dt);
+   sample(talking?'talk':work?'work':'idle',now,()=>{
+     pose(frame);
+     waist.position.y=15+rise+.29*sin(t*1.95)+.043*sin(t*3.9);
+     const glance=clamp(angle(yaw-rig.rotation.y),-.5,.5);
+     const nod=talking ? .048*sin(voice*5.2)*sin(voice*2.4) : 0;
+     head.rotation.y=mix(head.rotation.y,glance-waist.rotation.y+.023*sin(t*2.11),attention);
+     head.rotation.x=mix(head.rotation.x,-waist.rotation.x+.012*sin(t*2.4)+nod,attention)
+   });
+   blink(eyes,t,3.53+a.person*.39);
+   const syllable=.5-.5*cos(voice*22+.42*sin(voice*11));
+   mouth.scale.y=.33+.54*syllable*smooth(0,.22,voice)*(.52+.48*sin(voice*4.5))
+ }
+ return {rig,animate}
+}
+
+export function guide(){
+ const h=companion(),{rig,head,eyes,pelvis}=h,sample=transition(rig);
+ rig.scale.set(.036,.038,.036);
+ head.scale.set(.91,.87,.91);
+ const rise=eyeLevel/rig.scale.y-head.position.y-eyes.position.y*head.scale.y;
+ function animate(now,dt,yaw,b){
+   const row=b.moving?5:b.kneel?15:b.point?10:0;
+   const phase=b.moving?b.stride*8/PI%16:row?(b.kneel||b.point)*15:now*16/3%16;
+   turn(rig,yaw,dt);
+   sample(row,now,()=>{
+     pose(h,row,phase);
+     // Raise the hips while keeping each ankle on its original walking path.
+     const low=b.kneel||0,offset=rise*(1-low);
+     pelvis.position.y+=offset;
+     for(const leg of h.legs){
+       const {s,shoe,thigh,shin}=leg;
+       shoe.position.y-=offset;
+       // Fit each planted ankle to the visible voxel step below its boot.
+       const sole=shoe.position.clone().add(pelvis.position).multiply(rig.scale)
+         .applyQuaternion(rig.quaternion).add(rig.position);
+       const crossing=deck(sole.x,sole.z)||steps.some(p=>(p.x-sole.x)**2+(p.z-sole.z)**2<p.r**2);
+       const y=crossing?floorY(sole.x,sole.z):height(sole.x,sole.z);
+       const lift=clamp(y-rig.position.y,-.12,.12);
+       leg.lift=damp(leg.lift??lift,lift,23,dt);
+       shoe.position.y+=leg.lift/rig.scale.y;
+       reach(thigh,shin,V(s*4.38,14.35,.35*s),shoe.position,
+         V(s*.16,low*(s<0?-1.96:.74),1),6.15+offset*.53,5.55+offset*.47,6.1,5.35)
+     }
+   });
+   blink(eyes,now,3.71)
+ }
+ return {rig,animate}
+}

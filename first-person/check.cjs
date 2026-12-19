@@ -42,6 +42,17 @@ async function main(){
     c.hero.x===230&&c.hero.y===455&&c.journey.car.x===178&&c.journey.car.y===478&&
     !c.wallet.gold&&!c.wallet.items.length&&review.ui.mode==='ready';
   }),'original boundaries and arrival');
+  assert(await ev(()=>{
+    const {v,draw}=review;
+    for(const quality of [0,2,1]){
+      v.qualityMode(quality);draw(true);
+      if(!v.uniforms.sunDepth.value.isDepthTexture||
+         v.uniforms.sunDepth.value.image.width!==[640,1024,1536][quality]||
+         v.gpu.getRenderTarget()!==null||v.scene.overrideMaterial||
+         v.gpu.getContext().getError())return false
+    }
+    return v.scene.children.some(o=>o.name==='grove'&&o.castShadow&&o.layers.isEnabled(1))
+  }),'shadow map, world and postprocessing at all resolutions');
   await page.mouse.click(640,614);await step(.2);
   assert(await ev(()=>review.c.tale.modal.film==='prologue'));
   await key('Enter');await step(.04);
@@ -111,21 +122,46 @@ async function main(){
   await key('g');await step(1.15);await key('g');await ev(()=>review.step(Supplies.ending+.2));await key('g');await step(4.3);
   assert(await ev(()=>review.c.tutorial.roasted),'cook');
   const gesture=async(key,type)=>{
-   await step(.31);
-   const before=await ev(([k,type])=>{
-     const {s,v}=review,group=v.handScene.getObjectByName('Provisions');
+   const sample=async time=>ev(([k,t,type])=>{
+     const {s,v,step}=review;
+     step(t-(s.meal?.time||0));
+     const group=v.handScene.getObjectByName('Provisions');
      const visible=group.children.filter(n=>n.isGroup&&n.visible);
-     if(s.meal?.type!==type||!group.visible||visible.length!==1||visible[0].name!==k||
-       type==='eat'&&!visible[0].userData.bite.visible)throw Error('missing gesture '+k);
-     return group.position.z
-   },[key,type]);
-   await step(type==='eat'?.33:.22);
-   assert(await ev(([k,z])=>{
-     const group=review.v.handScene.getObjectByName('Provisions');
-     return group.position.z>z+.08&&!group.getObjectByName(k).userData.bite?.visible
-   },[key,before]),'raise and consume '+key);
-   await step(1);
-   assert(await ev(()=>!review.c.meals.action&&!review.s.meal&&!review.v.handScene.getObjectByName('Field hands').visible),'lower hands '+key);
+     const empty=type==='drink'&&t>=2.51;
+     if(s.meal?.type!==type||!group.visible||visible.length!==(empty?0:1)||(!empty&&visible[0].name!==k))
+       throw Error('missing gesture '+k+' at '+t);
+     const item=group.getObjectByName(k),{bites,bone}=item.userData;
+     return {z:group.position.z,tilt:group.rotation.x,height:item.scale.y,
+       parts:bites?.map(p=>Number(p.visible)).join(''),bone:bone?.position.toArray(),
+       left:v.handScene.getObjectByName('Left hand').getObjectByName('Open palm').scale.x,
+       right:v.handScene.getObjectByName('Right hand').getObjectByName('Open palm').scale.x}
+   },[key,time,type]);
+   const first=await sample(.34);
+   let rest=first;
+   if(type==='eat'){
+    assert.equal(first.parts,'111');
+    for(const [t,parts] of [[.74,'011'],[1.63,'001'],[2.52,'000']]){
+      const bite=await sample(t);assert.equal(bite.parts,parts,key+' at '+t);
+      assert(bite.z>first.z+.14,'bring '+key+' to mouth');
+      rest=await sample(t+.39);
+      assert(rest.z<bite.z-.13,'lower '+key+' after bite')
+    }
+    if(['roast','char'].includes(key)){
+     assert(rest.bone&&rest.parts==='000','only a bone remains');
+     const thrown=await sample(3.46);
+     assert(thrown.bone[0]>.2&&thrown.bone[2]<-.2,'throw the bone')
+    }
+   }else{
+    if(type==='drink')assert.deepEqual([first.left,first.right],[1,-1],'thumbs outward');
+    for(const t of [.73,1.55,2.37]){
+      const gulp=await sample(t),next=await sample(t+.36);
+      assert(gulp.tilt>next.tilt+.12,'tip for each gulp '+key);
+      if(type==='drink')assert(next.height<rest.height,'less water in hands');
+      rest=next
+    }
+   }
+   await step(.65);
+   assert(await ev(()=>!review.c.meals.action&&!review.s.meal&&!review.v.handScene.getObjectByName('Field hands').visible),'lower hands '+key)
   };
   await key('i');await step(.1);await key('Enter');await gesture('roast','eat');
   assert(await ev(()=>review.c.tutorial.ate),'eat');
@@ -146,7 +182,35 @@ async function main(){
    await step(.08);await key('Enter');await gesture(item,'eat');
    assert.equal(await ev(k=>review.c.meals.stock[k],item),1,'consume only one '+item)
   }
-  console.log('고기 두 종류 · 주먹밥 · 산딸기 · 손으로 물 뜨기 · 수통 · 칼질과 가죽 말기');
+  await ev(()=>{
+   const {s,c}=review,m=c.meals;
+   for(const k of ['roast','rice','berry','char','water']){
+     m.stock[k]=k==='water'?600:2;
+     m.fullness=k==='water'?50:99.8;m.hydration=k==='water'?100:50;
+     const count=m.stock[k];
+     m.act('pack');m.act('item-'+k);m.act('use');
+     if(m.action||!m.pack?.message.includes(k==='water'?'수분':'배가')||count!==m.stock[k])throw Error('refused '+k);
+     m.act('close')
+   }
+   m.fullness=m.hydration=46;s.yaw=0
+  });
+  for(const k of ['rice','water']){
+   const start=await position();
+   await page.keyboard.down('w');await key('i');
+   await ev(k=>review.c.meals.act('item-'+k),k);await key('Enter');
+   await page.keyboard.down('Shift');await step(.4);await key('x');await key('r');await key('z');
+   assert(await ev(k=>review.c.meals.action?.key===k&&!review.c.returning&&!review.s.aiming&&
+      !review.s.reload&&!review.c.hero.running,k),'no competing action while eating');
+   await page.keyboard.up('Shift');await page.keyboard.up('w');
+   assert(Math.abs((start[1]-(await position())[1])/8-.4*1.46)<.001,'walking with '+k);
+   await step(3.1);
+   await ev(()=>walkToTestPoint(230,455))
+  }
+  await ev(()=>{walkToTestPoint(230,423);review.c.meals.hydration=100});
+  await key('f');
+  assert(await ev(()=>!review.c.meals.action&&review.c.meals.notice.includes('수분')),'refuse stream');
+  await ev(()=>walkToTestPoint(230,455));
+  console.log('세 입 · 세 모금 · 뼈 던지기 · 추적 속도 보행 · 포만과 수분 제한 · 칼질과 가죽 말기');
   await ev(()=>{review.s.yaw=0});
   await page.keyboard.down('w');await step(.4);await page.keyboard.up('w');
   assert(await ev(()=>review.c.mode==='play'&&review.c.hero.y<454),'walking out of lesson');
@@ -165,6 +229,19 @@ async function main(){
   assert(await ev(()=>review.v.mode===2&&Fauna.period(review.c)==='night'),'sleep');
   await ev(()=>walkToTestPoint(431,238));await key('e');await step(1);
   assert(await ev(()=>review.c.book.contact?.name==='윤호'),'resident');
+  await ev(()=>{
+   const {c,v,step}=review,npc=c.book.contact;
+   const rig=v.scene.children.find(o=>o.isGroup&&o.position.x===npc.x/8&&o.position.z===npc.y/8&&o.getObjectByName('Eyes'));
+   if(!rig)throw Error('missing resident');
+   const eyes=rig.getObjectByName('Eyes'),samples=new Set();
+   for(let i=0;i<9;i++){
+     step(1/60);
+     const h=eyes.getWorldPosition(rig.position.clone()).y-rig.position.y;
+     if(Math.abs(h-1.61)>.055)throw Error('resident eye level '+h);
+     samples.add(h.toFixed(6))
+   }
+   if(samples.size<7)throw Error('stepped resident pose')
+  });
   await key('e');await step(.1);
   assert(await ev(()=>Requests.job(review.c)?.name==='첫 물살'),'accept');
   await key('m');await step(.15);assert(await ev(()=>review.c.atlas.opened));
@@ -261,6 +338,28 @@ async function main(){
   });
   assert.deepEqual(measured,[2.92,5.43,1.46,1.46,1.46,2.92,1.9564,1.15,.368]);
   console.log('마우스 시점 · 프롤로그 자동 종료 · 지도 복귀 · 포인터 고정 미지원 · 속도(m/s)',measured);
+  const shaded=await pc.ev(()=>{
+    const {v,c,s,step}=review;
+    Object.assign(c.hero,{x:483,y:388});Object.assign(s,{yaw:-.103,pitch:.098,stowed:true});
+    step(.6);v.light(0);Object.assign(c.weather,{cover:0,fog:0});
+    const gl=v.gpu.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight/2;
+    function ground(){
+      v.paint(5,true);
+      const a=new Uint8Array(4*w*h);
+      gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return a
+    }
+    const on=ground();
+    // Keep the same trees in view but omit them from the light camera.
+    for(const m of v.scene.children)if(m.name==='grove'){
+      m.layers.disable(1);m.castShadow=false
+    }
+    const off=ground();
+    let count=0;
+    for(let i=0;i<on.length;i+=4)if(off[i]-on[i]>12)count++;
+    return count
+  });
+  assert(shaded>500,'real-time canopy shadow on the ground');
+  console.log('주민 눈높이와 연속 동작 · 화질 3단계 · 자작나무 그림자 비교',shaded,'pixels');
   await pc.page.close();
   const mobile=await open({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const tap=async(x,y)=>{

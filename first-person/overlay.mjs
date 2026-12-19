@@ -166,11 +166,11 @@ export function overlay(p,v,game,ui){
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
  const prog=c.reading?.progress||t.search?.progress;
  if(prog>0&&prog<1)bar(425,322,110,prog,gold);
- if(c.reward){
+ if(c.meals.noticeTime>0)message(c.meals.notice,390);
+ else if(c.reward){
   const item=c.reward;
   message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
- }else if(c.meals.noticeTime>0)message(c.meals.notice,390);
- else if(c.hintTime>0)message(c.alert,390);
+ }else if(c.hintTime>0)message(c.alert,390);
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
  else if(c.tracking||c.reading||q.readTime>0){
   const [a,b]=Trails.message(c);

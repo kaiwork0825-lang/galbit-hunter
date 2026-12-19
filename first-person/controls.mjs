@@ -3,7 +3,7 @@ import {speed} from './book.mjs';
 
 export function controls(field,v,game){
  const {c,core}=game,panels=document.querySelector('#panels');
- const audio=window.MarshAudio,keys=new Set();
+ const audio=window.MarshAudio,keys=new Set(),heldWalk=new Set();
  const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
  const active=()=>ui.mode==='play',locked=()=>document.pointerLockElement===field;
@@ -15,6 +15,10 @@ export function controls(field,v,game){
  function setMode(mode){
   ui.mode=mode;ui.playing=active();ui.dirty=true;ui.confirm=false;ui.hover=null;
   keys.clear();ui.shift=false;ui.move.x=ui.move.z=0;ui.look=ui.stick=null;
+  // Keep physical movement keys across the pack and quick wheel. No
+  // movement leaks through the panel or survives a change of focus.
+  if(mode==='play'&&c.meals.consuming)for(const k of heldWalk)keys.add(k);
+  if(mode==='menu'||mode==='ready')heldWalk.clear();
   field.style.cursor=active()?'none':'default';
   if(wantsMouse()){
    field.focus({preventScroll:true});
@@ -95,12 +99,13 @@ export function controls(field,v,game){
  });
  document.addEventListener('pointerlockerror',fallback);
  document.addEventListener('fullscreenchange',()=>{ui.dirty=true});
- function loseFocus(){resumingWithEscape=false;pause()}
+ function loseFocus(){heldWalk.clear();resumingWithEscape=false;pause()}
  window.addEventListener('blur',loseFocus);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
  window.addEventListener('keydown',ev=>{
    const k=ev.code;
    if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt'))return;
+   if((active()||c.meals.modal)&&/^Key[WASD]$/.test(k))heldWalk.add(k);
    // The browser can release a newly acquired lock with the same Escape
    // that dismissed a panel. Wait for that physical key to come back up.
    if(k==='Escape'&&!ev.repeat&&(ui.mode==='panel'||ui.mode==='menu'))resumingWithEscape=true;
@@ -125,7 +130,7 @@ export function controls(field,v,game){
    if(!['KeyW','KeyA','KeyS','KeyD'].includes(k)&&!k.startsWith('Arrow')&&!k.startsWith('Shift'))command(k)
  });
  window.addEventListener('keyup',ev=>{
-   keys.delete(ev.code);sync();
+   keys.delete(ev.code);heldWalk.delete(ev.code);sync();
    if(ev.code==='Escape'&&resumingWithEscape){
      resumingWithEscape=false;
      lock()
@@ -145,7 +150,7 @@ export function controls(field,v,game){
    if(id){
      if(id==='shift'){
       ui.shift=!ui.shift;
-      if(ui.shift&&!game.s.aiming){if(c.tracking)core.key('KeyQ');game.s.crouch=false}
+      if(ui.shift&&!game.s.aiming&&!c.meals.consuming){if(c.tracking)core.key('KeyQ');game.s.crouch=false}
      }
      else {if(id==='aim'||id==='KeyC'||id==='KeyQ')ui.shift=false;command(id)}
      return

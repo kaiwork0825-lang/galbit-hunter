@@ -132,8 +132,8 @@ function trees(view,plot){
     for(let j=0;j<7;j++){
       const t=j/7,w=h*(.35-.271*t),a=h*(.23+.103*j);
       const c=pick(pineColors,.12+t*.7+r()*.18);
-      leaf.brick(tx,y+a,tz,w,.16*h,w*.79,c,CROWN,true);
-      leaf.brick(tx,y+a+.11*h,tz,w*.69,.091*h,w*.97,tint(c,1.1),CROWN,true);
+      leaf.brick(tx,y+a,tz,w,.16*h,w*.79,c,CROWN,true,.028);
+      leaf.brick(tx,y+a+.11*h,tz,w*.69,.091*h,w*.97,tint(c,1.1),CROWN,true,.028);
       for(let k=0;k<4;k++){
         const a2=k*PI*.5+r(),u=w*range(.28,.5);
         leaf.brick(tx+w*.41*cos(a2),y+a-h*.04,tz+w*.41*sin(a2),u,h*.145,u,tint(c,range(.77,1.16)),CROWN,true)
@@ -158,14 +158,14 @@ function trees(view,plot){
    const m=2;
    for(let i=0;i<m;i++){
     const high=i/(m-1),q=(.88+.19*sin(i*1.95)-.20*high);
-    leaf.brick(u,y+k+H*(i/m),v,W*q,H*.61,D*(1.02-.35*high),pick(colors,base+high*.44),CROWN,true);
+    leaf.brick(u,y+k+H*(i/m),v,W*q,H*.61,D*(1.02-.35*high),pick(colors,base+high*.44),CROWN,true,.028);
    }
    {
     const count=7;
     for(let i=0;i<count;i++){
       const q=r(),turn=r()*tau,x1=u+(W*.49)*cos(turn),z1=v+(D*.49)*sin(turn);
       const w=W*(.10+r()*.29),size=.087+.24*r();
-      leaf.brick(x1,y+k+H*(q-.23),z1,w,size+.13*W,w*.85,pick(colors,base+q*.55+range(-.18,.14)),CROWN,true);
+      leaf.brick(x1,y+k+H*(q-.23),z1,w,size+.13*W,w*.85,pick(colors,base+q*.55+range(-.18,.14)),CROWN,true,.028);
       if(i%2===0){
         leaf.blade(x1+w*.46,y+k+q*H,z1,w*.6,-.23-size,turn,.24,.16,pick(colors,base+q*.64),.054,CROWN,.75);
       }

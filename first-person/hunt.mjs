@@ -67,7 +67,7 @@ export function hunt(view,core){
  }
  function act(code){
   if(c.work){if(['KeyE','fire','Space'].includes(code))core.key('KeyE');return}
-  if(c.journey.busy||c.peril.revive)return;
+  if(c.journey.busy||c.peril.revive||c.meals.action)return;
   if(code==='aim'||code==='KeyZ')return pressAim(code==='KeyZ'&&!!Gear.rank(c,'glass'));
   if(code==='fire'||code==='Space')return shoot();
   if(code==='KeyR')return reload();
@@ -112,7 +112,7 @@ export function hunt(view,core){
   const talk=c.conversation.person,w=c.conversation.weight||0;
   const breath=sin(s.t*1.91),zoom=smooth(.51,1,s.aim);
   const sway=Gear.power(c,"scope")*(1-s.focus*.967)*(.0039+.0048*s.walk+.005*(1-s.stamina))*(s.crouch?.7:1);
-  const wiggle=s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track?.5:1);
+  const wiggle=s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track||s.meal ? .5:1);
   const bob=wiggle*(.026+.027*s.run)*sin(2*s.stride);
   s.kneel=damp(s.kneel,s.skin?1:0,7,dt);
   s.zoom=damp(s.zoom,s.lens,11,dt);
@@ -125,17 +125,22 @@ export function hunt(view,core){
   let pitchView=mix(pitch,s.skinPitch,s.kneel),yawView=turn+angle(s.skinYaw-turn)*s.kneel;
   if(aMeal){
    const t=aMeal.time,remaining=aMeal.duration-t;
+   const eat=aMeal.type==='eat',bottle=aMeal.type==='sip';
    const lift=smooth(.24,.52,t)*smooth(.09,.36,remaining);
-   pitchView+=lift*(aMeal.type==='sip'?.116:-.029)-.082*scoop+.006*lift*sin(17*t);
+   let offset=t-aMeal.beats[0];
+   for(const at of aMeal.beats)if(abs(t-at)<abs(offset))offset=t-at;
+   const tip=smooth(-.34,-.03,offset)*smooth(.36,.07,offset);
+   const swallow=smooth(-.02,.09,offset)*smooth(.28,.09,offset);
+   pitchView+=lift*(bottle?.071:-.022)-.082*scoop+(eat?-.014:bottle?.05:.032)*tip-.015*swallow;
   }
   if(talk&&w){
    const tx=talk.x/8,tz=talk.y/8,dx=tx-s.x,dz=tz-s.z,dist=hypot(dx,dz);
    const targetYaw=atan2(dx,-dz);
-   const gap=max(2.35,dist);
+   const gap=max(2.8,dist);
    eye.position.x-=sin(targetYaw)*(gap-dist)*w;
    eye.position.z+=cos(targetYaw)*(gap-dist)*w;
    yawView+=angle(targetYaw-yawView)*w;
-   pitchView=mix(pitchView,atan2(floorY(tx,tz)+1.37-eye.position.y,gap)-.283,w);
+   pitchView=mix(pitchView,atan2(floorY(tx,tz)+1.61-eye.position.y,gap-.29)-.165,w);
   }
   eye.rotation.set(pitchView,-yawView,.002*wiggle*sin(s.stride),'YXZ');
   const fov=mix(57+2.4*s.run-1.95*s.tracking,360/PI*Math.atan(.543/s.zoom),zoom)-12*w;
