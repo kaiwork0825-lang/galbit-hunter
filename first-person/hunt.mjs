@@ -18,7 +18,7 @@ export function hunt(view,core){
   s.y=floorY(s.x,s.z);camera(0)
  }
  c.collider=(x,z)=>blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8);
- c.pickFireSite=()=>cookingSite(s);
+ c.pickFireSite=()=>cookingSite(s,view.coverNear(s.x,s.z));
  function look(x,y){
   if(c.work||c.journey.busy)return;
   const scale=1/(1+(s.zoom-.86)*s.aim);
@@ -133,7 +133,7 @@ export function hunt(view,core){
   if(crouched){
    const site=s.stoveSite;
    eye.position.y=mix(eye.position.y,site.y+.482+.002*breath,crouched);
-   pitchView=mix(pitchView,-.847,crouched);
+   pitchView=mix(pitchView,-atan2(.482,site.reach)-.109,crouched);
    yawView+=angle(site.yaw-yawView)*crouched
   }else if(aMeal?.type==='eat'){
    const t=aMeal.time,remaining=aMeal.duration-t;

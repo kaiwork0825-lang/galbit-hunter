@@ -222,7 +222,7 @@ function trees(view,plot){
  return trunk.flush()
 }
 function basePale(pale,bark,birch){return pale?birch:bark}
-function grasses(view,left,north,plot){
+function grasses(view,left,north,plot,cover){
  const r=rng(seed(left,north)),grass=new Blocks(view.scene,view.material,'meadow',0),rock=grass;
  const green=palette('47572b 555c27 6c7027 7d7a24 8e8b33 96923f b8a542 c0b15a');
  const straw=palette('846124 9f782c b39131 cc9f38 e1b543 f6ce50 f7dc78 ffdf8a');
@@ -230,6 +230,7 @@ function grasses(view,left,north,plot){
  const range=(a,b)=>mix(a,b,r()),pick=arr=>choose(arr,r());
  function bush(x,z,wide){
   const y=height(x,z);
+  cover.push({x,z,w:wide*.9,d:wide*.9,top:y+wide});
 
   const c=leaves[pick([0,1,3,3])];
   for(let j=0;j<13;j++){
@@ -244,6 +245,7 @@ function grasses(view,left,north,plot){
  }
  function rockery(x,z,w,frost=false){
    const y=max(-.22,height(x,z)),h=w*range(.34,.71),co=pick(stone);
+   cover.push({x,z,w:w*.5,d:w*.385,top:y+h*(frost?1.19:.98)});
 
    rock.brick(x,y-.17,z,w,h*.8+.16,w*.77,co);
    rock.brick(x+.04,y+h*.65,z,w*.82,h*.33,w*.66,tint(co,1.16));
@@ -544,7 +546,7 @@ export function marsh(view){
     const d=hypot(t.left+size/2-x,t.north+size/2-z);
     if(d>93){
      release(t.land);if(t.grass)release(t.grass);tiles.delete(id)
-    }else if(t.grass&&d>49){release(t.grass);t.grass=null}
+   }else if(t.grass&&d>49){release(t.grass);t.grass=t.cover=null}
    }
    for(let j=floor(z/size)-6;j<=floor(z/size)+6;j++)for(let i=floor(x/size)-6;i<=floor(x/size)+6;i++){
     const left=i*size,north=j*size,id=tileId(left,north);
@@ -567,10 +569,23 @@ export function marsh(view){
     tile={left,north,land};tiles.set(id,tile)
    }
    if(d<38&&!tile.grass){
-    tile.grass=grasses(view,left,north,plots.get(id));
+    tile.cover=[];
+    tile.grass=grasses(view,left,north,plots.get(id),tile.cover);
     view.skipReflection.push(...tile.grass)
    }
   }
  }
+ // Small rocks and shrubs are walkable. Keep their local bounds only
+ // while the matching tile is present, for placing a stove between them.
+ view.coverNear=(x,z)=>{
+  const result=[];
+  for(const dx of [-size,0,size])for(const dz of [-size,0,size]){
+   const tile=tiles.get(tileId(x+dx,z+dz));
+   if(tile?.cover)for(const b of tile.cover){
+    if(abs(b.x-x)<1+b.w&&abs(b.z-z)<1+b.d)result.push(b)
+   }
+  }
+  return result
+ };
  view.beforePaint.push(stream)
 }

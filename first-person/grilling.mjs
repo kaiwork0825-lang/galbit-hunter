@@ -6,23 +6,46 @@ import {arm} from './hands.mjs';
 const feet=[[-.192,-.078],[-.192,.078],[.192,-.078],[.192,.078]];
 // Sample the actual voxel tops, not the smoothed walking height. Look for
 // room at arm's reach without moving the hunter or lowering a leg into water.
-export function cookingSite(s){
+export function cookingSite(s,cover){
  let best,cost=Infinity;
  for(let i=0;i<24;i++){
   const turn=Math.ceil(i/2)*(i%2?1:-1)*PI/12,yaw=s.yaw+turn;
-  const sn=sin(yaw),cs=cos(yaw),x=s.x+sn*.53,z=s.z-cs*.53;
-  if(blocked(x,z,.25))continue;
-  const at=([a,b])=>{
-   const u=x+cs*a-sn*b,v=z+sn*a+cs*b;
-   const bridge=Crossings.at(u*scale,v*scale);
-   return bridge?bridgeY-(bridge.approach?.05:.016):height(u,v)
-  };
-  const legs=feet.map(at),samples=[...legs,at([0,0]),at([0,.08]),at([0,-.08])];
-  const min=Math.min(...samples),max=Math.max(...samples);
-  if(min<.035||max-min>.10||Math.abs(max-s.y)>.27)continue;
-  const score=Math.abs(turn)+6*(max-min);
-  if(score<cost){cost=score;best={x,z,yaw,y:max+.18,legs}}
-  if(cost===0)break
+  const sn=sin(yaw),cs=cos(yaw);
+  if(Math.abs(turn)>=cost)break;
+  for(const reach of [.53,.58,.48,.63]){
+   const shift=Math.abs(turn)+4*Math.abs(.53-reach);
+   if(shift>=cost)continue;
+   const x=s.x+sn*reach,z=s.z-cs*reach;
+   if(blocked(x,z,.38))continue;
+   const at=([a,b])=>{
+    const u=x+cs*a-sn*b,v=z+sn*a+cs*b;
+    const bridge=Crossings.at(u*scale,v*scale);
+    return bridge?bridgeY-(bridge.approach?.05:.016):height(u,v)
+   };
+   const legs=feet.map(at),samples=[...legs,at([0,0]),at([0,.08]),at([0,-.08])];
+   for(const a of [-.22,0,.22])for(const b of [-.11,.11,.17])samples.push(at([a,b]));
+   const min=Math.min(...samples),max=Math.max(...samples);
+   if(min<.035||max-min>.10||Math.abs(max-s.y)>.27)continue;
+   // A raised lip between the feet and the hunter can hide the front legs.
+   // Test the sweep of both sleeves as well as the brazier itself.
+   let lip=0,clipped=false;
+   for(const a of [-.192,0,.192]){
+    const top=at([a,.078]);
+    for(const b of [.12,.18,.26,.33])lip=Math.max(lip,at([a,b])-top)
+   }
+   for(const rock of cover){
+    if(rock.top<min+.01)continue;
+    const overlaps=(a,b,r)=>Math.abs(x+cs*a-sn*b-rock.x)<rock.w+r&&Math.abs(z+sn*a+cs*b-rock.z)<rock.d+r;
+    if(overlaps(0,0,.23)){clipped=true;break}
+    for(const side of [-1,1])for(const b of [0,.12,.24,.36,.45]){
+     if(rock.top>min+.09&&overlaps(side*(.28+b*.14),b,.11))clipped=true
+    }
+    if(clipped)break
+   }
+   if(clipped)continue;
+   const score=shift+20*(max-min)+40*lip;
+   if(score<cost){cost=score;best={x,z,yaw,y:max+.18,legs,reach}}
+  }
  }
  return best
 }

@@ -204,8 +204,17 @@ async function main(){
   await key('g');await step(.15);
   assert(await ev(()=>!review.c.meals.cook&&review.c.meals.notice.includes('평평한')&&review.c.meals.stock.raw===2),
    'no stove or lost portion on water');
-  await ev(()=>walkToTestPoint(230,455));await step(.5);
+  // Reproduce the riverbank ledge where the right sleeve crossed a rock.
+  await ev(()=>{review.s.yaw=-.48;walkToTestPoint(223.56,442.63)});await step(.5);
+  const stance=await position();
   await key('g');await step(1.23);await key('g');await step(.9);
+  assert(await ev(()=>{
+   const {v,c,s}=review,site=c.meals.cook.site;
+   const cover=v.coverNear(s.x,s.z),right=v.scene.getObjectByName('Portable grill').getObjectByName('Right hand');
+   const p=right.getWorldPosition(right.position.clone());
+   return new Set(site.legs).size===1&&cover.length>0&&cover.every(b=>
+    b.top<p.y-.05||Math.abs(p.x-b.x)>b.w+.05||Math.abs(p.z-b.z)>b.d+.05)
+  }),'flat stove placement with room for the hand by the river');
   const stoveLocation=()=>ev(()=>review.v.scene.getObjectByName('Portable grill').position.toArray());
   const onGround=await stoveLocation();
   await key('g');await step(1.1);
@@ -216,6 +225,8 @@ async function main(){
   assert.deepEqual(await stoveLocation(),onGround,'turning the crank never moves the stove');
   await step(4.3);
   assert(await ev(()=>!review.c.meals.cook&&!review.v.scene.getObjectByName('Portable grill').visible),'put away stove');
+  assert.deepEqual(await position(),stance,'stove placement leaves player position intact');
+  await ev(()=>walkToTestPoint(230,455));await step(.5);
   for(const item of ['rice','berry','char']){
    await ev(k=>{
     const m=review.c.meals;
