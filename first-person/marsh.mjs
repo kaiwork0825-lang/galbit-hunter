@@ -8,7 +8,7 @@ import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './bloc
 import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
 import {riverWillow,lowerBank} from './riverbank.mjs';
 import {understory,sprig} from './understory.mjs';
-import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,boardwalkExit,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
+import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,onTrack,bridges,boardwalkExit,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
 const biome={
  pine:palette('394231 424d33 4d5a36 56613d 626938 737940 828147 8e9150 999951'),
@@ -50,7 +50,7 @@ function terrain(view,left,north){
    const cl=noise(x*.165+1,z*.165-6),stain=noise(x*.55,z*.55),moss=noise(x*.055+2,z*.055+5);
    const gravel=hash(x/grid,z/grid),path=track(x,z),b=banks[k];
    const value=cl*.47+.3*stain+gravel*.23;
-   const way=path<1.56+.94*(stain-.5)+.44*(gravel-.5);
+   const way=onTrack(path,stain,gravel);
    const region=Land.region(x*8,z*8);
    const pine=region==='pine'&&Districts.index(x*8,z*8)===2;
    const soil=pine&&moss+.47*cl<.68?pineDuff:region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;

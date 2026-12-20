@@ -125,6 +125,25 @@ export function track(x,z){
   abs(Y-90-X*.15)+max(0,X-195),abs(X-705-sin(Y/56)*53),
   abs(Y-372-37*sin(X/80))+max(0,213-X)):Terrain.trail(X,Y))/scale;
 }
+// Terrain paint and the footsteps share one track edge, including the
+// pebbles at the verge. Sample the cell under a boot, not the camera.
+export const onTrack=(path,stain,gravel)=>path<1.56+.94*(stain-.5)+.44*(gravel-.5);
+export function footing(x,z,water,damp=0){
+ if(deck(x,z))return 'deck';
+ if(onLodgeWood(x,z))return 'lodge';
+ if(water)return 'water';
+ const region=Land.region(x*scale,z*scale);
+ if(snowy(region,x,z))return 'snow';
+ const u=floor(x/grid),v=floor(z/grid),a=u*grid,b=v*grid;
+ const edge=bank(x,z),zone=Districts.index(x*scale,z*scale),gravel=hash(u,v);
+ const stain=noise(a*.55,b*.55),road=onTrack(track(a,b),stain,gravel);
+ if(edge<.75+.64*(stain-.5)||zone===7&&!road&&edge<1.22+.56*stain||road&&damp>.79)return 'mud';
+ if(zone===3&&!road&&edge>1.37)return 'stone';
+ if(road&&gravel>.8)return 'gravel';
+ if(road||protectedSite(x,z))return 'earth';
+ if(zone===6)return 'leaves';
+ return zone===2&&region==='pine'?'pine':'grass'
+}
 // Keep height samples local. A tile has at most one or two level pads
 // even with all stations, camps and the investigation sites loaded.
 function indexBox(map,p,w,h=w,changed){

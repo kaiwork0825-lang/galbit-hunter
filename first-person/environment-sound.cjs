@@ -26,9 +26,9 @@ function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
- const zoneAudio=reserveSound(layer,right,bubble);
+ const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound();
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
- let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,foot=1,lastSong=-1;
+ let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,lastSong=-1;
  const nearby=[],trees=[];
  // Soft, intermittent stridulation in the distance. Nearer individual
  // callers are positioned separately and can be startled.
@@ -324,7 +324,7 @@ function fieldSound(layer){
  function update(s,yaw,ground,time){
    if(!ground)return;
    if(listener!==s.hero){
-     listener=s.hero;perch=null;quietUntil=0;foot=1;
+     listener=s.hero;perch=null;quietUntil=0;
      fade(song,0);fade(owl,0)
      for(const bus of [...voices,reeds,perched]){bus.until=0;fade(bus,0)}
      occupied=nextGust=nextCall=ctx.currentTime+1.5
@@ -422,44 +422,40 @@ function fieldSound(layer){
    src.buffer=snowSteps[i];src.playbackRate.value=random(.87,1.14);
    g.gain.value=amp;src.connect(g);g.connect(out);src.start(t)
  }
- function brush(t,soft){
+ function brush(t,soft,water=false){
    if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
-   if(land.deck(x,z))return;
-   if(land.onLodgeWood?.(x,z)){
-     const side=Math.floor(scene.hero.stride/PI+.5)%2?1:-1;
-     const tap=channel(side*.181,outdoors);
-     const amp=soft?.036:scene.hero.running?.114:.073;
-     rustle(tap,t,.112,random(1062,1375),475,amp,.009);
-     tone(tap,t,.138,random(126,156),78,amp*.42,'triangle',.006);
-     tone(tap,t+.011,.23,random(264,288),176,amp*.137,'sine',.008);
-     if(Math.abs(x-(scene.tale?.q.cabin?.x??0)/8)>.67)crunch(tap,t,.047);
-     return true
+   const side=Math.floor(scene.hero.stride/PI+.5)%2?1:-1;
+   const contact=(type,level=1)=>{boot(type,t,side,soft,scene.hero.running,damp,level);return true};
+   const at=land.footing(x+.103*side*cos(heading),z+.103*side*sin(heading),water,scene.weather.wet);
+   if(at==='deck')return contact(at,1.08);
+   if(at==='water')return contact(at,1.21);
+   if(at==='lodge'){
+     if(Math.abs(x-(scene.tale?.q.cabin?.x??0)/8)>.67)crunch(channel(side*.181,outdoors),t,.037);
+     return contact('deck',.89)
    }
-   if(land.snowy(Land.region(x*8,z*8),x,z)){
-     const stamp=scene.hero.stride/PI+.5;
-     const side=Math.floor(stamp)%2?1:-1;
+   if(at==='snow'){
      const out=channel(side*.197,outdoors);
      const amp=(soft?.081:scene.hero.running?.218:.146)*(land.track(x,z)<1.37?.69:1);
      crunch(out,t,amp);
      tone(out,t,.13,random(86,107),48,amp*.091,'sine',.019);
      return true
    }
-   if(land.protectedSite(x,z))return;
-   if(Districts.index(x*8,z*8)===6&&land.track(x,z)>1.17&&!Marsh.wet(x*8,z*8)){
-     const side=Math.floor(scene.hero.stride/PI+.5)%2?1:-1;
+   if(at==='leaves'){
      grove('leafStep',x+.31*side*cos(heading),z+.31*side*sin(heading),
-       (.58+.4*canopy)*(soft?.49:scene.hero.running?1.23:.91)*(1-.55*scene.weather.wet));
-     return
+       (.58+.4*canopy)*(soft?.433:scene.hero.running?1.12:.76)*(1-.55*scene.weather.wet));
+     return contact('earth',.71)
    }
-   // Use the same path edge and seeded grass patches as the rendered blades.
+   if(at!=='grass')return contact(at,at==='pine'?.89:at==='gravel'?.91:1);
+   // Seed the higher rustle from the same patches as the rendered grass.
    const n=land.noise(x*.31+3,z*.31),m=land.noise(x*.82,z*.82);
-   if(land.track(x,z)<1.33+.71*(m-.42)||n+.74*m<.64)return;
-   foot=-foot;
-   const out=channel(foot*random(.18,.44),outdoors);
-   const amp=(soft?.018:scene.hero.running?.051:.037)*(.54+n*n)*random(.71,1.14)*(1-.33*damp);
-   rustle(out,t+.024,.32,random(1450,2140),600,amp,.078);
-   rustle(out,t+.09,.23,random(2850,3950),1200,.46*amp,.041)
+   if(land.track(x,z)>=1.33+.71*(m-.42)&&n+.74*m>=.64){
+     const out=channel(side*random(.18,.32),outdoors);
+     const amp=(soft?.009:scene.hero.running?.031:.021)*(.54+n*n)*random(.71,1.14)*(1-.33*damp);
+     rustle(out,t+.024,.32,random(1450,2140),600,amp,.078);
+     rustle(out,t+.09,.23,random(2850,3950),1200,.46*amp,.041)
+   }
+   return contact('grass',.943)
  }
  // Keep a song anchored to its tree through head turns. Leave a quiet
  // interval after a rifle report so an echo or nearby animal stays audible.
@@ -542,7 +538,12 @@ function fieldSound(layer){
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
- const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ const footsteps=require('node:fs').readFileSync(require('node:path').join(__dirname,'footsteps.wav'));
+ const at=footsteps.indexOf('data');
+ if(at<12||footsteps.readUInt16LE(20)!==7||footsteps.readUInt32LE(24)!==24000||
+    footsteps.readUInt32LE(at+4)!==46*10080||footsteps.length!==at+8+46*10080)throw Error('Invalid 1P step bank');
+ const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),require('./boot-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ sounds[sounds.length-1]=patch(sounds.at(-1),'boot=bootSound()',"boot=bootSound('"+footsteps.subarray(at+8).toString('base64')+"')");
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
  s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=7||!Districts.open(s,p.id))return;');
@@ -828,6 +829,7 @@ module.exports=function environmentSound(s,patch,edit){
         break;
       case 'step':`);
  s=patch(s,"      case 'step':","      case 'step':\n        if(surroundings.brush(t,soft))break;");
+ s=patch(s,"      case 'splash':","      case 'splash':\n        if(surroundings.brush(t,soft,true))break;");
  s=patch(s,"      case 'report':","      case 'report':\n        surroundings.quiet();");
  return s
 };
