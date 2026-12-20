@@ -1,3 +1,4 @@
+import {thread,side} from './casebook.mjs';
 import {plantTitle} from './herb-shape.mjs';
 import {sampling} from './sampling.mjs';
 import {villageTalk} from './village-talk.mjs';
@@ -130,7 +131,7 @@ export function hunt(view,core){
   if(code==='KeyY'&&!c.tutorial){
    if(!c.tale.q.closed){
     c.tale.guide(!c.tale.guided);
-    notice(c.tale.guided?'이야기  ·  '+c.tale.current.name:Requests.job(c)?.name||c.quest.title)
+    notice(c.tale.guided?'메인  ·  '+thread(c.tale):side(c))
    }else notice('이야기를 마쳤습니다. L로 수첩을 다시 읽을 수 있습니다.',4);
    return
   }

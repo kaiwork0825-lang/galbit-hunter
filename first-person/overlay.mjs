@@ -1,3 +1,4 @@
+import {chapterName,direction} from './casebook.mjs';
 import {earLine} from './listen.mjs';
 import {slipState,slip} from './track-slip.mjs';
 import {glasses,scopeNotes} from './optics.mjs';
@@ -97,7 +98,8 @@ export function overlay(p,v,game,ui){
  if(!c.tutorial&&(seeking||distance(s,merchant)<14))marker(p,v,s,merchant,'상인 태수',2.17);
  if(!seeking&&point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,goal.point.village?2:.56);
- const section=seeking?'market':guided?'story':job?'job':c.fieldDone?'finish':'';
+ const section=seeking?'market':c.fieldDone?'finish':c.returning?'return':guided?'story':
+   job||Requests.pin(c)?'job':c.frontier.settled?'free':'hunt';
  if(!brief||seeking||c.fieldDone)assignment(p,c,s,goal,point?distance(s,point):null,section,mobile);
  if(!mobile){
   if(!brief)weatherPlate(p,c);
@@ -155,25 +157,6 @@ export function overlay(p,v,game,ui){
  }else if(!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 
-// Compact field directions. The full original instructions and dialogue
-// remain on the map and in the story notebook.
-const errand={
- reed:'갈대 나루에서 수진 만나기',meal:'보리에게 고기 전달 또는 노 손질',
- pages:'묵은 불자리와 찢어진 천막 찾기',first:'붉은 발자국과 수첩 대조하기',
- boat:'어촌의 복만에게 길 묻기',bank:'강기슭의 사슴 조사하기',
- reedbed:'건너편에 꺾인 갈대 찾기',burr:'북서쪽 가시덤불에서 털 채취',
- mill:'재인에게 주운 털 보여 주기',pack:'늑대 발자국과 발톱 살피기',
- den:'늑대 굴 주변의 흔적 조사',name:'한솔에게 발자국 그림 보여 주기',
- ledge:'은경에게 망볼 곳 묻기',water:'폭포 아래의 젖은 깃털 조사',
- watch:'폭포 앞 깃대에서 망보기',lake:'유림에게 목격담 듣기',
- north:'북서쪽 관찰막에서 귀와 어깨 보기',south:'동쪽 관찰막에서 오른발 보기',
- compare:'유림과 반달귀 가려내기',hut:'백준에게 산막 열쇠 받기',
- drift:'북쪽 눈밭에서 우회한 자국 찾기',cabin:'산막에 남은 물건 다섯 가지 조사',
- ridge:'가을에게 산막 지도 보여 주기',post:'경계목에 손수건 묶기',
- charcoal:'발소리를 들으며 숯가마로 걷기',echo:'되돌아가 장화 위 발자국 찾기',
- marsh:'미루에게 반달귀의 길 묻기',lair:'활동지 세 곳 조사하기',
- hunt:'바람과 발자국 읽기',farewell:'반달귀 곁에서 수첩 펼치기'
-};
 function objective(c,story,job,ticket){
  const t=c.tale,q=c.quest;
  if(c.tutorial){
@@ -183,15 +166,9 @@ function objective(c,story,job,ticket){
  if(c.returning||c.fieldDone)return {title:'남쪽 야영지',line:c.fieldDone?'사냥을 마치고 다음 기록으로':'이동 키로 자동 복귀 중단',point:c.camp,label:'본부'};
  if(story){
   const n=t.current,point=t.lead();
-  if(n.id==='hunt'){
-    const label=point?.name||'';
-    const line=point?(Number.isInteger(t.q.pin)?'표시한 곳  ·  ':t.q.last?'':'조사한 곳  ·  ')+label+'  ·  '+Quests.bearing(c.hero,point):errand.hunt;
-    return {title:'8장  ·  '+n.name,point,label,line}
-  }
-  return {title:(t.q.chapter+1)+'장  ·  '+n.name,point,label:point?.name||n.name,
-   line:t.cat?.detail()||errand[n.id]||n.hint}
+  return {title:chapterName(t),point,label:point?.name||n.name,line:direction(c,point)}
  }
- if(job){
+ if(job&&!Requests.pin(c)){
   const point=Requests.next(c);
   return {title:job.name,point,label:point.contact?point.place:point.sign||point.place,
     line:Requests.guide(c,true,ticket)}

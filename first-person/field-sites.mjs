@@ -88,14 +88,16 @@ export function fieldSites(view,s,kit){
        if(plan&&!plan[1])plan[1]=winterView(p);
        place(p,step.art,step.name,undefined,true);continue
      }
-     if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&(step===t.current||flag)))continue;
+     // Guidance owns the ink and the prompts. Turning to a local hunt
+     // must not remove a building or let the player walk through it.
+     if(zone>q.chapter||!(q.read.includes(step.id)||step===t.current||flag))continue;
      place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:step.art==='flag'?step.id:undefined)
    }
    if(t.modal?.node?.id==='echo'&&q.overlap&&q.shadow){
      const a=q.overlap,stride=q.boots.find(b=>b.x===a.x&&b.y===a.y&&b.over);
      if(stride)place({...a,stride,behind:q.shadow},'overprint',t.current.name)
    }
-   if(t.guided&&q.chapter===7&&!q.closed&&['lair','hunt'].includes(t.current.id)){
+   if(q.chapter===7&&(q.closed||['lair','hunt','farewell'].includes(t.current.id))){
      for(const a of t.cat.sites())place(a,moon[a.id],a.name)
    }
    for(const a of s.marks)if(a.lair)place(a.lair,'bed',a.lair.name,a.kind);

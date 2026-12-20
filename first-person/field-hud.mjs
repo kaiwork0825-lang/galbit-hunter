@@ -1,3 +1,4 @@
+import {thread,side} from './casebook.mjs';
 import {wounded,aid} from './safety.mjs';
 import {horizon} from './sky-ribbon.mjs';
 import {PI,min,max,round,floor,clamp,atan2,angle,abs,sin,smooth} from './land.mjs';
@@ -85,21 +86,38 @@ export function assignment(p,c,s,goal,d,mode,mobile){
  const m=d==null?'':round(d)+' m';
  const line2=m?goal.line.replace(/\s*\d+\s*m$/,'').trimEnd()||goal.line:goal.line;
  g.font='400 13px Galmuri,monospace';
- const w=g.measureText(line2).width>(mobile?159:178)?mobile?290:306:mobile?232:251;
- const type=goal.sound||c.tutorial?'':mode==='market'?'B':mode==='story'?'L':mode==='job'?'N':c.fieldDone?'B':'Q';
- strip(p,x,y,w,52);
- text(goal.title,x+11,y+15,15,gold,'left',false,1,w-(type?51:22));
+ const story=mode==='story',tag=c.tutorial?'':story?'메인':mode==='job'?'의뢰':mode==='hunt'?'사냥':'';
+ const type=goal.sound||c.tutorial?'':mode==='market'?'B':story?'L':mode==='job'?'N':
+   mode==='free'?'N':mode==='finish'?'B':mode==='return'?'':'Q';
+ const tone=story||!tag?gold:mint;
+ const span=g.measureText(line2).width+(m?m.length*7+9:0)+24;
+ const w=mobile?span>243?296:249:span>261?306:267;
+ strip(p,x,y,w,52,story);
+ if(tag){
+   // A two-character tab stays readable in monochrome and in the rain.
+   const a=x+9,b=y+5;
+   p.bevel(a,b,38,20,story?'#f5c46c':'#a6d9be',2);
+   rect(a+3,b,32,1,story?'#ffe6a5':'#d0ffe2');
+   text(tag,a+19,b+10,12,story?'#492611':'#183d32','center',true)
+ }
+ const shift=tag?55:11;
+ text(goal.title,x+shift,y+15,15,tone,'left',false,1,w-shift-(!mobile&&type?36:10));
  if(!mobile&&type)key(type,x+w-19,y+15,17);
  if(m)text(m,x+w-11,y+37,13,ivory,'right',false,1);
  text(line2,x+11,y+37,13,pale,'left',false,1,w-23-(m?m.length*7+9:0));
- if(c.tutorial||c.frontier.settled||!mode)return;
- const q=c.quest,done=c.fieldDone;
- const line=done?'사냥 정산':q.name+'  '+Quests.status(q);
- const btn=done?'Enter':q.done?'X  복귀':mode==='story'?'Y  전환':'Q  추적';
- p.bevel(x+4,y+54,w-8,21,'#211814b9',2);
- rect(x+12,y+61,2,7,gold);
- text(line,x+21,y+65,12,paper,'left',false,1,w-(mobile?39:97));
- if(!mobile)text(btn,x+w-13,y+65,11,muted,'right')
+ if(c.tutorial||mode==='return'||mode==='market')return;
+ const done=c.fieldDone,closed=c.tale.q.closed;
+ if(closed&&!done&&(c.frontier.settled||mode!=='job'))return;
+ const line=done?'사냥 정산':story?side(c):closed?c.quest.name+'  '+Quests.status(c.quest):'메인  '+thread(c.tale);
+ const switcher=!done&&!closed;
+ const btn=done?mobile?'조사':'Enter':switcher?(mobile?'안내':'Y')+'  '+(story?'전환':'복귀'):'Q  추적';
+ const tint=done||!story&&!closed?gold:mint;
+ p.bevel(x+4,y+54,w-8,23,'#1d1714d9',3);
+ rect(x+13,y+60,6,9,tint);
+ rect(x+13,y+69,2,2,tint);rect(x+17,y+69,2,2,tint);
+ const end=mobile?70:58;
+ text(line,x+26,y+66,12,done||closed?paper:tint,'left',false,1,w-29-end);
+ if(!mobile||switcher)text(btn,x+w-14,y+66,11,muted,'right')
 }
 export function weatherPlate(p,c){
  const {text,rect}=p,x=755,w=189,y=16;

@@ -1,0 +1,129 @@
+// Walk from the actual start. The path finder steers the player, never the
+// field coordinates. Keep encounters passive to isolate navigation failures.
+const assert=require('node:assert/strict');
+module.exports=async function onFoot({ev,step,key},seed=917){
+ for(const code of ['Enter','Enter','k'])await key(code);
+ await ev(seed=>{TrailPlan.newSeed=()=>seed;review.start(true)},seed);
+ await key('Enter');if(await ev(()=>!!review.c.tutorial))await key('k');
+ assert.equal(await ev(()=>review.c.runSeed),seed);
+ await step(.08);
+ const state=await ev(()=>{
+   const {game,c,s,v,step,ui}=review,h=c.hero,t=c.tale;
+   c.peril.grace=3400;
+   v.paint=t=>v.uniforms.clock.value=t;
+   const dist=Ecology.dist;
+   function route(to,radius,gap){
+     const open=[{x:h.x,y:h.y,cost:0,rank:0}],seen=new Map();
+     const valid=(x,y)=>Districts.allowed(c,x,y)&&!Terrain.wall(x,y)&&!c.collider(x/8,y/8);
+     for(let i=0;i<46000&&open.length;i++){
+       const a=open.pop();
+       if(seen.get(Math.round(a.x)+16384*Math.round(a.y))<a.cost)continue;
+       if(dist(a,to)<radius){
+         const path=[];
+         for(let b=a;b.parent;b=b.parent)path.push(b);
+         return path.reverse()
+       }
+       for(const dx of [-gap,0,gap])for(const dy of [-gap,0,gap]){
+         if(!dx&&!dy)continue;
+         const x=a.x+dx,y=a.y+dy,code=Math.round(x)+16384*Math.round(y);
+         const cost=a.cost+Math.hypot(dx,dy)*(Marsh.wet(x,y)?1.51:1);
+         if(seen.get(code)<=cost||!valid(x,y)||!valid(x-dx*.5,y-dy*.5))continue;
+         if(dx&&dy&&(!valid(x-dx,y)||!valid(x,y-dy)))continue;
+         if(!a.parent){
+           const fraction=.39/Math.hypot(dx,dy),startX=a.x+dx*fraction;
+           if(!valid(startX,a.y)||!valid(startX,a.y+dy*fraction))continue
+         }
+         const node={x,y,cost,parent:a,rank:cost+1.56*Math.hypot(x-to.x,y-to.y)};
+         seen.set(code,cost);
+         let l=0,r=open.length;
+         while(l<r){const q=(l+r)>>1;if(open[q].rank<node.rank)r=q;else l=q+1}
+         open.splice(l,0,node)
+       }
+     }
+     if(gap>2)return route(to,radius,2);
+     throw Error((open.length?'search limit ':'no path ')+t.current.id+' '+[h.x,h.y,to.x,to.y])
+   }
+   let metres=0,ticks=0;
+   review.hike=(to,stop)=>{
+     if(ui.mode!=='play')throw Error('cannot leave '+ui.mode);
+     const initial=metres,straight=dist(h,to)/8;
+     let budget=0,stuck=0,legs=[],block;
+     while(dist(h,to)>stop){
+       if(budget++>69||stuck>3)throw Error('blocked '+t.current.id+' '+[h.x,h.y,to.x,to.y,dist(h,to),ui.mode,budget,stuck,block,legs.slice(-5)]);
+       const start=metres;
+       for(const p of route(to,stop-.25,stuck?2:4)){
+         if(dist(h,to)<=stop||metres-start>11)break;
+         for(let i=0;i<50;i++){
+           if(dist(p,h)<.408)break;
+           const before={x:h.x,y:h.y};
+           s.yaw=Math.atan2(p.x-h.x,h.y-p.y);
+           game.update(1/60,{x:0,z:1,shift:false},true);
+           const d=dist(h,before);
+           if(d>.401||c.returning||c.approach)throw Error('non-walking displacement '+d);
+           if(d===0){
+             block=[p.x-h.x,p.y-h.y,c.frontier.health,c.warmth,c.mode,!!c.peril.revive,
+               !!c.reading,c.hintTime,c.alert,c.axis.join('/'),h.moving];
+             break
+           }
+           metres+=d/8;ticks++
+         }
+       }
+       // Refresh streamed terrain and actor meshes after each short leg.
+       step(.006,{x:0,z:0});
+       legs.push([Math.round(h.x),Math.round(h.y),(metres-start).toFixed(2)]);
+       stuck=metres-start<.038?stuck+1:0
+     }
+     s.yaw=Math.atan2(to.x-h.x,h.y-to.y);
+     step(.09,{x:0,z:0});
+     return [Math.round(straight*10)/10,Math.round((metres-initial)*10)/10,Math.round(ticks/60)]
+   };
+   return [h.x,h.y,t.guided,t.current.id,c.frontier.permit,c.meals.stock.raw,c.meals.stock.roast]
+ });
+ assert.deepEqual(state,[230,455,true,'reed',0,0,0]);
+ const visit=async id=>{
+   const arrival=await ev(id=>{
+     const {c,hike,step}=review,t=c.tale,n=t.current;
+     if(n.id!==id)throw Error('expected '+id+' got '+n.id);
+     const lead=t.lead(),scan=lead.search&&hike(lead,12);
+     if(scan){
+       step(.87);
+       if(!t.q.traces.includes(id))throw Error(id+' missing track '+JSON.stringify([lead,t.search?.progress,c.alert,c.tracking,c.threat?.kind]))
+     }
+     const leg=hike(t.mark(),n.person===undefined?21:23);
+     if(!t.near())throw Error('no prompt for '+id+' '+[t.interactive,t.guided,c.tracking,c.lens?.photo,c.hero.x,c.hero.y,t.mark().x,t.mark().y,c.arriving,c.journey.busy]);
+     return {scan,leg}
+   },id);
+   await key('e');await step(.112);
+   const rows=await ev(id=>{
+     const {core,c,step}=review,t=c.tale;
+     if(t.modal?.film){
+       const use=()=>core.key('KeyE');
+       if(id==='cabin'){
+         for(let k=1;k<=5;k++){
+           core.key('Digit'+k);step(k===3?4.4:2.1);
+           if(!t.modal.detail)throw Error('missing relic '+k);
+           use()
+         }
+         step(9)
+       }else if(['watch','north','south'].includes(id)){
+         use();step(4.25);use();step(5);use()
+       }else throw Error('unexpected film '+id)
+     }else if(t.modal?.node?.id!==id)throw Error('failed to interact at '+id);
+     for(let i=0;t.modal?.node&&i<14;i++){
+       const m=t.modal;
+       if(id==='meal'&&m.node.choices?.[0]!=='노 손질 돕기')throw Error('no free route');
+       core.key(m.asking?'Digit'+(m.test[2]+1):'KeyE');step(.126)
+     }
+     if(t.modal?.summary)core.key('KeyE');
+     step(.107);
+     if((!t.q.read.includes(id)&&id!=='lair')||t.modal)throw Error('not complete '+id);
+     const saved=Expedition.read().frontier;
+     if(!saved.story.read.includes(id)&&id!=='lair')throw Error('save missing '+id);
+     return [t.current.id,saved.permit,saved.story.chapter]
+   },id);
+   console.log(id,arrival,'next',rows)
+ };
+ for(const id of ('reed meal pages first boat bank reedbed burr mill pack den name ledge water watch lake north south compare hut drift cabin ridge post charcoal echo marsh lair lair lair').split(' '))await visit(id);
+ const end=await ev(()=>{const {c}=review;return [c.tale.current.id,c.frontier.permit,c.tale.q.read.length,c.tale.q.visits.length,!!c.frontier.profile.canteen,c.frontier.cleared.length,localStorage.getItem('goldmarsh.expedition.v1')]});
+ assert.deepEqual(end,['hunt',7,28,3,true,0,'2D preserved'])
+};

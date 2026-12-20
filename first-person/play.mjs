@@ -1,3 +1,4 @@
+import {recap} from './casebook.mjs';
 import {waypost} from './waypost.mjs';
 import {hearing} from './listen.mjs';
 import {reports} from './reports.mjs';
@@ -36,7 +37,7 @@ function run(){
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
  c.trailEar=hearing(c);c.waypost=waypost(c);
- c.reports=reports(c);
+ c.reports=reports(c);c.recap=recap;
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
