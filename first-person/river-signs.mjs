@@ -262,22 +262,7 @@ function bramble(b,x,z,r){
  }
  const [tx,tz]=at(.382,.596);
  const node=group(b.node,'가시에 걸린 황갈색 털',tx,y+1.573,tz);
- const tuft=new Blocks(node,b.material,'밝은 뿌리와 검은 띠',0);
- for(let i=0;i<17;i++){
-   const u=(i%6-2.5)*.023,v=.019*Math.floor(i/6),l=.211+r()*.129;
-   const wave=(r()-.5)*.076;let h=.012;
-   for(let j=0;j<=11;j++){
-     const t=j/11,dy=.017+t*l;
-     const c=j<2?i%2?0xffe1a4:0xf5d69b:
-       j>=8&&j<=9?i%2?0x301e1d:0x472b1b:
-       i%3===0?0xe28a32:i%3===1?0xffbc50:0xd98228;
-     const w=j===11?.008:j===0?.013:.021;
-     tuft.brick(u*(.36+t*1.18)+.091*t+.051*sin(t*5)+wave*t,-dy,
-       v+.068*sin(2.47*t)+.048*t,w,h+dy+.005,w,c,WOOD,true);
-     h=-dy
-   }
- }
- tuft.flush();
+ stripedTuft(node,b.material,r);
  b.node.userData.inspect=[
    {x:tx,y:y+1.449,z:tz,yaw:yaw-.273,radius:1.128,h:.23,fov:42},
    {x:tx,y:y+1.248,z:tz,yaw:yaw+.393,radius:1.673,h:.38,fov:46}
@@ -294,4 +279,24 @@ export function riverSigns(b,x,z,r,art,body){
  if(art==='bank')return drag(b,x,z,r,body);
  if(art==='reedbed')return reeds(b,x,z,r);
  if(art==='burr')return bramble(b,x,z,r)
+}
+
+// Reuse the banding and root colour when the vet opens the packet.
+export function stripedTuft(node,material,r){
+ const tuft=new Blocks(node,material,'밝은 뿌리와 검은 띠',0);
+ for(let i=0;i<17;i++){
+   const u=(i%6-2.5)*.023,v=.019*Math.floor(i/6),l=.211+r()*.129;
+   const wave=(r()-.5)*.076;let h=.012;
+   for(let j=0;j<=11;j++){
+     const t=j/11,dy=.017+t*l;
+     const c=j<2?i%2?0xffe1a4:0xf5d69b:
+       j>=8&&j<=9?i%2?0x301e1d:0x472b1b:
+       i%3===0?0xe28a32:i%3===1?0xffbc50:0xd98228;
+     const w=j===11?.008:j===0?.013:.021;
+     tuft.brick(u*(.36+t*1.18)+.091*t+.051*sin(t*5)+wave*t,-dy,
+       v+.068*sin(2.47*t)+.048*t,w,h+dy+.005,w,c,WOOD,true);
+     h=-dy
+   }
+ }
+ tuft.flush();
 }

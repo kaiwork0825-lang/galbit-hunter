@@ -1,7 +1,9 @@
+import {charcoalPass} from './logger-sketch.mjs';
 import {ferryChoice} from './boatman.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,cos,angle,atan2,abs,hypot,floorY,clamp,smooth,mix,obstacleBetween} from './land.mjs';
 
+const handwork=c=>ferryChoice(c)||charcoalPass(c);
 const ink='#251a16',gold='#ffd17e',paper='#ffedc7',dull='#d8ba93',mint='#b9e3bf';
 const ribbons=['#a25b29','#366b6c','#57643a','#555c83','#386573','#596885','#913925','#605932'];
 function voice(s,person,line){
@@ -54,10 +56,10 @@ function reply(g,s,line,width){
 }
 // Keep the portrait, reply, numbered choices, notice and exact hand-in
 // quantities in the original HUD coordinate system for both input modes.
-function workSlip(g,s,cut,word,rect,hit,{food,t,end},alpha){
+function workSlip(g,s,cut,word,rect,hit,{food,t,end,name,verb},alpha){
  const x=679,y=416,w=248;
- const name=food?(food==='raw'?'생고기 한 점':'잘 익은 고기 한 점'):'노 손질 돕기';
- const verb=food?(t<1.83?'고기 건네기':'받아 든 새참'):t<1.08?'갈라진 곳 짚기':t<3.62?'삼끈 감기':'매듭 조이기';
+ name??=food?(food==='raw'?'생고기 한 점':'잘 익은 고기 한 점'):'노 손질 돕기';
+ verb??=food?(t<1.83?'고기 건네기':'받아 든 새참'):t<1.08?'갈라진 곳 짚기':t<3.62?'삼끈 감기':'매듭 조이기';
  g.save();g.globalAlpha*=alpha;
  cut(x-2,y+3,w+4,94,'#160d09a3',6);
  cut(x,y,w,94,'#a87b47',5);cut(x+2,y+2,w-4,90,'#291d18',4);
@@ -78,7 +80,7 @@ function workSlip(g,s,cut,word,rect,hit,{food,t,end},alpha){
 }
 function dialogue(g,s,{word,cut,rect},{person,line,choices,cursor,tag,page,hit,objective},alpha){
  if(!person)return false;
- const act=hit&&ferryChoice(s);
+ const act=hit&&handwork(s);
  if(act&&act.t<act.end-.42){
    // The player may still dismiss or fast-forward this part of the reply.
    s.speakerLine=null;s.conversation.last=null;
@@ -209,13 +211,13 @@ export function villageTalk(c){
    if(!frame||frame.person!==talk)frame=viewOf(talk,eye.position);
    const a=frame;
    c.storyFacing=a;
-   const act=ferryChoice(c),lean=act?.lean||0;
-   const gap=(a.r-(act?.food?1.54:1.31))*lean;
+   const act=handwork(c),lean=act?.lean||0;
+   const gap=(a.r-(act?.distance??(act?.food?1.54:1.31)))*lean;
    eye.position.x=mix(eye.position.x,a.x+sin(a.yaw)*gap,w);
    eye.position.y=mix(eye.position.y,a.y+.008*sin(c.now*1.71)-lean*.119,w);
    eye.position.z=mix(eye.position.z,a.z-cos(a.yaw)*gap,w);
-   yaw+=angle(a.yaw+.272-lean*(act?.food?.129:.237)-yaw)*w;
-   pitch=mix(pitch,-.119-lean*(act?.food?.302:.417),w);
+   yaw+=angle(a.yaw+.272-lean*(act?.turn??(act?.food?.129:.237))-yaw)*w;
+   pitch=mix(pitch,-.119-lean*(act?.tilt??(act?.food?.302:.417)),w);
    return {yaw,pitch}
  }
 }

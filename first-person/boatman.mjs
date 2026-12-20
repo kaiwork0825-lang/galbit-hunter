@@ -95,7 +95,7 @@ function handover(waist,ctx){
  const meat={};
  return (kind,t,palm)=>{
    const appear=smooth(.35,1.17,t),take=smooth(1.32,1.97,t);
-   const leave=smooth(1.93,2.76,t);
+   const leave=smooth(1.775,2.64,t);
    root.visible=!!kind&&appear>0;
    if(!root.visible)return;
    if(!meat[kind]){
@@ -105,12 +105,12 @@ function handover(waist,ctx){
    for(const k of Object.keys(meat))meat[k].visible=k===kind;
    const hand=palm.position;
    const bend=sin(PI*take);
-   const x=mix(.89,hand.x-2.38,take)+6.05*(1-appear);
-   const y=mix(8.21,hand.y+1.74,take)-13.62*(1-appear)+.78*bend;
-   const z=mix(20.61,hand.z+1.95,take)+3.83*(1-appear);
+   const x=mix(.89,hand.x-2.78,take)+6.05*(1-appear);
+   const y=mix(8.21,hand.y+1.42,take)-13.62*(1-appear)+.78*bend;
+   const z=mix(20.61,hand.z+2.68,take)+3.83*(1-appear);
    food.position.set(x,y,z);
    food.rotation.set(.17+.22*bend,.117-.45*take,.31-.61*take);
-   offer(x+1.74,y-1.83,z+.94,1-leave,-.23+.24*take,22.5)
+   offer(x+1.74,y-1.83,z+.94+1.22*take,1-leave,-.23+.24*take,22.5)
  }
 }
 

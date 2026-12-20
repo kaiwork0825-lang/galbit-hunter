@@ -15,6 +15,7 @@ function groveSound(right,listener,quietUntil,occupy){
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
+   openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
    mooring:[18,2.9,.135,1.21],lash:[6,.324,.047,.456],takeFood:[6,.713,.057,.556],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
@@ -140,6 +141,27 @@ function groveSound(right,listener,quietUntil,occupy){
          low+=.234*(a[i-gap]-low);
          a[i]+=low*level*(close?.64:1)
        }
+     }
+   }else if(name==='openPacket'){
+     const a=.139+.04*variant;
+     for(const t of [0,a,a+.072]){
+       grain(t,.321,2650,1465,.84,.049);
+       grain(t+.018,.278,1330,762,.84,.039);
+       grain(t+.034,.229,538,180,.43,.012)
+     }
+     for(let i=0;i<18;i++){
+       const t=random(.02,.49);
+       grain(t,.072,random(1412,3700),511,.61,.0045);
+       grain(t+.021,.056,random(452,948),123,.383,.002)
+     }
+   }else if(name==='glassClink'){
+     // The short tinkle of the brass rim against a button.
+     for(const t of [0,.064+variant*.012]){
+       const g=t?.49:1;
+       grain(t,.126,1540,625,g,.006);
+       grain(t,.228,1163,0,g*.289,.0018);
+       grain(t,.493,2616,0,g*.223,.0014,-.0005);
+       grain(t,.171,354,194,g*.798,.0021)
      }
    }else if(name==='lash'||name==='takeFood'){
      const cord=name==='lash';
@@ -520,6 +542,7 @@ function groveSound(right,listener,quietUntil,occupy){
      const dx=x-s.hero.x/8,dz=z-s.hero.y/8,d=hypot(dx,dz);
      if(!(d<reach))return;
      k*=unit((reach-d)/(reach-(far?15:1.25)))**1.36*(1-.38*damp);
+     if(s.conversation?.active&&d>5)k*=1-.264*unit((d-5)/6);
      if(k<.03)return;
      pan=(far?.66:.87)*right(dx,dz)/hypot(d,far?18:1.32);
      if(far||name==='hen'||name==='scold')occupy(t+(name==='wolfCall'?3.26:name==='wolfReply'?2.5:far?1.7:.74))
