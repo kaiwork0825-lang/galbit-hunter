@@ -1,6 +1,7 @@
 import {T,V} from '../art/hunter/voxel.mjs';
-import {abs,PI,cos,sin,house,height,smooth,clamp,mix,limit} from './land.mjs';
+import {abs,PI,cos,sin,house,height,smooth,limit} from './land.mjs';
 import {panorama,skies,sky,clouds,skyView} from './sky.mjs';
+import {skyState} from './ephemeris.mjs';
 import {ripples,waterSurface} from './ripples.mjs';
 import {sunlight,bend,shadowing} from './sunlight.mjs';
 
@@ -23,7 +24,7 @@ const vert=bend+`
  }`;
 const air=`
  varying vec3 world;
- uniform float clock,mirror,night;
+ uniform float clock,mirror,night,beam;
  uniform vec4 weather;
  uniform vec2 dampness;
  uniform vec3 sun,mist,skyColor,castColor;
@@ -34,7 +35,7 @@ const air=`
    return fract((p3.x+p3.y)*p3.z);
  }
  vec3 atmosphere(vec3 light,float range){
-   float glow=max(0.,dot(normalize(world-cameraPosition),sun));
+   float glow=beam*max(0.,dot(normalize(world-cameraPosition),sun));
    float fog=clamp(1.-exp(-pow(max(range-4.,0.)*haze,1.43)),0.,.995);
    vec3 base=mix(mist*.75,mist,glow*glow);
    vec3 color=mix(light,base,fog);
@@ -80,9 +81,9 @@ const frag=air+shadowing+`
   bool blade=k>2.5&&k<3.5;
   bool fire=k>3.5&&k<4.5;
   float ambient=leaf?.84:blade?.88:.84;
-  float direct=clamp(a*.78+.18,.0,1.);
+  float direct=mix(.45,clamp(a*.78+.18,.0,1.),beam);
   float top=max(nor.y,0.);
-  if(leaf){mask=1.;direct=clamp(a*.58+.4,0.,1.);}
+  if(leaf){mask=1.;direct=mix(.52,clamp(a*.58+.4,0.,1.),beam);}
   else if(!ground&&!blade)mask=mix(mask,1.,smoothstep(.2,3.1,world.y));
   else if(ground)direct=.72;
   else if(blade)direct=.78;
@@ -171,7 +172,9 @@ export function renderer(canvas){
   sun:{value:V()},mist:{value:V()},skyColor:{value:V()},castColor:{value:V()},
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},
   horizon:{value:null},horizonB:{value:null},cloudLayer:{value:clouds()},
-  transition:{value:0},dew:{value:0},drift:{value:0},amber:{value:0},orbit:{value:new T.Vector2()},
+  transition:{value:0},dew:{value:0},drift:{value:0},amber:{value:0},
+  solarDir:{value:V()},lunarDir:{value:V()},moonRight:{value:V()},moonUp:{value:V()},
+  phase:{value:0},beam:{value:0},
   reflection:{value:texture.texture},shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
  };
  const sunPass=sunlight(gpu,scene,eye,uniforms);
@@ -196,8 +199,8 @@ export function renderer(canvas){
  }));
  scene.fog=new T.FogExp2(skies[0].haze,.015);
  lamp.position.set(-2.3,4.5,2);
- function daylight(path,w){
-   const night=path.night,dusk=night>.001?1:path.amber;
+ function daylight(field,w){
+   const {hour,night,amber:dusk,sunYaw,sunHeight,moonYaw,moonHeight,phase,lunar,beam}=skyState(field);
    const i=night>.001?1:0,j=i+1,f=i?night:dusk;
    const a=tones[i],b=tones[j];
    uniforms.horizon.value=images[i]??=panorama(i);
@@ -209,18 +212,19 @@ export function renderer(canvas){
    uniforms.castColor.value.lerpVectors(a.cast,b.cast,f);
    uniforms.mist.value.lerpVectors(a.mist,b.mist,f);
    uniforms.haze.value=.026+.002*dusk+.003*night;
-   // Follow the original day clock. Move the light between sunset and
-   // moonrise while its intensity is at its minimum.
-   const day=clamp((path.p-.148)/.94),lunar=smooth(.29,.59,night);
-   uniforms.dew.value=1-smooth(.025,.26,day)+.36*night;
-   const yaw=mix(-.345+.16*day+.4*smooth(.26,.84,day),-.235,lunar);
-   const elev=mix(.235+.094*sin(day*PI/.88)-.124*smooth(.5,.87,day),.29,lunar);
-   uniforms.orbit.value.set(yaw,elev);
-   uniforms.sun.value.set(sin(yaw)*cos(elev),sin(elev),-cos(yaw)*cos(elev));
+   uniforms.dew.value=1-smooth(.025,.26,hour)+.36*night+smooth(1.265,Outposts.cycle,hour);
+   const solar=uniforms.solarDir.value,luna=uniforms.lunarDir.value;
+   solar.set(sin(sunYaw)*cos(sunHeight),sin(sunHeight),-cos(sunYaw)*cos(sunHeight));
+   luna.set(sin(moonYaw)*cos(moonHeight),sin(moonHeight),-cos(moonYaw)*cos(moonHeight));
+   uniforms.moonRight.value.set(cos(moonYaw),0,sin(moonYaw));
+   uniforms.moonUp.value.crossVectors(uniforms.moonRight.value,luna);
+   uniforms.phase.value=phase;
+   uniforms.beam.value=beam;
+   uniforms.sun.value.copy(lunar?luna:solar);
    hemi.color.lerpColors(a.hemi,b.hemi,f);hemi.groundColor.lerpColors(a.ground,b.ground,f);
    lamp.color.lerpColors(a.lamp,b.lamp,f);lamp.intensity=(1.54-.96*night)*(1-.56*w.cover);
    rim.position.copy(uniforms.sun.value);
-   rim.intensity=(2.68-.48*dusk-1.35*night)*(1-.63*w.cover);
+   rim.intensity=beam*(2.68-.48*dusk-1.35*night)*(1-.63*w.cover);
    scene.fog.color.lerpColors(a.fog,b.fog,f);
    scene.fog.density=.015+.005*dusk+.004*night+w.fog*.047
  }
@@ -254,7 +258,7 @@ export function renderer(canvas){
        uniforms.weather.value.set(w.cover,w.fog,w.wind,w.pulse);
        uniforms.rainfall.value=w.rain;
        uniforms.dampness.value.set(w.wet,w.snow);
-       daylight(field.sun,w)
+       daylight(field,w)
      }
    }
    for(const step of beforePaint)step(eye.position,t);

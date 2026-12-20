@@ -33,6 +33,7 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  await require('./sky-check.cjs')(ev);
   assert(await ev(()=>{
    const {c}=review,d=Districts.areas[0];
    const local=p=>Districts.index(p.x,p.y)===0;
@@ -318,7 +319,7 @@ async function main(){
   await step(1.53);
   assert.deepEqual((await viewAtRest()).heading,heading,'look input does not turn the hunter during sleep');
   const pose=()=>ev(()=>[...review.e.position.toArray(),...review.e.quaternion.toArray(),
-   review.e.fov,review.c.sun.p,review.c.sun.night]);
+   review.e.fov,review.skyState(review.c).ms,...review.v.uniforms.lunarDir.value.toArray()]);
   await step(1.2);
   const held=await pose(),live=await ev(()=>review.s.time);
   await step(2.89);
@@ -333,6 +334,16 @@ async function main(){
   });
   assert(awake,'first-person eye and field of view restored');
   assert(await ev(()=>review.v.mode===2&&Fauna.period(review.c)==='night'),'sleep');
+  const night=await ev(()=>review.skyState(review.c));
+  await key('j');await key('2');await key('1');await step(3.05);
+  const beforeDawn=await ev(()=>review.skyState(review.c).ms);
+  await step(.1);
+  const afterDawn=await ev(()=>review.skyState(review.c).ms);
+  assert(beforeDawn>night.ms&&afterDawn>beforeDawn&&afterDawn-beforeDawn<40*60000,'no day jump at rest handoff');
+  await step(5.36);
+  const dawn=await ev(()=>review.skyState(review.c));
+  assert.equal(dawn.day,night.day+1,'one calendar day after sleeping');
+  assert(dawn.ms>afterDawn&&dawn.night===0,'dawn after the night');
   console.log('시간 보내기 · 야영지 원경 · 눈높이와 시선 복귀');
   const fronts=await ev(()=>{
     function count(x,y){

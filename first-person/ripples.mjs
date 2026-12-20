@@ -119,10 +119,11 @@ export const waterSurface=`
    float light=dot(ray.xz/max(.001,length(ray.xz)),normalize(sun.xz));
    float openSky=1.-shadowAt(world);
    vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
-   float path=openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
-   color+=vec3(1.,.75,.39)*(1.-night*.61)*path*(.31+step(.58,w+r*.26)*.16);
+   float path=beam*openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
+   color+=mix(vec3(1.,.75,.39),vec3(.56,.63,.88),night)*(1.-night*.44)*path*(.31+step(.58,w+r*.26)*.16);
    float shine=openSky*step(.93-path*.4,w+.13*r)*step(.44,w2+.45*r);
-   color=mix(color,mix(vec3(.88,.96,.85),vec3(1.,.93,.61),path),shine*(.43+.36*path)*(1.-night*.46));
+   vec3 sparkle=mix(vec3(1.,.93,.61),vec3(.77,.83,1.),night);
+   color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.43+.36*path)*(1.-night*.46));
    color+=skyColor*vec3(.42,.45,.4)*clamp(swell.z,-.42,1.)*(.59+.31*openSky);
    gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;

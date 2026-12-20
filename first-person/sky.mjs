@@ -85,20 +85,30 @@ export function clouds(){
 export const skyView=`
  uniform sampler2D horizon,horizonB,cloudLayer;
  uniform float transition,drift,amber;
- uniform vec2 orbit;
+ uniform vec3 solarDir,lunarDir,moonRight,moonUp;
+ uniform float phase;
  vec3 skyline(vec3 dir){
    vec2 p=vec2(atan(dir.x,-dir.z),asin(clamp(dir.y,-1.,1.)));
    vec2 uv=vec2(.5+p.x*.15915494,1.-649./800.+p.y*.509296);
    vec4 hills=texture2D(horizon,uv);
    if(transition>.001)hills=mix(hills,texture2D(horizonB,uv),transition);
    vec3 c=hills.rgb;
-   vec2 delta=floor((p-orbit)*407.4366+.5);
-   float d=length(delta);
-   vec3 halo=mix(mix(vec3(1.,.86,.45),vec3(1.,.58,.22),amber),vec3(.92,.87,.95),night);
-   float body=1.-smoothstep(.10,.43,night)+smoothstep(.45,.9,night);
-   float power=(1.-.85*weather.x)*body;
-   float edge=1.-smoothstep(60.,228.,d);
-   c=mix(c,halo,power*edge*mix(.54,.125,night));
+   // The sky and the reflection use the same two world directions.
+   // Keep the discs legible on a low-resolution canvas. Hide the lower
+   // edge behind the ridge and let individual pixels emerge as it rises.
+   float s=dot(dir,solarDir),m=dot(dir,lunarDir);
+   float clearAir=1.-.85*weather.x;
+   float solar=clearAir*smoothstep(-.075,.122,solarDir.y);
+   float lunar=clearAir*smoothstep(-.016,.12,lunarDir.y);
+   float glow=phase*lunar*(.05+.95*night);
+   vec3 gold=mix(vec3(1.,.86,.45),vec3(1.,.58,.22),amber);
+   vec3 silver=mix(vec3(1.,.76,.49),vec3(.81,.84,1.),smoothstep(.12,.30,lunarDir.y));
+   float dusk=amber*(1.-night);
+   // The opposite horizon cools before the last strip of sunset fades.
+   float east=(1.-smoothstep(-.63,.65,s))*dusk;
+   c=mix(c,c*vec3(.69,.86,1.)+vec3(.015,.058,.18),east);
+   c=mix(c,gold,solar*.54*smoothstep(.85,.989,s));
+   c=mix(c,silver,glow*.12*smoothstep(.87,.997,m));
    if(hills.a<.97){
      float skyY=p.y*1.061;
      vec2 flow=vec2(uv.x-drift*.00165,skyY);
@@ -106,17 +116,34 @@ export const skyView=`
      vec3 cap=mix(mix(vec3(1.,.95,.79),vec3(1.,.78,.52),amber),vec3(.61,.58,.75),night);
      vec3 low=mix(mix(vec3(.89,.69,.49),vec3(.69,.30,.33),amber),vec3(.36,.31,.52),night);
      vec3 vapour=mix(low,cap,cloud.r);
+     vapour=mix(vapour,vapour*vec3(.79,.9,1.)+vec3(0.,.04,.17),east);
      float veil=cloud.a*(.95-.57*night)*smoothstep(.04,.16,skyY);
+     c=mix(c,gold,.81*solar*smoothstep(.966,.999,s));
+     c=mix(c,silver,.32*glow*smoothstep(.971,.999,m));
+     if(s>.998){
+       vec3 delta=floor((dir-solarDir)*407.4366+.5);
+       float d=length(delta);
+       float disc=max(1.-step(15.,d),.19*(1.-step(20.,d)));
+       c=mix(c,vec3(1.,.99,.82),disc*solar);
+     }
+     if(m>.998){
+       vec2 delta=floor(vec2(dot(dir,moonRight),dot(dir,moonUp))*407.4366+.5);
+       vec2 q=delta/14.;
+       float r=dot(q,q);
+       if(r<1.){
+         // The lit limb always faces the Sun, including in daylight.
+         vec3 normal=moonRight*q.x+moonUp*q.y-lunarDir*sqrt(1.-r);
+         float lit=smoothstep(-.026,.026,dot(normal,solarDir));
+         vec3 disc=mix(vec3(1.,.79,.55),vec3(1.,.97,.89),smoothstep(.11,.32,lunarDir.y));
+         if(length(delta+vec2(5.,-4.))<3.||length(delta-vec2(5.,-7.))<2.)disc*=.89;
+         c=mix(c,vec3(.18,.22,.33),night*lunar*(1.-lit)*.57);
+         c=mix(c,disc,lit*lunar*mix(.32,1.,night)*smoothstep(.001,.018,phase));
+       }
+     }
      c=mix(c,vapour,veil);
-     c=mix(c,halo,(1.-smoothstep(18.,106.,d))*power*(.81-.5*night));
-     float r=mix(20.,15.,night);
-     vec3 disc=mix(vec3(1.,.99,.82),vec3(1.,.95,.83),night);
-     if(night>.75&&(length(delta+vec2(5.,-4.))<3.||length(delta-vec2(5.,-7.))<2.))disc*=.88;
-     float core=1.-step(r,d);
-     float ring=.19*(1.-step(r+5.,d));
-     c=mix(c,disc,max(core,ring)*power*(1.-.24*veil));
    }
-   c=mix(c,halo,power*(1.-smoothstep(0.,127.,d))*(.38-.28*night));
+   c=mix(c,gold,solar*.29*smoothstep(.946,.999,s));
+   c=mix(c,silver,glow*.08*smoothstep(.961,.999,m));
    return c;
  }`;
 export function sky(uniforms){

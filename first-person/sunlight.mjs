@@ -217,13 +217,10 @@ export function sunlight(gpu,scene,eye,u){
    };
    mat.needsUpdate=true
  }
- function smoothTransition(n){
-   return Math.max(0,1-Math.abs(n-.42)*3.25)**2
- }
  function project(){
    const sun=u.sun.value,weather=u.weather.value;
    common.strength.value=(1-.83*weather.x)*(1-.52*weather.y)*(1-.69*u.night.value)*
-     (1-.96*smoothTransition(u.night.value));
+     u.beam.value;
    // Anchor the orthographic frustum to whole shadow texels while walking.
    axisX.set(sun.z,0,-sun.x).normalize();axisY.crossVectors(sun,axisX);
    const size=64/map.width;

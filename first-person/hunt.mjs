@@ -1,6 +1,6 @@
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
-import {drift,waiting} from './camp-view.mjs';
+import {drift} from './camp-view.mjs';
 import {cookingSite} from './grilling.mjs';
 
 export const world=p=>p&&({x:p.x/8,z:p.y/8});
@@ -182,7 +182,7 @@ export function hunt(view,core){
   }
   const driving=c.journey.car.driving,rest=c.journey.rest,previous=c.weather;
   core.update(dt);
-  if(waiting(rest))drift(c,previous,dt,rest);
+  if(rest?.sleep)drift(c,previous,dt,rest);
   if(!c.tutorial&&c.frontier.permit>s.permit&&c.hintTime<=0){
    s.permit=c.frontier.permit;
    notice(Districts.areas[s.permit].name+' 통행 허가를 얻었습니다.',5)

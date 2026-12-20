@@ -10,6 +10,7 @@ import {panels} from './book.mjs';
 import {controls} from './controls.mjs';
 import {breeze} from './breeze.mjs';
 import {campView} from './camp-view.mjs';
+import {skyAt,skyState} from './ephemeris.mjs';
 import {grilling} from './grilling.mjs';
 import * as ground from './land.mjs';
 
@@ -26,7 +27,8 @@ function run(){
  let last=0;
  function draw(refresh=false,dt=0){
   sync();
-  const sky=c.sun.night>.56?2:c.sun.amber>.35?1:0;
+  const {night,amber}=skyState(c);
+  const sky=night>.56?2:amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
   s.cook=c.meals.cook;
   if(s.cook){s.t+=dt;s.time+=dt}
@@ -63,7 +65,7 @@ function run(){
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
   const heading=vista.wide?-e.rotation.y:s.yaw;
-  MarshAudio.setNight(c.sun.night,c,heading);
+  MarshAudio.setNight(v.uniforms.night.value,c,heading);
   MarshAudio.setEnvironment(c,heading,ground)
  }
  function frame(now){
@@ -77,7 +79,7 @@ function run(){
  draw(true);document.querySelector('#boot').hidden=true;
  document.fonts.ready.then(()=>{ui.dirty=true});
  canvas.addEventListener('webglcontextrestored',()=>{ui.dirty=true;draw(true)});
- if(__DEBUG__)globalThis.review={v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode};
+ if(__DEBUG__)globalThis.review={v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState};
  if(!__DEBUG__||!globalThis.manualFrames)requestAnimationFrame(frame)
 }
 try{run()}catch(error){

@@ -109,6 +109,9 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
+  // p reaches 1 before nightfall. Keep the full clock for the 3D sky,
+  // including saved runs and the interpolated hour during a camp stay.
+  if(file==='daylight.js')s=patch(s,'return {height,side,p,amber:', 'return {hour:t,height,side,p,amber:');
   if(file==='weather.js')s=weather(s);
   if(file==='moontrail.js')s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer}');
   s=mealRules(file,s,patch,edit);
