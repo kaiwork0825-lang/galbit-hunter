@@ -1,0 +1,189 @@
+import {T} from '../art/hunter/voxel.mjs';
+import {clamp,obstacleBetween} from './land.mjs';
+import {skyState} from './ephemeris.mjs';
+import {filmRoll} from './film-roll.mjs';
+import {gold,ivory,paper,ink,muted} from './paint.mjs';
+
+const residents=[
+ ['오리 가족','오리 가족'],['청설모','청설모'],['물가 물총새','물총새'],
+ ['갈대숲 멧새','멧새'],['물가 청개구리','청개구리'],['기러기 떼','기러기 떼']
+];
+// Only test a subject when the shutter is pressed. Small inhabitants use
+// instances for each moving part, not a separate target or a hunting hitbox.
+function subject(v,c,s){
+ if(c.hover?.alive&&s.label)return {label:s.label,kind:c.hover.kind};
+ const p=new T.Vector3(),ndc=new T.Vector3(),m=new T.Matrix4();
+ let best=.68,subject={};
+ for(const [name,label] of residents){
+   const node=v.scene.getObjectByName(name);
+   if(!node?.visible||!node.count)continue;
+   for(let i=0;i<node.count;i+=3){
+     node.getMatrixAt(i,m);
+     p.setFromMatrixPosition(m).applyMatrix4(node.matrixWorld);
+     ndc.copy(p).project(v.eye);
+     if(ndc.z<0||ndc.z>=1)continue;
+     const r=Math.hypot(ndc.x,ndc.y*.82);
+     if(r>=best||obstacleBetween(v.eye.position,p)!==Infinity)continue;
+     best=r;subject={label,kind:label,action:node.userData.state}
+   }
+ }
+ return subject
+}
+const two=n=>String(n).padStart(2,'0');
+function caption(v,c,s){
+ const {ms,night,sunAltitude,sunYaw}=skyState(c),date=new Date(ms+9*3600000);
+ const clock=two(date.getUTCHours())+':'+two(date.getUTCMinutes());
+ const {label,kind,action}=subject(v,c,s);
+ const sky=night>.54?'밤하늘':sunAltitude<.29?sunYaw<Math.PI?'아침 햇살':'저녁노을':'한낮의 풍경';
+ const {x,y}=c.hero,place=Districts.at(x,y)?.name||c.region;
+ const direction=['북','북동','동','남동','남','남서','서','북서'][(Math.round(s.yaw*4/Math.PI)+8)%8];
+ let site=Land.location(x,y);
+ if(Math.hypot(x-162,y-410)<30)site='첫 나무다리';
+ else if(Math.hypot(x-339,y-368)<60)site='다리 동쪽 자작나무 숲';
+ else if(Math.hypot(x-c.camp.x,y-c.camp.y)<66)site='남쪽 본부';
+ else if(Crossings.at(x,y,5))site='나무다리';
+ if(site===place)site='야외';
+ const note={eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
+   cling:'나무에 매달려 쉬는 중',descend:'나무에서 내려오는 중',swim:'물 위를 헤엄치는 중',feed:'물속에서 먹이를 찾는 중',
+   flee:'물살을 가르는 중',glide:'바람을 타고 활공하는 중',fly:'날개를 펴고 나는 중'}[action];
+ return {title:label||sky,animal:kind,place,site,note,direction,
+    day:c.frontier.days+1,clock,zoom:s.zoom.toFixed(1),weather:c.weather.name}
+}
+
+export function cameraBook(v,c,s){
+ let ui;
+ const refresh=()=>{ui.dirty=true};
+ let roll,opened=false,selected=0,large=false,confirm=false,notice='',flash=-1,queued=false;
+ const load=()=>roll??=filmRoll(refresh);
+ const say=msg=>{notice=msg;refresh()};
+ let lastLens=null;
+ function take(){
+   if(!c.lens?.photo||queued||s.t-flash<.42)return;
+   load();
+   if(roll.saving||!roll.ready){say('사진첩을 준비하고 있습니다.');return}
+   if(roll.frames.length>=roll.limit){say('사진첩이 가득 찼습니다. 한 장을 비워 주세요.');return}
+   queued=true;lastLens=c.lens
+ }
+ function expose(){
+   if(!queued)return;
+   queued=false;
+   if(c.lens!==lastLens||!ui.playing)return;
+   // The canvas is valid here, before hands, HUD and the next WebGL clear.
+   const source=v.gpu.domElement;
+   const canvas=document.createElement('canvas');
+   canvas.width=source.width;canvas.height=source.height;
+   canvas.getContext('2d',{alpha:false}).drawImage(source,0,0);
+   flash=s.t;notice='사진을 담는 중';MarshAudio.grove('shutter');
+   roll.save(canvas,caption(v,c,s),say)
+ }
+ function finder(p){
+   load();
+   const {text,rect,bevel}=p,age=s.t-flash;
+   if(age<.16)rect(0,0,960,540,'rgba(19,13,14,'+.77*(1-age/.16)+')');
+   if(ui.hide)return;
+   for(const x of [34,926])for(const y of [37,503]){
+     rect(x,y,(x<480?1:-1)*33,2,'#ffefc8cc');rect(x,y,2,(y<270?1:-1)*24,'#ffefc8cc')
+   }
+   for(const x of [320,640])for(const y of [180,360]){
+     rect(x-6,y,13,1,'#fff7e570');rect(x,y-6,1,13,'#fff7e570')
+   }
+   if(!ui.touch){
+     bevel(81,24,157,28,'#211811c9',3);text('야외 사진기   × '+s.zoom.toFixed(1),159,39,14,ivory,'center',true);
+     bevel(760,24,121,28,'#211811c9',3);text('사진  '+two(roll.frames.length)+' / '+roll.limit,820,39,13,gold,'center',true);
+     bevel(247,477,466,32,'#211811d1',3);
+     text('좌클릭  촬영     휠  배율     Tab  사진첩     K  내리기',480,494,14,paper,'center',true)
+   }
+   if(notice&&(age<2.36||roll.saving||roll.frames.length>=roll.limit||!roll.ready)){
+     text(notice,480,ui.touch?91:444,15,ivory,'center',true,2)
+   }
+ }
+ function open(){
+   load();opened=true;selected=0;large=false;confirm=false;notice='';queued=false;
+   ui.buttons.length=0;MarshAudio.play('page');refresh()
+ }
+ function action(k){
+   const {frames}=roll,n=frames.length,frame=frames[selected];
+   if(roll.saving&&k==='remove')return;
+   if(k!=='remove')confirm=false;
+   if(k==='Escape'||k==='Tab'||k==='close'){
+     if(large)large=false;
+     else {opened=false;notice='';MarshAudio.play('page')}
+   }else if(k==='next'||k==='ArrowRight'||k==='KeyD')selected=Math.min(Math.max(0,n-1),selected+1);
+   else if(k==='prev'||k==='ArrowLeft'||k==='KeyA')selected=Math.max(0,selected-1);
+   else if(k==='Enter'||k==='large')large=!!frame&&!large;
+   else if(k==='download'&&frame)roll.download(frame);
+   else if(k==='remove'&&frame){
+     if(!confirm)confirm=true;
+     else{
+       confirm=false;
+       roll.remove(frame,msg=>{selected=Math.min(selected,Math.max(0,frames.length-1));say(msg)})
+     }
+   }else if(k?.startsWith('pick'))selected=Number(k.slice(4));
+   refresh()
+ }
+ function album(p){
+   const {g,bevel,rect,text,plaque,diamond}=p;
+   const {frames}=roll,n=frames.length,frame=frames[selected],photo=frame?.photo;
+   g.clearRect(0,0,960,540);ui.buttons.length=0;
+   function hit(id,x,y,w,h){ui.buttons.push({id,x,y,w,h});return id===ui.hover}
+   function button(id,x,y,w,label,on=false){
+     const hot=hit(id,x,y,w,34);
+     plaque(x,y,w,34,on||hot);text(label,x+w/2,y+18,14,on||hot?ivory:paper,'center',true,1,w-6)
+   }
+   function picture(index,x,y,w,h){
+     const img=frames[index]?.img;
+     if(img?.naturalWidth)g.drawImage(img,x,y,w,h);
+     else rect(x,y,w,h,'#281d19')
+   }
+   if(large&&photo){
+     picture(selected,0,0,960,540);hit('large',0,0,960,540);return
+   }
+   rect(0,0,960,540,'#130f13b5');
+   plaque(34,17,892,505,false,true);
+   bevel(47,30,866,479,'#423023');
+   for(let j=0;j<29;j++)rect(48,35+j*16,864,1,'#fdb95409');
+   diamond(77,63,6,gold);diamond(77,63,3,ink);
+   text('숲의 사진첩',96,63,23,gold,'left',true);
+   const count=new Set(frames.map(f=>f.photo.animal).filter(Boolean)).size;
+   text('동물 '+count+'종    ·    사진 '+n+' / '+roll.limit,819,63,15,paper,'right');
+   button('close',844,45,44,'×');
+   if(!photo){
+     bevel(73,103,815,340,'#281d18');
+     text(!roll.ready?'사진첩을 펼치는 중':'아직 담아 둔 사진이 없습니다.',480,216,21,ivory,'center',true);
+     text(ui.touch?'사진기를 열고 촬영을 눌러 보세요.':'K로 사진기를 들고 마우스 왼쪽 버튼을 누르세요.',480,272,17,gold,'center');
+     text('첫 다리 서쪽 물가에서는 어미를 따라가는 아기 오리들을 만날 수 있습니다.',480,331,15,muted,'center');
+     if(roll.warning)text(roll.warning,480,472,15,gold,'center');return
+   }
+   // Warm paper mat, brass album corners and a strip of five proofs.
+   rect(72,100,517,336,ink);rect(68,95,517,336,'#fcebc7');
+   picture(selected,78,105,496,279);
+   hit('large',78,105,496,279);
+   text(photo.title,88,407,18,'#452e21','left',true,0,259);
+   text(photo.direction+'쪽   ·   × '+photo.zoom,562,407,15,'#7b5636','right');
+   for(const x of [68,585])for(const y of [95,431])for(let i=0;i<17;i++){
+     rect(x,y+(y<200?i:-i-1),(x<200?1:-1)*(17-i),1,'#c4904b')
+   }
+   const from=clamp(selected-2,0,Math.max(0,n-5));
+   for(let i=from;i<Math.min(n,from+5);i++){
+     const x=614+(i-from)*55,y=101;
+     rect(x-2,y-2,52,34,hit('pick'+i,x-2,y-2,52,34)||i===selected?gold:ink);
+     picture(i,x,y,48,30)
+   }
+   button('prev',614,151,48,'‹');button('next',835,151,48,'›');
+   text(two(selected+1)+'  /  '+two(n),748,169,16,ivory,'center',true);
+   rect(613,209,272,1,'#97704a');
+   text(photo.place,615,236,21,gold,'left',true);
+   text(photo.site,616,267,16,ivory,'left',false,0,265);
+   text(photo.day+'일차    '+photo.clock+'    '+photo.weather,616,296,15,paper);
+   if(photo.note)text(photo.note,616,326,14,muted,'left',false,0,265);
+   button('large',615,352,267,'크게 보기');
+   button('download',615,397,158,'PNG 내려받기',true);
+   button('remove',782,397,100,confirm?'삭제 확정':'삭제');
+   rect(69,448,818,1,'#846044');
+   const tip=confirm?'이 사진을 지우려면 삭제 확정을 눌러 주세요.':notice||roll.warning||
+    (frame.unsaved?'브라우저에 저장되지 않은 사진입니다. 내려받아 보관하세요.':
+     ui.touch?'사진을 누르면 크게 볼 수 있습니다.':'←  →   사진 넘기기       Enter   크게 보기       Esc   닫기');
+   text(tip,480,475,14,confirm?gold:paper,'center')
+ }
+ return {bind(value){ui=value},load,take,expose,finder,open,action,album,get opened(){return opened}}
+}

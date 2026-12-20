@@ -7,6 +7,7 @@ export function controls(field,v,game){
  const audio=window.MarshAudio,keys=new Set(),heldWalk=new Set();
  const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
+ game.photos.bind(ui);
  const active=()=>ui.mode==='play',locked=()=>document.pointerLockElement===field;
  // Capture on the start gesture, before the opening film can outlast
  // browser activation. All interactive panels need their ordinary cursor.
@@ -55,7 +56,7 @@ export function controls(field,v,game){
  function sync(){
   ui.mute=c.muted;
   if(c.awaitDeparture)return;
-  const wanted=c.market?'market':modal()?'panel':c.paused?'menu':'play';
+  const wanted=game.photos.opened?'album':c.market?'market':modal()?'panel':c.paused?'menu':'play';
   if(ui.mode!==wanted){
    panels.hidden=wanted!=='panel';
    if(wanted==='panel'){core.ui.sync();game.lower()}
@@ -97,7 +98,10 @@ export function controls(field,v,game){
     captured=true;
    }else if(captured){
     captured=false;
-    if(active()&&!resumingWithEscape){leave=performance.now();pause()}
+    if(active()&&!resumingWithEscape){
+      leave=performance.now();
+      if(c.lens?.photo)game.lower();else pause()
+    }
    }
  });
  document.addEventListener('pointerlockerror',fallback);
@@ -111,7 +115,15 @@ export function controls(field,v,game){
    if((active()||c.meals.modal)&&/^Key[WASD]$/.test(k))heldWalk.add(k);
    // The browser can release a newly acquired lock with the same Escape
    // that dismissed a panel. Wait for that physical key to come back up.
-   if(k==='Escape'&&!ev.repeat&&(ui.mode==='panel'||ui.mode==='menu'||ui.mode==='market'))resumingWithEscape=true;
+   if(k==='Escape'&&!ev.repeat&&['panel','menu','market','album'].includes(ui.mode))resumingWithEscape=true;
+   if(ui.mode==='album'){
+    ev.preventDefault();
+    if(!ev.repeat){game.photos.action(k);sync()}
+    return
+   }
+   if(k==='Tab'&&active()&&!c.tutorial){
+    ev.preventDefault();if(!ev.repeat)command(k);return
+   }
    if(ui.mode==='market'){
     ev.preventDefault();
     if(!ev.repeat){game.stall.key(k);ui.dirty=true;sync()}
@@ -129,6 +141,7 @@ export function controls(field,v,game){
     return
    }
    if((k==='Escape'||k==='KeyP')&&performance.now()-leave<220)return;
+   if(k==='Escape'&&active()&&c.lens?.photo){game.lower();return}
    if(!active()){
     if(['Escape','KeyP','Enter'].includes(k))start();
     return
@@ -205,6 +218,10 @@ export function controls(field,v,game){
     return
    }
    if(ui.mode==='ready'){start();return}
+   if(ui.mode==='album'){
+    if(ev.button===0){game.photos.action(find(at(ev)));sync()}
+    return
+   }
    if(ui.mode==='market'){
     if(ev.button===0){game.stall.click(at(ev));ui.dirty=true;sync()}
     return

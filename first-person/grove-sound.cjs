@@ -1,0 +1,139 @@
+// Small contacts on the forest floor, waterfowl and the field camera.
+// The buffers belong to one AudioContext and are generated only on demand.
+function groveSound(right,listener,quietUntil,occupy){
+ const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
+ // Horizontal reach (m), minimum interval, peak and buffer length.
+ const sounds={
+   nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
+   hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
+   geese:[160,2.8,.045,1.81],shutter:[0,.23,.103,.34]
+ };
+ const next=Object.create(null),clips=new Map();
+ function render(name,variant){
+   const key=name+variant;
+   if(clips.has(key))return clips.get(key);
+   const clip=ctx.createBuffer(1,Math.ceil(sounds[name][3]*rate),rate),a=clip.getChannelData(0);
+   // A damped resonance, driven by a short scrape or a curved pitch pulse.
+   function grain(at,len,hz,width,gain,attack=.002,slide=0){
+     const k=floor(at*rate),n=floor(len*rate),r=exp(-PI*width/rate);
+     const q=2*r*cos(tau*hz/rate),level=Math.sqrt(1-r*r)*sin(tau*hz/rate);
+     let y0=0,y1=0,phase=0;
+     for(let i=0;i<n;i++){
+       const u=i/n;
+       let v;
+       if(width){
+         v=q*y1-r*r*y0+level*random(-1,1);
+         y0=y1;y1=v
+       }else{
+         phase+=tau*hz*(1+slide*u)/rate;v=sin(phase)
+       }
+       a[k+i]+=v*gain*min(1,i/(rate*attack))*(1-u)**3
+     }
+   }
+   // A duck's rough, short quack, a more distant goose with a second
+   // caller in the flock, or a squirrel's staccato alarm. Shape a noisy
+   // pulse through two changing resonances as the throat opens and closes.
+   function call(at,len,base,gain){
+     const far=name==='geese',alarm=name==='scold',small=name==='peep';
+     const k=floor(at*rate),n=floor(len*rate),bend=small?.41:far?.24:alarm?.18:.17;
+     const f1=alarm?1890:far?955:1160,f2=alarm?3100:far?1510:1940;
+     const r=exp(-PI*(alarm?710:far?245:330)/rate),s=exp(-PI*(far?310:520)/rate);
+     let y0=0,y1=0,z0=0,z1=0,ph=0,flutter=0,hiss=0;
+     for(let i=0;i<n;i++){
+       const u=i/n,t=i/rate,rise=u<bend;
+       const v=rise?1-(1-u/bend)**2:1-((u-bend)/(1-bend))**(far?1.5:.86);
+       const throat=sin(tau*t*(alarm?52:small?31:far?12:24)+.74*sin(37*t));
+       flutter+=.055*(random(-1,1)-flutter);hiss+=.53*(random(-1,1)-hiss);
+       const sweep=small?.87+.2*v-.07*u:far?.93+.37*v-.14*u:.94+.27*v-.29*u;
+       ph+=tau*base*(sweep+flutter*(small?.036:far?.16:alarm?.31:.46)+.018*throat)/rate;
+       const shape=sin(PI*u)**(far?.98:.68)*(1+(alarm?.31:.094)*throat);
+       if(small){
+         a[k+i]+=gain*shape*(sin(ph)+.086*sin(2*ph)+.093*hiss);
+         continue
+       }
+       const pressure=exp((cos(ph)-1)*(alarm?3.1:far?5.43:6.6))-.17;
+       const edge=far?.08*sin(2*ph+.5*throat)+.123*sin(3*ph):alarm?0:.085*sin(4*ph+1.7*flutter);
+       const breath=(alarm?.54:far?.27:.45)*hiss;
+       const pulse=pressure+edge+breath*(1+.37*sin(ph));
+       const open=.89+.16*v+.031*throat;
+       const y=(1-r)*pulse+2*r*cos(tau*f1*open/rate)*y1-r*r*y0;
+       const z=(1-s)*pulse+2*s*cos(tau*f2*open/rate)*z1-s*s*z0;
+       y0=y1;y1=y;z0=z1;z1=z;
+       a[k+i]+=gain*shape*(.87*y+(far?1.36:1.51)*z+.11*breath)
+     }
+   }
+   if(name==='nibbleNut'||name==='claw'){
+     const bite=name==='nibbleNut';
+     const beats=bite?[0,.074+random(-.01,.02),.17+random(-.02,.02)]:[0,.035];
+     for(const dt of beats){
+       const p=random(.84,1.17),g=random(.61,1);
+       grain(dt,.079,p*(bite?2360:1580),920,g,.0026);
+       grain(dt+.009,bite?.054:.123,p*(bite?1100:740),516,.71*g,.013);
+       grain(dt+.002,bite?.036:.073,p*(bite?1640:349),0,.24*g,.0017,-.19)
+     }
+   }else if(name==='dabble'){
+     grain(0,.27,675,522,1,.019);grain(.052,.366,1490,1100,.64,.072);
+     for(let i=0;i<10;i++){
+       const f=random(615,2440);
+       grain(.01+random(0,.57)**2,29/f,f,0,random(.11,.41),.0017,.31)
+     }
+   }else if(name==='shutter'){
+     // Release, curtain and a quieter spring returning into the body.
+     for(const [at,g,f] of [[0,.48,1150],[.024,1,360],[.101,.69,515],[.143,.26,870]]){
+       grain(at,.079,2010,1550,g);
+       grain(at+.004,.139,f,313,g,.004);
+       grain(at,.1,f*1.13,0,.36*g,.002,-.11)
+     }
+     grain(.06,.189,1030,291,.17,.028)
+   }else if(name==='hen')call(0,.181+variant*.024,299-variant*14,1);
+   else if(name==='scold'){
+     call(0,.121,1230,1);call(.143,.097,1140,.72);
+     if(variant===2)call(.277,.114,980,.5)
+   }else if(name==='peep'){
+     call(0,.137,2340+139*variant,1);
+     if(variant!==1)call(.17,.081,2190,.59)
+   }else{
+     call(0,.271+variant*.035,406-variant*9,1);call(.223+variant*.109,.316,302+variant*31,.54);
+     if(variant!==0)call(.916-variant*.131,.313,348,.53)
+   }
+   // Quiet, delayed returns across the water. Keep the camera close and dry.
+   if(name==='geese'||name==='peep'||name==='hen'||name==='scold'){
+     const far=name==='geese',g=far?.22:.099,d=far?3107:1265;
+     for(let i=a.length-1;i>=d;i--)a[i]+=g*a[i-d]+(i>2*d?.54*g*a[i-2*d-1]:0)
+   }
+   let peak=.001;
+   for(let i=0;i<a.length;i++)peak=max(peak,abs(a[i]));
+   for(let i=0;i<a.length;i++)a[i]/=peak;
+   clips.set(key,clip);return clip
+ }
+ return (name,x,z,gain=1)=>{
+   const s=listener(),camera=name==='shutter',far=name==='geese';
+   if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
+   const t=ctx.currentTime,[reach,wait,level]=sounds[name];
+   if(t<next[name])return;
+   let k=min(1.3,gain),pan=0;
+   if(!camera){
+     if(!s||menu||s.market||s.awaitDeparture||s.journey.busy||t<quietUntil())return;
+     const dx=x-s.hero.x/8,dz=z-s.hero.y/8,d=hypot(dx,dz);
+     if(!(d<reach))return;
+     k*=unit((reach-d)/(reach-(far?15:1.25)))**1.36*(1-.38*damp);
+     if(k<.03)return;
+     pan=(far?.66:.87)*right(dx,dz)/hypot(d,far?18:1.32);
+     if(far||name==='hen'||name==='scold')occupy(t+(far?1.7:.74))
+   }
+   next[name]=t+wait;
+   const source=ctx.createBufferSource(),amp=ctx.createGain();
+   source.buffer=render(name,camera?0:floor(random(0,3)));
+   source.playbackRate.value=camera?random(.98,1.02):random(.919,1.062);
+   amp.gain.value=level*k;
+   source.connect(amp);amp.connect(camera?volume:channel(pan,outdoors));source.start(t+.007)
+ }
+}
+
+module.exports=(s,patch)=>{
+ const voice=groveSound.toString().replaceAll('\r\n','\n');
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
+ const habitatSoundAt=`);
+ s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
+ return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>surroundings?.grove(...args),')
+};

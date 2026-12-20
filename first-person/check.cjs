@@ -88,6 +88,12 @@ async function main(){
     await require('./nature-check.cjs')({ev,key,step});
     await require('./fauna-check.cjs')(ev);
     await require('./habitat-check.cjs')(ev);
+    await page.close();
+    const grove=await open();
+    await require('./grove-check.cjs')(grove);
+    await grove.page.close();
+    const photos=await open();
+    await require('./camera-check.cjs')(photos);
     assert.deepEqual(errors,[]);
     return
   }
@@ -580,6 +586,15 @@ async function main(){
   await tap(480,460);await mobile.key('Enter');await mobile.step(.16);await tap(889,117);
   await tap(225,392);
   assert(await mobile.ev(()=>review.ui.touch&&review.s.track&&!review.c.tutorial),'touch tracking');
+  await tap(814,118);
+  assert(await mobile.ev(()=>review.c.lens?.photo),'touch camera');
+  await mobile.page.waitForFunction(()=>review.game.photos.load().ready);
+  await tap(898,194);await tap(786,358);
+  await mobile.page.waitForFunction(()=>!review.game.photos.load().saving);
+  await tap(769,47);
+  assert(await mobile.ev(()=>review.ui.mode==='album'&&review.s.ammo===5&&review.game.photos.load().frames.length===1),'touch photo album');
+  await tap(865,61);await tap(877,442);await mobile.step(.28);
+  assert(await mobile.ev(()=>review.ui.playing&&!review.c.lens),'return to field');
   await tap(841,47);assert(await mobile.ev(()=>review.c.atlas.opened),'touch map');
   await mobile.page.close();
   const marsh=await open();

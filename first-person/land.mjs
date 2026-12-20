@@ -19,6 +19,8 @@ export const scale=8,grid=.5,unit=.09;
 const fromMap=({x,y})=>({x:x/scale,z:y/scale});
 export const home=fromMap(Arrival.spawn),jeep=fromMap(Arrival.park),house=fromMap(Villagers.houses[0]);
 const scene=window.expeditionView.scene;
+// West of the tent, with the counter facing the open southern approach.
+export const stallSite={x:scene.camp.x/scale-5.75,z:scene.camp.y/scale-3};
 export const limit={west:Land.west/scale,east:Land.east/scale,north:Land.north/scale,south:Land.south/scale};
 export const size=16,tileId=(x,z)=>floor(x/size)*4096+floor(z/size);
 export const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z);
@@ -105,6 +107,7 @@ function indexBox(map,p,w,h=w,changed){
   }
 }
 const pads=new Map(),clearings=new Map(),clues=new Map();
+indexBox(clearings,{...stallSite,w:1.77,h:1.63},2);
 for(const a of scene.journey.camps){
  const {x,z}=fromMap(a);
  indexBox(pads,{x,z:z-1.9,w:5,h:5.65,fade:4,shore:2},9,9.65);
@@ -184,7 +187,8 @@ export function ground(x,z,b=bank(x,z)){
    if(d<p.fade)h=mix(h,.72,(1-smooth(0,p.fade,d))*smooth(.2,p.shore,b))
  }
  if(z>12&&z<68&&x>13&&x<62){
-   const dist=min(hypot(x-265/scale,z-221/scale),hypot(x-jeep.x,z-jeep.z));
+   const apron=max(abs(x-stallSite.x)-1.7,abs(z-stallSite.z-.54)-1.71);
+   const dist=min(hypot(x-265/scale,z-221/scale),hypot(x-jeep.x,z-jeep.z),4.75+apron);
    h=mix(h,.63,(1-smooth(4.75,7,dist))*smooth(0,1.7,b))
  }
  return h

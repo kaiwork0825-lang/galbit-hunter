@@ -23,6 +23,11 @@ module.exports=async function armoryCheck({ev,key,step,page}){
  await key('Escape');await step(.05);
  await key('b');await step(.04);
  assert(await ev(()=>review.s.findUntil>review.s.time&&review.ui.playing&&!review.c.market),'B only locates the stall');
+ assert(await ev(()=>{
+   const {c}=review,a=c.trader,b=c.camp,x=b.x/8,z=b.y/8;
+   return a.x<b.x-34&&Math.hypot((a.x-b.x)/8-2.25,(a.y-b.y)/8+.49)>8&&
+     !c.collider(x+3.05,z+1.18)&&!c.collider(a.x/8,a.y/8+2.5)
+ }),'shop west of tent, hearth and approach clear');
  await ev(()=>{
    const {c,s,step}=review;
    Object.assign(c.hero,{x:c.trader.x,y:c.trader.y+20});

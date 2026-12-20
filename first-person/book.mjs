@@ -42,7 +42,7 @@ function menu(p,v,game,ui){
   key(t,r+29,140+i*29,58);text(u,r+73,141+i*29,13,paper)
  });
  rect(l,407,592,1,'#714829');
- text('X  복귀    B  상인 찾기    V  붕대    H  안내    Z  쌍안경    Alt  음식    Enter  정산',480,392,12,paper,'center');
+ text('K 사진기   Tab 사진첩   X 복귀   B 상인   V 붕대   H 안내   Z 쌍안경   Alt 음식   Enter 정산',480,392,12,paper,'center',false,0,583);
  button(p,ui,'reset',l,431,166,45,ui.confirm?'처음부터 할까요?':'다시 시작');
  button(p,ui,'practice',l+184,431,156,45,game.c.tutorial?'연습 끝내기':'도윤과 연습');
  button(p,ui,'resume',l+358,431,232,45,'계속하기',null,true);
@@ -56,6 +56,11 @@ function fingers(p,v,game,ui){
    text(label,x,y,16,on?gold:paper,'center',true,1)
  }
  zone('menu',909,47,'메뉴',false,26);zone('map',841,47,'지도',false,26);
+ const camera=game.c.lens?.photo;
+ if(camera){
+   zone('Tab',769,47,'사진첩',false,29);
+   zone('closer',898,194,'+',false,26);zone('wider',898,260,'−',false,26)
+ }
  if(!s.aiming){
    zone('KeyN',769,47,'의뢰',false,26);zone('KeyL',697,47,'이야기',false,29);
    zone('KeyJ',905,344,'야영',false,28);
@@ -67,7 +72,10 @@ function fingers(p,v,game,ui){
      else if(meals.source)zone(lesson.drank?'KeyT':'KeyF',812,221,lesson.drank?'채우기':'마시기')
    }
    if(game.c.tutorial)zone('KeyK',888,117,'연습 끝',false,34);
-   else zone('KeyY',893,118,'안내',false,27);
+   else{
+     zone('KeyY',893,118,'안내',false,27);
+     zone('KeyK',814,118,'사진',false,27)
+   }
    if(game.c.fieldDone)zone('KeyB',701,451,'상인',false,30)
  }
  const moving=ui.stick,x=moving?.x??113,y=moving?.y??421;
@@ -76,7 +84,7 @@ function fingers(p,v,game,ui){
  zone('shift',101,291,s.aiming?'호흡':'달리기',ui.shift,35);
  if(!s.aiming){zone('KeyC',209,468,'은신',s.crouch);zone('KeyQ',225,392,'추적',s.track)}
  zone('aim',877,442,s.aiming?'해제':'조준',s.aiming,46);
- if(s.aiming)zone('fire',786,358,'사격',true,44);
+ if(s.aiming)zone('fire',786,358,camera?'촬영':'사격',true,44);
  if(s.near&&!s.aiming){
    zone('KeyE',783,454,'조사',true,37);
    ui.buttons.push({id:'KeyE',x:322,y:420,w:316,h:89})

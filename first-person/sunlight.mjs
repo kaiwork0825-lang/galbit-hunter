@@ -149,7 +149,8 @@ const combine=depth+`
    float power=strength*(1.-smoothstep(.04,.34,night))*smoothstep(.32,.98,forward);
    if(power<.002)return 0.;
    float z=texture2D(terrain,coord).x;
-   float range=min(20.,len*planes.x*planes.y/(planes.y-z*(planes.y-planes.x)));
+   float depth=len*planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
+   float range=min(20.,depth);
    vec3 origin=(sunMatrix*vec4(observer,1.)).xyz*.5+.5;
    vec3 march=(sunMatrix*vec4(ray,0.)).xyz*.5*range/float(samples);
    // Fixed screen-door sampling keeps the grain still on the pixel grid.
@@ -179,7 +180,9 @@ const combine=depth+`
          tap+=delta;
        }
        float opening=clear/float(samples);
-       shafts=visible*opening*opening*(1.-step(.99945,z))*smoothstep(.55,3.8,range);
+       // Above the canopy the bright gaps are open sky, not leaf shadows.
+       float canopy=1.-smoothstep(6.5,10.,observer.y+ray.y*depth);
+       shafts=visible*opening*opening*(1.-step(.99945,z))*smoothstep(.55,3.8,range)*canopy;
      }
    }
    return power*pow(forward,5.)*(.67*(1.-exp(-range*.10))*amount*amount+1.22*shafts);

@@ -4,6 +4,7 @@ import {drift} from './camp-view.mjs';
 import {cookingSite} from './grilling.mjs';
 import {facility,focusFacility} from './camp-use.mjs';
 import {market} from './market.mjs';
+import {cameraBook} from './camera.mjs';
 
 export const world=p=>p&&({x:p.x/8,z:p.y/8});
 export function hunt(view,core){
@@ -12,10 +13,11 @@ export function hunt(view,core){
  const sound=name=>MarshAudio.play(name),notice=core.hint;
  const animals=wildlife(view,c);
  const stall=market(c,s,core);
+ const photos=cameraBook(view,c,s);
  c.findTrader=()=>{
   if(c.tutorial)return;
   s.findUntil=s.time+28;
-  notice('남쪽 본부 모닥불 옆에 있는 태수에게 말을 걸어 보세요.',3.4)
+  notice('남쪽 본부 텐트 서쪽, 청록색 차양 아래에 태수가 있습니다.',3.4)
  };
  function loadout(){
   s.rifleId=Armory.current(c);
@@ -45,18 +47,22 @@ export function hunt(view,core){
  function lower(){
   c.lens=c.hover=c.band=null;s.aiming=false;
  }
- function pressAim(glass=false){
+ function pressAim(glass=false,photo=false){
   if(c.lens){lower();sound('rustle');return}
   if(c.approach||s.reload||c.meals.action||c.work)return;
+  if(photo){
+   if(c.tutorial)return;
+   photos.load()
+  }
   if(glass&&!Gear.rank(c,'glass')){notice('첫 관찰 의뢰를 마치거나 태수에게 쌍안경을 구입하세요.',3);return}
   if(c.tutorial&&(!c.marks.length||!Tutorial.canView(c,c.marks[0]))){notice('두 단서를 조사하고 사슴이 있는 풀밭으로 가세요.');return}
   if(c.returning)core.clearInput();
   if(c.tracking)core.key('KeyQ');
   c.reading=null;s.stowed=false;
-  c.lens={glass};s.aiming=true;
+  c.lens={glass:glass||photo,photo};s.aiming=true;
   const d=animals.sight()?.distance||22;
-  s.lens=s.zoom=glass?3+Gear.rank(c,'glass'):d<6?1.54:d<11?2.45:4;
-  sound('bolt')
+  s.lens=s.zoom=photo?1:glass?3+Gear.rank(c,'glass'):d<6?1.54:d<11?2.45:4;
+  sound(photo?'rustle':'bolt')
  }
  function reload(){
   if(c.work||s.ammo===5||s.reload||s.bolt>.35)return;
@@ -67,6 +73,7 @@ export function hunt(view,core){
     (Quests.locked(c,a)?'조사하지 않은 의뢰 단서가 남아 있어요.':''))
  }
  function shoot(){
+  if(c.lens?.photo)return photos.take();
   if(c.work||s.reload||s.bolt>0||c.hero.cool>0)return;
   if(!c.lens||s.aim<.94){if(!c.lens)notice('먼저 우클릭으로 조준하세요.',1.8);return}
   if(c.lens.glass){notice('쌍안경으로 관찰 중입니다. Z로 내려놓으세요.');return}
@@ -88,8 +95,14 @@ export function hunt(view,core){
  }
  function act(code){
   if(c.market)return stall.key(code);
+  if(photos.opened)return photos.action(code);
   if(c.work){if(['KeyE','fire','Space'].includes(code))core.key('KeyE');return}
   if(c.journey.busy||c.peril.revive||c.meals.action)return;
+  if(code==='Tab'&&!c.tutorial&&!c.approach&&!c.returning)return photos.open();
+  if(code==='KeyK'&&!c.tutorial){
+   if(c.lens&&!c.lens.photo)lower();
+   return pressAim(false,true)
+  }
   if(code==='KeyE'&&!c.near&&!c.tale.near()&&stall.nearby())return stall.open();
   if(code==='aim'||code==='KeyZ')return pressAim(code==='KeyZ'&&!!Gear.rank(c,'glass'));
   if(code==='fire'||code==='Space')return shoot();
@@ -98,7 +111,7 @@ export function hunt(view,core){
   if(code==='KeyF'&&!c.meals.source||code==='KeyU'){lower();s.stowed=!s.stowed;sound('rustle');return}
   if(code==='closer'||code==='wider'){
    const limit=c.lens?.glass?6+Gear.rank(c,'glass'):Armory.zoom(c);
-   if(s.aiming)s.lens=clamp(s.lens*(code==='closer'?1.22:1/1.22),1.3,limit);
+   if(s.aiming)s.lens=clamp(s.lens*(code==='closer'?1.22:1/1.22),c.lens?.photo?1:1.3,limit);
    return
   }
   // Unbound keys (including IME key events) must not lower the rifle.
@@ -253,6 +266,7 @@ export function hunt(view,core){
   s.meal=action&&['eat','sip','drink'].includes(action.type)?action:null;
   s.aiming=!!c.lens;s.focus=c.focus;s.time+=travelTime;
   s.aim=clamp(s.aim+dt*(s.aiming?2.73:-3.26));
+  if(c.lens||!s.aim)s.wasPhoto=!!c.lens?.photo;
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
   s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin?24:10,dt);
@@ -273,5 +287,5 @@ export function hunt(view,core){
   loadout();s.near=prompt();camera(dt)
  }
  reset();
- return {s,c,core,camera,animals,act,update,target,look,reset,sound,notice,lower,stall}
+ return {s,c,core,camera,animals,act,update,target,look,reset,sound,notice,lower,stall,photos}
 }

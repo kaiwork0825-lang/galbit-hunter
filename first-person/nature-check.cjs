@@ -81,6 +81,9 @@ module.exports=async function natureCheck({ev,key,step}){
        play(...args)
      }
    }
+   // Count only this rig. Another resident can cross the shallows
+   // during a randomly generated expedition, even with this crane aloft.
+   const population=c.marks;c.marks=[crane];
    Object.assign(crane,{x:356,y:412,flight:0,alive:true,state:'walk',vx:-1,vy:0,face:-1});
    game.animals.update(0);
    const walk=()=>{
@@ -94,6 +97,7 @@ module.exports=async function natureCheck({ev,key,step}){
    check(calls.wade>=2&&toes.some(p=>p.z>=20&&p.w>0&&p.w<1)&&hand.z===20,'wading and independent wakes');
    const wading=calls.wade;
    crane.x=356;crane.flight=10;walk();
+   c.marks=population;
    check(calls.wade===wading,'airborne crane stays quiet');
    // Advance the game effects without a full GPU draw for every step.
    const paint=v.paint;
@@ -121,6 +125,7 @@ module.exports=async function natureCheck({ev,key,step}){
    visit(244,509);view(.24,44);
    check(!frogs.visible,'daytime shelter');
    const deer=c.marks.find(a=>a.kind==='deer');
+   c.marks=[deer];
    Object.assign(deer,{uid:'nature.deer',x:244,y:480,flight:0,warning:0,alive:true,face:1,
      state:'graze',activity:'forage',phase:0});
    game.animals.update(0);advance(56);
@@ -137,6 +142,7 @@ module.exports=async function natureCheck({ev,key,step}){
    const still=calls.hoof;
    deer.state='idle';advance(8);
    check(calls.hoof===still,'hoof sounds cease at rest');
+   c.marks=population;
    draw(true);check(!gl.getError(),'water and air WebGL');
    return {shoalMetres,changed,edges,calls}
  });

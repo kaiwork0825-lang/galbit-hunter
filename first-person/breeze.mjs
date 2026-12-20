@@ -7,6 +7,9 @@ import {kingfisher} from './kingfisher.mjs';
 import {risingFish} from './rising-fish.mjs';
 import {forestFloor} from './forest-floor.mjs';
 import {frogs} from './frogs.mjs';
+import {duckFamily} from './duck-family.mjs';
+import {squirrel} from './squirrel.mjs';
+import {flyway} from './flyway.mjs';
 import {skyState} from './ephemeris.mjs';
 import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,bank,wet,hash,atan2,deck,track,snowy} from './land.mjs';
 
@@ -26,7 +29,7 @@ export function breeze(view,game){
    ghost.position.set(x,y,z);ghost.rotation.set(rx,ry,rz);ghost.scale.set(w,h,b);
    ghost.updateMatrix();m.setMatrixAt(m.count,ghost.matrix);m.setColorAt(m.count++,color.setHex(c))
  }
- const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(56),sparks=swarm(33);
+ const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(132),sparks=swarm(33);
  const spray=swarm(256,.63),cloud=swarm(64,.123),rain=swarm(880,.43),snow=swarm(760,.89);
  const swarms=[leaves,dust,cinders,birds,sparks,spray,cloud,rain,snow];
  const droplets=swarm(36,.64);
@@ -175,7 +178,10 @@ export function breeze(view,game){
    }
  }
  const wakes=view.uniforms.wakes.value;
- let last=null,seen=0,foot=null,hand=null,nextWake=0;
+ const emit=(...args)=>MarshAudio.grove(...args);
+ const skein=flyway(game,birds,cube,emit);
+ const family=duckFamily(view,game,emit),nuts=squirrel(view,game,emit);
+ let last=null,foot=null,hand=null,nextWake=0;
  const brushed=view.uniforms.brushed.value;
  let bx,bz,stroke=0;
  function brushGrass(t){
@@ -229,7 +235,6 @@ export function breeze(view,game){
  function update(weather){
   const t=s.time;
   brushGrass(t);
-  if(last!==null&&t<last){seen=0}
   last=t;
   const night=view.mode===2;
   for(const m of swarms)m.count=0;
@@ -289,20 +294,10 @@ export function breeze(view,game){
    const x=house.x+1.92+q*(1.92+.46*sin(.78*t+3*q)),z=house.z-2.41+q*.66;
    cube(cinders,x,6.17+q*4.71,z,w,w*.89,w,night?0xb8afad:0xfde5bb,.02,q*1.3,0)
   }
-  // A distant flock passes the open patch of sky over the fork.
-  const window=(t+4.3)%41;
-  if(window<13.4&&!night&&lodgeRange<65){
-    if(window>4.7&&window<5.1&&t-seen>16&&lodgeRange<38){game.sound('wings');seen=t}
-    for(let i=0;i<7;i++){
-     const k=Math.ceil(i/2),m=i%2?1:-1,phase=t*6.5+1.44*i;
-     const x=house.x+window*4.8-30-k*1.94,y=11.45+.24*sin(phase*.45)+i*.12,z=house.z+2.72*k*m;
-     cube(birds,x,y,z,.67,.112,.21,0x35272c);
-     for(const sign of [-1,1]){
-      const flap=sin(phase)*.81;
-      cube(birds,x-.08,y+.245*sin(flap),z+sign*.289,.32,.113,.623,0x37282a,-flap*sign,0,0);
-      cube(birds,x-.25,y+.423*sin(flap)-.066,z+sign*.691,.226,.085,.369,0x36272b,sign*(.4-flap),0,.2)
-     }
-    }
+  skein(t);
+  if(weather){
+    family(t,darkness,weather.rain);
+    nuts(t,darkness,weather.rain)
   }
   if(s.flash){
    const {point,hit}=s.flash,q=(t-s.flash.time)/.39;

@@ -16,7 +16,7 @@ import * as ground from './land.mjs';
 
 function run(){
  const core=window.expeditionView,c=core.scene;
- c.trader={name:'태수',x:c.camp.x+3.05*8,y:c.camp.y+1.18*8};
+ c.trader={name:'태수',x:ground.stallSite.x*8,y:ground.stallSite.z*8};
  const field=document.querySelector('#field'),canvas=document.querySelector('#world');
  const v=renderer(canvas),vista=campView(v);
  marsh(v);
@@ -41,11 +41,14 @@ function run(){
    village(dt);game.animals.update(dt);
    if(!vista.wide)game.target();
    const weather=vista.sky(c.weather);
-   air(weather);trail(vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
+   air(weather);trail(c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
-   if(!vista.wide&&!c.conversation.active)weapon(s);
+   if(c.lens?.photo)game.photos.expose();
+   else if(!vista.wide&&!c.conversation.active)weapon(s);
   }
-  if(ui.mode==='market'){
+  if(ui.mode==='album'){
+   game.photos.album(p)
+  }else if(ui.mode==='market'){
    game.stall.draw(p,ui)
   }else if(ui.mode==='panel'){
    p.g.clearRect(0,0,960,540);

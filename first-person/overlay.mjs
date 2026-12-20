@@ -93,6 +93,8 @@ export function overlay(p,v,game,ui){
  }
 
  if(ui.mode!=='play')return;
+ if(c.lens?.photo){game.photos.finder(p);return}
+ if(s.wasPhoto&&s.aim>.05)return;
  if(c.work){
   game.core.render();
   g.drawImage(document.getElementById('game'),0,0,960,540);return
@@ -147,7 +149,7 @@ export function overlay(p,v,game,ui){
   bevel(743,16,201,48,'#211615d6');
   text(c.region,756,31,13,gold,'left',true);
   text(period+' · '+c.weather.name,930,31,12,paper,'right');
-  text(c.tutorial?'K  연습 건너뛰기':'M 지도    N 의뢰    L 이야기',843,51,12,paper,'center');
+  text(c.tutorial?'K  연습 건너뛰기':'M 지도   N 의뢰   L 이야기   K 사진',843,51,12,paper,'center',false,0,189);
   if(!s.stowed&&s.down<.9)rounds(p,s,832,489);
   if(s.stamina<.99||s.run>.1)bar(24,515,151,s.stamina,s.tired?red:gold);
   if(s.track||s.crouch||c.returning){
