@@ -1,3 +1,4 @@
+import {pressbook} from './pressbook.mjs';
 import {notching} from './notching.mjs';
 import {flask} from './refill.mjs';
 import {firstAid} from './bandage.mjs';
@@ -52,10 +53,32 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
  grip.scale.x=side;cup.scale.x=-side;
  const up=V(0,1,0),axis=V();
  const clenched=V(.021*side,-.047,.003),openWrist=V(.018*side,-.033,.036);
+ // Thumb in front of a thin sheet, index and middle fingers behind.
+ // Keep this grip separate from the knife fist and cupped hands.
+ let pinch;
+ function holdEdge(){
+   pinch=group(palm,'종이를 잡는 엄지와 검지');
+   const h=vox(pinch,'가죽 손등과 손가락',0,0,0,.0038);
+   h.b(-6,-12,-7,10,9,5,edge,4).b(-6,-10,-6,10,8,6,leather,3)
+    .b(2,-8,5,9,4,7,'83472b',2).b(5,-7,7,7,3,8,'a86438');
+   for(let j=0;j<4;j++){
+     const x=-9-j*2,y=-10+j*5;
+     h.b(x,y,-7,4,y+5,-2,edge,1).b(x,y+1,-7,4,y+5,-3,leather,1);
+     h.b(x-3,y,-6,x+3,y+5,-2,shade,1).b(x-4,y+1,-6,x+3,y+5,-2,skin,1);
+   }
+   h.b(-7,-5,3,6,3,8,edge,2).b(-8,-4,4,4,3,9,'7f4229',2);
+   h.b(-12,-3,3,-4,4,9,shade,1).b(-15,-2,3,-9,5,8,shade,2)
+    .b(-12,-2,5,-5,4,10,skin,2).b(-15,-2,4,-9,5,9,skin,2)
+    .b(-14,0,8,-10,4,10,light,1).b(-10,3,7,-6,4,9,light,1).build();
+   pinch.scale.x=side
+ }
  function place(position,rotation,closed=false){
   palm.visible=sleeve.visible=true;
   palm.position.copy(position);palm.quaternion.copy(rotation);
-  grip.visible=closed;cup.visible=!closed;
+  const thin=closed==='edge';
+  if(thin&&!pinch)holdEdge();
+  if(pinch)pinch.visible=thin;
+  grip.visible=!!closed&&!thin;cup.visible=!closed;
   sleeve.position.copy(closed?clenched:openWrist).applyQuaternion(rotation).add(position);
   axis.subVectors(sleeve.position,elbow);
   sleeve.scale.y=clamp(axis.length()/.255,.92,2.5);
@@ -68,7 +91,7 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
 export function hands(scene){
  const root=group(scene,'Field hands'),left=arm(root,-1),right=arm(root,1);
  const food=group(root,'Provisions'),items=provisions(food);
- let aid,refill,measure;
+ let aid,refill,measure,sample;
  const work=group(root,'Leatherwork'),dress=dressing(work,left,right);
  const pos=V(),q=new T.Quaternion(),euler=new T.Euler();
  const stream=group(root,'Drinking stream'),cube=new T.BoxGeometry();
@@ -207,7 +230,7 @@ export function hands(scene){
   work.visible=!!s.skin;
   stream.visible=false;
   food.visible=!s.skin&&!!(a||s.fill);
-  if(!(root.visible=work.visible||food.visible||!!s.wrap||!!note))return false;
+  if(!(root.visible=work.visible||food.visible||!!s.wrap||!!note||!!s.specimen))return false;
   left.rest();right.rest();
   if(s.fill)refill??=flask(root,left,right);
   refill?.draw(s.fill,food,items);
@@ -215,7 +238,9 @@ export function hands(scene){
   aid?.wrap(s.wrap,s.t);
   if(note)measure??=notching(root,left,right);
   measure?.(note);
-  if(s.fill||s.wrap||note){
+  if(s.specimen)sample??=pressbook(root,left,right);
+  sample?.(!note&&s.specimen,s);
+  if(s.fill||s.wrap||note||s.specimen){
     for(const dot of droplets)dot.visible=false;
     return true
   }

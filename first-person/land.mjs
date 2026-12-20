@@ -232,7 +232,7 @@ export function refreshClues(){
  // The full list belongs to the simulation. Only its next stamp is visible.
  for(const route of [...Requests.tickets(scene),scene.quest]){
    for(const p of route?.sites||[]){
-     if(['print','grass','soil','fur','branch','feather','bark'].includes(p.type))reserveSite(p,1.18,1.18,0)
+     if(['print','grass','soil','fur','branch','feather','bark','feed','scat'].includes(p.type))reserveSite(p,1.18,1.18,0)
    }
  }
  const dirty=changed;changed=null;

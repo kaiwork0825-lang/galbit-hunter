@@ -39,7 +39,7 @@ export function fieldSites(view,s,kit){
    let site=live.get(key);
    if(!site){
      if(d2>(87*8)**2)return;
-     if(art==='bed'||art==='herb')reserveSite(p,art==='herb'?1.3:2.6);
+     if(art==='bed')reserveSite(p,2.6);
      const node=group(view.scene,name),b=new Blocks(node,view.material,name,0),bodies=[];
      const block=body=>{obstacle.push(body);bodies.push(body)};
      const update=build(b,p,art,kind,kit,block,view.touchWater);
@@ -75,7 +75,6 @@ export function fieldSites(view,s,kit){
      const job=Requests.job(s,ticket);
      for(const p of ticket.sites){
        if(p.type==='bed')place(p,'bed',p.sign,job.kind);
-       if(!p.found&&job.type==='plant'&&p.type==='feed')place(p,'herb',p.sign,job.kind)
      }
    }
  }
@@ -226,16 +225,6 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
  case 'scrape':return boundaryTree(fenSigns(b,x,z,r,post));
  case 'water':return splashStones(b,x,z,r);
  case 'cache':return foodCache(fenSigns(b,x,z,r,post));
- case 'herb': {
-   for(let i=0;i<17;i++){
-     at((r()-.5)*.981,(r()-.5)*.811,r()*6);
-     const h=.16+r()*.456;
-     box(0,-.061,0,.041,h+.071,.043,0x5d7232,GRASS,.03);
-     box(.072,h*.672,0,.184,.091,.062,0x8d9f43,GRASS,.051);
-     box(0,h,0,.116,.176,.111,kind==='pheasant'?0xe9ad39:0xc0bd62,GRASS,.063)
-   }
-   break
- }
  case 'pack':return packTrail(b,x,z,r);
  case 'drift':return snowTrack(b,x,z,r);
  case 'drink':return drinkingPool(fenSigns(b,x,z,r,post),touchWater);

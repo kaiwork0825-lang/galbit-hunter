@@ -110,6 +110,10 @@ export function overlay(p,v,game,ui){
    return
  }
  if(s.meal||c.meals.action?.type==='bandage')return;
+ if((s.specimen?.ready||s.recordBanner&&!c.reading&&!s.near)&&!c.saveError&&!c.threat?.alive){
+   if(c.hintTime>0)message(s.recordBanner?.line||c.alert,mobile?142:113,gold);
+   return
+ }
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
  const note=slipState(c,s);
  if(__DEBUG__)v.lastSlip=note;
