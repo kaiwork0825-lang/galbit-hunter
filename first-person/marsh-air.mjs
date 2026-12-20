@@ -1,5 +1,5 @@
 import {T} from '../art/hunter/voxel.mjs';
-import {bank,hash,height,max,noise,round,smooth,snowy} from './land.mjs';
+import {bank,hash,height,max,noise,round,smooth,snowy,track,protectedSite,hypot} from './land.mjs';
 
 // Local billows are rooted in real water cells. The small noise tile
 // advects through each bank of mist, independent of the camera rotation.
@@ -87,58 +87,104 @@ function mist(view){
  }
 }
 
-// A colony belongs to one stretch of bank. A disturbed colony goes
-// quiet near the hunter's feet. Individual pulses resume out of sync.
+// Keep disturbances where they happened. The camera can move away
+// or turn back while the glow is still returning to a bank.
 function fireflies(view,game){
  const u=view.uniforms;
- const g=new T.BufferGeometry(),sites=new T.BufferAttribute(new Float32Array(13*13*4*3),3);
- g.setAttribute('position',sites);
- const activity={value:0},alarm={value:0};
+ const patchSize=5;
+ const g=new T.BufferGeometry(),sites=new T.BufferAttribute(new Float32Array(13*13*patchSize*3),3);
+ const rhythms=new T.BufferAttribute(new Float32Array(sites.count*2),2);
+ g.setAttribute('position',sites);g.setAttribute('rhythm',rhythms);
+ const activity={value:0},eddies=Array.from({length:12},()=>new T.Vector4(0,0,-100,0));
  const mat=new T.ShaderMaterial({
-   uniforms:{...u,activity,alarm},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   uniforms:{...u,activity,eddies:{value:eddies}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
    vertexShader:`
-     uniform float clock,mirror,activity,alarm;
+     attribute vec2 rhythm;
+     uniform float clock,mirror,activity,drift;
+     uniform vec4 eddies[12];
      uniform vec2 viewport;
-     varying float glow,core;
+     varying float glow,core,hue;
      void main(){
-       float id=position.y*79.+position.x*3.23+position.z*.74;
-       float t=clock*(.82+.24*sin(id*3.))+id;
-       vec3 world=position+vec3(.55*sin(.85*t)+.18*sin(2.13*t),
-         .24*cos(1.32*t)+.046*sin(t*3.1),.43*cos(.67*t)+.23*sin(1.54*t));
+       float id=rhythm.x,patchPhase=rhythm.y;
+       float t=clock*(.78+.38*id)+id*23.;
+       float gust=position.x*.63+position.z*.21-clock*1.33-drift*.94;
+       vec3 world=position+vec3(.43*sin(.85*t)+.15*sin(2.13*t)+.061*sin(gust),
+         .21*cos(1.32*t)+.044*sin(t*3.1),.37*cos(.67*t)+.19*sin(1.54*t));
+       float dim=0.;
+       vec2 dodge=vec2(0.);
+       for(int i=0;i<12;i++){
+         vec4 wave=eddies[i];
+         float age=clock-wave.z;
+         if(age<0.||age>4.6)continue;
+         vec2 gap=position.xz-wave.xy;
+         float r=length(gap);
+         if(r>=wave.w)continue;
+         float dt=age-r*(i==0?.086:.16)-.12*id;
+         float strength=1.-smoothstep(.28,1.,r/wave.w);
+         float flee=strength*smoothstep(0.,.29,dt);
+         float settle=(i==0?2.68:1.42)+.61*id;
+         dim=max(dim,flee*(1.-smoothstep(.4,settle,dt)));
+         dodge+=gap/max(.16,r)*flee*(1.-smoothstep(.31,settle+.27,dt));
+       }
+       world.xz+=dodge*.76/(1.+length(dodge));
+       world.y+=dim*(.17+.26*id);
        float d=length(world-cameraPosition);
-       float pulse=smoothstep(.12,.93,sin(t*2.5+.77*sin(1.2*t)));
-       float fade=smoothstep(.67,1.91+alarm,d)*(1.-smoothstep(11.,18.,d));
-       glow=activity*fade*(.046+.94*pulse)*(.8+.2*sin(.83*t));
+       // The bank pulses together loosely. Each insect's own rhythm
+       // overtakes it and falls back, with an occasional fainter reply.
+       float cycle=clock*(1.71+.49*patchPhase)+patchPhase*25.;
+       float beat=cycle+id*4.6+.88*sin(.63*t);
+       float pulse=smoothstep(-.58,.95,sin(beat));
+       float reply=.19*smoothstep(.37,.99,sin(beat-2.6))*(.5+.5*cos(t));
+       float fade=smoothstep(.76,2.05,d)*(1.-smoothstep(10.,17.,d));
+       glow=activity*fade*(.013+.94*pulse+reply)*(.84+.16*sin(.83*t))*(1.-.95*dim);
+       hue=id;
        gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
        float px=viewport.y*(1.-mirror*.5)*projectionMatrix[1][1]/max(2.,d);
-       gl_PointSize=clamp(px*.19,7.,35.);
-       core=clamp(px*.014,1.24,4.)/gl_PointSize;
+       gl_PointSize=clamp(px*.174,8.,33.);
+       core=clamp(px*.014,1.48,3.6)/gl_PointSize;
      }`,
    fragmentShader:`
-     varying float glow,core;
+     varying float glow,core,hue;
      void main(){
        vec2 p=abs(gl_PointCoord-.5);
-       float point=1.-smoothstep(.3*core,.72*core,max(p.x,p.y));
+       float point=1.-smoothstep(.14*core,.84*core,max(p.x,p.y));
        float halo=max(0.,1.-length(p)*2.);
-       vec3 light=vec3(1.,1.,.58)*point+vec3(.47,.59,.08)*halo*halo*halo;
+       vec3 tint=mix(vec3(.63,1.,.27),vec3(1.,.88,.22),hue);
+       vec3 light=mix(tint,vec3(1.,1.,.73),.46)*point+tint*.43*halo*halo*sqrt(halo);
        gl_FragColor=vec4(light,glow);
      }`
  });
  const swarm=new T.Points(g,mat);
  swarm.name='갈대밭 반딧불이';swarm.frustumCulled=false;swarm.renderOrder=3;
  view.scene.add(swarm);
- let cx,cz,shots=0,startled=-10;
+ let cx,cz,shots=0,last=-1,px,pz,step=0,pass=0,next=0;
  return ({x,z},t)=>{
    const {s}=game;
-   if(s.shots>shots)startled=t;
-   if(s.shots<shots||t<startled)startled=-10;
+   const cut=t<last||t-last>.4||shots>s.shots;
+   if(cut){
+     for(const a of eddies)a.z=-100;
+     next=t;px=pz=undefined
+   }
+   if(!cut&&s.shots>shots)eddies[0].set(s.x,s.z,t,13.5);
+   last=t;
    shots=s.shots;
-   const fright=smooth(3,.07,t-startled);
-   alarm.value=s.walk+2*s.run+5*fright;
    activity.value=smooth(.28,.91,u.night.value)*(1-.81*s.aim)*
      (1-smooth(.08,.58,u.rainfall.value+u.dampness.value.y+.35*u.weather.value.z));
    swarm.visible=activity.value>.01;
-   if(!swarm.visible)return;
+   if(!swarm.visible){px=pz=undefined;return}
+   const travel=hypot(s.x-px,s.z-pz);
+   if(px===undefined||travel>.94){
+     if(px!==undefined&&travel<3.5){
+       const radius=s.track||s.crouch?1.51:2.93+1.26*s.run;
+       eddies[1+(step++%5)].set(s.x,s.z,t,radius)
+     }
+     px=s.x;pz=s.z
+   }
+   if(t>=next){
+     next=t+.47;
+     for(const a of u.passers.value)if(a.w>.08)
+       eddies[6+(pass++%6)].set(a.x,a.y,t,1.32+2.2*a.w)
+   }
    const i=round(x/4),j=round(z/4);
    if(i===cx&&j===cz)return;
    cx=i;cz=j;let count=0;
@@ -146,13 +192,17 @@ function fireflies(view,game){
      const px=a*4+3*hash(a,b+34)-1.5,pz=b*4+3*hash(b,a+51)-1.5;
      const d=bank(px,pz);
      if(d< -1.8||d>4.8||snowy(Land.region(px*8,pz*8),px,pz))continue;
-     const n=d<1.75?4:1;
+     const n=d<2.15?patchSize:2;
      for(let k=0;k<n;k++){
        const fx=px+hash(a+k*13,b)*2.9-1.45,fz=pz+hash(b+k*33,a)*2.9-1.45;
-       sites.setXYZ(count++,fx,max(0,height(fx,fz))+.50+hash(a+k,b+87)*.83,fz)
+       const shore=bank(fx,fz);
+       if(shore< -2.05||shore>4.6||protectedSite(fx,fz,false))continue;
+       if(shore>.35&&(track(fx,fz)<1.12||noise(fx*.31+3,fz*.31)+.74*noise(fx*.82,fz*.82)<.64))continue;
+       sites.setXYZ(count,fx,max(0,height(fx,fz))+.50+hash(a+k,b+87)*.83,fz);
+       rhythms.setXY(count++,hash(a+73*k,b+117),hash(a+22,b+3))
      }
    }
-   g.setDrawRange(0,count);sites.needsUpdate=true
+   g.setDrawRange(0,count);sites.needsUpdate=rhythms.needsUpdate=true
  }
 }
 

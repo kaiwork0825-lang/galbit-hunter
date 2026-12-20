@@ -26,7 +26,7 @@ function flock(birds,seed){
    const b=birds[i];
    b.phase=hash(round(b.x*8),round(b.z*8))*tau;
    b.yaw??=b.phase;
-   b.facing=b.yaw;
+   b.facing=b.yaw;b.sang=-10;
    b.lag=i*.105+.045*sin(b.phase)+.045
  }
  return {birds,seed,x:birds[0].x,z:birds[0].z,travel:0,away:false,heading:0}
@@ -57,7 +57,7 @@ function foragers(i,j){
 export function reedBirds(view,game){
  const {s,c}=game,rails=bridgeFlocks();
  let patches=new Map();
- const parts=27;
+ const parts=28;
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts*18);
  mesh.name='갈대숲 멧새';mesh.frustumCulled=false;mesh.count=0;
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);view.scene.add(mesh);
@@ -77,7 +77,10 @@ export function reedBirds(view,game){
  function paint(b,x,y,z,k,t,fly,banking,climb){
    const p=b.phase,u=(t*(.31+.05*sin(p))+p)%1;
    const hop=sin(PI*clamp((u-.35)/.074))*(1-fly);
-   const peck=sin(PI*clamp((u-.64)/.11))*(1-fly);
+   const age=t-b.sang;
+   const note=(o,l)=>sin(PI*clamp((age-o)/l));
+   const singing=age>=0&&age<.5?(note(0,.119)+note(.142,.194)+note(.386,.084))*(1-fly):0;
+   const peck=sin(PI*clamp((u-.64)/.11))*(1-fly)*(1-singing);
    const stroke=t*(43+4*cos(p))+p,beat=sin(stroke);
    const roll=banking*fly,bob=hop*(b.perched?.031:.092)+.002*sin(t*4+p);
    const stride=(b.perched?.018:.095)*hop;
@@ -101,11 +104,12 @@ export function reedBirds(view,game){
    box(0,.008,-.092,.056+.028*fly,.019,.109,dark,.18+.15*sin(t*5+p));
    box(0,.021,-.083,.043,.012,.096,wing,.18);
    const look=(smooth(-.22,.2,sin(t*2.1+p))-.5)*1.46*(1-fly);
-   part(0,.046-.031*peck,.053+.018*peck,.64*peck+.26*fly,look);
+   part(0,.046-.031*peck+.006*singing,.053+.018*peck,.64*peck+.26*fly-.19*singing,look);
    box(0,0,0,.077,.068,.075,0xe8cc9d);
    box(0,.025,-.004,.079,.032,.077,0x99461f);
    box(0,-.021,.035,.035,.032,.014,dark);
-   box(0,.003,.052,.028,.019,.034,0x362b29);
+   box(0,.007,.052,.028,.011,.034,0x362b29);
+   box(0,-.002-.008*singing,.05,.024,.009,.03,0x67442e,.39*singing);
    for(const sign of [-1,1]){
      box(sign*.039,.004,.003,.008,.015,.063,dark);
      box(sign*.043,.007,.021,.009,.017,.016,0x150f18);
@@ -124,7 +128,7 @@ export function reedBirds(view,game){
        -.018,.074,.009,.016,0xc48c51,0,0,tip)
    }
  }
- let prevX,prevZ,last=-1,shots=0,quiet=-1,cell;
+ let prevX,prevZ,last=-1,shots=0,quiet=-1,cell,listen=0,nextSong=0;
  function update(f,t,dt,shot,light){
    if(hypot(f.x-s.x,f.z-s.z)>31)return;
    let range=Infinity;
@@ -134,20 +138,31 @@ export function reedBirds(view,game){
      f.until=t+9+f.seed*9;
      if(!f.away){
        if(f.travel===0)f.heading=atan2(f.x-s.x,f.z-s.z);
-       if(f.travel<.4&&range<9&&t>=quiet&&!c.awaitDeparture&&!c.journey.busy){
-         game.sound('wings');quiet=t+3
-       }
+       f.audible=f.travel<.4&&range<9&&t>=quiet&&!c.awaitDeparture&&!c.journey.busy;
+       if(f.audible)quiet=t+2.25;
        f.away=true
      }
    }else if(f.away&&t>f.until&&range>(s.track||s.crouch?2.4:4.7))f.away=false;
+   const previous=f.travel;
    f.travel=clamp(f.travel+(f.away?dt:-dt*.82),0,3.72);
    if(!light||f.travel>=3.72)return;
+   if(!c.awaitDeparture&&!c.journey.busy&&!f.away&&f.travel===0&&t>nextSong&&listen>1.42&&range<7&&light>.49){
+     const b=f.birds.reduce((p,q)=>hypot(q.x-s.x,q.z-s.z)<hypot(p.x-s.x,p.z-s.z)?q:p);
+     b.sang=t;nextSong=t+11+9*f.seed;
+     MarshAudio.habitat('bunting',b.x,b.z)
+   }
    for(const b of f.birds){
      const u=clamp((f.travel-b.lag)/3.4),fly=smooth(0,.053,u);
      const turn=f.heading+.29*sin(b.phase)+.27*sin(4*u+b.phase);
      const flight=18*u*(.75+.25*smooth(0,.29,u));
      const x=b.x+flight*sin(turn);
      const z=b.z+flight*cos(turn);
+     if(f.away&&f.audible&&dt>0&&dt<.25&&f.travel<1.46){
+       const a=f.travel-b.lag;
+       if(a>=0&&previous-b.lag<0)MarshAudio.habitat('flutter',x,z,.97);
+       else if(a>.12&&Math.floor(a*6.7)>Math.floor((previous-b.lag)*6.7))
+         MarshAudio.habitat('flutter',x,z,.72*smooth(1.4,.2,a))
+     }
      const y=b.y+4.2*(1-(1-u)**4)+u*(1.6+sin(b.phase))+fly*.32*sin(8*u+b.phase);
      const d=hypot(x-view.eye.position.x,y-view.eye.position.y,z-view.eye.position.z);
      const k=light*smooth(24,15,d)*smooth(.44,1.2,d)*smooth(1,.67,u)*(1+.075*cos(b.phase));
@@ -162,9 +177,11 @@ export function reedBirds(view,game){
    const t=s.time,reset=t<last||last<0||hypot(s.x-prevX,s.z-prevZ)>8;
    const dt=reset?0:t-last,shot=!reset&&s.shots>shots;
    if(reset){
-     patches.clear();cell=null;quiet=t+.16;
-     for(const f of rails){f.travel=0;f.away=false}
+     patches.clear();cell=null;quiet=t+.16;nextSong=t;listen=0;
+     for(const f of rails){f.travel=0;f.away=false;for(const b of f.birds)b.sang=-10}
    }
+   if(shot)nextSong=t+11;
+   listen=shot||reset||s.walk>.2||dt>.25||hypot(s.x-prevX,s.z-prevZ)>.032?0:listen+dt;
    last=t;shots=s.shots;prevX=s.x;prevZ=s.z;
    const x=floor(s.x/19),z=floor(s.z/19);
    if(cell!==x*4096+z){

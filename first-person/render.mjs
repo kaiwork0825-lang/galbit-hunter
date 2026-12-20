@@ -271,6 +271,10 @@ export function renderer(canvas){
    const v=Math.tan(camera.fov*PI/360);
    uniforms.windowSize.value.set(v*16/9,v)
  }
+ // Briefly follow a nearby dive at a higher cadence. A stationary
+ // observer still reuses the water reflection between disturbances.
+ let movement=-10;
+ function waterMotion(t){movement=t}
  function paint(t,refresh=false,weather){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
@@ -288,7 +292,7 @@ export function renderer(canvas){
    sunPass.project();
    const moved=abs(eye.rotation.x-mirror.rotation.x*-1)+abs(eye.rotation.y-mirror.rotation.y)>.006||
     abs(eye.position.x-mirror.position.x)+abs(eye.position.z-mirror.position.z)>.04||abs(eye.position.y+mirror.position.y)>.04;
-   if(refresh||previous<0||moved||abs(eye.fov-mirror.fov)>.1||t-previous>.15){
+   if(refresh||previous<0||moved||abs(eye.fov-mirror.fov)>.1||t-previous>(t>=movement&&t-movement<.66?.04:.15)){
      previous=t;mirror.fov=eye.fov;mirror.updateProjectionMatrix();
      mirror.position.copy(eye.position);mirror.position.y*=-1;mirror.rotation.set(-eye.rotation.x,eye.rotation.y,0,'YXZ');
      prepare(mirror);water.visible=false;uniforms.mirror.value=1;
@@ -300,5 +304,5 @@ export function renderer(canvas){
    prepare(eye);sunPass.present()
  }
  light(0);qualityMode(1);
- return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,paint,get quality(){return quality},get mode(){return mode}}
+ return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,waterMotion,paint,get quality(){return quality},get mode(){return mode}}
 }

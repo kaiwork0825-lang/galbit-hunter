@@ -3,6 +3,9 @@ import {marshAir} from './marsh-air.mjs';
 import {reedBirds} from './reed-birds.mjs';
 import {meadow} from './meadow.mjs';
 import {throughfall} from './throughfall.mjs';
+import {kingfisher} from './kingfisher.mjs';
+import {risingFish} from './rising-fish.mjs';
+import {forestFloor} from './forest-floor.mjs';
 import {frogs} from './frogs.mjs';
 import {skyState} from './ephemeris.mjs';
 import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,bank,wet,hash,atan2,deck,track,snowy} from './land.mjs';
@@ -49,16 +52,27 @@ export function breeze(view,game){
    if((cue==='snuffle'||cue==='grunt'||cue==='bark')&&size>.38&&y>.09)
      puff(x,y,z,yaw,size)
  };
+ // Share the four wildlife rings, leaving the first four for the hunter.
+ function impact(x,z,k,sound){
+   const waves=view.uniforms.impulses.value;
+   let slot=4;
+   for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
+   waves[slot].set(x,z,s.time,k);
+   if(sound){
+     splash(x,z,k);
+     MarshAudio.habitat(sound,x,z,k+.37)
+   }else game.animals.onSplash(x,z,k)
+ }
  const riverFrogs=frogs(view,game,{
-   call:(x,z,variant)=>MarshAudio.frog(x,z,variant),
-   land(x,z,k){
-     const waves=view.uniforms.impulses.value;
-     let slot=4;
-     for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
-     waves[slot].set(x,z,s.time,k);
-     game.animals.onSplash(x,z,k)
-   }
+   call:(x,z,variant)=>MarshAudio.frog(x,z,variant),land:impact
  });
+ const fisher=kingfisher(view,game,{
+   call:(x,z)=>MarshAudio.habitat('fisher',x,z),
+   wing:(x,z)=>MarshAudio.habitat('rush',x,z),
+   dive:(x,z,k)=>impact(x,z,k,k>.5?'plunge':'rise')
+ });
+ const silver=risingFish(view,game,impact);
+ const litter=forestFloor(view,game,{scatter:(x,z,k)=>MarshAudio.habitat('litter',x,z,k)});
  // Cool, damp air briefly catches the breath leaving the muzzle. Keep the
  // cloud at the place the animal exhaled as it turns its head.
  const breath=swarm(24,.104);
@@ -118,7 +132,7 @@ export function breeze(view,game){
  const seeds=Array.from({length:288},()=>({x:random()*56-28,z:random()*50-34,y:random()*3.91,seed:random()*61}));
  const drops=Array.from({length:880},()=>({x:random()*22,y:random()*12,z:random()*22,k:random()}));
  const insects=swarm(100),wings=swarm(200,.61);
- swarms.push(insects,wings);
+ insects.name='물잠자리';swarms.push(insects,wings);
  // Dragonflies dart above the reeds. Butterflies follow real flower heads.
  function skimmers(t,weather){
    const calm=1-smooth(.05,.47,weather.rain+weather.snow+.46*weather.wind);
@@ -130,10 +144,21 @@ export function breeze(view,game){
      if(b< -3.5||b>=1.8||seed<.11)continue;
      const beat=seed*tau,turn=beat+t*(.57+.42*seed);
      const dart=1.36*sin(turn)-.35*sin(turn*2);
-     const x=ox+1.18*sin(dart)+.16*cos(beat+t*2.7),z=oz+.89*cos(dart+beat)+.22*sin(t*2.1);
+     let x=ox+1.18*sin(dart)+.16*cos(beat+t*2.7),z=oz+.89*cos(dart+beat)+.22*sin(t*2.1);
      const range=hypot(x-s.x,z-s.z);
      if(range>11||range<.55)continue;
-     const y=max(0,height(ox,oz))+.64+.27*sin(turn*1.73)+.073*sin(beat+t*4.6);
+     // A nearby splash interrupts the hover. Ease back to the original
+     // path as the ring passes instead of spawning a replacement insect.
+     let lift=0,dx=0,dz=0;
+     for(const p of view.uniforms.impulses.value){
+       const age=t-p.z;
+       if(age<=0||age>1.55)continue;
+       const a=x-p.x,b=z-p.y,d=hypot(a,b),u=age-d*.09;
+       const k=smooth(1.94,.27,d)*smooth(0,.21,u)*smooth(1.55,.24,u)*p.w;
+       if(k>lift){lift=k;dx=a*k/max(.28,d);dz=b*k/max(.28,d)}
+     }
+     x+=dx*.63;z+=dz*.63;
+     const y=.58*lift+max(0,height(ox,oz))+.64+.27*sin(turn*1.73)+.073*sin(beat+t*4.6);
      const k=smooth(.61,1.48,range)*smooth(11,6.3,range)*calm*(1-s.aim*.65);
      const yaw=atan2(-cos(dart),sin(dart+beat))+1.36*(1-sin(turn+1.6));
      const a=cos(yaw),d=sin(yaw);
@@ -211,8 +236,8 @@ export function breeze(view,game){
   const darkness=skyState(game.c).night;
   if(weather){
     precipitation(weather,night);drip(t,weather,night);
-    skimmers(t,weather);flock(weather,darkness);butterflies(weather,darkness);
-    riverFrogs(weather,darkness);snort(t,night)
+    skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
+    riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night)
   }
   surface(t);airborne(t,darkness);
   for(const a of flakes){

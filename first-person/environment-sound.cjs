@@ -453,13 +453,14 @@ function fieldSound(layer){
    for(const bus of [...voices,perched]){bus.until=0;ease(bus.bus.gain,0,.056)}
    ease(song.bus.gain,0,.085);ease(owl.bus.gain,0,.085);perch=null
  }
+ const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil);
- return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw}
+ return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
- const sounds=[require('./animal-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
@@ -474,6 +475,7 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
  s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
    forage:(cue,x,z,kind)=>surroundings?.forage(cue,x,z,kind),frog:(x,z,k)=>surroundings?.frog(x,z,k),
+   habitat:(...args)=>surroundings?.habitat(...args),
    wild:(...args)=>surroundings?.wild(...args),paw:(...args)=>surroundings?.paw(...args),
    hoof:(x,z,speed,size,ground)=>surroundings?.hoof(x,z,speed,size,ground),
    wade:(x,z,k,kind)=>surroundings?.wade(x,z,k,kind),drip:(x,z,w)=>surroundings?.drip(x,z,w),
