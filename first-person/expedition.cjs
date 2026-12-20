@@ -234,6 +234,16 @@ module.exports=(source,read)=>{
     s=patch(s,"MarshAudio.play('identify');m.asking=false;","MarshAudio.play(m.closeView?'sketchMatch':'identify');m.asking=false;");
     s=patch(s,"MarshAudio.play('identify');\n        events.hint('수첩 갱신","MarshAudio.play(modal?.closeView?'inscribe':'identify');\n        events.hint('수첩 갱신");
   }
+  if(file==='conversation.js'){
+    s=patch(s,'    // Keep only the ink during the exit,',`    if(s.speechPanel?.(g,s,{cut,rect,word},{person,line,choices,cursor,tag,page,hit,objective},alpha))return;
+    // Keep only the ink during the exit,`);
+    s=patch(s,'g.createRadialGradient(480,167,111,480,180,482)','g.createRadialGradient(304,203,137,313,206,636)');
+    s=patch(s,'const h=R(25*ease(amount,0,.67));','const h=R(14*ease(amount,0,.67));');
+    s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
+  }
+  if(file==='fieldbook.js'){
+    s=patch(s,"['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;", "['KeyW','KeyS','ArrowUp','ArrowDown','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;");
+  }
   if(file==='storyui.js'){
     s=patch(s,'vignette(g,i,518,134,b.time);',`if(!s.fenAtlas?.book(g,i,d)){
       if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);`);

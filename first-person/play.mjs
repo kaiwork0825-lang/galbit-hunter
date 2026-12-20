@@ -51,7 +51,14 @@ function run(){
   s.cook=c.meals.cook;
   const watching=watch.prepare(),sheltered=lodge.prepare();
   if(watching)s.time+=dt;
-  if(s.cook||c.tale.modal?.closeView){s.t+=dt;s.time+=dt}
+  const speaking=ui.mode==='panel'&&c.conversation.active;
+  // Field clocks pause while reading. Continue only the positions of
+  // drops, snow and clouds so the sky doesn't rewind on dismissal.
+  if(speaking||c.tale.modal?.closeView){
+    const w=c.weather;
+    w.fall+=dt;w.drift+=42*w.wind*dt;w.cloud+=(.42+2.46*w.wind)*dt
+  }
+  if(s.cook||c.tale.modal?.closeView||speaking){s.t+=dt;s.time+=dt}
   if(ui.mode==='panel'||vista.wide)game.camera(0);
   if(s.cook)stove??=grilling(v);
   stove?.(s.cook,s.meal);
@@ -70,14 +77,12 @@ function run(){
    village(dt);game.animals.update(dt);
    const inspecting=examine(dt);
    if(!vista.wide&&!inspecting)game.target();
-   const front=vista.sky(c.weather);
-   const elapsed=inspecting?c.tale.modal.time:0;
-   const weather=elapsed?{...front,fall:front.fall+elapsed,drift:front.drift+42*front.wind*elapsed}:front;
+   const weather=vista.sky(c.weather);
    air(weather);trail(inspecting&&!c.tale.modal.showTracks||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
    if(c.lens?.photo)game.photos.expose();
    else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
-   else if(!inspecting&&!vista.wide&&!c.conversation.active)weapon(s);
+   else if(!inspecting&&!vista.wide&&!c.conversation.active&&c.conversation.weight<.44)weapon(s);
   }
   if(ui.mode==='album'){
    game.photos.album(p)
@@ -104,7 +109,7 @@ function run(){
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
   const ready=ui.mode==='ready',listener=ready?title.stage:farewell.listener||memory.listener||watch.listener||c;
-  const heading=ready||vista.wide||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
+  const heading=ready||vista.wide||c.conversation.weight>.01||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
   MarshAudio.setEnvironment(listener,heading,ground,s.time)
  }

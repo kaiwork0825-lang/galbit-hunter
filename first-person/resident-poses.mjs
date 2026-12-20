@@ -1,3 +1,4 @@
+import {fishingNet} from './net-mending.mjs';
 import {resident} from '../art/hunter/residents.mjs';
 import {companion,pose} from '../art/hunter/doyun.mjs';
 import {V} from '../art/hunter/voxel.mjs';
@@ -56,26 +57,30 @@ export function villager(a){
  if(hat)hat.scale.set(1.009,1.003,1.009);
  const rest=a.person===1?-.8:.4;
  rig.rotation.y=rest;
+ const tool=a.look===5?fishingNet(a,waist,head):null;
  let speech=null;
- function animate(now,dt,yaw,d,talking){
+ function animate(now,dt,yaw,d,talking,line,wind){
    if(!talking)speech=null;
    else speech??=now;
    const t=now+a.look*4.73,clock=t%(12+3*a.person);
    const attention=1-smooth(36,108,d),work=clock<3&&d>48&&!talking;
-   const voice=talking?now-speech:0;
-   const frame=talking?(voice*9.3)%24:work?36+clock*20/3:24+t*4%12;
+   const voice=talking?(line?.age??now-speech):0;
+   const emphasis=line?.activity??(talking?1:0),gesturing=talking&&emphasis>.001;
+   const frame=gesturing?(voice*(8.05+.953*a.person))%24:work?36+clock*20/3:24+t*4%12;
    turn(rig,d<108?yaw:rest,dt);
-   sample(talking?'talk':work?'work':'idle',now,()=>{
+   sample(gesturing?'talk':work?'work':'idle',now,()=>{
      pose(frame);
      waist.position.y=15+rise+.29*sin(t*1.95)+.043*sin(t*3.9);
      const glance=clamp(angle(yaw-rig.rotation.y),-.5,.5);
-     const nod=talking ? .048*sin(voice*5.2)*sin(voice*2.4) : 0;
+     const nod=talking ? .048*sin(voice*5.2)*sin(voice*2.4)*emphasis : 0;
      head.rotation.y=mix(head.rotation.y,glance-waist.rotation.y+.023*sin(t*2.11),attention);
-     head.rotation.x=mix(head.rotation.x,-waist.rotation.x+.012*sin(t*2.4)+nod,attention)
+     head.rotation.x=mix(head.rotation.x,-waist.rotation.x+.012*sin(t*2.4)+nod,attention);
+     tool?.pose(now,dt,d,talking,line)
    });
+   tool?.rig(now,dt,d,talking,wind);
    blink(eyes,t,3.53+a.person*.39);
    const syllable=.5-.5*cos(voice*22+.42*sin(voice*11));
-   mouth.scale.y=.33+.54*syllable*smooth(0,.22,voice)*(.52+.48*sin(voice*4.5))
+   mouth.scale.y=.33+.54*(line?.mouth??syllable)*emphasis
  }
  return {rig,animate}
 }

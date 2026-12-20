@@ -1,3 +1,4 @@
+import {villageTalk} from './village-talk.mjs';
 import {filling,refillView} from './refill.mjs';
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
@@ -13,6 +14,7 @@ export function hunt(view,core){
  eye.rotation.order='YXZ';
  const sound=name=>MarshAudio.play(name),notice=core.hint;
  const animals=wildlife(view,c);
+ const compose=villageTalk(c);
  const stall=market(c,s,core);
  const photos=cameraBook(view,c,s);
  c.findTrader=()=>{
@@ -205,21 +207,14 @@ export function hunt(view,core){
    const tilt=smooth(pourStart,pourEnd,t);
    pitchView+=lift*(aMeal.type==='sip'?.071+.056*tilt:-.028+.034*tilt)-.082*scoop;
   }
-  if(talk&&w){
-   const tx=talk.x/8,tz=talk.y/8,dx=tx-s.x,dz=tz-s.z,dist=hypot(dx,dz);
-   const targetYaw=atan2(dx,-dz);
-   const gap=max(2.8,dist);
-   eye.position.x-=sin(targetYaw)*(gap-dist)*w;
-   eye.position.z+=cos(targetYaw)*(gap-dist)*w;
-   yawView+=angle(targetYaw-yawView)*w;
-   pitchView=mix(pitchView,atan2(floorY(tx,tz)+1.61-eye.position.y,gap-.29)-.165,w);
-  }
+  const dialogue=compose(talk,w,eye,yawView,pitchView);
+  yawView=dialogue.yaw;pitchView=dialogue.pitch;
   eye.rotation.set(pitchView,-yawView,.002*wiggle*sin(s.stride),'YXZ');
   // Ease apparent magnification, so the last few degrees of the
   // shoulder motion don't account for most of the zoom.
   const base=57+2.4*s.run-1.95*s.tracking;
   const tangent=mix(Math.tan(base*PI/360),.543,zoom)/s.zoom**zoom;
-  const fov=(zoom?360/PI*Math.atan(tangent):base)-12*w-9*crouched;
+  const fov=mix((zoom?360/PI*Math.atan(tangent):base)-9*crouched,talk?.look===5?48.5:45.4,w);
   if(eye.fov!==fov){eye.fov=fov;eye.updateProjectionMatrix()}
   eye.updateMatrixWorld()
  }

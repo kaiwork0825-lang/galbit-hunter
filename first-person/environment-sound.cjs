@@ -567,8 +567,9 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
  // A field observation is played on the story layer. Keep the outdoor
  // listener alive while the sighting is on screen, including in a replay.
- s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.tale?.modal?.observation||s.tale?.modal?.closeView||s.tale?.modal?.clearing;
+ s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.conversation?.active||s.tale?.modal?.observation||s.tale?.modal?.closeView||s.tale?.modal?.clearing;
     menu = (s.tale?.modal&&!watching) || s.paused`);
+ s=patch(s,'s.book?.opened || s.journey.panel','(s.book?.opened&&!s.book.contact) || s.journey.panel');
  s=patch(s,'ease(outdoors.gain, menu ? .32 :','ease(outdoors.gain, menu ? .32 : watching ? .73 :');
  s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
    "    ease(air.frequency,s.tale?.modal?.film==='cabin'&&!s.tale.modal.memory?1540:Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");

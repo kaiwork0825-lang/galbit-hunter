@@ -15,7 +15,7 @@ function groveSound(right,listener,quietUntil,occupy){
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
-   mooring:[18,2.9,.135,1.21],
+   mooring:[18,2.9,.135,1.21],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
    geese:[160,2.8,.045,1.81],shutter:[0,.23,.103,.34]
@@ -140,6 +140,26 @@ function groveSound(right,listener,quietUntil,occupy){
          low+=.234*(a[i-gap]-low);
          a[i]+=low*level*(close?.64:1)
        }
+     }
+   }else if(name==='drawCord'){
+     // Several bundles of hemp move at different speeds through wet hands.
+     const d=.18+.037*variant;
+     grain(.003,.445,1450,646,.41,.123);
+     grain(.019,.493,3150+127*variant,1365,.93,.102);
+     for(let i=0;i<18;i++){
+       const t=.016+(d+.206)*i/18;
+       const g=(.7+.35*sin(i*2.6))*sin(PI*i/18);
+       grain(t,.077,1211+i*49,457,g*.316,.008);
+       grain(t+.009,.064,2781+43*i,892,g*.72,.006)
+     }
+     grain(.337,.261,831,513,.327,.017)
+   }else if(name==='corkTap'){
+     for(const t of [0,.079+variant*.023]){
+       const f=(t?748:609)+variant*51,k=t?.61:1;
+       grain(t,.131,f,112,k,.003);
+       grain(t,.096,f*2.22,321,.566*k);
+       grain(t,.163,f*.619,0,k*.355,.0017,-.074);
+       grain(t+.019,.193,359,254,.454*k,.005)
      }
    }else if(name==='nibbleNut'||name==='claw'){
      const bite=name==='nibbleNut';

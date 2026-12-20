@@ -1,3 +1,4 @@
+import {speaking} from './village-talk.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {villager,guide} from './resident-poses.mjs';
 import {Blocks,choose,palette,tint,WOOD,LAMP,BARK} from './blocks.mjs';
@@ -32,8 +33,9 @@ function actors(view,s){
        view.scene.add(person.rig)
      }
      person.rig.visible=true;
-     const talking=s.book?.contact===a||s.tale.modal?.person===a;
-     person.animate(now,dt,atan2(dx,dz),d,talking)
+     const talking=s.book?.contact===a||s.tale.modal?.person===a&&!s.tale.modal.asking;
+     const face=s.storyFacing;
+     person.animate(now,dt,face?.person===a?-face.yaw:atan2(dx,dz),d,talking,talking?speaking(s,a):null,s.weather.wind)
    }
    const b=s.tutorial?.buddy;
    if(!b){if(friend)friend.rig.visible=false;return}
