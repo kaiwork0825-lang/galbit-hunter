@@ -117,7 +117,10 @@ export function assignment(p,c,s,goal,d,mode,mobile){
  rect(x+13,y+69,2,2,tint);rect(x+17,y+69,2,2,tint);
  const end=mobile?70:58;
  text(line,x+26,y+66,12,done||closed?paper:tint,'left',false,1,w-29-end);
- if(!mobile||switcher)text(btn,x+w-14,y+66,11,muted,'right')
+ if(mobile&&switcher){
+   p.bevel(x+w-70,y+56,64,19,story?'#345046':'#6e4926',3);
+   text(btn,x+w-38,y+66,11,story?'#cbf4d5':'#ffe2a1','center',true,0,59)
+ }else if(!mobile)text(btn,x+w-14,y+66,11,muted,'right')
 }
 export function weatherPlate(p,c){
  const {text,rect}=p,x=755,w=189,y=16;

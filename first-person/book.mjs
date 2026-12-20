@@ -1,3 +1,4 @@
+import {toolRow,pocket} from './field-kit.mjs';
 import {wounded} from './safety.mjs';
 import {tau} from './land.mjs';
 import {gold,paper,red} from './paint.mjs';
@@ -11,15 +12,13 @@ function fingers(p,v,game,ui){
    ring(x,y,rad*.5,rad,0,tau,on?'#855224cf':'#1c1314ae');ring(x,y,rad-1,1.8,0,tau,on?gold:'#ffd98494');
    text(label,x,y,16,on?gold:paper,'center',true,1)
  }
- zone('menu',909,47,'메뉴',false,26);zone('map',841,47,'지도',false,26);
+ toolRow(p,game,ui);
+ if(ui.kit){pocket(p,game,ui);return}
  const camera=game.c.lens?.photo,glasses=game.c.lens?.glass&&!camera;
- if(camera)zone('Tab',769,47,'사진첩',false,29);
  if(s.aiming){
    zone('closer',898,194,'+',false,26);zone('wider',898,260,'−',false,26)
  }
  if(!s.aiming){
-   zone('KeyN',769,47,'의뢰',false,26);zone('KeyL',697,47,'이야기',false,29);
-   zone('KeyJ',905,344,'야영',false,28);
    const lesson=game.c.tutorial,meals=game.c.meals;
    if(wounded(game.c)&&!meals.action&&meals.available&&!ui.hide){
      const food=!ui.simple||s.track||s.meal||meals.fullness<=25||meals.hydration<=25;
@@ -33,9 +32,6 @@ function fingers(p,v,game,ui){
    }
    if(game.c.tutorial)zone('KeyK',888,117,'연습 끝',false,34);
    else{
-     zone('KeyY',893,118,'안내',false,27);
-     zone('KeyK',814,118,'사진',false,27);
-     if(Gear.rank(game.c,'glass'))zone('KeyZ',739,118,'쌍안경',false,32);
      if(meals.source&&!meals.action&&meals.available&&!s.skin){
        zone('KeyF',892,201,'마시기',false,32);
        zone('KeyT',815,201,'채우기',false,32)
@@ -59,7 +55,7 @@ function fingers(p,v,game,ui){
 export function panels(p,v,game,ui){
  ui.buttons.length=0;
  if(ui.mode==='play'){
-  if(ui.touch)fingers(p,v,game,ui);
+  if(ui.touch)fingers(p,v,game,ui);else ui.kit=false;
   return
  }
  if(ui.mode!=='menu')return;

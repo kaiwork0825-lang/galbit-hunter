@@ -33,7 +33,8 @@ async function main(){
  const hiking=process.argv.includes('--on-foot');
  const notebook=process.argv.includes('--casebook');
  const boots=process.argv.includes('--footsteps');
- const reserves=boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const touchUI=process.argv.includes('--touch-ui');
+ const reserves=touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
@@ -72,6 +73,11 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(touchUI){
+    await page.close();
+    await require('./field-kit-check.cjs')(await open({viewport:{width:844,height:390},isMobile:true,hasTouch:true}));
+    assert.deepEqual(errors,[]);return
+  }
   if(boots){
     await require('./footsteps-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
@@ -728,7 +734,8 @@ async function main(){
   await tap(480,460);await mobile.key('Enter');await mobile.step(.16);await tap(889,117);
   await tap(225,392);
   assert(await mobile.ev(()=>review.ui.touch&&review.s.track&&!review.c.tutorial),'touch tracking');
-  await tap(814,118);
+  const lensTap=await mobile.ev(()=>{const b=review.ui.buttons.find(b=>b.id==='KeyK');return [b.x+b.w/2,b.y+b.h/2]});
+  await tap(...lensTap);
   assert(await mobile.ev(()=>review.c.lens?.photo),'touch camera');
   await mobile.page.waitForFunction(()=>review.game.photos.load().ready);
   await tap(898,194);await tap(786,358);

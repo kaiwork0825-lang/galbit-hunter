@@ -88,7 +88,9 @@ export function overlay(p,v,game,ui){
  if(!brief){
   compass(p,s,c,point,mobile);
   if(!seeking)c.waypost.draw(p,s,mobile);
-  windStrip(p,c,s.yaw,mobile?546:827,mobile?10:70)
+  if(mobile){
+    g.save();g.translate(315,10);g.scale(.92,1);windStrip(p,c,s.yaw,0,0);g.restore()
+  }else windStrip(p,c,s.yaw,827,70)
  }
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
  if(!c.tutorial)for(const a of Villagers.folks){

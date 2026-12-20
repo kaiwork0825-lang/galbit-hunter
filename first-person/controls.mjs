@@ -26,7 +26,7 @@ export function controls(field,v,game){
  const wantsMouse=()=>!ui.touch&&(active()||opening());
  let pending=false,captured=false,leave=-1000,resumingWithEscape=false;
  function setMode(mode){
-  ui.mode=mode;ui.playing=active();ui.dirty=true;ui.confirm=false;ui.hover=null;
+  ui.mode=mode;ui.playing=active();ui.kit=false;ui.dirty=true;ui.confirm=false;ui.hover=null;
   keys.clear();ui.shift=false;ui.move.x=ui.move.z=0;ui.look=ui.stick=null;
   // Keep physical movement keys across the pack and quick wheel. No
   // movement leaks through the panel or survives a change of focus.
@@ -129,6 +129,10 @@ export function controls(field,v,game){
  window.addEventListener('keydown',ev=>{
    const k=ev.code;
    if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt'))return;
+   if(ui.kit&&!ev.repeat){
+     ui.kit=false;ui.buttons=[];ui.dirty=true;
+     if(k==='Escape'||k==='KeyP'){ev.preventDefault();return}
+   }
    if((active()||c.meals.modal)&&/^Key[WASD]$/.test(k))heldWalk.add(k);
    // The browser can release a newly acquired lock with the same Escape
    // that dismissed a panel. Wait for that physical key to come back up.
@@ -199,6 +203,11 @@ export function controls(field,v,game){
  function touchDown(ev){
    const a=at(ev),id=find(a);
    if(game.s.skin){game.act('KeyE');return}
+   if(id==='kit'||ui.kit){
+     ui.kit=!ui.kit;ui.buttons=[];ui.look=null;ui.dirty=true;
+     game.sound('rustle');
+     if(!id||id==='kit')return
+   }
    if(id){
      if(id==='shift'){
       ui.shift=!ui.shift;
