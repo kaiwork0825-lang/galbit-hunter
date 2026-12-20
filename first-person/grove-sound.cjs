@@ -12,6 +12,7 @@ function groveSound(right,listener,quietUntil,occupy){
    prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
+   soilScrape:[8,.89,.108,.937],bramble:[10,1.07,.081,.866],looseWing:[9,.85,.071,.825],
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
@@ -256,6 +257,32 @@ function groveSound(right,listener,quietUntil,occupy){
      for(let i=0;i<10;i++){
        const f=random(615,2440);
        grain(.01+random(0,.57)**2,29/f,f,0,random(.11,.41),.0017,.31)
+     }
+   }else if(name==='soilScrape'){
+     // First the soft scuff, then separate small clods coming to rest.
+     grain(.007,.644,327,235,.77,.09,-.31);
+     grain(.021,.346,1761,1346,.43,.071);
+     for(let j=0;j<24;j++){
+       const t=.087+.629*random(0,1)**1.729;
+       const f=random(314,758),amp=random(.18,.728)*(1-t*.71);
+       grain(t,.112,f,157,amp,.005);
+       grain(t+.006,.101,3.34*f,667,amp*.611,.007);
+       if(j%4===1)grain(t+.068,.07,f*1.27,146,amp*.363,.001)
+     }
+   }else if(name==='bramble'||name==='looseWing'){
+     const feather=name==='looseWing';
+     for(const [t,f,g] of [[.011,1660,.515],[.169,2484,.494],[.362,1893,.182]]){
+       grain(t,.439,f,1428,g,.058);
+       grain(t+.046,.23,f*.37,304,g*.61,.047)
+     }
+     for(let j=0;j<19;j++){
+       const t=.018+.457*random(0,1)**1.212;
+       grain(t,random(.023,.117),random(1807,4297),839,random(.079,.36),.003)
+     }
+     if(!feather){
+       grain(.077,.17,399,94,.678,.011);
+       grain(.101,.126,935,137,.69,.005);
+       grain(.108,.081,2309,943,.76,.001)
      }
    }else if(name==='peelBark'){
      grain(.004,.163,674+33*variant,142,.43,.009);

@@ -1,3 +1,5 @@
+import {windArtists} from './wind-spoor.mjs';
+import {bankArtists} from './bank-spoor.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,tint,WOOD,WET} from './blocks.mjs';
 import {bed,earth,impression} from './earth-signs.mjs';
@@ -144,7 +146,7 @@ function rushes(p){
  return liftReeds(p,stems)
 }
 
-const artists={print:pawline,grass:rushes};
+const artists={print:pawline,grass:rushes,...bankArtists,...windArtists};
 export function trailGarden(view,s,c){
  const live=new Map(),near=new Set();
  let turn=0,closest,range;
@@ -164,7 +166,7 @@ export function trailGarden(view,s,c){
      const b=new Blocks(node,view.material,'발밑에 남은 '+(site.sign||Ecology.signs[type]),0);
      const update=draw(prepare(b,{...site,dx:stamp.dx,dy:stamp.dy},kind,ticket));
      const models=b.flush();
-     for(const obj of models)obj.castShadow=false;
+     node.traverse(obj=>{if(obj.isMesh)obj.castShadow=false});
      part={site,kind,type,ticket,x,z,node,id:stamp.id,models,update};
      node.userData={type,kind,id:stamp.id,stage:i,dx:stamp.dx,dy:stamp.dy};
      live.set(site,part)

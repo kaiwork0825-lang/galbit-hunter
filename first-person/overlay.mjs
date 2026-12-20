@@ -71,7 +71,6 @@ export function overlay(p,v,game,ui){
    scopeNotes(p,c,s,ui,reason);
    const a=Requests.owner(c,c.hover);
    const watch=a&&Requests.job(c,a).type==='watch';
-   if(watch&&a.watch)bar(mobile?405:56,mobile?144:340,150,a.watch/2,gold,5);
    message(c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:mobile&&watch?Requests.status(c,a):reason,385);
   }
   return

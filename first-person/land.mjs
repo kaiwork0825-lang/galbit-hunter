@@ -230,9 +230,9 @@ export function refreshClues(){
  }
  // Make a little room for the actual trail, before its patch is streamed.
  // The full list belongs to the simulation. Only its next stamp is visible.
- for(const ticket of Requests.tickets(scene)){
-   for(const p of ticket.sites){
-     if(p.type==='print'||p.type==='grass')reserveSite(p,1.18,1.18,0)
+ for(const route of [...Requests.tickets(scene),scene.quest]){
+   for(const p of route?.sites||[]){
+     if(['print','grass','soil','fur','branch','feather','bark'].includes(p.type))reserveSite(p,1.18,1.18,0)
    }
  }
  const dirty=changed;changed=null;

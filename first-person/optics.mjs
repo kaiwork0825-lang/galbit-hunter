@@ -53,7 +53,7 @@ export function binocularRim(g){
  }
 }
 export function glasses(p,v,c,s,ui,hidden){
- const {g,rect,text,bar}=p;
+ const {g,rect,text}=p;
  const opacity=clamp((s.aim-.702)/.156);
  if(!opacity)return;
  g.save();g.globalAlpha*=opacity;
@@ -82,7 +82,7 @@ export function glasses(p,v,c,s,ui,hidden){
    text('휠  배율 조절',87,267,13,ivory,'center');
    text('Z  접기',87,291,13,muted,'center')
  }
- if(watch)bar(389,64,182,min(1,job.watch/2),mint,5);
+ watchMeter(p,c,s,true);
  if(label){
    const x=mobile?480:874,y=mobile?109:212;
    if(mobile)p.bevel(x-132,y-14,264,28,'#151512c9');
@@ -105,6 +105,7 @@ export function glasses(p,v,c,s,ui,hidden){
 
 export function scopeNotes(p,c,s,ui,reason){
  const {text,bar}=p,animal=c.hover;
+ watchMeter(p,c,s,false);
  if(ui.touch)return;
  const left=131,right=829;
  if(!ui.simple){
@@ -134,4 +135,41 @@ export function scopeNotes(p,c,s,ui,reason){
  const facts=c.tutorial?'':Gear.facts(c,animal);
  if(facts)text(facts,right,314,14,paper,'center',false,0,206);
  if(special&&c.tale.current?.id==='hunt'&&!c.threat)text('앞다리 바로 위를 노린다',left,327,14,paper,'center')
+}
+
+// Both instruments use the same uninterrupted time, owned by Requests.
+// Losing one animal must never transfer the reading to a second subject.
+const interrupted=new WeakMap();
+export function watchMeter(p,c,s,glass){
+ const {g,text,rect,diamond,bevel}=p;
+ let a=Requests.owner(c,c.hover);
+ if(a&&Requests.job(c,a).type!=='watch')a=null;
+ const prev=interrupted.get(s),limit=Requests.watchSeconds;
+ const active=!!a;
+ if(a&&a.watch>0&&!a.fulfilled)interrupted.set(s,{lens:c.lens,a,t:s.time});
+ else if(!a&&!c.hover&&prev&&prev.lens===c.lens&&s.time>=prev.t&&s.time-prev.t<.813&&
+         !prev.a.fulfilled&&Requests.tickets(c).includes(prev.a))a=prev.a;
+ else interrupted.delete(s);
+ if(!a)return;
+ const q=Requests.job(c,a),done=a.fulfilled,valid=Requests.confirm(a)&&Requests.able(c,q);
+ const color=done?mint:!active?red:gold;
+ const x=480,y=glass?64:29,w=258;
+ const ticks=done?limit:active&&valid?min(limit,a.watch):0;
+ const label=done?'관찰 완료':!active?'시선 벗어남':!valid?Requests.status(c,a):
+   (Math.floor(10*ticks)/10).toFixed(1)+' / '+limit+'초';
+ g.save();
+ if(!active)g.globalAlpha*=clamp((.813-(s.time-prev.t))/.212);
+ bevel(x-w/2,y-17,w,34,'#181211dc',4);
+ rect(x-123,y-17,246,1,'#946239');
+ text(q.name,x-114,y-4,14,ivory,'left',false,1,136);
+ text(label,x+114,y-4,13,color,'right',true,1,91);
+ for(let i=0;i<limit;i++){
+   const span=232/limit,l=x-116+span*i,k=clamp(ticks-i);
+   rect(l+3,y+8,span-6,4,'#624935');
+   rect(l+3,y+8,(span-6)*k,4,done?mint:gold);
+   if(k>0)rect(l+3,y+8,(span-6)*k,1,ivory);
+   diamond(l,y+9,2,ticks>=i?color:muted)
+ }
+ diamond(x+116,y+9,2,done?mint:muted);
+ g.restore()
 }
