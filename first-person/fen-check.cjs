@@ -19,11 +19,11 @@ module.exports=async function fen({page,ev,key,step}){
    c.runSeed=917;c.frontier.permit=7;c.peril.grace=300;c.roaming.settle();
    c.tale=Tale.create(c,c.tale.events,false);
    const t=c.tale;
-   Object.assign(t.q,{chapter:7,index:1,guide:true,rifle:true,read:['post','ridge','echo','charcoal','marsh'],visits:[],marks:[],pin:null});
+   Object.assign(t.q,{chapter:7,index:0,guide:true,rifle:true,read:['post','ridge','echo','charcoal'],visits:[],marks:[],pin:null});
    t.cat.bind();
    Object.assign(s,{time:21,stowed:true,down:1,pitch:-.075,permit:7});
    review.cues=[];
-   for(const k of ['play','drip']){
+   for(const k of ['play','drip','grove']){
      const audio=MarshAudio[k];
      MarshAudio[k]=(...a)=>{review.cues.push(k==='drip'&&a[2]?'pearl':a[0]);return audio(...a)}
    }
@@ -33,8 +33,32 @@ module.exports=async function fen({page,ev,key,step}){
      step(.124);
      if(t.near()?.id!==id)throw Error('site '+id+' out of reach')
    };
-   review.goSite(2)
+   const p=t.mark();Object.assign(c.hero,{x:p.x+4,y:p.y+19});step(.14)
  });
+ await press('e',.197);
+ assert(await ev(()=>{
+   const {v,c}=review,board=v.scene.getObjectByName('미루의 범바위 지도');
+   return c.tale.modal?.node?.id==='marsh'&&!board.visible&&!c.tale.cat.map().length
+ }));
+ await press('e',.144);
+ const lecture=await ev(()=>{
+   const {v,c,step}=review,paint=v.paint;
+   v.paint=t=>v.uniforms.clock.value=t;
+   try{for(let j=0;j<101;j++)step(.052)}finally{v.paint=paint}
+   review.draw(true);
+   const board=v.scene.getObjectByName('미루의 범바위 지도'),map=board.getObjectByName('손에 펼친 지도');
+   const target=map.userData.targets;
+   return [board.visible,!!map.material.map,target.length,
+     target.every(({id,x,y},i)=>{
+       const p=c.tale.cat.sites()[id];
+       return i===id&&x===Math.round((p.x-2772)*.4)&&y===Math.round((p.y+483)*.4)&&x>=30&&x<=626&&y>=30&&y<=394
+     }),c.tale.q.visits.length,c.tale.q.pin,c.tale.cat.map().length,review.cues.filter(k=>k==='mapTap').length]
+ });
+ assert.deepEqual(lecture,[true,true,5,true,0,null,0,5]);
+ await press('Escape',.676);
+ assert(await ev(()=>{const {c,v}=review;return !v.scene.getObjectByName('미루의 범바위 지도').visible&&c.tale.current.id==='marsh'&&!c.tale.q.read.includes('marsh')}));
+ await press('e');await press('e');await tap();await press('e');
+ await ev(()=>{if(review.c.tale.current.id!=='lair'||review.c.tale.cat.map().length!==5)throw Error('missing territory');review.goSite(2)});
  async function inspect(id,record){
    await ev(id=>review.goSite(id),id);
    await press('e',.61);await step(.864);
