@@ -1,3 +1,4 @@
+import {ferryKeeper} from './boatman.mjs';
 import {fishingNet} from './net-mending.mjs';
 import {resident} from '../art/hunter/residents.mjs';
 import {companion,pose} from '../art/hunter/doyun.mjs';
@@ -41,7 +42,7 @@ function transition(rig){
  }
 }
 
-export function villager(a){
+export function villager(a,c,material){
  const {rig,pose}=resident(a.look),sample=transition(rig);
  const waist=rig.getObjectByName('Waist'),head=rig.getObjectByName('Head');
  const eyes=rig.getObjectByName('Eyes'),mouth=rig.getObjectByName('Mouth');
@@ -57,7 +58,8 @@ export function villager(a){
  if(hat)hat.scale.set(1.009,1.003,1.009);
  const rest=a.person===1?-.8:.4;
  rig.rotation.y=rest;
- const tool=a.look===5?fishingNet(a,waist,head):null;
+ const tool=a.zone===0&&a.person===2?ferryKeeper(a,waist,head,c,material):
+   a.zone===1&&a.person===2?fishingNet(a,waist,head):null;
  let speech=null;
  function animate(now,dt,yaw,d,talking,line,wind){
    if(!talking)speech=null;

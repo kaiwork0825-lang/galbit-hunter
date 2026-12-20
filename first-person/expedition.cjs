@@ -228,6 +228,12 @@ module.exports=(source,read)=>{
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
+    s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
+      if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
+    s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){
+        m.handTime=s.now-m.handEnd;m.buttons=[];over=null;return
+      }
+      if(m.summary){close();return}`);
     s=patch(s,'if(node.film)add(q.memories,node.film);','if(node.film){s.keepStudy?.(q,modal);add(q.memories,node.film)}');
     // Keep the two pitches learned in the main game but let a pencil
     // stroke replace the second loud confirmation during an inspection.

@@ -1,3 +1,4 @@
+import {ferryChoice} from './boatman.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,cos,angle,atan2,abs,hypot,floorY,clamp,smooth,mix,obstacleBetween} from './land.mjs';
 
@@ -18,7 +19,7 @@ function voice(s,person,line){
 }
 export function speaking(s,person){
  const line=s.speakerLine;
- if(!line||line.person!==person)return null;
+ if(!line||line.person!==person)return {activity:0,mouth:0,age:0};
  const age=s.now-line.start;
  let mouth=0;
  for(const [at,d] of line.beats){
@@ -53,8 +54,38 @@ function reply(g,s,line,width){
 }
 // Keep the portrait, reply, numbered choices, notice and exact hand-in
 // quantities in the original HUD coordinate system for both input modes.
+function workSlip(g,s,cut,word,rect,hit,{food,t,end},alpha){
+ const x=679,y=416,w=248;
+ const name=food?(food==='raw'?'생고기 한 점':'잘 익은 고기 한 점'):'노 손질 돕기';
+ const verb=food?(t<1.83?'고기 건네기':'받아 든 새참'):t<1.08?'갈라진 곳 짚기':t<3.62?'삼끈 감기':'매듭 조이기';
+ g.save();g.globalAlpha*=alpha;
+ cut(x-2,y+3,w+4,94,'#160d09a3',6);
+ cut(x,y,w,94,'#a87b47',5);cut(x+2,y+2,w-4,90,'#291d18',4);
+ word(name,x+17,y+21,16,gold,'left',0);
+ const next=hit?.(x-1,y+32,w-5,60,0);
+ word(s.pointer.touch?'건너뛰기':'E  건너뛰기',x+w-14,y+52,13,next?gold:dull,'right',0);
+ const hot=hit?.(x+w-38,y+4,34,34,-1);
+ cut(x+w-38,y+4,34,34,hot?'#7e5737':'#49352b',4);
+ word('×',x+w-21,y+20,20,paper,'center',0);
+ word(verb,x+17,y+51,18,paper,'left',0);
+ const k=smooth(.32,end-.76,t);
+ for(let j=0;j<4;j++){
+   const a=x+17+j*54;
+   rect(a,y+74,50,5,'#5c4131');
+   rect(a,y+74,Math.round(50*clamp(k*4-j)),5,'#eeb763')
+ }
+ g.restore()
+}
 function dialogue(g,s,{word,cut,rect},{person,line,choices,cursor,tag,page,hit,objective},alpha){
  if(!person)return false;
+ const act=hit&&ferryChoice(s);
+ if(act&&act.t<act.end-.42){
+   // The player may still dismiss or fast-forward this part of the reply.
+   s.speakerLine=null;s.conversation.last=null;
+   workSlip(g,s,cut,word,rect,hit,act,alpha*smooth(.014,.276,act.t)*smooth(act.end-.42,act.end-.696,act.t));
+   return true
+ }
+ if(act)alpha*=smooth(act.end-.42,act.end-.07,act.t);
  const w=398,x=536,l=x+20,right=x+w-20,inside=w-40;
  const typeset=reply(g,s,line,inside-10);
  if(hit){
@@ -178,11 +209,13 @@ export function villageTalk(c){
    if(!frame||frame.person!==talk)frame=viewOf(talk,eye.position);
    const a=frame;
    c.storyFacing=a;
-   eye.position.x=mix(eye.position.x,a.x,w);
-   eye.position.y=mix(eye.position.y,a.y+.008*sin(c.now*1.71),w);
-   eye.position.z=mix(eye.position.z,a.z,w);
-   yaw+=angle(a.yaw+.272-yaw)*w;
-   pitch=mix(pitch,-.119,w);
+   const act=ferryChoice(c),lean=act?.lean||0;
+   const gap=(a.r-(act?.food?1.54:1.31))*lean;
+   eye.position.x=mix(eye.position.x,a.x+sin(a.yaw)*gap,w);
+   eye.position.y=mix(eye.position.y,a.y+.008*sin(c.now*1.71)-lean*.119,w);
+   eye.position.z=mix(eye.position.z,a.z-cos(a.yaw)*gap,w);
+   yaw+=angle(a.yaw+.272-lean*(act?.food?.129:.237)-yaw)*w;
+   pitch=mix(pitch,-.119-lean*(act?.food?.302:.417),w);
    return {yaw,pitch}
  }
 }

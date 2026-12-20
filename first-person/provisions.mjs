@@ -40,8 +40,8 @@ function rice(root){
  for(const piece of parts)piece.build();
 }
 
-export function joint(root,burnt){
- const p=burnt?['241c24','302633','4b3e3e','604d44','806054','9d725b']:
+export function joint(root,burnt,raw=false){
+ const p=raw?['541d2c','78202b','983338','bd4147','d96061','ffb9a1']:burnt?['241c24','302633','4b3e3e','604d44','806054','9d725b']:
   ['4e2720','763425','a94d24','cb6729','e98f2b','ffbf42'];
  const parts=food(root,.0036),bone=root.userData.bone=group(root,'Bone');
  const v=vox(bone,'Marrow bone',0,-.036,0,.0036);
@@ -64,11 +64,11 @@ export function joint(root,burnt){
   if(u>1+(n<12?.055:0))continue;
   let tint=Y<3?1:Y<8?2:Y<15?3:4;
   const stripe=(x+round(z*.46)+round(y*.24)+50)%7;
-  if(stripe<2&&Y>10)tint=stripe===0?1:2;
+  if(!raw&&stripe<2&&Y>10)tint=stripe===0?1:2;
   else if(n<12)tint--;else if(n>76||Y>=18)tint++;
   let c=p[tint];
-  if(!burnt&&u<.63)c=n>70?'ffbf80':n<20?'d77b52':'e5956a';
-  if(u>.8&&Y>=13&&n>87)c=burnt?'806054':'ffdc78';
+  if(!burnt&&!raw&&u<.63)c=n>70?'ffbf80':n<20?'d77b52':'e5956a';
+  if(u>.8&&Y>=13&&n>87)c=raw?'ebb799':burnt?'806054':'ffdc78';
   if(y>=8&&y<12&&abs(Z)<2)continue;
   const first=(X+6)**2+(Y-17)**2+.7*(Z-5)**2<10.8**2;
   const second=(X-7)**2+(Y-14)**2+.6*(Z-4)**2<11.5**2;

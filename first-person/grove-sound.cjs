@@ -15,7 +15,7 @@ function groveSound(right,listener,quietUntil,occupy){
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
-   mooring:[18,2.9,.135,1.21],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
+   mooring:[18,2.9,.135,1.21],lash:[6,.324,.047,.456],takeFood:[6,.713,.057,.556],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
    geese:[160,2.8,.045,1.81],shutter:[0,.23,.103,.34]
@@ -140,6 +140,21 @@ function groveSound(right,listener,quietUntil,occupy){
          low+=.234*(a[i-gap]-low);
          a[i]+=low*level*(close?.64:1)
        }
+     }
+   }else if(name==='lash'||name==='takeFood'){
+     const cord=name==='lash';
+     // Rope sliding on the oar has a short rasp. The glove closing on a
+     // bone is a padded contact with a little extra weight below 500 Hz.
+     grain(.002,.361,cord?2152:737,cord?1282:536,.653,.075);
+     grain(.032,.26,cord?1034:274,cord?677:147,.494,.029);
+     grain(.124,.14,cord?1381:367,cord?345:86,1,.006);
+     for(let i=0;i<9;i++){
+       const t=.093+i*.018+random(-.006,.006);
+       grain(t,.087,random(1631,3488),1294,.4*sin(PI*i/9),.009)
+     }
+     if(!cord){
+       grain(.258,.243,338,124,.517,.015);
+       grain(.236,.139,1524,815,.327,.043)
      }
    }else if(name==='drawCord'){
      // Several bundles of hemp move at different speeds through wet hands.

@@ -28,7 +28,7 @@ function actors(view,s){
      if(!visible){if(person.rig)person.rig.visible=false;continue}
      // Only instantiate the articulated figures when their station comes into view.
      if(!person.rig){
-       Object.assign(person,villager(a));
+       Object.assign(person,villager(a,s,view.material));
        person.rig.position.set(body.x,body.floor,body.z);
        view.scene.add(person.rig)
      }
