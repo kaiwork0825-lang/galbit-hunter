@@ -1,23 +1,37 @@
+import {bars,shore} from './sandbars.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,tint,choose,WOOD,GRASS,SOIL,WET} from './blocks.mjs';
-import {sin,cos,abs,max,hypot,rng} from './land.mjs';
+import {sin,cos,abs,max,hypot,smooth,rng} from './land.mjs';
 import {impression} from './earth-signs.mjs';
 
 // Small bars in the actual plunge pool and the two arms of the lake.
 // The moving water, spray, reflected cliffs, sun and fog behind the actor
 // are drawn by the same field renderer used on the walk to the hide.
-const bars={
- falls:[-332.06,-308.65,.161,331,'구름 폭포'],
- lakeA:[-54.04,-371.23,-2.395,887,'북쪽 물자리'],
- lakeB:[57.19,-326.07,.792,579,'동쪽 물자리']
-};
 export const waterWatch=id=>Object.hasOwn(bars,id);
-export const shore=.053;
+export {shore};
+export const sightingBar=film=>({x:bars[film][0],z:bars[film][1]});
 
-export function watchBank(v,m){
- const [x,z,yaw,seed,place]=bars[m.film],r=rng(seed);
- const falls=m.film==='falls',east=m.film==='lakeB';
- const root=group(v.scene,place+' · 물가',x,0,z);
+// Scenery exists before and after the story shot. Keep it visible through
+// the hide and to ordinary binoculars, even on a return visit.
+export function sandbanks(v){
+ const sites=Object.keys(bars).map(id=>({id}));
+ return ({x,z})=>{
+   for(const site of sites){
+     const [u,w]=bars[site.id];
+     const d=(x-u)**2+(z-w)**2;
+     if(d<106*106&&!site.root)site.root=buildBar(v,site.id);
+     else if(d>121*121&&site.root){
+       v.scene.remove(site.root);
+       site.root.traverse(o=>o.geometry?.dispose());
+       site.root=null
+     }
+   }
+ }
+}
+function buildBar(v,id){
+ const [x,z,yaw,seed,place]=bars[id],r=rng(seed);
+ const falls=id==='falls',east=id==='lakeB';
+ const root=group(v.scene,place+' · 모래톱',x,0,z);
  root.rotation.y=yaw;
  const b=new Blocks(root,v.material,'젖은 모래톱',0);
  const sand=falls?0xa98c65:east?0xb28c61:0xc39b65;
@@ -61,11 +75,11 @@ export function watchBank(v,m){
  }
  // The track and the foot share a single level. Step the bank down
  // into the water where the muzzle breaks the surface.
- b.brick(.4,-.37,-.997,6.34,.39,2.039,0x675346,WET);
+ b.brick(.4,-.37,-1.157,6.34,.39,1.91,0x675346,WET);
  for(let i=-11;i<=13;i++){
    b.reset();
    const u=.25*i;
-   const edge=u<-.38?-.086-.085*r():u<1.32?.464+.137*r():.242+r()*.287;
+   const edge=u<-.38?-.138-.084*r():u<1.32?.464+.137*r():.242+r()*.287;
    const back=-1.649-r()*.59;
    const height=abs(u)<.866?shore:shore-.012*r();
    b.brick(u,-.081,(edge+back)/2,.25,.081+height,edge-back,tint(sand,.936+.069*r()),SOIL);
@@ -96,7 +110,7 @@ export function watchBank(v,m){
  }
  for(let i=0;i<28;i++){
    const u=(r()-.53)*6.85,d=1.58+r()*1.71;
-   const h=(falls?.39:.23)+abs(u)*.167+r()*(falls?.61:.207);
+   const h=falls?.369+abs(u)*.197+r()*.71:.108+.242*r()+.219*smooth(.8,3.4,abs(u));
    shingle(u,-d,.53+r()*.713,.57+r()*.732,h,(r()-.5)*.56,falls);
    if(!falls||i%2===0)tuft(u,-d+.11,h,.57+r()*.63,!falls&&i%4===0)
  }
@@ -128,7 +142,50 @@ export function watchBank(v,m){
      }
    }
  }
- b.flush();
+ // Broken shoals bend back to the near shore. Use different curves
+ // at the two hides, with a gap of open water between loose boulders.
+ const sign=east?-1:1;
+ const n=falls?9:23;
+ for(let i=0;i<n;i++){
+   const f=i/n;
+   const u=sign*(2.59+1.7*sin(4.51*f)+4.94*f);
+   const d=falls?-2.89+f*2:-.573+9.823*f*f;
+   const w=1-.41*f+.19*sin(i*.573);
+   for(let j=0;j<9;j++){
+     const a=u+w*(r()-.4)*2.93,z=d+w*(r()-.6)*2.36;
+     if(abs(a)<2.44&&z>-.621||r()<f*.33)continue;
+     const size=.174+r()*.681*w;
+     const h=(falls?.73:.36)*w*(.39+r())*(1-.61*f);
+     shingle(a,z,size,.169+size*.869,h-.091,r()*2.13);
+     if(r()<.67)tuft(a,z,max(0,h-.142),w*(.38+r()*1.18),j%3===0)
+   }
+ }
+ if(!falls){
+   // A ragged fan of half-submerged sedges, low lily pads and gravel
+   // shades the quieter end. Leave a low notch for the animal to cross.
+   for(let i=0;i<93;i++){
+     const f=i/93,u=-sign*(1.98+4.61*f),v=-1.79+.97*cos(f*6.9);
+     const w=.116+.447*r()*(1.52-f);
+     const a=u+(r()-.5)*2.91,d=v+(r()-.5)*3.87;
+     if(abs(a)<2.17||d>.14&&abs(a)<2.93)continue;
+     shingle(a,d,w,w*(.72+r()*.452),r()*.262*(1.06-f)-.061,-f);
+     if(i%3===1)tuft(a,d,.005,.27+r()*1.57*(1-f),i%2)
+   }
+   for(let i=0;i<41;i++){
+     const u=sign*(2.96+r()*1.469),d=.076+r()*3.78;
+     b.local(u,0,d,r()*4);
+     const side=r()*.189+.076;
+     const c=choose([0x768534,0xa39336,0x8c8e26,0x90a646],r());
+     b.brick(0,.013,0,side,.021,side*.671,c,GRASS,false,-1);
+     b.brick(0,.014,0,side*.711,.021,side,c,GRASS,false,-1)
+   }
+ }
+ b.flush();return root
+}
+export function watchBank(v,m){
+ const [x,z,yaw,,place]=bars[m.film];
+ const root=group(v.scene,place+' · 물가',x,0,z);
+ root.rotation.y=yaw;
  const stamp=group(root,'오른쪽 앞발 탁본');
  const ink=new Blocks(stamp,v.material,'오른발 자국',0);
  impression(ink,0,0,-1.288,m.moon?'moon':'tiger',.31,'wet',shore+.0034);ink.flush();

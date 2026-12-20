@@ -1,3 +1,4 @@
+import {reedHide} from './reed-hide.mjs';
 import {splashStones} from './splash-stones.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
@@ -40,7 +41,7 @@ export function fieldSites(view,s,kit){
    for(const {step,zone} of stops){
      const flag=step.id==='watch'&&t.current?.id==='water';
      if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&(step===t.current||flag)))continue;
-     place(t.mark(step,zone),step.art||step.id,step.name)
+     place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:undefined)
    }
    if(t.guided&&q.chapter===7&&!q.closed&&['lair','hunt'].includes(t.current.id)){
      for(const a of t.cat.sites())place(a,moon[a.id],a.name)
@@ -126,24 +127,7 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      flag.rotation.z=-.26*(1-w.strength)+sin(t*3.6)*.044
    }
  }
- case 'blind':
-   // The hunter can stand in the gap behind the reed screen and look through it.
-   at(0,-1.21);
-   post(0,-1.21,2.283,.127,3.12);
-   for(let j=-12;j<=12;j++){
-     const a=.186*j,h=2.726+r()*.287,c=j%3?0x9a813b:0xb39149;
-     box(a,-.612,0,.181,1.913,.169,c);
-     box(a,2.018,0,.182,h-2.01,.154,c);
-     if(abs(j)>7)box(a,1.285,0,.183,.783,.171,c);
-     box(a,h-.068,0,.217,.283,.566,j%2?0xb9a045:0xdaba59,GRASS,.061)
-   }
-   for(const h of [.203,1.178,2.017,2.683])box(0,h,0,4.93,.139,.237,oak);
-   for(const s of [-1,1]){
-     box(s*2.224,-.372,0,.195,3.4,.276,bark);
-     for(let j=0;j<7;j++)box(2.221*s,-.382,.202+j*.166,.142,2.83-j*.14,.169,ash);
-     post(2.22*s,-.512,.097,.532,2)
-   }
-   break;
+ case 'blind':return reedHide(b,p,kind,r,block);
  case 'wolfden': case 'lair': case 'bed': case 'kiln': {
    const nest=kind==='croc';
    if(art==='bed'&&(nest||Dens.label(kind)===Dens.label('deer'))){

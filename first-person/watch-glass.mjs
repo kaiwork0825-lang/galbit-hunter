@@ -1,3 +1,4 @@
+import {study} from './watercolours.mjs';
 import {binocularRim} from './optics.mjs';
 import {PI,cos,sin,round,min,max} from './land.mjs';
 
@@ -13,10 +14,16 @@ function card(g,c,t,m,{rect,cut,word}){
  word(m.replay?'다시 보기':'관찰 완료',x+w-19,y+25,15,mint,'right');
  rect(x+19,y+45,w-38,1,'#825f3a');
  word(m.observation.place+'의 탁본',mid,y+71,20,paper,'center',2,'journal');
- cut(x+50,y+91,w-100,112,'#e5c48d',4);
- g.save();g.beginPath();g.rect(x+50,y+91,w-100,112);g.clip();
- g.translate(mid,y+146);g.scale(4,4);
- StoryArt.comparison(g,t,'pair',m.moon?t.q.lake:1-t.q.lake,m.time);
+ cut(x+21,y+91,w-42,112,'#e5c48d',4);
+ g.save();g.beginPath();g.rect(x+21,y+91,w-42,112);g.clip();
+ if(study(g,m.sketch||t.q.studies?.[m.film],x+25,y+95,200,104)){
+   rect(x+229,y+95,1,104,'#9f774a');
+   g.translate(x+287,y+147);g.scale(4,4);
+   StoryArt.paw(g,m.moon?'moon':'plain','#5e3d2a')
+ }else{
+   g.translate(mid,y+146);g.scale(4,4);
+   StoryArt.comparison(g,t,'pair',m.moon?t.q.lake:1-t.q.lake,m.time)
+ }
  g.restore();
  const labels=m.moon?['반달처럼 패인 귀','어깨의 흰 흉터 두 줄','오른쪽 앞발 세 발가락']:
    ['온전한 두 귀','흉터가 없는 어깨','오른쪽 앞발 네 발가락'];

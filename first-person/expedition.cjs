@@ -209,15 +209,19 @@ module.exports=(source,read)=>{
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
+    s=patch(s,'if(node.film)add(q.memories,node.film);','if(node.film){s.keepStudy?.(q,modal);add(q.memories,node.film)}');
     // Keep the two pitches learned in the main game but let a pencil
     // stroke replace the second loud confirmation during an inspection.
     s=patch(s,"MarshAudio.play('identify');m.asking=false;","MarshAudio.play(m.closeView?'sketchMatch':'identify');m.asking=false;");
     s=patch(s,"MarshAudio.play('identify');\n        events.hint('수첩 갱신","MarshAudio.play(modal?.closeView?'inscribe':'identify');\n        events.hint('수첩 갱신");
   }
-  if(file==='storyui.js')s=patch(s,'    if(m.summary){\n      rect(0,0,960,540,',`
+  if(file==='storyui.js'){
+    s=patch(s,'vignette(g,i,518,134,b.time);','if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);');
+    s=patch(s,'    if(m.summary){\n      rect(0,0,960,540,',`
     if(s.fieldNotes?.(g,s,t,m,{cut,rect,label,panel,btn}))return;
     if(m.summary){
       rect(0,0,960,540,`);
+  }
   if(file==='storywatch.js'){
     s=patch(s,'  function target(m){',`  function target(m){
     if(m.observation?.step===m.step)return m.observation;`);

@@ -1,3 +1,4 @@
+import {barLevel} from './sandbars.mjs';
 // One metre in the field is one world unit. North is -Z.
 export const {sin,cos,PI,abs,min,max,floor,round,ceil,hypot,atan2,sqrt,exp,pow}=Math;
 export const tau=2*PI,clamp=(x,a=0,b=1)=>max(a,min(x,b)),mix=(a,b,t)=>a+(b-a)*t;
@@ -239,6 +240,8 @@ export function ground(x,z,b=bank(x,z)){
 export const cell=x=>(floor(x/grid)+.5)*grid;
 export const height=(x,z)=>round(ground(cell(x),cell(z))/unit)*unit;
 export function floorY(x,z){
+ const sand=barLevel(x,z);
+ if(sand!==undefined)return sand;
  if(onLanding(x*scale,z*scale))return max(.025,height(mooring.x/scale,mooring.y/scale))+.187;
  if(deck(x,z))return bridgeY;
  if(wreckAt(x,z))return -.014;

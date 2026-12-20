@@ -39,11 +39,19 @@ module.exports=async function watch({page,ev,key,step}){
      cue=name;
      try{return grove(name,...args)}finally{cue=null}
    };
+   const environment=MarshAudio.setEnvironment;
+   MarshAudio.setEnvironment=(...args)=>{
+     review.siteMap=args[2];return environment.apply(MarshAudio,args)
+   };
    review.fast=(duration,interval=.05)=>{
      const paint=v.paint;
      try{
-       v.paint=t=>{v.uniforms.clock.value=t};
-       for(let i=0;i<duration-.0001;i+=interval)review.step(Math.min(interval,duration-i))
+       const skip=t=>{v.uniforms.clock.value=t};
+       for(let i=0;i<duration-.0001;i+=interval){
+         const m=c.tale.modal,dt=Math.min(interval,duration-i);
+         v.paint=m?.observation&&!m.replay&&m.sketch===undefined&&m.time+dt>=2.31?paint:skip;
+         review.step(dt)
+       }
      }finally{v.paint=paint}
      review.draw(true)
    }
@@ -81,12 +89,12 @@ module.exports=async function watch({page,ev,key,step}){
  assert(!(await locked())[2],'manual control releases follow');
  await press('Escape');
  assert(await ev(()=>!review.c.paused&&!review.c.tale.modal&&!review.v.scene.getObjectByName('오른쪽 앞발 탁본')
-    &&!review.c.tale.q.memories.includes('falls')),'cancel cleans up exactly one panel');
+    &&!review.c.tale.q.memories.includes('falls')&&!review.c.tale.q.studies?.falls),'cancel cleans up exactly one panel');
  assert.deepEqual(await ev(()=>[review.c.hero.x,review.c.hero.y,review.s.pitch,review.s.yaw]),perch);
  const ledger=()=>ev(()=>{
    const {c}=review,q=c.tale.q,f=c.frontier;
    return [f.permit,f.supply.wood,f.supply.bandage,Gear.rank(c,'scope'),Gear.rank(c,'coat'),
-           q.chapter,q.index,q.relics,q.memories,q.read]
+           q.chapter,q.index,q.relics,q.memories,q.read,q.studies]
  });
  async function sighting(id,moon,touch=false){
    if(id)await press('e');else await step(.097);
@@ -126,8 +134,20 @@ module.exports=async function watch({page,ev,key,step}){
  assert(await ev(()=>review.c.tale.modal?.summary&&review.c.tale.q.relics.includes('물가의 초상')));
  const four=await ledger();assert.equal(four[0],4);assert.equal(four[3],1);
  await press('e');await go('lake');for(let i=0;i<3;i++)await press('e');
- await go('north');await sighting('north',false);
- await go('south');await sighting('south',true,true);
+ for(const [id,moon] of [['north',false],['south',true]]){
+   await go(id);
+   const atHide=()=>ev(id=>{
+     const {v,c,siteMap:l}=review;
+     const bank=id==='north'?'북쪽 물자리':'동쪽 물자리';
+     const p=v.scene.getObjectByName(c.tale.current.name)?.userData?.hide;
+     if(!v.scene.getObjectByName(bank+' · 모래톱'))return false;
+     return c.tale.current.id!==id||!!p&&l.blocked(p.window.x,p.window.z)&&[1.18,1.61].every(h=>
+       l.obstacleBetween({x:p.x,y:p.y+h,z:p.z},{...p.water,y:.93})===Infinity)
+   },id);
+   assert(await atHide(),'stand and crouch see the sandbar through '+id);
+   await sighting(id,moon,moon);
+   assert(await atHide(),'the sandbar remains after observation')
+ }
  await go('compare');await press('e');await press('e');
  await press('1');assert(await ev(()=>review.c.tale.modal.wrong));
  await press('2');assert(await ev(()=>review.c.tale.modal.solved));
@@ -142,10 +162,12 @@ module.exports=async function watch({page,ev,key,step}){
  const save=await ev(()=>{
    const {c}=review;Expedition.save(c);
    const q=Expedition.read().frontier.story;
-   return [q.chapter,q.memories,q.lake,localStorage.getItem('goldmarsh.expedition.v1')]
+   return [q.chapter,q.memories,q.lake,localStorage.getItem('goldmarsh.expedition.v1'),Object.keys(q.studies||{}).sort(),['falls','lakeA','lakeB'].map(k=>q.studies?.[k]?.length)]
  });
  assert.equal(save[0],5);assert.equal(save[2],1);
  assert(['falls','lakeA','lakeB'].every(id=>save[1].includes(id)));
  assert.equal(save[3],'2D preserved');
+ assert.deepEqual(save[4],['falls','lakeA','lakeB']);
+ assert.deepEqual(save[5],[7200,7200,7200]);
  console.log('할미새 5마리 · 깃대 구도 · 망보기 세 곳 · 귀와 발 맞춤 · 취소와 터치 · 잘못 고른 뒤 재대조 · 설산 허가 · 회상과 저장',sounds);
 }

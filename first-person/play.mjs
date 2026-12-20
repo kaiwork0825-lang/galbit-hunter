@@ -1,3 +1,4 @@
+import {drawStudy,keepStudy,studyStrip} from './watercolours.mjs';
 import {observation} from './observation.mjs';
 import {danger} from './safety.mjs';
 import {investigation} from './field-notes.mjs';
@@ -27,6 +28,7 @@ function run(){
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
+ c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
@@ -51,7 +53,8 @@ function run(){
   vista.prepare(c);
   if(watching){
    watch.frame(s.time);
-   trail(true);v.paint(s.time,refresh,c.weather)
+   trail(true);v.paint(s.time,refresh,c.weather);
+   drawStudy(c.tale.modal,canvas)
   }else if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
    village(dt);game.animals.update(dt);
    const inspecting=examine(dt);

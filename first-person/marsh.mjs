@@ -1,3 +1,4 @@
+import {sandbanks} from './watch-bank.mjs';
 import {ferryWreck,wreckPerch} from './ferry-wreck.mjs';
 import {swampCrown,fenMargin,peat,fenGrass,silt as wetSilt,darkWood,isAlder} from './swamp-wood.mjs';
 import {mapleTop,mapleLitter} from './maple.mjs';
@@ -640,5 +641,5 @@ export function marsh(view){
   }
   return result
  };
- view.beforePaint.push(stream)
+ view.beforePaint.push(stream,sandbanks(view))
 }

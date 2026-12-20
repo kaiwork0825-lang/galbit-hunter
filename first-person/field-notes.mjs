@@ -1,9 +1,11 @@
+import {comparePages} from './watercolours.mjs';
 import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
 
 // Preserve StoryUI's 960 x 540 ink, lettering, artwork, and actual hit
 // boxes. Leave the left side open so an illustration can be compared to
 // the evidence in the world while making a choice.
 function notes(g,c,t,m,{cut,rect,label,panel,btn}){
+ if(m.asking&&m.node?.test==='pair')return comparePages(g,c,t,m,{cut,rect,label,panel,btn});
  if(!m.closeView)return false;
  const n=m.node,asking=m.asking,touch=c.pointer.touch;
  const gold='#ffd176',paper='#ffeac0',mint='#b1dfbb',ink='#35241b';

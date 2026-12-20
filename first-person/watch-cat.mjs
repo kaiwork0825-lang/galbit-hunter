@@ -14,6 +14,7 @@ export function watchCat(v,c,m,{root,stamp}){
  const ankle=V(),nose=V(),middle=V(),point=V(),left=V(),scratch=V();
  const tongue=vox(jaw,'물에 닿는 혀',0,-.9,5,.5)
    .b(-3,-2,-1,3,1,4,'c36859',1).b(-2,-4,2,2,-1,4,'f59d79').build();
+ stamp.position.set(-.091,0,-.189);
  const drops=[];
  for(let j=0;j<5;j++){
    const p=group(root,'범의 턱 끝 물방울');
@@ -91,12 +92,12 @@ export function watchCat(v,c,m,{root,stamp}){
      sound(water>.18?'shallows':'wetPad',point,.59+.23*walk)
    }
    footNr=foot;
-   if(!stamp.visible){
+   if(!stamp.visible&&t>1.9&&since<.71){
      // Record the contact under the right paw before it leaves the bar.
      ankle.set(0,-1,1.04).applyMatrix4(fore.matrixWorld);
      root.worldToLocal(ankle);stamp.position.set(ankle.x,0,ankle.z);
-     stamp.visible=since>.93
    }
+   stamp.visible=since>.93;
    previous=t;
    return {t,since,rest,drink:near,nose}
  }
