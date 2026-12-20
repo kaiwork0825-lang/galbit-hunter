@@ -113,9 +113,44 @@ module.exports=async function reserves({ev,key,page,step}){
    check(paddles>=4&&paddles<=7&&events.includes('axle')&&wheel.rotation.z-angle>2.5&&drops>12,'blade splash '+[paddles,drops,wheel.rotation.z-angle]);
    visit(-2112,-1026);
    check(!spray.visible&&v.uniforms.lip.value.z===0,'clear distant spray');
+   c.frontier.permit=4;c.roaming.settle();
+   visit(169,-2598,-1.41,-.069,.23);
+   const buoy=find('낚시찌'),rod=find('초승달 대나무 낚싯대'),light=v.uniforms.jetty.value;
+   check(Discoveries.near(c)?.id===4&&Crossings.at(165,-2598)?.approach,'lake jetty and journal');
+   buoy.updateWorldMatrix(true,false);
+   const label=buoy.getWorldPosition(e.position.clone());
+   check(Marsh.wet(label.x*8,label.z*8)&&Math.abs(label.y)<.09,'float over open water');
+   check(light.w<.04,'daylight lamp');
+   c.sun=Daylight.path(1.03);
+   let bite=0,depth=0;
+   for(let i=0;i<149;i++){
+     frame(1/30);
+     if(rod.userData.state==='bite')bite++;
+     depth=Math.min(depth,buoy.position.y)
+   }
+   const floatEvents=events.filter(n=>n==='float').length;
+   check(floatEvents===3&&depth<-.09&&light.w>.75&&bite>12&&bite<45,'float, rod and guide light '+[floatEvents,depth,light.w,bite]);
+   c.phase=.04*c.dayLength;
+   const white=c.marks.find(a=>a.kind==='swan'&&a.id===4206);
+   check(white&&white.alive,'lake swan in resident census');
+   visit(white.x+36,white.y+79,-.39,-.046,.04);
+   const sails=v.scene.children.find(o=>o.name==='swan'&&o.userData.subject===white.uid);
+   const wing=sails.getObjectByName('Wing1'),left=sails.getObjectByName('Wing-1');
+   let spread=0,wetBeats=0;
+   const onSplash=game.animals.onSplash;
+   game.animals.onSplash=(x,z,power,kind)=>{
+     if(kind==='swan'&&power===.42&&Math.hypot(x-white.x/8,z-white.y/8)<.25)wetBeats++;
+     onSplash(x,z,power,kind)
+   };
+   for(let i=0;i<250;i++){
+     frame(1/30);
+     if(sails.userData.display>.84&&wing.visible&&left.visible&&wing.scale.x>.8&&left.scale.x>.8)spread++
+   }
+   game.animals.onSplash=onSplash;
+   check(spread>39&&wetBeats===2&&!wing.visible&&!left.visible&&!white.flight,'morning swan '+[spread,wetBeats,white.flight,white.state]);
    v.paint=paint;MarshAudio.grove=emit;
    check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
-   return {paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
+   return {spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
  });
- console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아',result)
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니',result)
 };

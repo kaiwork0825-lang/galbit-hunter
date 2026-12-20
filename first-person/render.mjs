@@ -29,6 +29,7 @@ const air=`
  uniform float clock,mirror,night,beam;
  uniform vec4 weather;
  uniform vec2 dampness;
+ uniform vec4 jetty;
  uniform vec3 sun,mist,skyColor,castColor;
  ${skyView}
  uniform float haze,dew,optics;
@@ -185,6 +186,14 @@ const frag=air+shadowing+`
     color+=vec3(1.,.44,.095)*light*(.20+.87*face)*(.53+base);
   }
   ${waterfallLight}
+  if(k>10.5&&k<11.5)color=mix(color,paint*skyColor,.32+.36*night);
+  if(k>9.5&&k<10.5)color=mix(color,paint*(.96+.49*jetty.w),smoothstep(.025,.46,jetty.w));
+  else if(jetty.w>.002){
+    vec3 diff=world-jetty.xyz;
+    float glow=max(0.,1.-length(diff)*.176);
+    float lambert=max(.0,-dot(nor,normalize(diff)));
+    color+=vec3(1.,.52,.111)*jetty.w*glow*glow*(.76+.65*lambert)*(.49+.61*base);
+  }
   if(fire)color=paint*(.98+.07*sin(clock*4.)+.03*sin(clock*11.));
   gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;
@@ -205,7 +214,7 @@ export function renderer(canvas){
  const uniforms={
   clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},optics:{value:0},
   weather:{value:new T.Vector4(0,0,0,0)},dampness:{value:new T.Vector2()},
-  stove:{value:new T.Vector4(0,0,0,0)},cabin:{value:new T.Vector4()},
+  jetty:{value:new T.Vector4(0,0,0,0)},stove:{value:new T.Vector4(0,0,0,0)},cabin:{value:new T.Vector4()},
   lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},firelight:{value:0},
   sun:{value:V()},mist:{value:V()},skyColor:{value:V()},castColor:{value:V()},
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},

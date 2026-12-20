@@ -69,6 +69,26 @@ module.exports=function reserveSound(layer,right,bubble){
    }
    return pick(.091,.32)
  }
+ function piles(a,t){
+   // A wave running up wood, a hollow sound under the boards as it
+   // drains and a few smaller bubbles on the receding ripple.
+   const span=pick(.46,.91),n=floor(rate*span),k=floor(t*rate);
+   const speed=pick(1.8,3.51),gain=pick(.015,.044);
+   let rush=0,band=0,low=0,deep=0;
+   for(let i=0;i<n;i++){
+     const u=i/n,v=pick(-1,1);
+     rush+=.54*(v-rush);band+=.19*(rush-band);
+     low+=.082*(band-low);deep+=.038*(low-deep);
+     const crest=sin(PI*u)**1.46*(.84+.16*cos(speed*PI*u));
+     a[k+i]+=gain*crest*((.97-u*.84)*(rush-band)+.51*(band-deep)+.92*u*(low-deep))
+   }
+   const roll=t+span*pick(.31,.49),pitch=pick(172,416);
+   for(let j=0;j<13;j++){
+     const dt=rand()**1.76*.46;
+     bubble(a,rate,roll+dt,pitch*pick(1,2.7+dt*8),gain*pick(.08,.43)*(1-dt))
+   }
+   return pick(.61,1.96)
+ }
  function start(name,length,emit){
    const group=layer(true),sources=[];
    for(const side of [-1,1]){
@@ -101,6 +121,9 @@ module.exports=function reserveSound(layer,right,bubble){
    const limbs=zone===2?canopy*(.19+.63*w.wind)*(.62+gust)*(1-.4*w.rain):0;
    mix('pine',limbs,-.42*right(1,.24),13.17,pine);
    mix('gorge',rumble*rumble,.72*pan,10.82,gorge);
-   mix('spray',falls**3,pan,8.73,splash)
+   mix('spray',falls**3,pan,8.73,splash);
+   const pier=Discoveries.list[4],dx=pier.x/8-2.84-x,dz=pier.y/8-z;
+   const reach=zone===4?max(0,1-hypot(dx,dz)/17)**1.27:0;
+   mix('piles',reach*(.81+.39*w.wind),.69*right(dx,dz)/hypot(dx,dz,2),13.49,piles)
  }
 }

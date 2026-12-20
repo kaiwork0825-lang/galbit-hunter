@@ -5,6 +5,7 @@ function groveSound(right,listener,quietUntil,occupy){
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
+   float:[11,.26,.034,.41],
    paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    mooring:[18,2.9,.135,1.21],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
@@ -98,6 +99,15 @@ function groveSound(right,listener,quietUntil,occupy){
        a[i]+=sin(PI*u)**.65*(sin(ph)+.41*sin(2*ph)+.21*sin(3*ph)+.51*hiss)
      }
      for(let i=a.length-1;i>1911;i--)a[i]+=.19*a[i-1911]
+   }else if(name==='float'){
+     const p=583+variant*76;
+     grain(0,.083,p,274,.7,.003);
+     grain(.011,.069,p,0,.21,.005,.26);
+     grain(.018,.238,1643,917,.53,.043);
+     for(let j=0;j<6;j++){
+       const f=random(850,2456);
+       grain(.067+random(0,.25)**1.31,32/f,f,0,random(.13,.37),.002,.37)
+     }
    }else if(name==='paddle'){
      // The impact is lower than the sheet of water leaving the blade.
      const p=.92+variant*.074;

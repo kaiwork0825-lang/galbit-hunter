@@ -1,3 +1,4 @@
+import {lily} from './lake-flora.mjs';
 import {palette,choose,tint,GRASS,SOIL} from './blocks.mjs';
 import {height,track,bank,protectedSite,noise,cos,sin,tau,PI,snowy} from './land.mjs';
 
@@ -146,6 +147,7 @@ export function understory(g,plot,r,left,north,size){
   }
  }
  function pond(x,z){
+  if(Districts.index(x*8,z*8)===4){lily(g,x,z,r);return}
   const angle=r()*tau;
   for(let i=0;i<7;i++){
    const a=angle+i*2.4,l=.146*i,u=x+cos(a)*l,v=z+sin(a)*l;

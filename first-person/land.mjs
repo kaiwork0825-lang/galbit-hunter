@@ -61,6 +61,7 @@ function pier(id,a,b,u,v,r){
 }
 const {x:mx,z:mz,yaw:ma}=millSite;
 pier(3,mx+2.54*sin(ma),mz+2.54*cos(ma),mx+4.93*sin(ma),mz+4.93*cos(ma),.912);
+pier(4,-3.92,0,1.83,0,1.253);
 const onBridge=Crossings.at;
 Crossings.at=(x,y,pad=0)=>{
  if(onLanding(x,y,pad))return landing;

@@ -166,12 +166,24 @@ export function poseBird(rig){
  const [hz,duration,period,reach]=rhythms[rig.name];
  const [tuck,twist,roll,curl,pitch]=grooming[rig.name];
  const paddler=duck||swan;
+ let fanAt,unfold=0,strokeIndex=0;
  let last,feedAt,preenAt,callAt,voiceAt,flightAt,called,contact,down,side=1,dip=0,tidy=0;
  return (t,w,g,alert,look,cycle,lift,fold,flight=0,snarl,afloat=0,rest,state)=>{
    const dt=t-last,cut=!(dt>=0&&dt<=.3)||state==='dead'||fold>0;
    last=t;
-   const eating=(state==='graze'||state==='drink')&&alert<.28&&w<.28;
-   const quiet=(state==='idle'||state==='rest')&&alert<.2&&!flight;
+   // In the original lake watch the researcher asks about both wings.
+   // A calm swan first gathers its feet, raises its breast and opens the
+   // wrists, then settles without going into the flight state.
+   const available=swan&&rig.userData.morning&&afloat&&alert<.27&&!flight&&
+     (state==='idle'||state==='rest'||state==='walk'||state==='graze'||state==='drink');
+   if(cut){fanAt=null;unfold=0;strokeIndex=0}
+   if(!available)fanAt=null;
+   if(available&&fanAt==null){fanAt=t+1.26+.47*sin(7.14*t)+rig.userData.delay;strokeIndex=0}
+   const show=fanAt==null?-1:t-fanAt;
+   if(show>=3.79){fanAt=t+16.91+5.8*sin(t);strokeIndex=0}
+   const displaying=show>=-.41&&show<3.23;
+   const eating=!displaying&&(state==='graze'||state==='drink')&&alert<.28&&w<.28;
+   const quiet=!displaying&&(state==='idle'||state==='rest')&&alert<.2&&!flight;
    let cue;
    if(cut){
      feedAt=preenAt=null;callAt=t+16+6*sin(t);voiceAt=t-10;flightAt=t;
@@ -191,13 +203,18 @@ export function poseBird(rig){
      tidy=preenAt!==null?comb:tidy*Math.exp(-dt*7);
      if(groom>=0)side=sin(preenAt*4)>0?1:-1;
    }
+   if(dt>0&&!cut){
+     unfold=available?pulse(show,0,3.07,.76,.92):unfold*Math.exp(-dt*6.4)
+   }
    if(!flight)flightAt=t;
    const phase=(t-flightAt)*TAU*hz,beat=cos(phase),sweep=sin(phase);
    const stroke=flight>.13&&sweep>0;
    if(alert<.19)called=false;
    if(age<reach*.8)contact=false;
    if(!cut&&dt>0){
-     if(!called&&alert>=.48||quiet&&t>=callAt&&!tidy){
+     if(displaying&&strokeIndex<2&&show>=(strokeIndex?1.765:.96)){
+       cue='bathe';strokeIndex++
+     }else if(!called&&alert>=.48||quiet&&t>=callAt&&!tidy){
        called=true;voiceAt=t;callAt=t+23+4.6*sin(t);
        cue='call'
      }else if(stroke&&!down)cue='wing';
@@ -208,6 +225,14 @@ export function poseBird(rig){
    }
    down=stroke;
    const live=1-fold,ground=(1-flight)*live;
+   const fan=unfold*ground;
+   const swing=(show-.586)*7.83;
+   const shake=pulse(show,.507,2.34,.34,.36);
+   const pump=shake*cos(swing),trail=shake*sin(swing);
+   if(swan){
+     body.position.y=10+fan*(3.1+.96*pump);
+     rig.userData.display=fan
+   }
    const voice=pulse(t-voiceAt,0,duration,.065,duration*.38)*ground;
    const breath=sin(t*(duck?3.91:2.54)),stride=sin(cycle*TAU),water=paddler*afloat;
    const scan=sin(t*.84+.5*sin(t*1.72));
@@ -216,7 +241,7 @@ export function poseBird(rig){
    const bounce=walk*(.5-.5*cos(cycle*TAU*2));
    const rock=water*sin(t*2.86)*.033*(1-touch);
    const home=.038+.018*breath+.04*bounce+rock-.045*alert;
-   const lean=mix(mix(home,.20,touch),-.11,flight)+.22*fold;
+   const lean=mix(mix(home,.20,touch),-.11,flight)+.22*fold-fan*(.47+.046*pump);
    body.rotation.set(lean,.024*stride*walk,rock+.035*stride*walk+.064*combing*side,'YXZ');
    // Absolute angles compensate the pitch of the body. The two halves
    // of a long neck bend in sequence while the bill tracks the water.
@@ -226,6 +251,7 @@ export function poseBird(rig){
    const idle=.15+.063*scan+.04*breath+(duck?.19:.105)*bounce+.23*g*(1-touch)-.21*alert;
    let arch=mix(idle,dive,touch);
    arch=mix(arch,tuck+lean,combing);
+   arch=mix(arch,-.091+.108*trail,fan);
    arch=mix(arch,1.51,flight)+.31*fold;
    const crook=(swan?.23+.13*scan:crane?-.065+.05*breath:0);
    const curve=mix(mix(crook,tilt,touch),curl,combing)*ground;
@@ -249,6 +275,13 @@ export function poseBird(rig){
      arm.rotation.set(-.14*sweep,s*(.86*(1-flight)+.11-.083*sweep),
        s*(.21+.82*beat+.43*(1-flight)),'YZX');
      wrists[i].rotation.set(.13*sweep,s*(.19+.31*(1-flight)),s*(.26*sweep-.18*beat));
+     if(swan&&fan>.004){
+       arm.visible=true;
+       arm.scale.x=max(arm.scale.x,.13+.87*smooth(fan/.92));
+       arm.rotation.set(-.16*trail-.11*fan,s*(1.26-.97*fan+.09*trail),
+         s*(1.19-.36*fan+.718*pump*fan),'YZX');
+       wrists[i].rotation.set(.14*trail,s*(1.35-1.19*fan),s*(.39*trail-.22*pump-.36*(1-fan)))
+     }
      const paddle=water*(.67+.29*sin(t*3+s));
      feet[i].rotation.x=flight*1.48+fold*1.21+ground*(paddle+.38*w*s*stride);
    }

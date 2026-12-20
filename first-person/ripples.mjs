@@ -181,6 +181,13 @@ export const waterSurface=`
      froth+=.54*(1.-smoothstep(.45,3.16,dist));
      r+=wake*(.53*sin(phase)+.69*(speckle-.5));
    }
+   // Calm open water in the central basin. Let the rims of footsteps,
+   // raindrops and swimming birds stay as sharp as on the other shores.
+   vec2 zone=smoothstep(vec2(-90.,-472.5),vec2(-78.,-454.),a)*
+             (1.-smoothstep(vec2(85.,-216.),vec2(97.5,-202.5),a));
+   float lake=zone.x*zone.y;
+   float glass=lake*(1.-.72*rainfall)*(1.-.63*weather.z);
+   r=mix(r,r*.54+.069*sin(.74*a.y+.62*a.x-.92*clock),glass);
    vec3 swell=vec3(0.);
    if(range<17.){
      // The front of a wake breaks up against the fine waves already there.
@@ -236,13 +243,47 @@ export const waterSurface=`
    }
 
    pond*=mix(vec3(1.),vec3(.77,1.01,.971),delta);
+   pond*=mix(vec3(1.),vec3(.69,.917,1.109),lake);
    float light=dot(ray.xz/max(.001,length(ray.xz)),normalize(sun.xz));
-   vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
+   vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53+glass*.096);
    float path=beam*openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
    color+=mix(vec3(1.,.75,.39),vec3(.56,.63,.88),night)*(1.-night*.44)*path*(.31+smoothstep(.46,.73,w+r*.26)*.14);
    float shine=detail*openSky*smoothstep(.86,1.05,w+.13*r+path*.34)*smoothstep(.32,.59,w2+.45*r);
    vec3 sparkle=mix(vec3(1.,.93,.61),vec3(.77,.83,1.),night);
    color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.31+.35*path)*(1.-night*.46));
+   if(lake>.001&&visibility.y>.001&&night>.02){
+     // The moon's path follows the actual lunar direction. On calm
+     // nights it narrows into a ladder of broken horizontal highlights.
+     vec2 moonAxis=normalize(lunarDir.xz);
+     vec2 normal=vec2(-moonAxis.y,moonAxis.x);
+     float breadth=.014+.039*weather.z+.019*rainfall;
+     float crossLane=dot(ray.xz,normal)+r*breadth;
+     float along=dot(ray.xz,moonAxis);
+     float vertical=abs(ray.y+lunarDir.y);
+     float lane=exp(-.5*crossLane*crossLane/(breadth*breadth));
+     float sheen=smoothstep(.09,.55,along)*exp(-vertical*(2.66+1.22*glass));
+     float crest=smoothstep(.41,.83,w*.78+w2*.22+.45*r);
+     float fan=exp(-28.*crossLane*crossLane)*.041;
+     float glitter=lane*(.143+.51*crest)+fan;
+     float clear=night*visibility.y*openSky*(1.-.94*weather.x)*(1.-.79*weather.y);
+     color+=vec3(.74,.82,1.)*lake*clear*glitter*sheen*(1.-color*.86);
+   }
+   if(jetty.w>.001&&lake>.001){
+     vec2 offset=jetty.xz-cameraPosition.xz;
+     float len=length(offset);
+     if(len<48.){
+       vec2 axis=offset/max(.01,len);
+       vec2 rel=a-cameraPosition.xz;
+       float along=dot(rel,axis);
+       float pos=len*cameraPosition.y/(jetty.y+cameraPosition.y);
+       float d=abs(dot(rel,vec2(axis.y,-axis.x))+.13*r+.052*swell.x);
+       float near=abs(along-pos)/(.98+.13*len);
+       float light=exp(-near*near*1.2)*exp(-d*4.69);
+       float gilt=smoothstep(.31,.72,w*.72+w2*.28+r*.49);
+       float glow=max(0.,1.-length(a-jetty.xz)/5.5);
+       color+=vec3(.93,.446,.097)*jetty.w*(.19*glow*glow+light*(.23+.58*gilt))*smoothstep(0.,.72,along);
+     }
+   }
    color+=skyColor*vec3(.23,.27,.24)*curl*(.45+.55*openSky);
    color+=skyColor*vec3(.42,.45,.4)*clamp(swell.z,-.42,1.)*(.59+.31*openSky);
    color=mix(color,vec3(.86,.98,.94)*skyColor,min(.84,froth));

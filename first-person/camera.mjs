@@ -11,7 +11,11 @@ const residents=[
 // Only test a subject when the shutter is pressed. Small inhabitants use
 // instances for each moving part, not a separate target or a hunting hitbox.
 function subject(v,c,s){
- if(c.hover?.alive&&s.label)return {label:s.label,kind:c.hover.kind};
+ if(c.hover?.alive&&s.label){
+   const display=c.hover.kind==='swan'&&v.scene.children.some(o=>
+     o.name==='swan'&&o.userData.subject===c.hover.uid&&o.userData.display>.76);
+   return {label:s.label,kind:c.hover.kind,action:display?'stretch':undefined}
+ }
  const p=new T.Vector3(),ndc=new T.Vector3(),m=new T.Matrix4();
  let best=.68,subject={};
  for(const [name,label] of residents){
@@ -38,12 +42,14 @@ function caption(v,c,s){
  const {x,y}=c.hero,place=Districts.at(x,y)?.name||c.region;
  const direction=['북','북동','동','남동','남','남서','서','북서'][(Math.round(s.yaw*4/Math.PI)+8)%8];
  let site=Land.location(x,y);
- if(Math.hypot(x-162,y-410)<30)site='첫 나무다리';
+ const landmark=Discoveries.near(c,85);
+ if(landmark)site=landmark.name;
+ else if(Math.hypot(x-162,y-410)<30)site='첫 나무다리';
  else if(Math.hypot(x-339,y-368)<60)site='다리 동쪽 자작나무 숲';
  else if(Math.hypot(x-c.camp.x,y-c.camp.y)<66)site='남쪽 본부';
  else if(Crossings.at(x,y,5))site='나무다리';
  if(site===place)site='야외';
- const note={drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
+ const note={stretch:'물 위에서 양 날개를 활짝 편 순간',drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
    cling:'나무에 매달려 쉬는 중',descend:'나무에서 내려오는 중',swim:'물 위를 헤엄치는 중',feed:'물속에서 먹이를 찾는 중',
    flee:'물살을 가르는 중',glide:'바람을 타고 활공하는 중',fly:'날개를 펴고 나는 중'}[action];
  return {title:label||sky,animal:kind,place,site,note,direction,

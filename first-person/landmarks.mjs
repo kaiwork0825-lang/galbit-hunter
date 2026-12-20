@@ -1,3 +1,4 @@
+import {moonLanding} from './moon-landing.mjs';
 import {watermill} from './mill.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD} from './blocks.mjs';
@@ -155,19 +156,7 @@ function build(view,node,p,lantern,pennant,s){
    break
  }
  case 4: {
-   for(const s of sides)for(const d of sides)post(2.16*s,.96*d,.689,.259);
-   for(let j=-3;j<=3;j++)box(.06*(j%2),.242,j*.362,5.114,.236,.346,j%2?oak:0xbd8247);
-   // A low deck on the bank and a fishing pole pointed down toward the float.
-   post(-1.642,-.73,4.041,.312);
-   solid(-1.642,-.73,.159,.159,3.99);
-   box(-.753,3.688,-.73,2.314,.171,.146,oak);
-   box(.087,3.238,-.73,.048,.526,.045,ink);
-   lantern(b,.087,2.812,-.73);
-   for(let i=0;i<23;i++)box(.799+i*.091,.486+2.241*sin(1.32*i/22),-.039,.107,.151,.083,i>4?ash:bark);
-   for(let i=0;i<31;i++)box(2.811+.021*i,2.747-i*.082,-.039,.033,.09,.028,ivory);
-   moving('낚시찌',3.442,.19,-.039,tile=>{
-     tile(0,-.084,0,.184,.209,.183,red);tile(0,.119,0,.178,.072,.177,ivory)
-   },(m,t)=>m.position.y=.2+.073*sin(t*3));
+   motion.push(moonLanding(view,node,s));
    break
  }
  case 5: {

@@ -1,3 +1,4 @@
+import {lakeEdge} from './lake-flora.mjs';
 import {cataract} from './cataract.mjs';
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './blocks.mjs';
 import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
@@ -323,6 +324,7 @@ function grasses(view,left,north,plot,cover){
     }
     continue
    }
+   if(z< -202.5&&x>= -90&&x<97.5&&lakeEdge(grass,x,z,b,shoreRand))continue;
    if(x<-180&&z>=-67.5&&lowerBank(grass,x,z,b,shoreRand))continue;
    if(b<.31&&b>-1.95&&r()<.51)reeds(x,z);
    else if(b>-1.22&&b<-.41){

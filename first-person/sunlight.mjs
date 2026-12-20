@@ -4,7 +4,7 @@ import {T,V} from '../art/hunter/voxel.mjs';
 export const bend=`
  attribute float wind;
  uniform float clock,drift;
- uniform vec3 walker;
+ uniform vec3 walker,solarDir;
  uniform vec3 brushed[5];
  uniform vec4 weather;
  uniform vec4 impulses[8],passers[2];
@@ -19,6 +19,12 @@ export const bend=`
      world.y+=.076*sin(phase)+.046*cos(phase*1.13+3.6*world.x-clock*1.8);
      world.z+=.084*cos(phase-.85);
    }else if(wind<0.){
+     if(wind< -1.07){
+       float arc=(-wind-1.1)*17.45329252;
+       float close=1.-smoothstep(.06,.49,solarDir.y)*(.97-.52*weather.x);
+       world.xz-=vec2(cos(arc),sin(arc))*.104*close;
+       world.y+=.071*close;
+     }
      float phase=world.x*.63+world.z*.21-clock*1.33-drift*.94;
      float lift=.009*sin(phase*1.4)+.004*cos(world.z*2.3+clock*2.2);
      world.xz+=vec2(.026*cos(phase),.011*sin(phase));
@@ -243,7 +249,7 @@ export function sunlight(gpu,scene,eye,u){
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
   uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,brushed:u.brushed,passers:u.passers,
-    drift:u.drift,impulses:u.impulses},side:T.DoubleSide,colorWrite:false,
+    drift:u.drift,impulses:u.impulses,solarDir:u.solarDir},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
  });

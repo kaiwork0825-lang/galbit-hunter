@@ -143,6 +143,11 @@ export function wildlife(view,scene){
  }
  function action(d,cue,range){
    const {kind,mouth,tail}=d;
+   if(cue==='bathe'){
+     const {x,z}=d.rig.position;
+     if(wet(x,z)&&floorY(x,z)<=0)splash(x,z,.42,kind);
+     cue='wing'
+   }
    if(cue==='wing'||cue==='preen')muzzle.copy(d.at);
    else if(cue==='slap'&&tail)muzzle.set(0,0,-17).applyMatrix4(tail.matrixWorld);
    else if(mouth.name==='Skull')muzzle.set(0,-2,muzzleLength[kind]||11).applyMatrix4(mouth.matrixWorld);
@@ -231,6 +236,11 @@ export function wildlife(view,scene){
    const shift=d.side*k*h*drop*.82;
    rig.position.set(x+shift*cos(d.yaw),y,z-shift*sin(d.yaw));
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
+   if(a.kind==='swan'){
+     rig.userData.subject=a.uid;
+     rig.userData.delay=((a.id||0)*1.693)%2.6;
+     rig.userData.morning=!dead&&Fauna.period(scene)==='dawn'&&range<33**2&&scene.weather.rain<.5
+   }
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior);
