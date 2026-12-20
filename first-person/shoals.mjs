@@ -65,11 +65,11 @@ export function shoals(uniforms){
          dx=f.x-x;dz=f.z-z;
          alarm=.68*smooth(1.55,.45,hypot(dx,dz))
        }
-       for(const wake of uniforms.wakes.value){
+       for(const wake of uniforms.impulses.value){
          const age=t-wake.z;
          if(age<0||age>1.7)continue;
          const rx=f.x-wake.x,rz=f.z-wake.y,d=hypot(rx,rz);
-         const fear=smooth(-.16,.09,age-d*.18)*smooth(1.7,.67,age)*smooth(2.32,.57,d);
+         const fear=smooth(-.16,.09,age-d*.18)*smooth(1.7,.67,age)*smooth(2.32,.57,d)*wake.w;
          if(fear>alarm){alarm=fear;dx=rx;dz=rz}
        }
        if(alarm>0){

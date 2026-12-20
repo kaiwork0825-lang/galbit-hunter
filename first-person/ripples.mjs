@@ -4,6 +4,10 @@ import {shoals,streamBed} from './shoals.mjs';
 
 export function ripples(uniforms){
  uniforms.wakes={value:Array.from({length:4},()=>new T.Vector3(0,0,-100))};
+ // Keep the hunter's four slots independent. A flock crossing the same
+ // shallows must never interrupt a scoop or a boot's spreading wave.
+ const impulses=Array.from({length:8},()=>new T.Vector4(0,0,-100,1));
+ uniforms.impulses={value:impulses};
  uniforms.rainfall={value:0};
  const swim=shoals(uniforms);
  // Match the centres of the half-metre terrain cells. Reuse the overlapping
@@ -15,8 +19,15 @@ export function ripples(uniforms){
  uniforms.bedDepth={value:bed};uniforms.bedCenter={value:center};
  return (eye,t)=>{
   const {x,z}=eye;
-  if(t<previous)for(const wake of uniforms.wakes.value)wake.z=-100;
+  if(t<previous){
+   for(const wake of uniforms.wakes.value)wake.z=-100;
+   for(const wake of impulses)wake.z=-100
+  }
   previous=t;
+  for(let i=0;i<4;i++){
+   const p=uniforms.wakes.value[i];
+   impulses[i].set(p.x,p.y,p.z,1)
+  }
   swim(eye,t);
   if(abs(x-center.x)<6&&abs(z-center.y)<6)return;
   const cx=round(x*2)*.5,cz=round(z*2)*.5;
@@ -33,15 +44,15 @@ export const waterSurface=`
  uniform sampler2D reflection,bedDepth;
  uniform vec2 bedCenter;
  uniform mat4 toMirror;
- uniform vec3 wakes[4];
+ uniform vec4 impulses[8];
  uniform float rainfall;
  ${streamBed}
 
  // A bright rim, the darker trough following it, then a weaker second
  // ring. The horizontal slope bends the reflected image along the radius.
- vec3 rings(vec2 delta,float age,float radius){
+ vec3 rings(vec2 delta,float age,float radius,float width){
    float dist=length(delta);
-   float x=(dist/radius-age)*(radius>.5?37.:20.);
+   float x=(dist/radius-age)*(radius>.5?37.:20.)/width;
    if(x>1.||x< -7.)return vec3(0.);
    float wave=1.-smoothstep(.09,1.,abs(x));
    wave-=.48*(1.-smoothstep(.0,1.4,abs(x+1.3)));
@@ -57,7 +68,7 @@ export const waterSurface=`
    float cycle=clock*1.47+rand(cell);
    vec2 key=cell+floor(cycle)*vec2(7.,13.);
    vec2 hit=.225+.55*vec2(rand(key),rand(key+17.));
-   return rings(fract(p)-hit,fract(cycle),.23);
+   return rings(fract(p)-hit,fract(cycle),.23,1.);
  }
  // Small integer seeds keep the position of a rise stable on mobile GPUs.
  float riseSeed(vec2 key){
@@ -72,7 +83,7 @@ export const waterSurface=`
    vec2 key=cell+floor(cycle)*vec2(5.,29.);
    vec2 hit=cell*9.+1.42+6.16*vec2(riseSeed(key),riseSeed(key-13.));
    float clear=texture2D(bedDepth,.5+(hit-bedCenter)/48.).r;
-   return rings(p-hit,age,1.27)*smoothstep(.2,.53,clear);
+   return rings(p-hit,age,1.27,1.)*smoothstep(.2,.53,clear);
  }
 
  void main(){
@@ -103,9 +114,18 @@ export const waterSurface=`
    if(range<17.){
      // The front of a wake breaks up against the fine waves already there.
      vec2 p=floor(a*64.+.5)/64.+vec2(w2-.5,r)*.025;
-     for(int i=0;i<4;i++){
-       float age=(clock-wakes[i].z)/1.72;
-       if(age>=0.&&age<1.)swell+=rings(p-wakes[i].xy,age,1.61);
+     for(int i=0;i<8;i++){
+       vec4 wave=impulses[i];
+       float reach=.48+.52*wave.w;
+       float age=(clock-wave.z)/(1.72*reach);
+       if(age<0.||age>=1.)continue;
+       vec2 delta=p-wave.xy;
+       if(dot(delta,delta)>2.9*reach*reach)continue;
+       // Smaller ripples travel at the same speed but die out earlier.
+       // Keep a broad crest when a single pixel already covers the rim.
+       float width=i<4?1.:1.+.83*(1.-detail);
+       vec3 rim=rings(delta,age,1.61*reach,width);
+       swell+=rim*wave.w/width;
      }
      swell+=fish(p)*.78*(1.-rainfall);
      swell.z*=.31+.24*w2+.23*abs(r);

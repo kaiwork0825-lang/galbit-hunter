@@ -205,6 +205,19 @@ export function registerTree(body){
  obstacle.push(body);treeCount++;
  indexBox(trunks,body,body.r+.5)
 }
+// Only visit the tree's home tile. The collision index repeats trunks
+// near tile edges, but each tree must shelter the listener just once.
+export function treesNear(x,z,r,list){
+ list.length=0;
+ for(let i=floor((x-r)/size);i<=floor((x+r)/size);i++)
+ for(let j=floor((z-r)/size);j<=floor((z+r)/size);j++){
+   const id=i*4096+j,plot=trunks.get(id);
+   if(plot)for(const tree of plot){
+     if(tree.hidden||tileId(tree.x,tree.z)!==id)continue;
+     if((tree.x-x)**2+(tree.z-z)**2<=r*r)list.push(tree)
+   }
+ }
+}
 export function blocked(x,z,r=.29){
  if(Terrain.wall(x*scale,z*scale))return true;
  const span=Crossings.at(x*scale,z*scale,r*scale);

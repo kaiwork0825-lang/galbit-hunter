@@ -69,40 +69,68 @@ function glint(view){
 
 export function wildlife(view,scene){
  const masters=new Map(),active=new Map(),ray=new T.Raycaster(),look=V(),delta=V();
- const circle=new T.CircleGeometry(1,14),ring=new T.RingGeometry(.94,1,28);
+ const circle=new T.CircleGeometry(1,14);
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
- const wake=new T.MeshBasicMaterial({color:0xfff7ce,transparent:true,opacity:.48,depthWrite:false,side:T.DoubleSide});
+ const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
+ const animals={update,sight,center,onSplash:null};
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
- let frame=0,clock=0;
+ let frame=0,clock=0,near,far;
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
    const variant=kind+'/'+(coat||'');
    if(!masters.has(variant))masters.set(variant,build(kind,coat));
-   const rig=masters.get(variant).clone(),body=[],size=a.scale||1;
+   const rig=masters.get(variant).clone(),body=[],feet=[],size=a.scale||1;
    const k=voxel*size;
    rig.scale.setScalar(k);
    rig.traverse(o=>{
      if(!o.isMesh)return;
      if(o.name.startsWith('Antler'))o.visible=!(a.bare??Wildlife.bare(a));
      else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw|Horn/.test(o.name))body.push(o);
+     // Follow toes after posing, including any scale applied to juveniles.
+     // The rigs build the right foot first, then the left.
+     if(o.name==='Webbing'||o.name.startsWith('Split_hoof_Fore')||
+        o.name==='Paw'&&o.parent.parent.position.z>0){
+       if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+       const box=o.geometry.boundingBox,pad=box.getCenter(V());
+       pad.y=box.min.y;feet.push({mesh:o,pad})
+     }
    });
-   const shade=new T.Mesh(circle,shadow),ripple=draft[kind]?new T.Mesh(ring,wake.clone()):null;
+   const shade=new T.Mesh(circle,shadow);
    shade.rotation.set(-PI/2,0,0,'YXZ');
    view.scene.add(rig,shade);
-   if(ripple){ripple.rotation.x=-PI/2;view.scene.add(ripple)}
    const yaw=(a.face||1)*1.32;
-   return {kind,coat,rig,shade,ripple,body,pose:pose(rig),h,r,k,length:length*size,stride,
+   return {kind,coat,rig,shade,feet,body,pose:pose(rig),h,r,k,length:length*size,stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
    view.scene.remove(d.rig,d.shade);
-   if(d.ripple){view.scene.remove(d.ripple);d.ripple.material.dispose()}
+ }
+ function footfall(d,ds,dt,previous){
+   if(!dt||dt>.25||ds<.0001||ds>1.35)return;
+   // Waders sweep their feet backwards after the first quarter-turn.
+   // Swimmers trail the same rings from alternating paddles.
+   const bird=d.feet[0]?.mesh.name==='Webbing',offset=bird?.32:0;
+   const beat=Math.floor(d.cycle*2+offset);
+   if(beat===Math.floor(previous*2+offset))return;
+   const foot=d.feet[(beat+(bird?1:0))%2];
+   if(!foot)return;
+   toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
+   const {x,z}=toe;
+   if(!wet(x,z)||height(x,z)>0||floorY(x,z)>0)return;
+   const now=view.uniforms.clock.value;
+   const strength=d.a.state==='submerged'?.27:min(1,.36+d.length*.32+.11*min(ds/dt,2));
+   let first=wakes[0];
+   for(const wave of wakes)if(wave.z<first.z)first=wave;
+   if(now-first.z<.53)return;
+   first.set(x,z,now,strength);
+   animals.onSplash?.(x,z,strength,d.kind)
  }
  function show(a,dt,dead){
    const x=a.x/scale,z=a.y/scale,eye=view.eye.position;
-   if(!shape[a.kind]||(x-eye.x)**2+(z-eye.z)**2>74**2)return;
+   const range=(x-eye.x)**2+(z-eye.z)**2;
+   if(!shape[a.kind]||range>74**2)return;
    const id=key(a);
    let d=active.get(id);
    if(!d||d.kind!==a.kind||d.coat!==a.coat){
@@ -110,7 +138,7 @@ export function wildlife(view,scene){
      d=create(a);active.set(id,d);
    }
    d.frame=frame;
-   const {rig,shade,ripple,k,h,r,length}=d;
+   const {rig,shade,k,h,r,length,cycle}=d;
    if(dead&&!d.dead){
      d.side=sin(atan2(eye.x-x,eye.z-z)-d.yaw)>0?1:-1;
      d.still=clock;
@@ -144,7 +172,7 @@ export function wildlife(view,scene){
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
-   const afloat=inWater&&ripple&&!flight;
+   const afloat=inWater&&!!draft[a.kind]&&!flight;
    const immersion=afloat?depth(a):0;
    d.depth=d.depth===null?immersion:damp(d.depth,immersion,9,dt);
    const dip=-d.depth*k+(afloat?.008*sin(3.8*t):0);
@@ -170,16 +198,20 @@ export function wildlife(view,scene){
    shade.rotation.y=d.yaw;
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
    shade.visible=!inWater&&altitude<7;
-   if(ripple){
-     const age=(t*.49)%1;
-     ripple.visible=!!afloat&&!dead;
-     ripple.position.set(x,.019,z);
-     ripple.scale.setScalar(.17+length*1.53*age);
-     ripple.material.opacity=.55*(1-age)
+   if(dead||flight)return;
+   if(inWater&&moving&&range<17**2)footfall(d,ds,dt,cycle);
+   // Only the two nearest moving animals bend the grass, even in a herd.
+   if(range<far&&d.walk>.035){
+     const closest=range<near;
+     if(closest){passers[1].copy(passers[0]);far=near;near=range}
+     else far=range;
+     const radius=(.23+1.4*k*r)*d.walk*smooth(16**2,11**2,range);
+     passers[closest?0:1].set(x,z,max(.09,y+h*k+.18),radius)
    }
  }
  function update(dt=0){
    frame++;clock+=dt;
+   near=far=16**2;passers[0].w=passers[1].w=0;
    for(const a of scene.marks)if(a.alive)show(a,dt,false);
    for(const b of scene.bodies)show(b,dt,true);
    const fallen=scene.tale?.q?.fallen;
@@ -219,5 +251,5 @@ export function wildlife(view,scene){
    }
    return closest&&obstacleBetween(eye,closest.point)===Infinity?closest:null
  }
- return {update,sight,center}
+ return animals
 }

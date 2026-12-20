@@ -1,12 +1,15 @@
 import {T} from '../art/hunter/voxel.mjs';
 import {marshAir} from './marsh-air.mjs';
 import {reedBirds} from './reed-birds.mjs';
+import {meadow} from './meadow.mjs';
+import {throughfall} from './throughfall.mjs';
 import {skyState} from './ephemeris.mjs';
-import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,track,bank,wet,hash,atan2} from './land.mjs';
+import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,bank,wet,hash,atan2} from './land.mjs';
 
 export function breeze(view,game){
  marshAir(view,game);
- const flock=reedBirds(view,game);
+ const flock=reedBirds(view,game),butterflies=meadow(view,game);
+ game.animals.onSplash=(x,z,k)=>MarshAudio.wade(x,z,k);
  const {s}=game,random=rng(81717),scene=view.scene;
  const ghost=new T.Object3D(),color=new T.Color(),box=new T.BoxGeometry(1,1,1);
 
@@ -23,45 +26,43 @@ export function breeze(view,game){
  const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(56),sparks=swarm(33);
  const spray=swarm(256,.63),cloud=swarm(64,.123),rain=swarm(880,.43),snow=swarm(760,.89);
  const swarms=[leaves,dust,cinders,birds,sparks,spray,cloud,rain,snow];
+ const droplets=swarm(36,.64);
+ swarms.push(droplets);
+ const drip=throughfall(view,game,droplets,cube);
  const flakes=Array.from({length:249},(_,i)=>({
    x:(random()-.5)*57,z:random()*51-32,y:random(),speed:random(),angle:random()*tau,i,
    col:[0xffba27,0xe0751c,0xf6d763,0xd84922,0xffc95d,0xa5842c][floor(random()*6)]
  }));
  const seeds=Array.from({length:288},()=>({x:random()*56-28,z:random()*50-34,y:random()*3.91,seed:random()*61}));
  const drops=Array.from({length:880},()=>({x:random()*22,y:random()*12,z:random()*22,k:random()}));
- const insects=swarm(720),wings=swarm(350,.61);
+ const insects=swarm(100),wings=swarm(200,.61);
  swarms.push(insects,wings);
- // The wings hinge along the thorax. Dragonflies dart and hover over
- // reeds while pairs of butterflies drift in short arcs above the grass.
+ // Dragonflies dart above the reeds. Butterflies follow real flower heads.
  function skimmers(t,weather){
    const calm=1-smooth(.05,.47,weather.rain+weather.snow+.46*weather.wind);
    if(calm<.01||view.mode===2)return;
    const size=4.7,u=floor(s.x/size),v=floor(s.z/size);
    for(let i=u-3;i<=u+3;i++)for(let j=v-3;j<=v+3;j++){
      const seed=hash(i,j+144),ox=(i+.14+.72*seed)*size,oz=(j+.12+.75*hash(j,i+57))*size;
-     const b=bank(ox,oz),blue=b<1.8;
-     if(b< -3.5||(!blue&&track(ox,oz)<1.6)||seed<(blue?.11:.45))continue;
+     const b=bank(ox,oz);
+     if(b< -3.5||b>=1.8||seed<.11)continue;
      const beat=seed*tau,turn=beat+t*(.57+.42*seed);
-     const dart=blue?1.36*sin(turn)-.35*sin(turn*2):turn;
+     const dart=1.36*sin(turn)-.35*sin(turn*2);
      const x=ox+1.18*sin(dart)+.16*cos(beat+t*2.7),z=oz+.89*cos(dart+beat)+.22*sin(t*2.1);
      const range=hypot(x-s.x,z-s.z);
      if(range>11||range<.55)continue;
-     const y=max(0,height(ox,oz))+(blue?.64:1.04)+.27*sin(turn*1.73)+.073*sin(beat+t*4.6);
+     const y=max(0,height(ox,oz))+.64+.27*sin(turn*1.73)+.073*sin(beat+t*4.6);
      const k=smooth(.61,1.48,range)*smooth(11,6.3,range)*calm*(1-s.aim*.65);
-     const yaw=atan2(-cos(dart),sin(dart+beat))+(blue?1.36*(1-sin(turn+1.6)):0);
+     const yaw=atan2(-cos(dart),sin(dart+beat))+1.36*(1-sin(turn+1.6));
      const a=cos(yaw),d=sin(yaw);
-     const flap=blue?.14+.29*sin(t*55+beat):.71+.64*sin(beat+t*15.6+.72*sin(t*3));
-     const hue=blue?0x227278:seed>.74?0xfff7ca:0xfba321;
-     cube(insects,x,y,z,.017*k,.015*k,(blue?.136:.067)*k,blue?0x244653:0x462722,0,yaw);
-     if(blue)cube(insects,x-.027*d*k,y+.005*k,z-.027*a*k,.026*k,.023*k,.051*k,0x3dcac0,0,yaw);
+     const flap=.14+.29*sin(t*55+beat);
+     cube(insects,x,y,z,.017*k,.015*k,.136*k,0x244653,0,yaw);
+     cube(insects,x-.027*d*k,y+.005*k,z-.027*a*k,.026*k,.023*k,.051*k,0x3dcac0,0,yaw);
      for(const side of [-1,1]){
        for(let m=0;m<2;m++){
-         const bend=flap*(m?.78:1),w=(blue?.093:m?.045:.064)*k;
+         const bend=flap*(m?.78:1),w=.093*k;
          const r=side*w*.53*cos(bend),h=y+w*.55*sin(bend),tip=(m?.015:-.022)*k;
-         cube(blue?wings:insects,x+r*a+tip*d,h,z-r*d+tip*a,w,.007*k,(blue?.024:.04)*k,
-          blue?0xd9f7f9:hue,0,yaw,bend*side);
-         if(!blue&&!m)cube(insects,x+r*a*1.82+tip*d,h+.4*w*sin(bend),z-r*d*1.82+tip*a,.015*k,.008*k,.042*k,
-           seed>.74?0xe3ce75:0x713526,0,yaw,bend*side)
+         cube(wings,x+r*a+tip*d,h,z-r*d+tip*a,w,.007*k,.024*k,0xd9f7f9,0,yaw,bend*side);
        }
      }
    }
@@ -119,13 +120,16 @@ export function breeze(view,game){
  }
  function update(weather){
   const t=s.time;
-   brushGrass(t);
+  brushGrass(t);
   if(last!==null&&t<last){seen=0}
   last=t;
   const night=view.mode===2;
   for(const m of swarms)m.count=0;
   const darkness=skyState(game.c).night;
-  if(weather){precipitation(weather,night);skimmers(t,weather);flock(weather,darkness)}
+  if(weather){
+    precipitation(weather,night);drip(t,weather,night);
+    skimmers(t,weather);flock(weather,darkness);butterflies(weather,darkness)
+  }
   surface(t);
   for(const a of flakes){
    if(weather&&a.speed<weather.snow)continue;

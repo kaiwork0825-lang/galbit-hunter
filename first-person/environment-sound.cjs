@@ -1,39 +1,126 @@
+// On each side of a shower mix scattered impacts on foliage, with a
+// short, damped resonance behind the onset. Leave the hiss to the air.
+function rainBed(bus,pan){
+ const rate=24000,duration=pan>0?8.61:10.37;
+ const clip=ctx.createBuffer(1,Math.ceil(rate*duration),rate),v=clip.getChannelData(0);
+ for(let i=0;i<duration*79;i++){
+   const time=random(.005,duration-.11),at=Math.floor(time*rate);
+   const large=Math.random()<.09,len=rate*(large?random(.046,.094):random(.013,.042));
+   const peak=(large?random(.039,.112):random(.008,.059))*(.79+.21*Math.sin(time*4+pan));
+   const hz=large?random(360,1250):random(940,3390);
+   let low=0,hi=0;
+   for(let k=0;k<len;k++){
+     const u=k/len;
+     low+=.39*(random(-1,1)-low);hi+=.11*(low-hi);
+     const impact=Math.sin(2*Math.PI*k*hz/rate*(1-.22*u));
+     v[at+k]+=peak*Math.min(1,k/16)*(1-u)**4*(low-hi+.37*impact)
+   }
+ }
+ const source=ctx.createBufferSource();
+ source.buffer=clip;source.loop=true;source.connect(channel(pan,bus));source.start()
+}
+
 // Runs inside the original audio closure. Use its one AudioContext, master
 // mute, breath filter and ambient timer, including across expedition resets.
 function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
- const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true);
- const reeds=layer(true),voices=[layer(true),layer(true)];
- let nextCall=0,nextGust=0,occupied=0;
- let heading=0,land,scene,listener,trees,canopy=0,perch=null,quietUntil=0,foot=1;
- const nearby=[];
- // Two independent trains of little waves. The crest is filtered foam,
- // followed by a few short, upward-sweeping bubbles as the wave retreats.
+ const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
+ const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)];
+ let nextCall=0,nextGust=0,occupied=0,nextSplash=0;
+ let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,foot=1,lastSong=-1;
+ const nearby=[],trees=[];
+ // Soft, intermittent stridulation in the distance. Nearer individual
+ // callers are positioned separately and can be startled.
+ for(const side of [-.68,.73]){
+   const rate=12000,seconds=side<0?11.63:14.97;
+   const clip=ctx.createBuffer(1,Math.ceil(rate*seconds),rate),v=clip.getChannelData(0);
+   for(let t=.08;t<seconds-2.1;t+=random(1.1,3.1)){
+     const at=Math.floor(t*rate),n=rate*random(.56,1.97),hz=random(2410,3660),pace=random(24,39)/rate;
+     let ph=0;
+     for(let k=0;k<n;k++){
+       ph+=2*PI*(hz+random(-149,149)+32*sin(k*.008))/rate;
+       v[at+k]+=.0022*sin(ph)*sin(PI*k/n)**2*(.5-.5*cos(2*PI*k*pace))**1.5
+     }
+   }
+   const src=ctx.createBufferSource();
+   src.buffer=clip;src.loop=true;src.connect(channel(side,chorus.bus));src.start()
+ }
+ // A bubble rings briefly after the leading edge of a little wave.
+ // Smaller bubbles have higher pitch and shorter decay. Keep a soft
+ // attack even on very short drops, also used by the wading animals.
+ function bubble(data,rate,time,pitch,gain){
+   const at=Math.round(time*rate),n=Math.floor(rate*min(.061,26/pitch));
+   let ph=0;
+   for(let i=0;i<n&&at+i<data.length;i++){
+     const u=i/n;
+     ph+=2*PI*pitch*(1+.21*u+.03*sin(7*u))/rate;
+     data[at+i]+=gain*min(1,i/(rate*.002))*(1-u)**5*(sin(ph)+.24*sin(2*ph))
+   }
+ }
+ // Two unrelated shorelines with long quiet spaces between swells.
  function lapping(side,seconds){
    const rate=16000,clip=ctx.createBuffer(1,Math.floor(rate*seconds),rate);
    const samples=clip.getChannelData(0);
-   for(let t=.05;t<seconds-1.15;t+=random(.39,1.57)){
-     const amp=random(.025,.062),offset=Math.floor(t*rate),length=random(.35,.93)*rate;
+   for(let t=.05;t<seconds-1.29;t+=random(.61,2.15)){
+     const amp=random(.011,.032),offset=Math.floor(t*rate),length=random(.42,1.04)*rate;
      let low=0,high=0;
      for(let k=0;k<length;k++){
        const u=k/length,n=random(-1,1);
        high+=.41*(n-high);low+=.12*(high-low);
        samples[offset+k]+=amp*(high-low)*sin(PI*u)**2*(.76+.19*sin(u*20)+.13*cos(u*57))
      }
-     for(let j=0;j<12;j++){
-       const i=offset+Math.floor(length*random(.25,.9));
-       const freq=2*PI*random(390,1760)/rate,size=random(.018,.067)*rate;
-       const volume=amp*random(.07,.31);
-       for(let k=0;k<size;k++){
-         const u=k/size;
-         samples[i+k]+=volume*sin(freq*k*(1+.18*u))*min(1,u*13)*(1-u)**3
-       }
+     const crest=t+.42*length/rate,count=random(-4,8);
+     const base=random(475,946);
+     for(let j=0;j<count;j++){
+       const dt=random(.01,.71)**1.7;
+       bubble(samples,rate,crest+dt,base*random(.88,2.91),random(.004,.021)*(1-dt))
      }
    }
    const source=ctx.createBufferSource();
    source.buffer=clip;source.loop=true;source.connect(channel(side,wash.bus));source.start()
  }
- lapping(-.52,9.41);lapping(.58,12.73);
+ lapping(-.48,16.41);lapping(.51,19.73);
+ const splashes=[];
+ function wade(x,z,strength){
+   if(!active||menu||!scene||!land||ctx.currentTime<nextSplash)return;
+   const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
+   if(d>13||!strength)return;
+   nextSplash=ctx.currentTime+random(.19,.34);
+   const t=ctx.currentTime+.01,amp=(.41+.79*strength)*(1-d/14)**1.5;
+   const out=channel(.84*right(dx,dz)/hypot(d,1.4),outdoors);
+   const k=Math.floor(random(0,4)),rate=16000;
+   if(!splashes[k]){
+     const clip=splashes[k]=ctx.createBuffer(1,Math.ceil(.36*rate),rate);
+     for(let j=0;j<13;j++)bubble(clip.getChannelData(0),rate,random(0,.47)**2,
+       random(317,1780),random(.009,.032))
+   }
+   const src=ctx.createBufferSource(),gain=ctx.createGain();
+   src.buffer=splashes[k];src.playbackRate.value=random(.91,1.25)-.17*strength;
+   gain.gain.value=amp;src.connect(gain);gain.connect(out);src.start(t);
+   rustle(out,t,.29,1260,370,.076*amp,.024);
+   rustle(out,t+.05,.25,2781,1605,.021*amp,.057)
+ }
+ function drip(x,z,liquid){
+   if(!active||!scene||menu)return;
+   const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
+   if(d>8)return;
+   const out=channel(.89*right(dx,dz)/hypot(d,1.3),outdoors);
+   const t=ctx.currentTime+.012,amp=(1-d/9)**1.4;
+   const f=random(720,1910);
+   tone(out,t,.074,f,f*(liquid?1.34:.74),amp*(liquid?.03:.021),'sine',.002);
+   rustle(out,t,.129,2950,870,.075*amp,.003)
+ }
+ let lastPop=-1;
+ function crackle(k){
+   if(!active||nearFire<.03||ctx.currentTime-lastPop<.36)return;
+   const t=ctx.currentTime+.012;
+   lastPop=t;
+   rustle(fire.bus,t,.12,1570,482,.15*k,.002);
+   rustle(fire.bus,t,.27,447,120,.131*k,.008);
+   for(let j=0;j<5;j++){
+     rustle(fire.bus,t+random(.023,.21),random(.038,.092),random(1730,4090),917,random(.013,.056)*k,.001)
+   }
+ }
 
  // The world uses +Z south. Project horizontal offsets onto camera right.
  function right(x,z,yaw=heading){return x*cos(yaw)+z*sin(yaw)}
@@ -57,26 +144,30 @@ function fieldSound(layer){
    if(!perch)return;
    const dx=perch.x-x,dz=perch.z-z,range=hypot(dx,dz);
    const pan=.86*right(dx,dz)/hypot(range,2.8);
-   const gain=unit((36-range)/29)*(1-.74*damp);
+   const gain=unit((42-range)/32)*(1-.86*damp);
    fade(song,gain*(1-night),pan);fade(owl,gain*night,pan)
  }
  // A short throat trill or a group of stridulations. Synthesize each
  // once, then give individual callers their own pitch and stereo position.
- function chirr(frog){
+ function chirr(frog,variant){
    const rate=16000,clip=ctx.createBuffer(1,rate,rate),data=clip.getChannelData(0);
-   for(let j=0;j<(frog?2:4);j++){
-     const start=Math.floor(rate*(frog?.347*j:.092*j)),len=Math.floor(rate*(frog?.24:.057));
+   let at=.005;
+   const count=frog?[2,1,3][variant]:[3,5,4][variant];
+   const f0=frog?[373,271,416][variant]:[3030,3760,2720][variant];
+   for(let j=0;j<count;j++){
+     const start=Math.floor(rate*at),len=Math.floor(rate*(frog?[.245,.37,.173][variant]:random(.039,.071)));
+     at+=len/rate+(frog?random(.074,.163):random(.026,.052));
      let phase=0;
-     for(let i=0;i<len;i++){
+     for(let i=0;i<len&&i+start<data.length;i++){
        const u=i/len;
        if(frog){
-         const pulse=.68-.32*cos(2*PI*(6.2*u+.48*u*u));
-         phase+=2*PI*(438+64*sin(PI*u)-72*u-32*j+12*pulse)/rate;
-         const throat=.5*sin(phase)+sin(2*phase)+.31*sin(3*phase)+.12*sin(5*phase);
-         data[start+i]=.011*throat*pulse*sin(PI*u)**1.2
+         const pulse=.07+.93*(.5-.5*cos(2*PI*(len/rate*(24+variant*4)*u+1.12*u*u)))**2.1;
+         phase+=2*PI*(f0+49*sin(PI*u)-66*u-13*j+17*pulse+random(-8,8))/rate;
+         const throat=.58*sin(phase)+sin(2*phase)+.59*sin(3*phase)+.2*sin(5*phase)+random(-.13,.13);
+         data[start+i]=.026*throat*pulse*sin(PI*u)**.81
        }else{
-         phase+=2*PI*(3030+172*u+42*sin(j*2))/rate;
-         data[start+i]=.006*(sin(phase)+.13*sin(2*phase))*sin(PI*u)**2
+         phase+=2*PI*(f0+115*u+42*sin(j*2)+random(-83,83))/rate;
+         data[start+i]=.0064*(.73+.27*cos(j))*(sin(phase)+.13*sin(2*phase))*sin(PI*u)**2
        }
      }
    }
@@ -115,7 +206,7 @@ function fieldSound(layer){
      const spot=patchNear(x,z,true);
      if(spot){
        reeds.site=spot;reeds.until=now+1.25;
-       const amp=random(.025,.052)*(.28+.72*w.wind);
+       const amp=random(.018,.043)*(.28+.72*w.wind);
        rustle(reeds.bus,now+.02,1.14,1450,2680,amp,.29);
        rustle(reeds.bus,now+.33,.71,3760,1890,amp*.59,.15)
      }
@@ -124,18 +215,21 @@ function fieldSound(layer){
    const dusk=unit((night-.22)/.62);
    const activity=winter||s.threat||s.work||s.meals.cook||s.focus>.25?0:
      dusk*unit(1-.79*w.wind-.92*damp);
+   fade(chorus,now<quietUntil?0:activity*(.55+.45*water));
    const soft=h.sneak||s.tracking;
    if(h.moving)nextCall=max(nextCall,now+(h.running?3.8:soft?.7:1.9));
    if(now>=max(nextCall,quietUntil,occupied)&&activity>.14){
-     nextCall=now+random(4.3,8.2);
-     const first=water>.08?patchNear(x,z,true):null;
+     nextCall=now+random(2.85,6.7);
+     const first=water>.08&&Math.random()<.71?patchNear(x,z,true):null;
      const lead=first||patchNear(x,z,false);
      if(lead){
        for(let i=0;i<voices.length;i++){
          const site=i?patchNear(x,z,false,lead):lead;
          if(!site||i&&Math.random()>.72)break;
-         const bus=voices[i],source=ctx.createBufferSource(),k=+site.frog;
-         source.buffer=trills[k]??=chirr(site.frog);
+         const bus=voices[i],source=ctx.createBufferSource();
+         const variant=Math.floor(land.hash(Math.floor(site.z),Math.floor(site.x))*3);
+         const k=variant+3*site.frog;
+         source.buffer=trills[k]??=chirr(site.frog,variant);
          source.playbackRate.value=.87+.25*land.hash(Math.floor(site.x),Math.floor(site.z));
          const at=now+(i?random(.89,1.42):.13);
          source.connect(bus.bus);source.start(at);
@@ -150,7 +244,7 @@ function fieldSound(layer){
      position(bus,x,z,bus.until?activity:0)
    }
  }
- function update(s,yaw,ground){
+ function update(s,yaw,ground,time){
    if(!ground)return;
    if(listener!==s.hero){
      listener=s.hero;perch=null;quietUntil=0;foot=1;
@@ -178,24 +272,27 @@ function fieldSound(layer){
    const still=habitat==='lake'||habitat==='marsh';
    fade(lake,still?water*(habitat==='marsh'?.46:.83):0,bankPan);
    fade(current,still?0:water*.93,bankPan);
-   fade(wash,water*(.79+.18*w.wind)*(1-.54*damp),bankPan);
+   fade(wash,water**1.61*(.75+.19*w.wind)*(1-.54*damp),bankPan);
 
    // Trunks from the terrain generator are stable even when WebGL chunks
    // are unloaded. Weight the nearest canopy more heavily on the windward side.
    nearby.length=0;
    let density=0,side=0;
-   trees??=land.obstacle.filter(b=>b.r&&b.top-b.floor>=3);
+   land.treesNear(u,v,26,trees);
    for(const tree of trees){
      const ax=tree.x-u,az=tree.z-v,r2=ax*ax+az*az;
-     if(r2>26*26)continue;
      if(r2>5*5)nearby.push(tree);
      if(r2>=15*15)continue;
      const weight=(1-r2/225)**3;
      density+=weight;side+=weight*right(ax,az)/hypot(ax,az,2)
    }
    canopy=1-Math.exp(-density*.31);
-   fade(forest,canopy*(.72+.56*w.wind),.67*side/max(1,density));
-   fade(gale,(w.wind+.25*w.snow)*(1-.34*canopy),-.42*cos(yaw));
+   // The same advected wind front bends the blades in sunlight.mjs.
+   const phase=u*.63+v*.21-.94*w.cloud-time*1.33;
+   const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
+   fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
+   fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
+   fade(gale,(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
    locate(u,v);banks(s,u,v,w)
  }
  function brush(t,soft){
@@ -214,31 +311,63 @@ function fieldSound(layer){
  // Keep a song anchored to its tree through head turns. Leave a quiet
  // interval after a rifle report so an echo or nearby animal stays audible.
  function songbird(out,t){
-   const hz=random(1620,2460),count=Math.floor(random(2,5));
-   for(let i=0;i<count;i++){
-     const length=random(.12,.23),at=t+i*.194+random(0,.03);
-     const f=hz*random(.92,1.07),last=i===count-1;
-     const osc=ctx.createOscillator();
+   // Each phrase has a contour and a quieter, broken ending. A single
+   // buffer lets the pitch trill without spawning a node for each syllable.
+   const rate=24000,clip=ctx.createBuffer(1,Math.ceil(rate*1.89),rate),data=clip.getChannelData(0);
+   const phrases=[
+     [[0,.14,.78,1.23,.95],[.22,.13,1.04,1.34,1.16],[.41,.22,1.16,1.27,.71],[.84,.09,.91,1.16,1.05]],
+     [[0,.18,.81,1.28,1.17],[.24,.21,1.06,1.31,.89],[.58,.13,1.26,1.13,.79],[.72,.09,1.22,1.08,.85],[.83,.08,1.19,1.06,.93]],
+     [[0,.11,.83,1.08,1.05],[.15,.12,.91,1.28,1.14],[.42,.32,1.17,1.25,.76]]
+   ];
+   lastSong=(lastSong+1+Math.floor(random(0,lastSong<0?3:2)))%3;
+   const phrase=phrases[lastSong],tempo=random(.85,1.19);
+   const hz=random(1610,2490);
+   for(const [offset,dur,a,b,c] of phrase){
+     const at=Math.floor(offset*rate*tempo),len=Math.floor(rate*dur*tempo);
+     const gain=random(.014,.022)*(1-.35*offset);
+     let ph=0;
+     for(let i=0;i<len;i++){
+       const u=i/len,flutter=sin(2*PI*(i/rate*23+u*u));
+       const pitch=a*(1-u)**2+2*b*u*(1-u)+c*u*u+.023*flutter*u;
+       ph+=2*PI*(hz*pitch+random(-9,9))/rate;
+       const amp=gain*sin(PI*u)**1.25*(.87+.13*flutter);
+       data[at+i]+=amp*(sin(ph)+.12*sin(2*ph)+random(-.038,.038))
+     }
+   }
+   for(let i=data.length-1;i>=1817;i--)data[i]+=.135*data[i-1817]+(i>=4539?.075*data[i-4539]:0);
+   const src=ctx.createBufferSource();src.buffer=clip;src.connect(out);src.start(t)
+ }
+ function hoot(t){
+   const pitch=random(311,387);
+   const notes=Math.random()<.46?[[0,.48,1.08],[.62,.94,.91]]:
+     [[0,.43,1.04],[.47,.64,1.06],[1.26,.83,.86]];
+   for(const [delay,length,p] of notes){
+     const at=t+delay*random(.97,1.04),f=pitch*p;
+     const osc=ctx.createOscillator(),gain=ctx.createGain();
      osc.frequency.setValueAtTime(f*.91,at);
-     osc.frequency.exponentialRampToValueAtTime(f*random(1.1,1.3),at+length*.34);
-     osc.frequency.exponentialRampToValueAtTime(f*(last?.74:.99),at+length*.78);
-     osc.connect(envelope(out,at,length,random(.012,.021),.043));
-     osc.start(at);osc.stop(at+length)
+     osc.frequency.linearRampToValueAtTime(f*1.043,at+.087);
+     osc.frequency.exponentialRampToValueAtTime(f*.956,at+length*.57);
+     osc.frequency.exponentialRampToValueAtTime(f*.86,at+length);
+     gain.gain.setValueAtTime(0,at);
+     gain.gain.linearRampToValueAtTime(random(.013,.022),at+.078);
+     gain.gain.exponentialRampToValueAtTime(.007,at+length*.59);
+     gain.gain.exponentialRampToValueAtTime(.00001,at+length);
+     osc.connect(gain);gain.connect(owl.bus);osc.start(at);osc.stop(at+length);
+     tone(owl.bus,at+.017,length*.85,f*2.05,f*1.91,.003,'sine',.098);
+     rustle(owl.bus,at,length,716,318,.026,.12)
    }
  }
  function call(){
    if(!scene||ctx.currentTime<max(quietUntil,occupied)||scene.threat||scene.meals.cook||scene.work||scene.focus>.25)return 2300;
    if(!nearby.length)return random(3200,5900);
-   perch=nearby[Math.floor(random(0,nearby.length))];
+   const pick=()=>nearby[Math.floor(random(0,nearby.length))];
+   perch=pick();
+   for(let i=0;i<3&&hypot(perch.x-scene.hero.x/8,perch.z-scene.hero.y/8)>15;i++)perch=pick();
    locate(scene.hero.x/8,scene.hero.y/8);
    const t=ctx.currentTime+.17;
-   occupied=t+2.9;
+   occupied=t+1.87;
    if(night>.5){
-     const f=random(320,397);
-     for(const [off,d,p] of [[0,.36,1.06],[.41,.7,1],[1.07,.89,.88]]){
-       tone(owl.bus,t+off,d,f*p,f*p*.92,.021,'sine',.084);
-       tone(owl.bus,t+off+.03,d*.87,f*p*2,f*p*1.87,.0035,'sine',.06)
-     }
+     hoot(t);
      return random(12500,23800)
    }
    if(canopy>.54&&Math.random()<.29){
@@ -246,35 +375,48 @@ function fieldSound(layer){
      tone(song.bus,t,.56,f,f*1.09,.013,'sine',.13);
      tone(song.bus,t+.41,.91,f*.97,f*.81,.017,'sine',.12)
    }else songbird(song.bus,t);
-   return random(5600,10400)*(1.29-.48*canopy)
+   return random(4900,9100)*(1.13-.35*canopy)
  }
  function quiet(){
    quietUntil=ctx.currentTime+random(6,11);
    for(const bus of voices){bus.until=0;ease(bus.bus.gain,0,.056)}
    ease(song.bus.gain,0,.085);ease(owl.bus.gain,0,.085);perch=null
  }
- return {update,brush,call,quiet,right,campfire,fire}
+ return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle}
 }
 
 module.exports=function environmentSound(s,patch,edit){
+ s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+fieldSound.toString().replaceAll('\r\n','\n')+'\n  function landscape() {');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
+ s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`
+        breeze(-.55,255,.073,.067,surroundings.sky.bus);
+        breeze(.65,713,.037,.091,surroundings.sky.bus);
+        breeze(-.16,2350,.009,.137,surroundings.sky.bus);`);
+ s=patch(s,'breeze(0.05, 126, 0.108, 0.059, evening);','breeze(.05,126,.021,.053,evening);');
+ s=patch(s,'fade(showers,weather.rain);','fade(showers,weather.rain*.43);');
+ s=patch(s,'breeze(.43,4900,.051,.191,showers.bus,.23);','breeze(.43,3890,.027,.131,showers.bus,.18);');
+ s=patch(s,'breeze(-.48, 430, .054, .205, lake.bus, .94);','breeze(-.48,370,.028,.151,lake.bus,.68);');
+ s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
+ s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
+   wade:(x,z,k)=>surroundings?.wade(x,z,k),drip:(x,z,w)=>surroundings?.drip(x,z,w),
+   crackle:k=>surroundings?.crackle(k),unlock,`);
  s=patch(s,'function setNight(darkness, warmth = 0) {',`function setNight(darkness,scene,yaw=0) {
     const warmth=active && scene?.hero ? surroundings.campfire(scene,yaw) : 0;`);
  s=patch(s,'hearth = ctx.createGain();','hearth = surroundings.fire.bus;');
  s=patch(s,'[birds, evening, hearth]','[birds, evening]');
  // Local insects replace the two always-on loops, leaving the low night air.
  s=edit(s,'        ambienceLoop(evening, -0.7,','        breeze(0.16, 510,');
- s=patch(s,'breeze(0.16, 510, 0.041, 0.75, hearth);','breeze(0, 470, .047, .61, hearth);');
+ s=patch(s,'breeze(0.16, 510, 0.041, 0.75, hearth);','breeze(0,368,.035,.43,hearth);');
  s=patch(s,'ambienceLoop(hearth, 0.18, 8.7, true);','ambienceLoop(hearth, 0, 13.7, true);');
  s=patch(s,'embers ? 1 :','embers ? (Math.random()<.2?2:1) :');
- s=patch(s,'random(0.018, 0.065)','random(.021, .089)');
- s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground) {');
+ s=patch(s,'random(0.018, 0.065)','random(.024,.084)');
+ s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
  s=patch(s,'    landmark(s);','');
  s=patch(s,'    fade(gale,weather.wind+.25*weather.snow);','');
  s=patch(s,'channel(.75*dx/Math.hypot(d,31),outdoors)','channel(.75*surroundings.right(dx,p.y-h.y)/Math.hypot(d,31),outdoors)');
- s=edit(s,'    const {x, y} = s.hero;', '  // Independently looping', '    surroundings.update(s,heading,ground);\n    landmark(s);\n  }');
+ s=edit(s,'    const {x, y} = s.hero;', '  // Independently looping', '    surroundings.update(s,heading,ground,time);\n    landmark(s);\n  }');
  s=edit(s,'  function afterDark()', '  function sync() {',`  function marsh(){
     if(active)marshTimer=setTimeout(marsh,menu?2500:surroundings.call())
   }`);

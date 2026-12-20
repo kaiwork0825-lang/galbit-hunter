@@ -7,7 +7,7 @@ export const bend=`
  uniform vec3 walker;
  uniform vec3 brushed[5];
  uniform vec4 weather;
- uniform vec3 wakes[4];
+ uniform vec4 impulses[8],passers[2];
  vec3 displaced(){
    vec3 world=(modelMatrix*vec4(position,1.)).xyz;
    // Negative weights mark floating plants. Pads, petals and centres
@@ -16,13 +16,15 @@ export const bend=`
      float phase=world.x*.63+world.z*.21-clock*1.33-drift*.94;
      float lift=.009*sin(phase*1.4)+.004*cos(world.z*2.3+clock*2.2);
      world.xz+=vec2(.026*cos(phase),.011*sin(phase));
-     for(int i=0;i<4;i++){
-       float age=(clock-wakes[i].z)/1.72;
+     for(int i=0;i<8;i++){
+       vec4 wave=impulses[i];
+       float reach=.48+.52*wave.w;
+       float age=(clock-wave.z)/(1.72*reach);
        if(age<0.||age>=1.)continue;
-       vec2 d=world.xz-wakes[i].xy;
+       vec2 d=world.xz-wave.xy;
        float radius=length(d);
-       float delta=age*1.61-radius;
-       float push=smoothstep(-.12,.03,delta)*(1.-smoothstep(.03,.68,delta))*(1.-age);
+       float delta=age*1.61*reach-radius;
+       float push=smoothstep(-.12,.03,delta)*(1.-smoothstep(.03,.68,delta))*(1.-age)*wave.w;
        world.xz+=d/max(.1,radius)*push*.083;
        lift+=.048*cos(delta*11.)*push;
      }
@@ -40,6 +42,18 @@ export const bend=`
      // A few strokes stay depressed for a moment and then rebound.
      vec2 away=world.xz-walker.xz;
      float radius=dot(away,away);
+     // Nearby moving animals part the lower stems. The same offset is
+     // applied in the depth pass, keeping shadows attached to the leaves.
+     if(radius<324.)for(int i=0;i<2;i++){
+       vec4 a=passers[i];
+       vec2 gap=world.xz-a.xy;
+       float r2=dot(gap,gap);
+       if(r2<a.w*a.w&&world.y<a.z){
+         float push=(1.-smoothstep(0.,a.w*a.w,r2))*smoothstep(0.,.23,a.z-world.y);
+         flow+=gap*inversesqrt(r2+.01)*push*2.43;
+         world.y-=wind*.86*push;
+       }
+     }
      if(radius<12.25&&world.y<walker.y+1.69){
        float part=1.-smoothstep(.015,.72,radius);
        flow+=away*inversesqrt(radius+.02)*part*2.7;
@@ -214,11 +228,13 @@ export function sunlight(gpu,scene,eye,u){
  const common={
    sunDepth:{value:map.depthTexture},sunMatrix:{value:new T.Matrix4()},
    walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
+   passers:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},
    observer:{value:eye.position},strength:{value:1},pixel:{value:new T.Vector2()}
  };
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
-  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,brushed:u.brushed,drift:u.drift,wakes:u.wakes},side:T.DoubleSide,colorWrite:false,
+  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,brushed:u.brushed,passers:u.passers,
+    drift:u.drift,impulses:u.impulses},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
  });

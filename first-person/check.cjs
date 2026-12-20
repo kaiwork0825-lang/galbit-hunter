@@ -21,7 +21,18 @@ async function main(){
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('offline request '+r.url())});
   await page.addInitScript(nature=>{
     window.manualFrames=true;
-    if(nature)Element.prototype.requestPointerLock=undefined;
+    if(nature){
+      Element.prototype.requestPointerLock=undefined;
+      // Read the actual output of the game limiter in an isolated tab.
+      const connect=AudioNode.prototype.connect;
+      AudioNode.prototype.connect=function(dest,...args){
+        if(this instanceof DynamicsCompressorNode&&dest===this.context.destination){
+          const meter=window.fieldMeter=this.context.createAnalyser();
+          meter.fftSize=4096;connect.call(this,meter)
+        }
+        return connect.call(this,dest,...args)
+      }
+    }
     for(const k of ['expedition.v1','survey.v1','leather.1','tutorial.v1','mute','lastRun']){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }

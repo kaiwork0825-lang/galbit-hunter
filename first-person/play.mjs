@@ -66,7 +66,7 @@ function run(){
   draw(false,dt);
   const heading=vista.wide?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,c,heading);
-  MarshAudio.setEnvironment(c,heading,ground)
+  MarshAudio.setEnvironment(c,heading,ground,s.time)
  }
  function frame(now){
   const dt=Math.min(.12,Math.max(0,(now-last)/1000));

@@ -3,7 +3,7 @@ module.exports=async function natureCheck({ev,key,step}){
  for(const k of ['Enter','Enter','k'])await key(k);
  await step(.16);
  const result=await ev(()=>{
-   const {c,s,e,v,draw,step,ui}=review;
+   const {c,s,e,v,draw,step,ui,game}=review;
    const check=(ok,why)=>{if(!ok)throw Error(why)};
    const gl=v.gpu.getContext(),u=v.uniforms;
    const bird=v.scene.getObjectByName('갈대숲 멧새');
@@ -62,7 +62,66 @@ module.exports=async function natureCheck({ev,key,step}){
    }
    check(edges>3000&&changed>0&&!gl.getError(),'detailed moving view');
    if(v.gpu.capabilities.maxSamples>=4)check(changed<9200,'subpixel shimmer '+changed);
-   return {shoalMetres:[rest,panic,radius()].map(x=>+x.toFixed(2)),changed,edges}
+   const shoalMetres=[rest,panic,radius()].map(x=>+x.toFixed(2));
+   const butterflies=v.scene.getObjectByName('들꽃 나비');
+   visit(235,509);view(.29,18);
+   check(butterflies.visible&&butterflies.count>0,'active flower visits');
+   view(.29,19,.9);
+   check(!butterflies.visible,'butterflies shelter in rain');
+   visit(350,389);view(.26,20);
+   const crane=c.marks.find(a=>a.kind==='crane');
+   const calls={wade:0,crackle:0,drip:0};
+   for(const k of Object.keys(calls)){
+     const play=MarshAudio[k];
+     MarshAudio[k]=(...args)=>{calls[k]++;play(...args)}
+   }
+   Object.assign(crane,{x:356,y:412,flight:0,alive:true,state:'walk',vx:-1,vy:0,face:-1});
+   game.animals.update(0);
+   const walk=()=>{
+     for(let i=0;i<60;i++){
+       crane.x-=7/30;s.time+=1/30;u.clock.value=s.time;game.animals.update(1/30)
+     }
+   };
+   const toes=u.impulses.value.slice(4);
+   const hand=u.wakes.value[0].set(44,51,20);
+   walk();v.beforePaint[0](e.position,s.time);
+   check(calls.wade>=2&&toes.some(p=>p.z>=20&&p.w>0&&p.w<1)&&hand.z===20,'wading and independent wakes');
+   const wading=calls.wade;
+   crane.x=356;crane.flight=10;walk();
+   check(calls.wade===wading,'airborne crane stays quiet');
+   // Advance the game effects without a full GPU draw for every step.
+   const paint=v.paint;
+   const advance=()=>{
+     v.paint=()=>{u.clock.value=s.time};
+     try{
+       for(let i=0;i<60;i++){c.now+=.08;s.time+=.08;draw(false,.08)}
+     }finally{v.paint=paint}
+   };
+   visit(483,388);view(.29,26);c.weather.wet=.96;advance();
+   check(calls.drip>0,'wet canopy after shower');
+   visit(287,222);view(1.08,32);advance();
+   check(calls.crackle>0,'wood pop on burst');
+   draw(true);check(!gl.getError(),'water and air WebGL');
+   return {shoalMetres,changed,edges,calls}
  });
  console.log('대낮과 새벽 물안개 · 멧새 이륙 · 비와 반딧불이 · 피라미와 파문 · 미세 회전',result)
+ if(process.argv.includes('--nature')){
+   const peak=await ev(async()=>{
+     const meter=window.fieldMeter;
+     if(!meter||MarshAudio.state()!=='playing')throw Error('no game audio');
+     const samples=new Float32Array(meter.fftSize);
+     let peak=0;
+     for(let i=0;i<7;i++){
+       await new Promise(r=>setTimeout(r,85));
+       meter.getFloatTimeDomainData(samples);
+       for(const x of samples)peak=Math.max(peak,Math.abs(x))
+     }
+     if(!(peak>.0001&&peak<1))throw Error('invalid master signal '+peak);
+     MarshAudio.mute(true);
+     if(MarshAudio.state()!=='muted')throw Error('mute');
+     MarshAudio.mute(false);
+     return peak
+   });
+   console.log('꽃밭 나비 · 두루미 발걸음 · 낙숫물 · 불티 · 게임 출력과 음소거',peak)
+ }
 }

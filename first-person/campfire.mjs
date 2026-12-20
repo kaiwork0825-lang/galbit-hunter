@@ -50,6 +50,7 @@ export function hearth(b,x,z,y,cold){
 // One shared instance buffer for all camps. Each plume is sampled from
 // the fuel upward. Higher slices respond to earlier gusts at the base.
 export function campfires(view){
+ const lastBurst=new WeakMap();
  const box=new T.BoxGeometry(),dummy=new T.Object3D(),colour=new T.Color();
  function batch(name,limit,opacity=1){
    const mat=new T.MeshBasicMaterial({transparent:opacity<1,opacity,depthWrite:opacity===1});
@@ -92,7 +93,7 @@ export function campfires(view){
      if(w>.063)block(flames,dx,base+h*.5,dz,w*.65,h*1.015,w*.98,col)
    }
  }
- function sparks(pot){
+ function sparks(pot,site,dist){
    // Single light embers spiral on convection. Occasional pops throw
    // faster, heavier fragments that arc back toward the stones.
    for(let i=0;i<26;i++){
@@ -108,7 +109,12 @@ export function campfires(view){
      const c=palette[clamp(floor(1.3+6.2*hot+.9*sin(i+phase*8)),0,7)];
      block(flecks,dx,v,dz,w,w*(1.14+.65*sin(i+phase*6)),w,c,f,phase+i,.6*sin(phase*3+f))
    }
-   const burst=phase/1.54,no=floor(burst),age=(burst%1)*1.54;
+   const no=floor(phase/1.72),age=phase-1.72*no-.53*hash(no,31);
+   if(age<0||age>1.14)return;
+   if(dist<12&&age<.15&&lastBurst.get(site)!==no){
+     lastBurst.set(site,no);
+     MarshAudio.crackle(.4+.71*hash(no,84))
+   }
    for(let i=0;i<9;i++){
      const t=age-hash(no,i)*.215;
      if(t<=0||t>.91)continue;
@@ -141,7 +147,7 @@ export function campfires(view){
    for(let i=1;i<=5;i++)plume(i,i*2.4,.198,.099,h*(.65+.29*hash(i,7)),7.19);
    for(let i=6;i<=15;i++)plume(i,i*2.4,.306+.06*hash(i,2),.069,
      (.34+.31*hash(i,37))*(pot?.77:1),i%2?5.45:8.87);
-   sparks(pot);
+   sparks(pot,c.p,dist);
    for(let i=0;i<13;i++){
      const u=(i/13+phase*.297)%1;
      const size=(.14+.44*u)*smooth(0,.23,u)*smooth(1,.62,u);

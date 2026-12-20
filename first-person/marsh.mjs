@@ -254,7 +254,9 @@ function grasses(view,left,north,plot,cover){
     rock.brick(x-.09*w,y+h,z+.04*w,w*.52,h*.19,w*.51,0xdcecf0)
    }
  }
+ const blooms=[];
  function flowers(x,z,count,f){
+   let high;
    const hue=r(),color=[0xffd135,0xfff5d0,0xfb942d][f]??(hue>.88?0xe1702d:hue<.32?0xfff3c9:0xffce19);
    for(let j=0;j<count;j++){
     const u=x+range(-.32,.32),v=z+range(-.31,.31),h=range(.2,.55),w=range(.062,.115);
@@ -262,6 +264,7 @@ function grasses(view,left,north,plot,cover){
     grass.blade(u,b-.05,v,.026,h+.05,a,stem,bend,0x67702d,.055,GRASS,.8);
     grass.blade(u,b+.052,v,.05,h*.65,PI-a,range(-.24,.24),bend,pick(green),.048,GRASS,.52);
     const cx=u+stem,cz=v+bend;
+    if(b>0&&h>.32&&(!high||b+h>high.y))high={x:cx,y:b+h,z:cz};
     grass.blade(cx,b+h-w*.48,cz,w,w,a,0,0,color,.055,GRASS,1,.055);
     grass.blade(cx,b+h-w*.36,cz,w*.93,w*.74,a+PI/2,0,0,color,.055,GRASS,1,.055);
     {
@@ -269,6 +272,7 @@ function grasses(view,left,north,plot,cover){
      grass.cap(cx,b+h+.004,cz,.052,.052,0xdb7721,GRASS,.055)
     }
    }
+   if(high)blooms.push(high)
  }
  function reeds(x,z,count=4+floor(6*r())){
    for(let i=0;i<count;i++){
@@ -347,7 +351,9 @@ function grasses(view,left,north,plot,cover){
    else if(r()<.061)rock.cap(x,y+.007,z,.09,.07,pick([0xe3a331,0x814e24,0xae651b,0xd6b041]));
  }
  understory(grass,plot,rng(seed(left,north)^0x431bcd),left,north,size);
- return grass.flush()
+ const meshes=grass.flush();
+ if(meshes.length&&blooms.length)meshes[0].userData.blooms=blooms;
+ return meshes
 }
 const pickColor=pick;
 function crossings(view,marshRandom){
