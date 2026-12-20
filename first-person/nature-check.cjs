@@ -70,10 +70,16 @@ module.exports=async function natureCheck({ev,key,step}){
    check(!butterflies.visible,'butterflies shelter in rain');
    visit(350,389);view(.26,20);
    const crane=c.marks.find(a=>a.kind==='crane');
-   const calls={wade:0,crackle:0,drip:0};
+   const calls={wade:0,crackle:0,drip:0,frog:0,forage:0,hoof:0};
+   const feeding=[],ground=new Set();
    for(const k of Object.keys(calls)){
      const play=MarshAudio[k];
-     MarshAudio[k]=(...args)=>{calls[k]++;play(...args)}
+     MarshAudio[k]=(...args)=>{
+       calls[k]++;
+       if(k==='forage')feeding.push(args[0]);
+       if(k==='hoof')ground.add(args[4]);
+       play(...args)
+     }
    }
    Object.assign(crane,{x:356,y:412,flight:0,alive:true,state:'walk',vx:-1,vy:0,face:-1});
    game.animals.update(0);
@@ -91,16 +97,46 @@ module.exports=async function natureCheck({ev,key,step}){
    check(calls.wade===wading,'airborne crane stays quiet');
    // Advance the game effects without a full GPU draw for every step.
    const paint=v.paint;
-   const advance=()=>{
+   const advance=(frames=60)=>{
      v.paint=()=>{u.clock.value=s.time};
      try{
-       for(let i=0;i<60;i++){c.now+=.08;s.time+=.08;draw(false,.08)}
+       for(let i=0;i<frames;i++){c.now+=.08;s.time+=.08;draw(false,.08)}
      }finally{v.paint=paint}
    };
    visit(483,388);view(.29,26);c.weather.wet=.96;advance();
    check(calls.drip>0,'wet canopy after shower');
    visit(287,222);view(1.08,32);advance();
    check(calls.crackle>0,'wood pop on burst');
+   const frogs=v.scene.getObjectByName('물가 청개구리');
+   const spray=v.scene.getObjectByName('여울 물보라');
+   visit(224,387);view(.85,38);
+   Object.assign(s,{x:224/8,z:387/8,crouch:true,track:false,run:0});
+   view(1.041,39);advance(27);
+   check(frogs.visible&&calls.frog>0,'croaking frog on rock');
+   const prior=calls.wade;
+   Object.assign(s,{x:230/8,z:385/8,crouch:false});
+   let wet=false;
+   for(let i=0;i<13;i++){advance(1);wet||=spray.count>0}
+   check(wet&&calls.wade>prior&&toes.some(p=>p.z>41)&&hand.z===20,'frog jumps into shallows');
+   visit(244,509);view(.24,44);
+   check(!frogs.visible,'daytime shelter');
+   const deer=c.marks.find(a=>a.kind==='deer');
+   Object.assign(deer,{uid:'nature.deer',x:244,y:480,flight:0,warning:0,alive:true,face:1,
+     state:'graze',activity:'forage',phase:0});
+   game.animals.update(0);advance(56);
+   check(feeding.includes('pluck'),'cropping grass');
+   deer.state='alert';advance(14);
+   check(feeding.filter(k=>k==='sniff').length===1,'one alert response');
+   const beforeDrink=feeding.length;
+   deer.state='graze';deer.activity='drink';advance();
+   check(feeding.length===beforeDrink,'drinking without grazing sounds');
+   Object.assign(deer,{state:'walk',vx:1,vy:0,x:226});
+   game.animals.update(0);
+   for(let i=0;i<64;i++){deer.x+=.75;advance(1)}
+   check(ground.has('grass')&&ground.has('earth'),'hoof contacts on grass and earth');
+   const still=calls.hoof;
+   deer.state='idle';advance(8);
+   check(calls.hoof===still,'hoof sounds cease at rest');
    draw(true);check(!gl.getError(),'water and air WebGL');
    return {shoalMetres,changed,edges,calls}
  });
@@ -122,6 +158,6 @@ module.exports=async function natureCheck({ev,key,step}){
      MarshAudio.mute(false);
      return peak
    });
-   console.log('꽃밭 나비 · 두루미 발걸음 · 낙숫물 · 불티 · 게임 출력과 음소거',peak)
+   console.log('꽃밭 나비 · 두루미 · 물보라 · 청개구리 · 사슴의 채식과 발굽 · 낙숫물 · 불티 · 게임 출력과 음소거',peak)
  }
 }

@@ -72,7 +72,8 @@ export function wildlife(view,scene){
  const circle=new T.CircleGeometry(1,14);
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
- const animals={update,sight,center,onSplash:null};
+ const animals={update,sight,center,onSplash:null,onForage:null,onHoof:null};
+ const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
  let frame=0,clock=0,near,far;
@@ -118,7 +119,10 @@ export function wildlife(view,scene){
    if(!foot)return;
    toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
    const {x,z}=toe;
-   if(!wet(x,z)||height(x,z)>0||floorY(x,z)>0)return;
+   if(!wet(x,z)||height(x,z)>0||floorY(x,z)>0){
+     if(shape[d.kind][0]===stag)animals.onHoof?.(x,z,min(5,ds/dt),d.length);
+     return
+   }
    const now=view.uniforms.clock.value;
    const strength=d.a.state==='submerged'?.27:min(1,.36+d.length*.32+.11*min(ds/dt,2));
    let first=wakes[0];
@@ -152,6 +156,7 @@ export function wildlife(view,scene){
    const moving=charging||['walk','run','fly','stalk','flee'].includes(a.state)||
      a.state==='submerged'&&!!(a.vx||a.vy);
    const ds=hypot(x-d.x,z-d.z);
+   const behavior=a.state==='graze'&&a.activity==='drink'?'drink':a.state;
    if(!dead){
      const growl=a.state==='snarl';
      if(growl||moving&&(a.vx||a.vy)){
@@ -163,7 +168,7 @@ export function wildlife(view,scene){
      const turn=angle(atan2(eye.x-x,eye.z-z)-d.yaw);
      d.turn=damp(d.turn,listening?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
      d.alert=damp(d.alert,listening||a.state==='run'?1:0,7,dt);
-     const nibble=a.state==='drink'?.88+.12*sin(t*2.1):a.state==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
+     const nibble=behavior==='drink'?.88+.12*sin(t*2.1):behavior==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
      d.graze=damp(d.graze,moving||listening?0:nibble,4,dt);
      d.walk=damp(d.walk,moving?1:0,11,dt);
      d.snarl=damp(d.snarl,growl||charging?1:0,9,dt);
@@ -185,9 +190,9 @@ export function wildlife(view,scene){
    const shift=d.side*k*h*drop*.82;
    rig.position.set(x+shift*cos(d.yaw),y,z-shift*sin(d.yaw));
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
-   d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
+   const cue=d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold));
+     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior);
    rig.updateMatrixWorld(true);
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
    if(!dead){
@@ -199,7 +204,11 @@ export function wildlife(view,scene){
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
    shade.visible=!inWater&&altitude<7;
    if(dead||flight)return;
-   if(inWater&&moving&&range<17**2)footfall(d,ds,dt,cycle);
+   if((cue==='pluck'&&range<100)||(cue==='sniff'&&range<17**2)){
+     muzzle.set(0,-2.5,14).applyMatrix4(rig.getObjectByName('Poll').matrixWorld);
+     animals.onForage?.(cue,muzzle.x,muzzle.y,muzzle.z,d.yaw)
+   }
+   if(moving&&range<17**2&&(inWater||shape[a.kind][0]===stag))footfall(d,ds,dt,cycle);
    // Only the two nearest moving animals bend the grass, even in a herd.
    if(range<far&&d.walk>.035){
      const closest=range<near;

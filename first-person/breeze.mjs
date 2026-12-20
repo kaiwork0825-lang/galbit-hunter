@@ -3,13 +3,13 @@ import {marshAir} from './marsh-air.mjs';
 import {reedBirds} from './reed-birds.mjs';
 import {meadow} from './meadow.mjs';
 import {throughfall} from './throughfall.mjs';
+import {frogs} from './frogs.mjs';
 import {skyState} from './ephemeris.mjs';
-import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,bank,wet,hash,atan2} from './land.mjs';
+import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,bank,wet,hash,atan2,deck,track,snowy} from './land.mjs';
 
 export function breeze(view,game){
  marshAir(view,game);
  const flock=reedBirds(view,game),butterflies=meadow(view,game);
- game.animals.onSplash=(x,z,k)=>MarshAudio.wade(x,z,k);
  const {s}=game,random=rng(81717),scene=view.scene;
  const ghost=new T.Object3D(),color=new T.Color(),box=new T.BoxGeometry(1,1,1);
 
@@ -29,6 +29,81 @@ export function breeze(view,game){
  const droplets=swarm(36,.64);
  swarms.push(droplets);
  const drip=throughfall(view,game,droplets,cube);
+ // A toe pushing through the surface throws a short, low fan of water.
+ // Directions and initial speeds stay fixed throughout a droplet's arc.
+ const splashes=Array.from({length:8},()=>({time:-10}));
+ const beads=swarm(8*13,.79);
+ beads.name='여울 물보라';swarms.push(beads);
+ let splashSlot=0;
+ function splash(x,z,k){
+   if(hypot(s.x-x,s.z-z)>11)return;
+   const event=splashes[splashSlot++%splashes.length];
+   Object.assign(event,{time:s.time,x,z,k,seed:floor(s.time*79+x*12-z*3)})
+ }
+ game.animals.onSplash=(x,z,k)=>{splash(x,z,k);MarshAudio.wade(x,z,k)};
+ game.animals.onHoof=(x,z,speed,size)=>{
+   const ground=deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
+   MarshAudio.hoof(x,z,speed,size,ground)
+ };
+ const riverFrogs=frogs(view,game,{
+   call:(x,z,variant)=>MarshAudio.frog(x,z,variant),
+   land(x,z,k){
+     const waves=view.uniforms.impulses.value;
+     let slot=4;
+     for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
+     waves[slot].set(x,z,s.time,k);
+     game.animals.onSplash(x,z,k)
+   }
+ });
+ // Cool, damp air briefly catches the breath leaving the muzzle. Keep the
+ // cloud at the place the deer exhaled as it turns its head.
+ const breath=swarm(24,.104);
+ breath.name='사슴 입김';swarms.push(breath);
+ const air=Array.from({length:4},()=>({born:-10}));
+ let exhale=0;
+ game.animals.onForage=(cue,x,y,z,yaw)=>{
+   MarshAudio.forage(cue,x,z);
+   if(cue!=='sniff')return;
+   const w=view.uniforms;
+   const cold=smooth(.56,.97,w.dew.value+w.dampness.value.y);
+   if(cold>.04)Object.assign(air[exhale++%4],{born:s.time+.15,x,y,z,yaw,cold})
+ };
+ function snort(t,night){
+   for(const a of air){
+     if(t<a.born-.16)a.born=-10;
+     const dt=t-a.born;
+     if(dt<0||dt>1.27)continue;
+     for(let i=0;i<6;i++){
+       const u=(dt-.036*i)/.97;
+       if(u<=0||u>=1)continue;
+       const v=(.086+.19*u)*sin(PI*u)**.75*a.cold;
+       const angle=a.yaw+.36*sin(i*3.7),r=.13+.39*u;
+       cube(breath,a.x+sin(angle)*r+.13*u,a.y+.19*u-.055*sin(u*PI)+.03*cos(i*2),
+         a.z+cos(angle)*r,v,v*.68,v*.85,night?0x9398ae:0xfaf1dc,u*.27,i*.86,.35*u)
+     }
+   }
+ }
+ function airborne(t,darkness){
+   for(const a of splashes){
+     const age=t-a.time;
+     if(age<0){a.time=-10;continue}
+     if(age>.56)continue;
+     const size=(.24+.76*a.k)*smooth(11,4,hypot(s.x-a.x,s.z-a.z));
+     for(let i=0;i<4+9*a.k;i++){
+       const u=age-.061*hash(a.seed,i);
+       if(u<=0)continue;
+       const vy=(1.44+1.18*hash(i,a.seed+4))*(.4+.6*a.k);
+       const y=u*(vy-4.905*u);
+       if(y<0)continue;
+       const theta=i*2.4+a.seed,dist=.025+u*(.54+hash(a.seed+2,i))*(.6+.4*a.k);
+       const x=a.x+dist*cos(theta),z=a.z+dist*sin(theta);
+       const r=(.016+hash(i,a.seed+5)*.021)*size*smooth(0,.042,y);
+       if(r<.005)continue;
+       const hue=darkness>.52?0x9ab2c6:i%3?0xc3dcd4:0xfff2cb;
+       cube(beads,x,y+.012,z,r,r*(1+.58*Math.abs(vy-9.81*u)),r,hue,.49*sin(theta),0,-.49*cos(theta))
+     }
+   }
+ }
  const flakes=Array.from({length:249},(_,i)=>({
    x:(random()-.5)*57,z:random()*51-32,y:random(),speed:random(),angle:random()*tau,i,
    col:[0xffba27,0xe0751c,0xf6d763,0xd84922,0xffc95d,0xa5842c][floor(random()*6)]
@@ -87,7 +162,8 @@ export function breeze(view,game){
  }
  function surface(t){
    if(s.splash&&s.splash!==foot){
-     foot=s.splash;touchWater(foot.x,foot.z,foot.time)
+     foot=s.splash;touchWater(foot.x,foot.z,foot.time);
+     splash(foot.x,foot.z,s.crouch||s.track?.37:s.run>.2?.97:.61)
    }
    // When drinking from the bank, find the closest actual water in the
    // forward half-circle. A scoop should leave a ring even at rest.
@@ -128,9 +204,10 @@ export function breeze(view,game){
   const darkness=skyState(game.c).night;
   if(weather){
     precipitation(weather,night);drip(t,weather,night);
-    skimmers(t,weather);flock(weather,darkness);butterflies(weather,darkness)
+    skimmers(t,weather);flock(weather,darkness);butterflies(weather,darkness);
+    riverFrogs(weather,darkness);snort(t,night)
   }
-  surface(t);
+  surface(t);airborne(t,darkness);
   for(const a of flakes){
    if(weather&&a.speed<weather.snow)continue;
    const x=wrap(a.x+(weather?.drift||0)*.063+t*.23,s.x,57)+sin(t*.68+a.angle)*.68+.92*cos(t*.45+a.angle);

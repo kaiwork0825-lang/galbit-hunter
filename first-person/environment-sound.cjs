@@ -25,8 +25,8 @@ function rainBed(bus,pan){
 function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
- const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)];
- let nextCall=0,nextGust=0,occupied=0,nextSplash=0;
+ const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
+ let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
  let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,foot=1,lastSong=-1;
  const nearby=[],trees=[];
  // Soft, intermittent stridulation in the distance. Nearer individual
@@ -81,6 +81,54 @@ function fieldSound(layer){
  }
  lapping(-.48,16.41);lapping(.51,19.73);
  const splashes=[];
+ let lastMeal=-1,lastSnort=-1;
+ function forage(cue,x,z){
+   if(!active||menu||!scene||ctx.currentTime<quietUntil)return;
+   const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
+   const sniff=cue==='sniff',t=ctx.currentTime+.012,reach=sniff?15:7.6;
+   if(d>=reach||t<(sniff?lastSnort:lastMeal)+.72)return;
+   const out=channel(.86*right(dx,dz)/hypot(d,1.3),outdoors);
+   const k=unit((reach-d)/(reach-2))*(1-.53*damp);
+   if(sniff){
+     lastSnort=t;
+     for(const offset of [0,.319]){
+       const a=t+offset,g=offset?.62*k:k;
+       rustle(out,a,.32,430,870,.122*g,.085);
+       rustle(out,a+.018,.28,1170,2130,.069*g,.097);
+       rustle(out,a+.09,.19,1690,502,.041*g,.052)
+     }
+   }else{
+     lastMeal=t;
+     rustle(out,t,.31,1230,2830,.052*k,.084);
+     rustle(out,t+.091,.087,3670,710,.076*k,.006);
+     for(const delay of [.32,.67,1.04]){
+       const f=random(860,1510);
+       rustle(out,t+delay,.16,f,f*.56,k*.041,.029);
+       rustle(out,t+delay+.018,.087,f*2.3,f,k*.029,.016)
+     }
+   }
+ }
+ // One contact per planted forefoot. A soft heel thump and a shorter
+ // toe scrape share the same position, including as a herd passes by.
+ function hoof(x,z,speed,size,ground){
+   if(!active||menu||!scene||ctx.currentTime<nextHoof||speed<.14)return;
+   const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
+   const pace=unit(speed/4),reach=9+5*pace;
+   if(d>=reach)return;
+   const wood=ground==='wood',grass=ground==='grass',snow=ground==='snow';
+   const t=ctx.currentTime+.009,weight=min(1.45,max(.57,size));
+   const amp=(.69+.68*pace)*weight*random(.8,1.11)*unit((reach-d)/(reach-1))**1.42;
+   const out=channel(.92*right(dx,dz)/hypot(d,1.17),outdoors);
+   nextHoof=t+.08;
+   const f=random(.91,1.12)/Math.sqrt(weight);
+   rustle(out,t,.13,404*f,97*f,(snow?.068:.127)*amp,.005);
+   tone(out,t,.092,(wood?234:139)*f,72*f,(wood?.037:snow?.009:.021)*amp,'sine',.004);
+   rustle(out,t+.013,wood?.073:.116,(wood?1460:742)*f,328,.069*amp,.003);
+   if(grass||snow){
+     rustle(out,t+.019,.235,snow?1140:2380,736,amp*(snow?.091:.076)*(1-.44*damp),.029);
+     rustle(out,t+.066,.163,909,grass?2370:390,amp*.041,.038)
+   }else if(!wood)rustle(out,t+.033,.089,1878,606,.058*amp,.007)
+ }
  function wade(x,z,strength){
    if(!active||menu||!scene||!land||ctx.currentTime<nextSplash)return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
@@ -156,7 +204,7 @@ function fieldSound(layer){
    const f0=frog?[373,271,416][variant]:[3030,3760,2720][variant];
    for(let j=0;j<count;j++){
      const start=Math.floor(rate*at),len=Math.floor(rate*(frog?[.245,.37,.173][variant]:random(.039,.071)));
-     at+=len/rate+(frog?random(.074,.163):random(.026,.052));
+     at+=len/rate+(frog?.117:random(.026,.052));
      let phase=0;
      for(let i=0;i<len&&i+start<data.length;i++){
        const u=i/len;
@@ -174,6 +222,16 @@ function fieldSound(layer){
    return clip
  }
  const trills=[];
+ function frog(x,z,variant){
+   if(!active||menu||!scene||ctx.currentTime<quietUntil)return;
+   const now=ctx.currentTime,source=ctx.createBufferSource();
+   source.buffer=trills[variant+3]??=chirr(true,variant);
+   perched.site={x,z};perched.until=now+1.025;
+   position(perched,scene.hero.x/8,scene.hero.y/8,.94);
+   source.connect(perched.bus);source.start(now+.008);
+   occupied=max(occupied,now+1.48);
+   nextCall=max(nextCall,now+2.2)
+ }
  // Use fixed patches in world metres. Look for a shoreline or seeded
  // grass only when a sound is due, never on every rendering frame.
  function patchNear(x,z,wet,other){
@@ -195,8 +253,8 @@ function fieldSound(layer){
  function position(bus,x,z,level){
    const dx=bus.site.x-x,dz=bus.site.z-z,d=hypot(dx,dz);
    const gain=level*unit((16-d)/12);
-   if(bus.pan)ease(bus.pan.pan,Math.round(87*right(dx,dz)/hypot(d,1.5))/100,.11);
-   ease(bus.bus.gain,Math.round(gain*100)/100,level?.17:.056)
+   if(bus.pan)ease(bus.pan.pan,Math.round(87*right(dx,dz)/hypot(d,1.5))/100,bus===perched?.032:.11);
+   ease(bus.bus.gain,Math.round(gain*100)/100,bus===perched?.018:level?.17:.056)
  }
  function banks(s,x,z,w){
    const now=ctx.currentTime,h=s.hero;
@@ -212,6 +270,7 @@ function fieldSound(layer){
      }
    }
    if(now<reeds.until)position(reeds,x,z,winter?0:1-.57*damp);
+   if(now<perched.until)position(perched,x,z,.94);
    const dusk=unit((night-.22)/.62);
    const activity=winter||s.threat||s.work||s.meals.cook||s.focus>.25?0:
      dusk*unit(1-.79*w.wind-.92*damp);
@@ -249,7 +308,7 @@ function fieldSound(layer){
    if(listener!==s.hero){
      listener=s.hero;perch=null;quietUntil=0;foot=1;
      fade(song,0);fade(owl,0)
-     for(const bus of [...voices,reeds]){bus.until=0;fade(bus,0)}
+     for(const bus of [...voices,reeds,perched]){bus.until=0;fade(bus,0)}
      occupied=nextGust=nextCall=ctx.currentTime+1.5
    }
    scene=s;land=ground;heading=yaw;
@@ -379,10 +438,10 @@ function fieldSound(layer){
  }
  function quiet(){
    quietUntil=ctx.currentTime+random(6,11);
-   for(const bus of voices){bus.until=0;ease(bus.bus.gain,0,.056)}
+   for(const bus of [...voices,perched]){bus.until=0;ease(bus.bus.gain,0,.056)}
    ease(song.bus.gain,0,.085);ease(owl.bus.gain,0,.085);perch=null
  }
- return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle}
+ return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -400,6 +459,8 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(-.48, 430, .054, .205, lake.bus, .94);','breeze(-.48,370,.028,.151,lake.bus,.68);');
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
  s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
+   forage:(cue,x,z)=>surroundings?.forage(cue,x,z),frog:(x,z,k)=>surroundings?.frog(x,z,k),
+   hoof:(x,z,speed,size,ground)=>surroundings?.hoof(x,z,speed,size,ground),
    wade:(x,z,k)=>surroundings?.wade(x,z,k),drip:(x,z,w)=>surroundings?.drip(x,z,w),
    crackle:k=>surroundings?.crackle(k),unlock,`);
  s=patch(s,'function setNight(darkness, warmth = 0) {',`function setNight(darkness,scene,yaw=0) {
