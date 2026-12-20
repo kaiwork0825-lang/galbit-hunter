@@ -7,6 +7,7 @@ function groveSound(right,listener,quietUntil,occupy){
    fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
+   stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
    lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
@@ -396,6 +397,29 @@ function groveSound(right,listener,quietUntil,occupy){
        const t=random(.048,.35),f=random(410,2250);
        grain(t,min(.046,17/f),f,0,random(.036,.139),.003,random(.06,.185));
        grain(t,.15,f,618,.25,.014)
+     }
+   }else if(name==='stoneSlip'){
+     // Brittle contact high on the rock, then two quieter chips.
+     for(const [at,tone,k] of [[0,541,1],[.064,756,.65],[.18,975,.37]]){
+       const f=tone*1.037**variant;
+       grain(at,.082,2800,2321,k,.001);
+       grain(at,.147,f,49,.618*k,.001);
+       grain(at+.011,.176,366,212,k*.737,.012);
+       grain(at+.018,.043,f*2.18,0,k*.118,.002,-.064)
+     }
+     grain(.081,.317,1477,721,.427,.028)
+   }else if(name==='plunk'){
+     // A sharp surface break, air cavity and irregular droplets.
+     grain(0,.11,1024,657,.82,.003);
+     grain(.005,.27,229,146,.88,.007);
+     grain(.03,.121,237+variant*18,0,.537,.009,.77);
+     grain(.031,.347,2891,1630,.94,.02);
+     grain(.088,.434,627,432,.71,.04);
+     for(let i=0;i<19;i++){
+       const u=random(0,1),at=.119+.421*u;
+       const f=random(540,2331);
+       grain(at,.104,f,0,.126*(1.25-u),.006,.43);
+       grain(at,.132,f*1.18,736,.412*(1.32-u),.008)
      }
    }else if(name==='lapping'){
      // A tongue pulls up a small column. Very short pitch curves as

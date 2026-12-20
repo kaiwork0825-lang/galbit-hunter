@@ -146,7 +146,17 @@ module.exports=async function watch({page,ev,key,step}){
    await fast(.64);
    assert.equal((await locked())[0],1);
    if(touch)await tap(0);else await press('e');
-   await fast(2.84);
+   // Only the broken ledge at the falls has scree. Test midway through
+   // the first splash, then give the paw the original total focus time.
+   await fast(.284);
+   const slip=await ev(()=>{
+     const rock=review.v.scene.getObjectByName('개울에 떨어진 돌');
+     if(!rock)return null;
+     return [rock.visible,rock.children.filter(n=>n.visible&&n.position.y>0&&n.name==='여울의 물방울').length]
+   });
+   if(!id||id==='watch')assert(slip?.[0]&&slip[1]>=3,'splash at rock strike '+slip);
+   else assert.equal(slip,null);
+   await fast(2.556);
    const mark=await locked();
    assert(mark[0]===1&&mark[1]>0&&mark[1]<.5&&mark[3]<8&&Math.abs(mark[4]-240)<10&&Math.abs(mark[5]-135)<10,'focus foot '+mark);
    assert(await ev(()=>review.v.scene.getObjectByName('오른쪽 앞발 탁본').visible));
@@ -203,7 +213,7 @@ module.exports=async function watch({page,ev,key,step}){
  const five=await ledger();assert.equal(five[0],5);assert.equal(five[4],1);
  await press('e');
  const sounds=await ev(()=>[...new Set(review.heard)]);
- for(const k of ['tailCall','lapping','wetPad','shallows'])assert(sounds.includes(k),'missing sound '+k);
+ for(const k of ['tailCall','lapping','wetPad','shallows','stoneSlip','plunk'])assert(sounds.includes(k),'missing sound '+k);
  await ev(()=>review.c.tale.preview('falls'));await sighting(null,true);
  assert.deepEqual(await ledger(),five,'no duplicate permits, supplies or relics');
  const save=await ev(()=>{

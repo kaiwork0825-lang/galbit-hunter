@@ -1,3 +1,4 @@
+import {scree} from './scree.mjs';
 import {vox,V,group} from '../art/hunter/voxel.mjs';
 import {PI,min,cos,sin,smooth} from './land.mjs';
 import {beast,poseBeast} from './reserve-fauna.mjs';
@@ -33,6 +34,7 @@ export function watchCat(v,c,m,{root,stamp}){
    wakes[4+(wave++%4)].set(p.x,p.z,now,weight);
    v.waterMotion(now)
  }
+ const fall=m.film==='falls'?scree(root,sound,ripple):null;
  function update(now){
    const t=m.time;
    if(m.step&&leaveAt===undefined)leaveAt=m.step===1?t-m.age:t-4.6;
@@ -59,6 +61,8 @@ export function watchCat(v,c,m,{root,stamp}){
    tongue.visible=down>.83;tongue.scale.y=.427+.883*lap;
    head.rotation.x+=.037*lap*drink;
    root.updateMatrixWorld(true);
+   fall?.(since,now,head,ear);
+   if(fall&&since)head.updateMatrixWorld(true);
    nose.set(0,-1.23,6.11).applyMatrix4(jaw.matrixWorld);
    if(down>.04){
      head.position.y+=(.042+.015*(1-lap)-nose.y)*drink*drink/(k*.95);
