@@ -1,0 +1,112 @@
+import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
+
+// Preserve StoryUI's 960 x 540 ink, lettering, artwork, and actual hit
+// boxes. Leave the left side open so an illustration can be compared to
+// the evidence in the world while making a choice.
+function notes(g,c,t,m,{cut,rect,label,panel,btn}){
+ if(!m.closeView)return false;
+ const n=m.node,asking=m.asking,touch=c.pointer.touch;
+ const gold='#ffd176',paper='#ffeac0',mint='#b1dfbb',ink='#35241b';
+ const x=570,w=365,l=x+19,r=x+w-19,mid=x+w/2;
+ const rows=asking?m.test[1].length:0;
+ const story=asking?[]:MenuArt.wrap(g,m.answer||m.lines[m.at],w-43,18,'journal');
+ const h=asking?207+rows*86:259+max(2,story.length)*26;
+ const y=Math.round((540-h)/2);
+ panel(x,y,w,h);
+ rect(x+2,y+5,3,h-10,'#604028');
+ cut(x-4,y+18,8,24,'#a77848',2);cut(x-4,y+h-42,8,24,'#a77848',2);
+ label('도윤의 수첩',l,y+26,15,gold,'left',177,'journal');
+ label((t.q.chapter+1)+'장  ·  '+Districts.areas[t.q.chapter].name,r-42,y+26,14,'#d6b78f','right',168);
+ btn(r-25,y+12,30,28,'×',-1);
+ rect(l,y+47,w-38,1,'#89623a');
+ if(asking){
+   label(m.test[0],mid,y+79,19,paper,'center',w-32,'journal');
+   for(let i=0;i<rows;i++){
+     const top=y+106+i*86,selected=m.cursor===i;
+     const edge=selected?'#ffe198':'#8e6841';
+     cut(l,top+2,w-38,77,'#170f0b',4);
+     cut(l,top,w-38,77,edge,4);
+     cut(l+1,top+1,w-40,75,selected?'#daa15b':'#4b3729',4);
+     cut(l+6,top+5,104,67,'#ecd09b',3);
+     g.save();g.beginPath();g.rect(l+6,top+5,104,67);g.clip();
+     g.translate(l+57,top+38);g.scale(2.5,2.5);
+     StoryArt.comparison(g,t,n.test,i,m.time);g.restore();
+     label(String(i+1),l+131,top+39,16,selected?ink:gold,'center',22);
+     label(m.test[1][i],l+153,top+39,16,selected?ink:paper,'left',167);
+     m.buttons.push({x:l,y:top,w:w-38,h:77,i})
+   }
+   if(!m.wrong&&!touch){
+     const at=y+h-49;
+     for(const [dx,key] of [[-111,'↑'],[-83,'↓'],[21,'E']]){
+       cut(mid+dx,at-11,24,23,paper,3);
+       label(key,mid+dx+12,at,15,ink)
+     }
+     label('고르기',mid-50,at,15,mint,'left');
+     label('확인',mid+56,at,15,mint,'left');
+     return true
+   }
+   const msg=m.wrong?m.test[3]:'현장과 일치하는 그림을 누르세요.';
+   const advice=MenuArt.wrap(g,msg,w-44,15);
+   advice.forEach((v,i)=>label(v,mid,y+h-47+(i-(advice.length-1)/2)*19,15,m.wrong?gold:mint,'center',w-39))
+ }else{
+   cut(l,y+65,94,89,'#e2bf86',4);
+   g.save();g.beginPath();g.rect(l,y+65,94,89);g.clip();
+   g.translate(l+46,y+111);g.scale(2.5,2.5);
+   if(n.glyph==='fur'){
+     // The bundle in the notebook shows the same band as the specimen.
+     for(let i=0;i<11;i++){
+       const d=i-5;
+       for(let j=0;j<23-abs(d);j++){
+         g.fillStyle=j<5?'#fff2c9':j>14&&j<19?'#39231f':i%2?'#b15b26':'#da8431';
+         g.fillRect(Math.round(-3+d*(.61+j*.022)+.34*j+1.47*sin(.29*j)),j-11,2,1)
+       }
+     }
+     for(let j=0;j<9;j++){
+       g.fillStyle=j%2?'#6d3923':'#824b25';
+       g.fillRect(-9+j,-4-Math.round(j*.236),3,2)
+     }
+   }else StoryArt.icon(g,n.glyph,m.time);
+   g.restore();
+   label(n.name,l+113,y+95,20,gold,'left',w-155);
+   label(m.solved?'그림 대조 완료':'현장 관찰',l+113,y+130,15,mint,'left',w-161);
+   story.forEach((v,i)=>label(v,l+1,y+188+i*26,18,paper,'left',w-42,'journal'));
+   rect(l,y+h-67,w-38,1,'#715234');
+   label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
+   const next=m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
+   btn(r-174,y+h-52,174,36,(touch?'':'E   ')+next+'  ›',0)
+ }
+ return true
+}
+
+export function investigation(view,c){
+ c.fieldNotes=notes;
+ let previous,shot,age=0;
+ return dt=>{
+   const m=c.tale.modal;
+   if(!m?.node||m.person||m.film||m.summary){previous=null;return false}
+   if(previous!==m){
+     previous=m;shot=-1;
+     const root=view.scene.getObjectByName(m.node.name);
+     m.closeView=root?.userData.inspect
+   }
+   const plans=m.closeView;
+   if(!plans)return false;
+   const i=Math.min(plans.length-1,m.asking?0:m.at+(m.solved?1:0));
+   if(i!==shot){shot=i;age=0}
+   age+=dt;
+   const p=plans[i],e=view.eye;
+   // Cut on interaction, followed by a very short lean. No change to the
+   // character, aim or simulation. The lens stays level, including mirrors.
+   const settle=1-smooth(0,.56,age);
+   const radius=p.radius*(1+.112*settle);
+   const x=p.x+sin(p.yaw)*radius,z=p.z+cos(p.yaw)*radius;
+   const h=max(floorY(x,z)+.25-p.y,p.h+.064*settle);
+   const fov=p.fov+2*settle;
+   const slope=.396*e.aspect*Math.tan(PI*fov/360);
+   const shift=Math.asin(clamp(slope*hypot(radius,h)/(radius*hypot(1,slope)),0,.94));
+   e.position.set(x,p.y+h,z);
+   e.rotation.set(-atan2(h,radius*cos(shift)),p.yaw-shift,0,'YXZ');
+   e.fov=fov;e.updateProjectionMatrix();e.updateMatrixWorld();
+   return true
+ }
+}

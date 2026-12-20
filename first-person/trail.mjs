@@ -3,7 +3,7 @@ import {floorY,height,deck,atan2,PI,clamp,sin,cos,distance} from './land.mjs';
 
 // Use the original cuts, including webbing, split hooves, three toes and
 // the sample/den symbols. Rotate each impression by the actual direction of travel.
-function stamp(kind,type,on){
+function stamp(kind,type,on,soil){
  const c=document.createElement('canvas');c.width=c.height=48;
  const g=c.getContext('2d');
  g.imageSmoothingEnabled=false;
@@ -20,7 +20,9 @@ function stamp(kind,type,on){
   Footprints.draw(g,b,26,Footprints.red);
   g.fillStyle='#a42614';g.fillRect(4,22,9,6);g.fillRect(7,31,3,3);
   g.fillStyle='#ee6541';g.fillRect(7,22,3,3)
- }else if(type==='print')Footprints.draw(g,b,26,on?Footprints.warm:['#5b3c25','#9d7440','#b28a54','#37201a']);
+ }else if(type==='print')Footprints.draw(g,b,26,on?Footprints.warm:
+  soil==='drift'?['#7c92a5','#dae8eb','#5e7187','#e8f3ed']:
+  soil?['#4c3626','#63432b','#2d211b','#b58550']:['#5b3c25','#9d7440','#b28a54','#37201a']);
  else{
   g.scale(3,3);b.x=b.y=8;
   Trails.ink(g,b,on?'#ff7955':'#d4ad72',on?'#731616':'#634632',true)
@@ -35,15 +37,16 @@ export function marks(view,game){
  const geometry=new T.PlaneGeometry(1,1),path=new T.Group();
  view.skipReflection.push(path);view.scene.add(path);
  let count=0;
- function print(p,main=false){
+ function print(p,main=false,soil=''){
   if(!p||count>=130)return;
   const x=p.x/8,z=p.y/8,d=distance(s,{x,z});
-  if(d>(main?10+3*s.tracking:s.track?9:3))return;
-  const glow=main||s.track&&c.track?.id===p.id;
-  const kind=p.kind||'moon',type=p.type||'print',key=kind+type+glow;
-  if(!ink.has(key))ink.set(key,stamp(kind,type,glow));
+  if(d>(main?10+3*s.tracking:soil?10:s.track?9:3))return;
+  const glow=main||!soil&&s.track&&c.track?.id===p.id;
+  const kind=p.kind||'moon',type=p.type||'print',key=kind+type+glow+(glow?'':soil);
+  if(!ink.has(key))ink.set(key,stamp(kind,type,glow,soil));
   const material=ink.get(key);
   if(glow)material.opacity=.89+.108*sin(s.t*4);
+  else if(soil)material.opacity=s.track?.96:.79;
   let mesh=path.children[count++];
   if(!mesh){
    mesh=new T.Mesh(geometry,material);mesh.renderOrder=4;path.add(mesh)
@@ -51,7 +54,7 @@ export function marks(view,game){
   mesh.visible=true;mesh.material=material;
   mesh.position.set(x,Math.max(.025,deck(x,z)?floorY(x,z):height(x,z))+.028,z);
   mesh.rotation.set(-PI/2,-atan2(p.dx??0,-(p.dy??-1)),0,'YXZ');
-  mesh.scale.setScalar((main?.71:.41)*(glow?1+clamp((d-3)/8)*.93:1))
+  mesh.scale.setScalar((main?.71:soil?.61:.41)*(glow?1+clamp((d-3)/8)*.93:1))
  }
  return function draw(hidden=false){
   path.visible=!hidden;
@@ -61,8 +64,18 @@ export function marks(view,game){
   const q=c.trailGuide;
   if(c.tale.guided&&c.tale.search?.id===c.tale.current.id){
    const plot=c.tale.search;
-   for(const p of plot.points)print({...p,kind:plot.id==='pack'?'wolf':p.k%2?'tiger':'moon',
-    dx:-cos(p.theta),dy:-sin(p.theta)},true)
+   const found=c.tale.q.traces.includes(plot.id);
+   let next=null,reach=(TrailGuide.range+1+28*c.observation)**2;
+   if(s.track&&!found)for(const p of plot.points){
+     const r=(p.x-c.hero.x)**2+(p.y-c.hero.y)**2;
+     if(r<=reach){next=p;reach=r}
+   }
+   for(const p of plot.points){
+     const n=plot.k-p.k,age=c.now-plot.start-n*.26;
+     const recall=s.track&&found&&n>=0&&n<=4&&age>=0&&age<2.5;
+     print({...p,kind:plot.id==='pack'?'wolf':p.k%2?'tiger':'moon',
+       dx:-cos(p.theta),dy:-sin(p.theta)},p===next||recall,plot.id)
+   }
   }
   if(c.tale.guided&&c.tale.q.chapter>=6){
    const story=c.tale.q,boots=story.chapter===6;

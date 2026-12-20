@@ -1,4 +1,5 @@
 import {danger} from './safety.mjs';
+import {investigation} from './field-notes.mjs';
 import {survey} from './bearings.mjs';
 import {frontPage} from './title-screen.mjs';
 import {renderer} from './render.mjs';
@@ -25,6 +26,7 @@ function run(){
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
+ const examine=investigation(v,c);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
@@ -39,19 +41,20 @@ function run(){
   const sky=night>.56?2:amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
   s.cook=c.meals.cook;
-  if(s.cook){s.t+=dt;s.time+=dt}
+  if(s.cook||c.tale.modal?.closeView){s.t+=dt;s.time+=dt}
   if(ui.mode==='panel'||vista.wide)game.camera(0);
   if(s.cook)stove??=grilling(v);
   stove?.(s.cook,s.meal);
   vista.prepare(c);
   if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
    village(dt);game.animals.update(dt);
-   if(!vista.wide)game.target();
+   const inspecting=examine(dt);
+   if(!vista.wide&&!inspecting)game.target();
    const weather=vista.sky(c.weather);
-   air(weather);trail(c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
+   air(weather);trail(inspecting||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
    if(c.lens?.photo)game.photos.expose();
-   else if(!vista.wide&&!c.conversation.active)weapon(s);
+   else if(!inspecting&&!vista.wide&&!c.conversation.active)weapon(s);
   }
   if(ui.mode==='album'){
    game.photos.album(p)

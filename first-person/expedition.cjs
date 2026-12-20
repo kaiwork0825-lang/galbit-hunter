@@ -155,7 +155,16 @@ module.exports=(source,read)=>{
     // Let the title decide whether this gesture enables sound or starts
     // play. A capturing autostart would turn the first click into mute.
     s=patch(s,'function activate(e) {','function activate(e) {\n    if(window.expeditionView?.scene.awaitDeparture)return;');
-    s=patch(s,"      case 'bolt':",`      case 'glassUp':
+    s=patch(s,"      case 'bolt':",`      case 'sketchMatch':
+        chime(out,t+.027,554,.022,.34);chime(out,t+.183,831,.014,.457);break;
+      case 'inscribe':
+        tone(out,t,.061,197,109,.031,'triangle');
+        for(const [at,len,freq] of [[.03,.15,2783],[.157,.099,2401],[.302,.144,3057],[.437,.219,2448]]){
+          rustle(out,t+at,len,freq,1163,.047,.017);
+          rustle(out,t+at+.017,len*.81,1402,2178,.023,.011)
+        }
+        tone(out,t+.582,.063,322,166,.024,'triangle');break;
+      case 'glassUp':
       case 'glassDown': {
         const lift=name==='glassUp';
         rustle(out,t,.27,lift?460:1010,lift?1240:410,.047,.061);
@@ -191,6 +200,16 @@ module.exports=(source,read)=>{
     s=patch(s,'plate(278,397,404,96);','g.translate(0,32);plate(278,397,404,96);');
   }
   if(file==='tutorial.js')s=patch(s,'사슴 옆으로 다가가고 있어요.','사슴이 쓰러지면 무두질을 시작해요.');
+  if(file==='story.js'){
+    // Keep the two pitches learned in the main game but let a pencil
+    // stroke replace the second loud confirmation during an inspection.
+    s=patch(s,"MarshAudio.play('identify');m.asking=false;","MarshAudio.play(m.closeView?'sketchMatch':'identify');m.asking=false;");
+    s=patch(s,"MarshAudio.play('identify');\n        events.hint('수첩 갱신","MarshAudio.play(modal?.closeView?'inscribe':'identify');\n        events.hint('수첩 갱신");
+  }
+  if(file==='storyui.js')s=patch(s,'    if(m.summary){\n      rect(0,0,960,540,',`
+    if(s.fieldNotes?.(g,s,t,m,{cut,rect,label,panel,btn}))return;
+    if(m.summary){
+      rect(0,0,960,540,`);
   if(file==='storyfilm.js')s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
   if(file==='marsh.js'){
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');

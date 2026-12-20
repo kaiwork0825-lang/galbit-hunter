@@ -10,6 +10,7 @@ function groveSound(right,listener,quietUntil,occupy){
    prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
+   reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    mooring:[18,2.9,.135,1.21],
@@ -224,6 +225,24 @@ function groveSound(right,listener,quietUntil,occupy){
        const at=.045+random(0,.72)**1.6,hz=random(316,1431);
        grain(at,31/hz,hz,0,.11+random(.02,.18),.003,.36);
      }
+   }else if(name==='reedBrush'){
+     // Split husks scrape in a wave. The much lighter second pass is the
+     // dry tops springing back as the hunter approaches the water.
+     grain(0,.76,1130,810,.37,.131);
+     grain(.073,.73,2100,1320,.49,.216);
+     grain(.461,.78,1780,796,.26,.146);
+     for(let i=0;i<23;i++){
+       const at=.058+.87*random(0,1)**1.9,hz=random(1610,4380);
+       grain(at,.064+random(0,.177),hz,random(402,1221),random(.096,.391),.021);
+       if(i%4===0)grain(at,.046,836+variant*78,268,.387,.004)
+     }
+   }else if(name==='reedDrop'){
+     const hz=792+variant*93;
+     grain(.004,.071,hz,376,.43,.003);
+     grain(.011,.052,hz,0,.16,.003,.45);
+     grain(.009,.129,2357,1319,.72,.011);
+     grain(.073,.146,1422,733,.22,.011);
+     grain(.081,.043,hz*1.43,0,.039,.007,.21)
    }else if(name==='float'){
      const p=583+variant*76;
      grain(0,.083,p,274,.7,.003);

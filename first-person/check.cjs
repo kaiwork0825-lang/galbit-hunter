@@ -11,7 +11,8 @@ async function main(){
  const file=path.join(files,'check.html');
  const optics=process.argv.includes('--optics');
  const river=process.argv.includes('--river');
- const reserves=river||optics||process.argv.includes('--reserves');
+ const signs=process.argv.includes('--signs');
+ const reserves=signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
@@ -50,6 +51,11 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(signs){
+    await page.close();
+    await require('./sign-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
+    assert.deepEqual(errors,[]);return
+  }
   if(river){
     for(const mode of ['avoid','aid']){
       const trial=mode==='avoid'?{page,ev,key,step}:await open();
