@@ -1,3 +1,4 @@
+import {waypost} from './waypost.mjs';
 import {hearing} from './listen.mjs';
 import {reports} from './reports.mjs';
 import {collection} from './collection.mjs';
@@ -34,7 +35,7 @@ function run(){
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
- c.trailEar=hearing(c);
+ c.trailEar=hearing(c);c.waypost=waypost(c);
  c.reports=reports(c);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
@@ -124,6 +125,7 @@ function run(){
    else if(ui.mode==='panel')core.update(dt/steps);
    sync()
   }
+  if(ui.playing)c.waypost.tick();
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
   const ready=ui.mode==='ready',listener=ready?title.stage:farewell.listener||memory.listener||watch.listener||listen();

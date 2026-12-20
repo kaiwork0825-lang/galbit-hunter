@@ -140,7 +140,9 @@ module.exports=(source,read)=>{
   // menus keep their own context, hit regions and event handling.
   if(file==='hud.js')s=patch(s,'  window.MarshUI=','  window.FieldInk={icons,ink};\n  window.MarshUI=');
   if(file==='lens.js')s=patch(s,'window.Lens={vitals,','window.Lens={binocularMask,rim,vitals,');
+  if(file==='frontier.js')s=patch(s,"trophy:'',pin:-1","trophy:'',pin:-1,waypost:null");
   if(file==='atlas.js'){
+    s=require('./waypost.cjs')(s,patch);
     s=patch(s,'  function chart(){','  function chart(W=640,H=360,west=Land.west,north=Land.north,unit=(Land.east-west)/W){');
     s=patch(s,'window.Atlas={create};','window.Atlas={create,chart};');
     s=patch(s,'s.lens.glass?2:1','s.lens.glass&&!s.lens.photo?2:1');
