@@ -181,6 +181,12 @@ function fieldSound(layer){
  // The world uses +Z south. Project horizontal offsets onto camera right.
  function right(x,z,yaw=heading){return x*cos(yaw)+z*sin(yaw)}
  function campfire(s,yaw){
+   const shelter=s.tale?.modal;
+   if(shelter?.film==='cabin'&&!shelter.memory){
+     const pan=shelter.detail?[.51,.294,-.086,-.352,-.519][shelter.index]:-.047;
+     if(fire.pan)ease(fire.pan.pan,pan,.161);
+     return .92
+   }
    // sites.mjs places each fire 2.25 m east and .49 m north of its tent.
    // The base fire is permanent. Upgraded shelters can be warm but unlit.
    const x=s.hero.x-18,y=s.hero.y+3.92;
@@ -517,7 +523,7 @@ function fieldSound(layer){
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil);
- return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -557,9 +563,11 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
  // A field observation is played on the story layer. Keep the outdoor
  // listener alive while the sighting is on screen, including in a replay.
- s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.tale?.modal?.observation;
+ s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.tale?.modal?.observation||s.tale?.modal?.closeView;
     menu = (s.tale?.modal&&!watching) || s.paused`);
  s=patch(s,'ease(outdoors.gain, menu ? .32 :','ease(outdoors.gain, menu ? .32 : watching ? .73 :');
+ s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
+   "    ease(air.frequency,s.tale?.modal?.film==='cabin'?1540:Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
  s=patch(s,'    landmark(s);','');
  s=patch(s,'    fade(gale,weather.wind+.25*weather.snow);','');
  s=patch(s,'channel(.75*dx/Math.hypot(d,31),outdoors)','channel(.75*surroundings.right(dx,p.y-h.y)/Math.hypot(d,31),outdoors)');
@@ -569,7 +577,53 @@ module.exports=function environmentSound(s,patch,edit){
   }`);
  // Canvas, wood under tension and the lamp clasp use the same master
  // volume as the rest of the campsite. The journey supplies contact times.
- s=patch(s,"      case 'step':",`      case 'tentPole':
+ s=patch(s,"      case 'step':",`      case 'boardStep':{
+        const hz=random(105,149);
+        rustle(out,t,.159,649,119,.088,.014);
+        tone(out,t+.011,.23,hz,hz*.66,.039,'sine',.004);
+        rustle(out,t+.077,.18,889,273,.047,.023);
+        tone(out,t+.029,.158,hz*2.32,hz*2.09,.017,'sine',.031);
+        break
+      }
+      case 'tinLift':case 'tinSet':{
+        const place=name==='tinSet',f=place?536:878;
+        rustle(out,t,.113,place?823:3468,place?217:832,place?.084:.056,.005);
+        if(place)tone(out,t,.232,187,94,.041,'sine',.005);
+        else rustle(out,t+.026,.223,951,2533,.032,.061);
+        for(const [k,v,d] of [[1,.013,.394],[1.677,.011,.388],[2.43,.009,.201],[3.9,.008,.154]]){
+          tone(out,t+.013,d,f*k*1.002,f*k,v,'sine',.0015);
+          if(place)tone(out,t+.084,d*.69,f*k*1.03,f*k*1.017,v*.38,'sine',.002)
+        }
+        break
+      }
+      case 'hearthHiss':
+        rustle(out,t,random(.94,1.58),random(420,840),334,random(.009,.023),.36);
+        for(let i=0;i<4;i++){
+          const start=t+random(.012,.422),amp=random(.006,.022);
+          rustle(out,start,random(.04,.157),random(1012,3880),561,amp,.002)
+        }
+        break;
+      case 'roofTimber':{
+        const f=random(222,295);
+        rustle(out,t,1.21,396,174,.042,.42);
+        tone(out,t+.183,.58,f*.85,f,.009,'triangle',.175);
+        for(let i=0;i<7;i++)rustle(out,t+.152+i*.049+random(.002,.031),.106,776,347,.019,.023);
+        break
+      }
+      case 'oilWipe':
+        rustle(out,t,.406,1154,481,.039,.134);
+        rustle(out,t+.053,.329,1902,1811,.022,.056);
+        break;
+      case 'mapFold':
+        rustle(out,t,.347,1429,3101,.049,.074);
+        rustle(out,t+.138,.35,2891,635,.043,.084);
+        break;
+      case 'snowProwl':
+        surroundings.crunch(out,t,soft?.054:.082);
+        rustle(out,t+.066,.34,960,276,soft?.034:.057,.068);
+        tone(out,t,.224,79,42,soft?.009:.013,'sine',.024);
+        break;
+      case 'tentPole':
         tone(out,t,.15,soft?224:176,soft?102:84,.095,'sine',.003);
         rustle(out,t,.104,1860,438,.136,.004);
         rustle(out,t+.061,.166,780,302,.064,.014);

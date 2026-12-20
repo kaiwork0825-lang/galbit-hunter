@@ -149,6 +149,7 @@ const combine=depth+`
  uniform float night;
  uniform vec4 weather;
  uniform int samples;
+ uniform bool interior;
 
  // Integrate sunlight in the air only as far as the first visible surface.
  // The shadow map provides real gaps between moving branches, even when
@@ -220,7 +221,7 @@ const combine=depth+`
    vec3 c=settle(texture2D(source,coord).rgb);
    vec3 bloom=texture2D(blur,coord).rgb;
    vec3 warmth=vec3(1.,.76,.36);
-   float rays=scatter();
+   float rays=interior?0.:scatter();
    c+=warmth*rays*(.50+.14*weather.y)*(1.-.94*c);
    c+=bloom*mix(.25,.62,night)*(1.-.96*c);
    gl_FragColor=vec4(c,1.);
@@ -255,7 +256,7 @@ export function sunlight(gpu,scene,eye,u){
  });
  caster.defaultAttributeValues.wind=[0];
  const composite={
-   ...common,eye:u.eye,windowSize:u.windowSize,sun:u.sun,weather:u.weather,night:u.night,
+   ...common,interior:{value:false},eye:u.eye,windowSize:u.windowSize,sun:u.sun,weather:u.weather,night:u.night,
    planes:{value:new T.Vector2(eye.near,eye.far)},samples:{value:16},texel:{value:new T.Vector2()},
    source:{value:screenColor.texture},blur:{value:glow.texture},terrain:{value:screenColor.depthTexture}
  };
@@ -325,8 +326,11 @@ export function sunlight(gpu,scene,eye,u){
  function blit(material,to){
    quad.material=material;gpu.setRenderTarget(to);gpu.render(quad,camera)
  }
- function present(){
-   gpu.setRenderTarget(screenColor);gpu.clear();gpu.render(scene,eye);inWorld.value=0;
+ function present(stage=scene,lens=eye){
+   // Interiors use the same pixel coverage and glow pass. They supply
+   // their own local lights, with no outdoor shadow map behind the walls.
+   composite.interior.value=stage!==scene;
+   gpu.setRenderTarget(screenColor);gpu.clear();gpu.render(stage,lens);inWorld.value=0;
    blit(extract,glow);blit(across,temp);blit(down,glow);blit(finish,null)
  }
  return {resize,project,present}

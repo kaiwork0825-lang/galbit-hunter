@@ -222,6 +222,16 @@ module.exports=(source,read)=>{
     if(m.summary){
       rect(0,0,960,540,`);
   }
+  if(file==='snowcabin.js'){
+    s=patch(s,'  function render(g,s,t,m,d){',`  function render(g,s,t,m,d){
+    if(s.lodgePanel?.(g,s,t,m,d))return;`);
+    s=patch(s,"if(F(h.stride/PI)!==F((h.stride-step*.12)/PI))MarshAudio.play('step',(h.x-240)/260);",
+      "if(F(h.stride/(PI*2.35))!==F((h.stride-step*.12)/(PI*2.35)))MarshAudio.play('boardStep',(h.x-240)/320);");
+    s=patch(s,"MarshAudio.play(m.index===2?'wrap':'page');","if(m.index===0||m.index===4)MarshAudio.play('page');");
+    s=patch(s,'window.SnowCabin={start','window.SnowCabin={pages,illustration,sketch,start');
+    s=patch(s,'m.index=i;m.walking=true;m.age=0;',`m.index=i;m.walking=true;m.age=0;
+    m.walkSpan=hypot(m.hero.x-objects[i][2],m.hero.y-objects[i][3])/137;`);
+  }
   if(file==='storywatch.js'){
     s=patch(s,'  function target(m){',`  function target(m){
     if(m.observation?.step===m.step)return m.observation;`);

@@ -13,7 +13,8 @@ async function main(){
  const river=process.argv.includes('--river');
  const signs=process.argv.includes('--signs');
  const watch=process.argv.includes('--watch');
- const reserves=watch||signs||river||optics||process.argv.includes('--reserves');
+ const lodge=process.argv.includes('--lodge');
+ const reserves=lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
@@ -52,6 +53,11 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(lodge){
+    await page.close();
+    await require('./lodge-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
+    assert.deepEqual(errors,[]);return
+  }
   if(watch){
     await page.close();
     await require('./watch-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));

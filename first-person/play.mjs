@@ -1,3 +1,4 @@
+import {snowLodge} from './snow-lodge.mjs';
 import {drawStudy,keepStudy,studyStrip} from './watercolours.mjs';
 import {observation} from './observation.mjs';
 import {danger} from './safety.mjs';
@@ -29,7 +30,7 @@ function run(){
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
- const examine=investigation(v,c),watch=observation(v,c);
+ const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
@@ -44,14 +45,16 @@ function run(){
   const sky=night>.56?2:amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
   s.cook=c.meals.cook;
-  const watching=watch.prepare();
+  const watching=watch.prepare(),sheltered=lodge.prepare();
   if(watching)s.time+=dt;
   if(s.cook||c.tale.modal?.closeView){s.t+=dt;s.time+=dt}
   if(ui.mode==='panel'||vista.wide)game.camera(0);
   if(s.cook)stove??=grilling(v);
   stove?.(s.cook,s.meal);
   vista.prepare(c);
-  if(watching){
+  if(sheltered){
+   lodge.frame(dt);trail(true)
+  }else if(watching){
    watch.frame(s.time);
    trail(true);v.paint(s.time,refresh,c.weather);
    drawStudy(c.tale.modal,canvas)
@@ -59,7 +62,9 @@ function run(){
    village(dt);game.animals.update(dt);
    const inspecting=examine(dt);
    if(!vista.wide&&!inspecting)game.target();
-   const weather=vista.sky(c.weather);
+   const front=vista.sky(c.weather);
+   const elapsed=inspecting?c.tale.modal.time:0;
+   const weather=elapsed?{...front,fall:front.fall+elapsed,drift:front.drift+42*front.wind*elapsed}:front;
    air(weather);trail(inspecting||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
    if(c.lens?.photo)game.photos.expose();
@@ -91,7 +96,7 @@ function run(){
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
   const ready=ui.mode==='ready',listener=ready?title.stage:watch.listener||c;
-  const heading=ready||vista.wide||c.tale.modal?.observation?-e.rotation.y:s.yaw;
+  const heading=ready||vista.wide||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
   MarshAudio.setEnvironment(listener,heading,ground,s.time)
  }

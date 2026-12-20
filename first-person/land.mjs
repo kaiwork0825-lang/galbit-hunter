@@ -146,7 +146,16 @@ for(const [i,a] of Villagers.houses.entries()){
 const tower=fromMap(Discoveries.list[5]);
 indexBox(pads,{...tower,w:2.36,h:.85,fade:2.48,shore:2.26},5,4);
 for(const p of Discoveries.list)indexBox(clearings,{...fromMap(p),w:4,h:3.625},4);
-let seed,cabin,changed;
+let seed,cabin,changed,foundation;
+// Fit the lodge into the slope at the exact seeded entrance. Do not
+// choose its position until the story has actually revealed the roof.
+export function lodgeSeat(p){
+ if(foundation?.site===p)return foundation;
+ foundation=null;
+ const x=p.x/scale,z=p.y/scale;
+ const y=round((.46*ground(x,z)+.54*ground(x,z-3.67))/unit)*unit;
+ return foundation={x,z,y:max(.18,y),site:p}
+}
 const reserved=new Set();
 // Request sites and animal dens can appear long after a grove is loaded.
 // Only dirty their own tile(s), once per location in this expedition.
@@ -164,7 +173,7 @@ export function refreshClues(){
  const actual=scene.tale.q.cabin;
  if(scene.runSeed!==seed){
   changed=new Set(clues.keys());
-  seed=scene.runSeed;cabin=null;clues.clear();reserved.clear();
+  seed=scene.runSeed;cabin=null;foundation=null;clues.clear();reserved.clear();
   for(const [i,ch] of Storyline.chapters.entries())for(const n of ch.steps){
    if(!n.at||n.id==='cabin')continue;
    const p=Tale.locate(seed,i,n);
@@ -173,7 +182,7 @@ export function refreshClues(){
   for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
  }
  if(actual&&actual!==cabin){
-  cabin=actual;reserveSite(cabin,5.6,5.75,-2.8)
+  cabin=actual;lodgeSeat(actual);reserveSite(cabin,5.6,5.75,-2.8)
  }
  const dirty=changed;changed=null;
  return dirty
@@ -230,6 +239,10 @@ export function ground(x,z,b=bank(x,z)){
    const d=max(abs(x-p.x)-p.w,abs(z-p.z)-p.h);
    if(d<p.fade)h=mix(h,.72,(1-smooth(0,p.fade,d))*smooth(.2,p.shore,b))
  }
+ if(foundation&&x>312&&z< -290){
+   const p=foundation,d=max(abs(x-p.x)-3.33,abs(z-p.z+2.95)-3.53);
+   if(d<1.84)h=mix(h,p.y,(1-smooth(0,1.84,d))*smooth(.15,1.87,b))
+ }
  if(z>12&&z<68&&x>13&&x<62){
    const apron=max(abs(x-stallSite.x)-1.7,abs(z-stallSite.z-.54)-1.71);
    const dist=min(hypot(x-265/scale,z-221/scale),hypot(x-jeep.x,z-jeep.z),4.75+apron);
@@ -240,6 +253,14 @@ export function ground(x,z,b=bank(x,z)){
 export const cell=x=>(floor(x/grid)+.5)*grid;
 export const height=(x,z)=>round(ground(cell(x),cell(z))/unit)*unit;
 export function floorY(x,z){
+ if(foundation&&x>312&&z< -290){
+   const {x:u,z:v,y}=foundation;
+   const side=abs(x-u),along=z-v;
+   if(along>=-1.86&&along<.36&&side<3.13){
+     const step=1-smooth(-.259,.266,along);
+     return mix(ground(x,z),y+.21,side<1.09?step:step*(1-smooth(2.94,3.13,side)))
+   }
+ }
  const sand=barLevel(x,z);
  if(sand!==undefined)return sand;
  if(onLanding(x*scale,z*scale))return max(.025,height(mooring.x/scale,mooring.y/scale))+.187;

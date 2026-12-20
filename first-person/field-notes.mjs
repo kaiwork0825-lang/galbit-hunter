@@ -111,7 +111,7 @@ export function investigation(view,c){
    const x=p.x+sin(p.yaw)*radius,z=p.z+cos(p.yaw)*radius;
    const h=max(floorY(x,z)+.25-p.y,p.h+.064*settle);
    const fov=p.fov+2*settle;
-   const slope=.396*e.aspect*Math.tan(PI*fov/360);
+   const slope=(p.bias??.396)*e.aspect*Math.tan(PI*fov/360);
    const shift=Math.asin(clamp(slope*hypot(radius,h)/(radius*hypot(1,slope)),0,.94));
    e.position.set(x,p.y+h,z);
    e.rotation.set(-atan2(h,radius*cos(shift)),p.yaw-shift,0,'YXZ');

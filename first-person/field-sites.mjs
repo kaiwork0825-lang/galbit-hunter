@@ -1,3 +1,4 @@
+import {snowTrack,lodgeSmoke,winterView} from './snow-path.mjs';
 import {reedHide} from './reed-hide.mjs';
 import {splashStones} from './splash-stones.mjs';
 import {group} from '../art/hunter/voxel.mjs';
@@ -19,8 +20,8 @@ const stops=Storyline.chapters.flatMap(({steps},zone)=>
 export function fieldSites(view,s,kit){
  const live=new Map();
  let frame=0;
- function place(p,art,name,kind){
-   const d2=(s.hero.x-p.x)**2+(s.hero.y-p.y)**2;
+ function place(p,art,name,kind,remote=false){
+   const d2=remote?0:(s.hero.x-p.x)**2+(s.hero.y-p.y)**2;
    if(d2>(104*8)**2||!Districts.allowed(s,p.x,p.y))return;
    const key=art+'/'+(kind||'')+'/'+p.x+'/'+p.y;
    let site=live.get(key);
@@ -40,6 +41,12 @@ export function fieldSites(view,s,kit){
    const t=s.tale,q=t.q;
    for(const {step,zone} of stops){
      const flag=step.id==='watch'&&t.current?.id==='water';
+     const roof=step.id==='cabin'&&t.modal?.node?.id==='drift'&&t.modal.at===1;
+     if(roof){
+       const p=t.mark(step,zone),plan=t.modal.closeView;
+       if(plan&&!plan[1])plan[1]=winterView(p);
+       place(p,step.art,step.name,undefined,true);continue
+     }
      if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&(step===t.current||flag)))continue;
      place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:undefined)
    }
@@ -94,8 +101,9 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
  case 'ruin': case 'first':
    evidence(b,p,art==='ruin');
    break;
- case 'cabin':
+ case 'cabin': {
    // The original trigger remains at the foot of the steps.
+   const decor=lodgeSmoke(b,p,r);
    lodge(b,x,ground(x,z-3.87),z-3.87,3,block,true);
    at(1.72,-.79);
    box(0,-.191,0,1.03,.774,.572,bark);
@@ -107,7 +115,8 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      box(.353*s,.765,0,.103,.124,.065,0xb6b09f)
    }
    lantern(b,-.61,.721,0);
-   break;
+   return decor
+ }
  case 'flag': {
    post(0,0,.138,.138,4);
    box(0,-.45,0,.268,4.471,.268,bark);
@@ -248,10 +257,11 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
    break
  }
  case 'pack':return packTrail(b,x,z,r);
- case 'drift': case 'drink':
+ case 'drift':return snowTrack(b,x,z,r);
+ case 'drink':
    for(let i=0;i<5;i++){
      at((i-2)*.689,.378*sin(i*4.773),-.348);
-     const c=art==='drift'?0x627082:0x633a25;
+     const c=0x633a25;
      box(0,.021,0,.291,.045,.351,c);
      const n=i%2?4:3;
      for(let j=0;j<n;j++)box(.212+.027*sin(j),.021,(j-(n-1)*.5)*.129,.144,.053,.102,c)
