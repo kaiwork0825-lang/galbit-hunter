@@ -82,11 +82,15 @@ module.exports=async function talk({ev,key,step,page}){
  assert(await ev(()=>{
    const {c,rig,before,step}=review,d=c.conversation,m=c.tale.modal,a=m.person;
    if(!d.active||d.weight<.999||a?.name!=='복만'||m.node.id!=='boat'||!c.speakerLine)throw Error([d.active,d.weight,a?.name,m.node.id,!!c.speakerLine]);
-   const mouth=rig(a).getObjectByName('Mouth'),samples=new Set();
+   const snag=rig(a).getObjectByName('복만의 그물에 걸린 털');
+  if(!snag?.visible)throw Error('missing fur at the net');
+  const sample=snag.position.clone();
+  const mouth=rig(a).getObjectByName('Mouth'),samples=new Set();
    const start=c.weather.fall;
    for(let j=0;j<9;j++){step(1/58);samples.add(mouth.scale.y.toFixed(3))}
    step(7.36);step(.11);
-   if(samples.size<5||mouth.scale.y>=.34||c.phase!==before[4]||c.weather.fall<=start+7)throw Error([samples.size,mouth.scale.y,c.phase,before[4],c.weather.fall,start]);return true
+   if(sample.distanceTo(snag.position)<.12)throw Error('fur must follow the moving knot');
+  if(samples.size<5||mouth.scale.y>=.34||c.phase!==before[4]||c.weather.fall<=start+7)throw Error([samples.size,mouth.scale.y,c.phase,before[4],c.weather.fall,start]);return true
  }),'talk, then wait for a choice');
  await tap(1);
  assert(await ev(()=>review.c.tale.modal.choice===1&&review.c.speakerLine.line.includes('갈대')));

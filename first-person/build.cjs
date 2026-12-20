@@ -22,11 +22,13 @@ const models={name:'figure-rigs',setup(b){
   return {contents:rig+'\nexport {'+(villager?'resident':'companion,pose')+'};',loader:'js'};
  });
 }};
-async function build(){
- const code=(await esbuild.build({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',plugins:[models],
-  write:false,nodePaths:search,define:{__DEBUG__:String(debug>0)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'})).outputFiles[0].text;
- const shared=require('./expedition.cjs')(source,read);
- const template=read('page.html')
+// Separate assembly from publication. Private playtests can supply virtual
+// scene modules without ever touching index.html, version.json or a save.
+async function assemble({test=false,plugins=[],adapt=(name,s)=>s}={}){
+ const code=(await esbuild.build({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',plugins:[...plugins,models],
+  write:false,nodePaths:search,define:{__DEBUG__:String(test)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'})).outputFiles[0].text;
+ const shared=adapt('simulation',require('./expedition.cjs')(source,read));
+ const template=adapt('page.html',read('page.html'))
  .replace('<!-- FONT -->',()=>'<style>'+fonts+'\n'+fonts.split('\n').slice(0,2).join('\n').replaceAll('Galmuri11','Galmuri')+'</style>')
  .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,read('FOOTSTEPS.md').replaceAll('\r\n','\n'),...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
  .replace('<!-- PANELS -->',()=>panels)
@@ -35,6 +37,11 @@ async function build(){
  const version=createHash('sha256').update(template).digest('hex').slice(0,16);
  const html=template.replace('__GAME_VERSION__',version);
  const manifest=JSON.stringify({version})+'\n';
+ return {html,manifest,version}
+}
+module.exports={assemble};
+async function build(){
+ const {html,manifest}=await assemble({test:debug>0});
  if(debug>0)fs.writeFileSync(process.argv[debug+1],html);
  else if(process.argv.includes('--check')){
   if(read('index.html')!==html||read('version.json')!==manifest)throw Error('Rebuild with node first-person/build.cjs');
@@ -44,4 +51,4 @@ async function build(){
  }
  console.log('갈빛 사냥꾼 · 1인칭',Buffer.byteLength(html),'bytes');
 }
-build().catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module)build().catch(e=>{console.error(e);process.exitCode=1});

@@ -104,7 +104,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    g.restore();
    label(n.name,l+113,y+95,20,gold,'left',w-155);
    const wInfo=n.id==='post'?Moontrail.wind(c):null;
-   const result=n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
+   const result=n.id==='burr'?(m.at?'검은 띠가 있는 털':'털 표본 채취'):n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
    label(result,l+113,y+130,15,mint,'left',w-161);
    story.forEach((v,i)=>label(v,l+1,y+188+i*26,18,paper,'left',w-42,'journal'));
    if(reading){
@@ -124,7 +124,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    }
    rect(l,y+h-67,w-38,1,'#715234');
    label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
-   const next=n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
+   const next=n.id==='burr'&&m.at?'표본 챙기기':n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
    btn(r-174,y+h-52,174,36,(touch?'':'E   ')+next+'  ›',0)
  }
  return true

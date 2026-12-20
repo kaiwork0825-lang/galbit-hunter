@@ -1,3 +1,4 @@
+import {riverCollection} from './river-collection.mjs';
 import {V,group,vox} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
 import {bank,wet,deck,sin,cos,hypot,atan2,abs,max,min,smooth,mix,PI,cell} from './land.mjs';
@@ -262,17 +263,14 @@ function bramble(b,x,z,r){
  }
  const [tx,tz]=at(.382,.596);
  const node=group(b.node,'가시에 걸린 황갈색 털',tx,y+1.573,tz);
- stripedTuft(node,b.material,r);
+ const stem=group(node,'빠져나온 털');
+ stripedTuft(stem,b.material,r);
  b.node.userData.inspect=[
    {x:tx,y:y+1.449,z:tz,yaw:yaw-.273,radius:1.128,h:.23,fov:42},
    {x:tx,y:y+1.248,z:tz,yaw:yaw+.393,radius:1.673,h:.38,fov:46}
  ];
  b.node.userData.trunk={x:X,z:Z};
- return (c,t)=>{
-   node.visible=!c.tale.q.read.includes('burr');
-   node.rotation.set(.076*sin(t*2.133),yaw+.087*sin(t*2.69),
-     (.054+.193*c.weather.wind)*sin(t*3.13+sin(t*1.39)),'YXZ')
- }
+ return riverCollection(b,node,stem,yaw)
 }
 
 export function riverSigns(b,x,z,r,art,body){

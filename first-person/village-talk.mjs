@@ -216,7 +216,16 @@ export function villageTalk(c){
    if(!frame||frame.person!==talk)frame=viewOf(talk,eye.position);
    const a=frame;
    c.storyFacing=a;
-   const act=handwork(c),lean=act?.lean||0;
+   // Follow the knot when Bokman holds up his net. The gesture does not
+   // block a reply and continues smoothly if a choice changes the text.
+   const m=c.tale.modal;
+   if(m?.person===talk&&m.node?.id==='boat')a.netAt??=c.now;
+   const netAge=c.now-(a.netAt??c.now);
+   const knot=a.netAt===undefined?null:{
+     lean:smooth(.84,1.86,netAge)*smooth(4.86,3.23,netAge),
+     distance:1.578,turn:-.039,tilt:.465
+   };
+   const act=handwork(c)||knot,lean=act?.lean||0;
    const gap=(a.r-(act?.distance??(act?.food?1.54:1.31)))*lean;
    eye.position.x=mix(eye.position.x,a.x+sin(a.yaw)*gap,w);
    eye.position.y=mix(eye.position.y,a.y+.008*sin(c.now*1.71)-lean*.119,w);

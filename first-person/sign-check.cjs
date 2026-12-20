@@ -57,7 +57,21 @@ module.exports=async function signs({page,ev,key,step}){
  assert(await ev(([a,b])=>review.c.tale.modal.solved&&review.c.now===b&&review.s.time>a+.5,clock),'animate the river without moving the hunt');
  await tap(0);
  const cap=await ev(()=>review.c.meals.capacity);
- await go('burr');await press('e',.59);await close();await press('Escape');
+ await go('burr');await press('e',.59);await close();
+ const examine=()=>ev(()=>{
+   const {v,c,e}=review,f=k=>v.scene.getObjectByName(k);
+   const root=f('가시에 걸린 황갈색 털'),stem=f('빠져나온 털'),slip=f('여울강 표본지'),finger=f('가시를 피하는 오른손');
+   const q=stem.getWorldPosition(e.position.clone()).project(e);
+   const m=c.tale.modal;
+   return [root.visible,stem.parent===root,slip.visible,finger.visible,!!m?.pulledFur,!!m?.openedSlip,!!m?.fixedFur,q.x>-1&&q.x<.1&&Math.abs(q.y)<.94]
+ });
+ assert.deepEqual(await examine(),[true,true,false,true,false,false,false,true]);
+ await step(1.64);
+ assert.deepEqual(await examine(),[true,true,true,true,true,true,false,true]);
+ await step(1.31);
+ assert.deepEqual(await examine(),[true,true,true,false,true,true,true,true]);
+ await press('Escape');
+ assert.deepEqual((await examine()).slice(0,7),[true,true,false,false,false,false,false]);
  const sample=()=>ev(()=>review.v.scene.getObjectByName('가시에 걸린 황갈색 털')?.visible);
  assert(await sample(),'sample still at site');
  await press('e');await press('e',.673);await close();await press('e');

@@ -1,10 +1,14 @@
-import {V,vox} from '../art/hunter/voxel.mjs';
-import {sin,cos,smooth,clamp,damp} from './land.mjs';
+import {stripedTuft} from './river-signs.mjs';
+import {V,vox,group} from '../art/hunter/voxel.mjs';
+import {sin,cos,smooth,clamp,damp,rng} from './land.mjs';
 import {grip,linework,contact} from './craft-tools.mjs';
 
 // The upper rope slides through the right fist as the fisherman gathers
 // the next mesh. Corks sit on the headrope. Sinker knots settle with a lag.
-export function fishingNet(a,waist,head){
+export function fishingNet(a,waist,head,c,material){
+ const tuft=group(waist,'복만의 그물에 걸린 털');
+ stripedTuft(tuft,material,rng(917^0x682));
+ tuft.scale.set(12.4,11.6,8.2);tuft.visible=false;
  const {hands,move}=grip(waist);
  const needle=vox(hands[0],'회양목 그물바늘',0,0,0,.35);
  needle.b(-1,-7,3,2,13,6,'a75b2c').b(-1,12,3,0,17,6,'da9555')
@@ -22,7 +26,9 @@ export function fishingNet(a,waist,head){
    const near=1-smooth(32,60,d);
    const t=now*.257;
    const f=t%1;
-   const showing=speech?smooth(.33,1.38,line.age)*smooth(4.57,3.42,line.age):0;
+   const age=now-(c.storyFacing?.netAt??now);
+   const hold=talking&&c.storyFacing?.person===a?smooth(.57,1.24,age)*smooth(4.83,3.75,age):0;
+   const showing=Math.max(hold,speech?smooth(.33,1.38,line.age)*smooth(4.57,3.42,line.age):0);
    const tighten=smooth(.25,.48,f)*smooth(.87,.6,f);
    const gather=smooth(.03,.159,f)*smooth(.36,.248,f);
    const liftTo=talking?.28+.72*showing:.1+.48*tighten;
@@ -40,6 +46,9 @@ export function fishingNet(a,waist,head){
  }
  function rig(now,dt,d,talking,wind){
    mesh.visible=d<155;
+   // The knot, mesh and snag share the same local coordinates, including
+   // the lag when the line stretches and the corks settle.
+   tuft.visible=d<62&&c.tale?.current?.id==='boat'&&!c.tale.q.closed;
    if(!mesh.visible)return;
    const [l,r]=hands;
    left.set(.34,.65,2.58).applyQuaternion(l.quaternion).add(l.position);
@@ -72,6 +81,12 @@ export function fishingNet(a,waist,head){
          if(j===rows-1&&i%2===0)knot(p,.87,1.15,.71,0x554337,sway*.44,-.26)
        }
      }
+   }
+   if(tuft.visible){
+     tuft.position.copy(grid[1][4]);
+     tuft.position.z+=.223;
+     tuft.rotation.set(-.133-.157*stretching,-.15+.112*sin(now*2),
+      .206+.164*wind+.127*sin(now*3.2)+.19*sway,'YXZ')
    }
    // A separate line passes from the tool eye into the nearest diamond.
    spare.set(.15,5.79,2.14).applyQuaternion(l.quaternion).add(l.position);

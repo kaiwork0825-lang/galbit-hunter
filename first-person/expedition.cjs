@@ -261,7 +261,7 @@ module.exports=(source,read)=>{
     // Keep the two pitches learned in the main game but let a pencil
     // stroke replace the second loud confirmation during an inspection.
     s=patch(s,"MarshAudio.play('identify');m.asking=false;","MarshAudio.play(m.closeView?'sketchMatch':'identify');m.asking=false;");
-    s=patch(s,"MarshAudio.play('identify');\n        events.hint('수첩 갱신","MarshAudio.play(modal?.closeView?'inscribe':'identify');\n        events.hint('수첩 갱신");
+    s=patch(s,"MarshAudio.play('identify');\n        events.hint('수첩 갱신","MarshAudio.play(modal?.closeView||modal?.person?'inscribe':'identify');\n        events.hint('수첩 갱신");
   }
   if(file==='conversation.js'){
     s=patch(s,'    // Keep only the ink during the exit,',`    if(s.speechPanel?.(g,s,{cut,rect,word},{person,line,choices,cursor,tag,page,hit,objective},alpha))return;

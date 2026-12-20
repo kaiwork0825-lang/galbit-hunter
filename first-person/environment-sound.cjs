@@ -753,6 +753,13 @@ module.exports=function environmentSound(s,patch,edit){
         for(let i=0;i<7;i++)rustle(out,t+.152+i*.049+random(.002,.031),.106,776,347,.019,.023);
         break
       }
+      case 'thornSlip':{
+        rustle(out,t,.243,1023,532,.029,.103);
+        rustle(out,t+.083,.173,3522,1073,.035,.017);
+        tone(out,t+.151,.088,636,211,.016,'triangle',.008);
+        rustle(out,t+.177,.271,1851,906,.025,.041);
+        break
+      }
       case 'oilWipe':
         rustle(out,t,.406,1154,481,.039,.134);
         rustle(out,t+.053,.329,1902,1811,.022,.056);
