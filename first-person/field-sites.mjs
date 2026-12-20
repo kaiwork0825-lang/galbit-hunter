@@ -1,3 +1,4 @@
+import {watchPost} from './guide-flag.mjs';
 import {firstPaw} from './first-paw.mjs';
 import {abandoned} from './marsh-ruin.mjs';
 import {boundaryTree} from './fen-tree.mjs';
@@ -59,7 +60,7 @@ export function fieldSites(view,s,kit){
        place(p,step.art,step.name,undefined,true);continue
      }
      if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&(step===t.current||flag)))continue;
-     place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:undefined)
+     place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:step.art==='flag'?step.id:undefined)
    }
    if(t.modal?.node?.id==='echo'&&q.overlap&&q.shadow){
      const a=q.overlap,stride=q.boots.find(b=>b.x===a.x&&b.y===a.y&&b.over);
@@ -138,7 +139,7 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
  }
  case 'overprint':return crossingPrint(b,p,r);
  case 'kiln':return charcoalKiln(b,x,z,r,post);
- case 'flag':return windPost(b,x,y,z,post);
+ case 'flag':return kind==='watch'?watchPost(b,x,y,z,post):windPost(b,x,y,z,post);
  case 'blind':return reedHide(b,p,kind,r,block);
  case 'lair':return tigerDen(fenSigns(b,x,z,r,post));
  case 'wolfden': case 'bed': {

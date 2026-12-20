@@ -15,7 +15,7 @@ function groveSound(right,listener,quietUntil,occupy){
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
-   openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
+   silkWind:[14,1.5,.083,.781],pinFeather:[6,.573,.044,.489],openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
    mooring:[18,2.9,.135,1.21],lash:[6,.324,.047,.456],takeFood:[6,.713,.057,.556],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
@@ -142,6 +142,25 @@ function groveSound(right,listener,quietUntil,occupy){
          a[i]+=low*level*(close?.64:1)
        }
      }
+   }else if(name==='silkWind'){
+     // Two soft flaps, then a shorter crack from one corner of damp cloth.
+     const span=.146+.026*variant;
+     for(let i=0;i<4;i++){
+       const at=span*i+(i>1?.037:0),strength=[.7,1,.423,.215][i];
+       grain(at,.197,194+i*24,121,1.4*strength,.026);
+       grain(at+.018,.141,450,272,strength,.013);
+       grain(at+.028,.137,1220,849,.66*strength,.006);
+       grain(at+.041,.117,2661,1333,.23*strength,.019)
+     }
+   }else if(name==='pinFeather'){
+     grain(0,.272,2785,958,.56,.104);
+     grain(.016,.286,1564,972,.46,.063);
+     for(let j=0;j<12;j++){
+       const u=.072+j*(.012+.001*variant);
+       grain(u,.043,1438+38*j,327,random(.086,.26),.006);
+       grain(u+.018,.067,3947,1190,.091,.009)
+     }
+     grain(.209,.168,673,402,.38,.029)
    }else if(name==='openPacket'){
      const a=.139+.04*variant;
      for(const t of [0,a,a+.072]){

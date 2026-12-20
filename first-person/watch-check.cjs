@@ -57,7 +57,17 @@ module.exports=async function watch({page,ev,key,step}){
    }
  });
  const fast=n=>ev(n=>review.fast(n),n);
- await go('ledge');for(let i=0;i<3;i++)await press('e');
+ await go('ledge');await press('e');await fast(1.194);
+ assert(await ev(()=>{
+   const {v,c,heard}=review;
+   const plume=v.scene.getObjectByName('은경이 집은 깃털');
+   const flag=v.scene.getObjectByName('은경의 길잡이 깃발');
+   return c.tale.modal.node.id==='ledge'&&plume.visible&&plume.getObjectByName('흰 날개깃')
+     &&flag.visible&&heard.filter(k=>k==='pinFeather').length===1
+ }),'the guide shows the same feather as the birds on the ledge');
+ await press('Escape');await fast(.98);
+ assert(await ev(()=>!review.v.scene.getObjectByName('은경이 집은 깃털').visible));
+ for(let i=0;i<3;i++)await press('e');
  await go('water',6);
  const state=()=>ev(()=>{
    const r=review.v.scene.getObjectByName('폭포 아래의 바위');
@@ -77,8 +87,24 @@ module.exports=async function watch({page,ev,key,step}){
    return Math.abs(pc.x+.396)<.015&&a.x===p.x*8&&a.y===p.z*8&&v.scene.getObjectByName('바람을 읽는 붉은 천')
       &&m.at===1
  }),'the second page looks at the real flag');
+ const flagState=()=>ev(()=>{
+   const {v,c}=review,r=v.scene.getObjectByName('물안개 사이로');
+   const w=Moontrail.wind(c),flag=r.getObjectByName('구름재의 낡은 깃발');
+   const cloth=flag.getObjectByName('바람을 읽는 붉은 천').children[0];
+   const pos=cloth.geometry.attributes.position;
+   let movement=0;
+   for(let j=0;j<pos.count;j+=9)movement+=pos.getZ(j);
+   return [r.userData.watch,flag.visible,cloth.visible,!r.getObjectByName('경계목에 손수건 묶기'),
+      w.x*Math.cos(flag.rotation.y)-w.y*Math.sin(flag.rotation.y),movement,c.hero.x,c.hero.y]
+ });
+ const before=await flagState();await fast(1.852);const after=await flagState();
+ assert.deepEqual(after.slice(0,4),[{arrived:true,fled:false},true,true,true]);
+ assert(after[4]>.99&&Math.abs(before[5]-after[5])>.001,'cloth follows the scent current');
+ assert.deepEqual(before.slice(6),after.slice(6),'listening beside the flag must not move the hunter');
  await press('e');
  const perch=await go('watch');
+ await fast(.52);
+ assert(await ev(()=>review.v.scene.getObjectByName('물안개 사이로').userData.watch.fled),'disturbing the lookout');
  await press('e');await press('e');await fast(2.6);
  const locked=()=>ev(()=>{
    const {c,v}=review,m=c.tale.modal,p=m.observation;
@@ -169,5 +195,5 @@ module.exports=async function watch({page,ev,key,step}){
  assert.equal(save[3],'2D preserved');
  assert.deepEqual(save[4],['falls','lakeA','lakeB']);
  assert.deepEqual(save[5],[7200,7200,7200]);
- console.log('할미새 5마리 · 깃대 구도 · 망보기 세 곳 · 귀와 발 맞춤 · 취소와 터치 · 잘못 고른 뒤 재대조 · 설산 허가 · 회상과 저장',sounds);
+ console.log('은경의 날개깃 · 구름재 길잡이 깃발 · 할미새 착지와 이륙 · 할미새 5마리 · 깃대 구도 · 망보기 세 곳 · 귀와 발 맞춤 · 취소와 터치 · 잘못 고른 뒤 재대조 · 설산 허가 · 회상과 저장',sounds);
 }

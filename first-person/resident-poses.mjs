@@ -1,3 +1,4 @@
+import {cliffGuide} from './guide-flag.mjs';
 import {woodcutter} from './logger-sketch.mjs';
 import {pineVet} from './pine-vet.mjs';
 import {ferryKeeper} from './boatman.mjs';
@@ -63,7 +64,8 @@ export function villager(a,c,material){
  const tool=a.zone===0&&a.person===2?ferryKeeper(a,waist,head,c,material):
    a.zone===1&&a.person===2?fishingNet(a,waist,head):
    a.zone===2&&a.person===1?pineVet(a,waist,head,c,material):
-   a.zone===2&&a.person===2?woodcutter(a,waist,head,c):null;
+   a.zone===2&&a.person===2?woodcutter(a,waist,head,c):
+   a.zone===3&&a.person===0?cliffGuide(a,waist,head,c,material):null;
  let speech=null;
  function animate(now,dt,yaw,d,talking,line,wind){
    if(!talking)speech=null;

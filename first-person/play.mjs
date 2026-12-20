@@ -36,6 +36,15 @@ function run(){
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
  const archive=collection(v,c);
+ const cliff=Object.create(c);
+ cliff.hero={...c.hero,moving:false,running:false};
+ function listen(){
+  if(!c.tale.modal?.closeView||c.tale.modal.node?.id!=='water'||!c.tale.modal.at)return c;
+  // On the cut across the gorge the listener moves with the eye. The
+  // hunter, scent and save position remain at the first stone.
+  cliff.hero.x=e.position.x*8;cliff.hero.y=e.position.z*8;
+  return cliff
+ }
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
@@ -113,7 +122,7 @@ function run(){
   }
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
-  const ready=ui.mode==='ready',listener=ready?title.stage:farewell.listener||memory.listener||watch.listener||c;
+  const ready=ui.mode==='ready',listener=ready?title.stage:farewell.listener||memory.listener||watch.listener||listen();
   const heading=ready||vista.wide||c.conversation.weight>.01||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
   MarshAudio.setEnvironment(listener,heading,ground,s.time)

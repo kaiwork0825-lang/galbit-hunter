@@ -65,7 +65,7 @@ export function splashStones(b,x,z,r){
    if(plans.length===1){
      const chapter=Storyline.chapters[3],p=c.tale.mark(chapter.steps.find(n=>n.id==='watch'),3);
      const x=p.x/8,z=p.y/8;
-     plans.push({x,y:top(x,z)+2.51,z,yaw:.213,radius:5.16,h:.664,fov:51})
+     plans.push({x,y:top(x,z)+2.51,z,yaw:.213,radius:4.162,h:.537,fov:43.4})
    }
    const read=c.tale.q.read.includes('water');
    const dx=x-c.hero.x/8,dz=z-c.hero.y/8,d=hypot(dx,dz);

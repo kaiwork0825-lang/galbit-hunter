@@ -30,12 +30,13 @@ module.exports=async function maple({page,ev,key,step}){
  await press('e',.566);assert(await tied());
  await press('Escape');assert(!await tied(),'abandoning the knot leaves the post bare');
  await press('e',.418);await step(.789);await step(.635);await step(.825);
- assert(await ev(()=>{
+ const windTest=await ev(()=>{
    const {c,find}=review,w=Moontrail.wind(c),node=find('경계목에 손수건 묶기');
    const a=node.rotation.y;
-   return Math.cos(a)*w.x-Math.sin(a)*w.y>.99&&find('갈대숲 멧새').userData.startled===6&&
-     !find('왼손 장갑').visible&&c.tale.modal.closeView.length===2
- }),'a visible downwind tail and six birds');
+   return [Math.cos(a)*w.x-Math.sin(a)*w.y>.99,find('갈대숲 멧새').userData.startled,
+    node.getObjectByName('왼손 장갑').visible,c.tale.modal.closeView.length,c.tale.modal.time,c.tale.modal.flush?.age]
+ });
+ assert.deepEqual(windTest.slice(0,4),[true,6,false,2],'a visible downwind tail and six birds '+windTest);
  await tap(0);await tap(0);
  assert(await tied());
  await ev(()=>{
