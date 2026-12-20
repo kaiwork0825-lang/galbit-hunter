@@ -39,7 +39,7 @@ const draft={crane:4.4,duck:7.25,swan:8.2,otter:10.5,beaver:13,croc:8.6};
 const muzzleLength={croc:24,wolf:15,buffalo:15,bear:13,lynx:10,leopard:10,tiger:10,otter:10};
 function depth(a){return a.state==='submerged'&&a.kind==='croc'?14.95:draft[a.kind]||0}
 
-// In chapter six the hidden animal is heard well before it can be hunted.
+// In chapter seven the hidden animal is heard well before it can be hunted.
 // This brief reflection in the undergrowth never participates in ray tests.
 function glint(view){
  const rig=group(view.scene,'Moonlit brush');
@@ -60,7 +60,7 @@ function glint(view){
  gaze.castShadow=foliage.castShadow=false;rig.visible=false;
  return (tale,t)=>{
    const a=tale?.cat?.shadow,eye=view.eye.position;
-   rig.visible=!!(a&&tale.guided&&!tale.q.closed&&tale.cat.glimmer>.01);
+   rig.visible=!!(a&&tale.guided&&!tale.q.closed&&tale.modal?.node?.id!=='echo'&&tale.cat.glimmer>.01);
    if(!rig.visible)return;
    const x=a.x/scale,z=a.y/scale;
    rig.visible=hypot(eye.x-x,eye.z-z)>27/scale;

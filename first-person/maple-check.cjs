@@ -1,0 +1,128 @@
+const assert=require('node:assert/strict');
+module.exports=async function maple({page,ev,key,step}){
+ const press=async(k,d=.101)=>{await key(k);await step(d)};
+ const tap=async(i,d=.11)=>{
+   const point=await ev(i=>{
+     const {buttons}=review.c.tale.modal,b=buttons.find(b=>b.i===i);
+     const r=document.querySelector('#field').getBoundingClientRect();
+     if(!b||b.x<0||b.y<0||b.x+b.w>960||b.y+b.h>540)throw Error('field note touch control '+JSON.stringify(b));
+     return [r.x+(b.x+b.w*.5)*r.width/960,r.y+(b.y+b.h*.5)*r.height/540]
+   },i);
+   await page.touchscreen.tap(...point);await step(d)
+ };
+ for(const k of ['Enter','Enter','k'])await key(k);
+ await ev(()=>{
+   const {c,s,step,v}=review,t=c.tale;
+   c.runSeed=917;c.frontier.permit=6;c.roaming.settle();c.peril.grace=300;
+   Object.assign(s,{time:21,stowed:true,down:1,pitch:-.07,permit:6});
+   Object.assign(t.q,{chapter:6,index:1,guide:true,read:['ridge']});
+   for(const k in t.places)delete t.places[k];
+   const p=t.mark();Object.assign(c.hero,{x:p.x+8,y:p.y+14});step(.08);
+   review.find=name=>v.scene.getObjectByName(name);
+   review.cues=[];
+   for(const k of ['play','grove']){
+     const play=MarshAudio[k];
+     MarshAudio[k]=(name,...a)=>{review.cues.push(name);return play(name,...a)}
+   }
+ });
+ const tied=()=>ev(()=>review.find('경계목에 손수건 묶기').visible);
+ assert(!await tied());
+ await press('e',.566);assert(await tied());
+ await press('Escape');assert(!await tied(),'abandoning the knot leaves the post bare');
+ await press('e',.418);await step(.789);await step(.635);await step(.825);
+ assert(await ev(()=>{
+   const {c,find}=review,w=Moontrail.wind(c),node=find('경계목에 손수건 묶기');
+   const a=node.rotation.y;
+   return Math.cos(a)*w.x-Math.sin(a)*w.y>.99&&find('갈대숲 멧새').userData.startled===6&&
+     !find('왼손 장갑').visible&&c.tale.modal.closeView.length===2
+ }),'a visible downwind tail and six birds');
+ await tap(0);await tap(0);
+ assert(await tied());
+ await ev(()=>{
+   const {c,s,step,game}=review,t=c.tale,p=t.mark(),h=c.hero;
+   if(t.current.id!=='charcoal')throw Error('missed charcoal');
+   // Walk from the post, through the autumn woods and back to the
+   // crossed heel. Sample the same 3D collider at half-metre intervals.
+   function route(to){
+     const gap=4;
+     const open=[{x:h.x,y:h.y,cost:0,rank:0}],seen=new Map();
+     const valid=(x,y)=>Districts.index(x,y)===6&&!c.collider(x/8,y/8);
+     for(let i=0;i<16000&&open.length;i++){
+       const a=open.pop();
+       if(Math.hypot(a.x-to.x,a.y-to.y)<5.89){
+         const result=[];
+         for(let b=a;b.parent;b=b.parent)result.push(b);
+         return result.reverse()
+       }
+       for(const dx of [-gap,0,gap])for(const dy of [-gap,0,gap]){
+         if(!dx&&!dy)continue;
+         const x=a.x+dx,y=a.y+dy,code=x+8192*y;
+         const cost=a.cost+Math.hypot(dx,dy);
+         if(seen.get(code)<=cost||!valid(x,y)||!valid(x-dx*.5,y-dy*.5))continue;
+         if(dx&&dy&&(!valid(x-dx,y)||!valid(x,y-dy)))continue;
+         const node={x,y,cost,parent:a,rank:cost+1.29*Math.hypot(x-to.x,y-to.y)};
+         seen.set(code,cost);
+         let l=0,r=open.length;
+         while(l<r){const q=(l+r)>>1;if(open[q].rank<node.rank)r=q;else l=q+1}
+         open.splice(l,0,node)
+       }
+     }
+     throw Error('no route to '+[to.x,to.y])
+   }
+   if(!c.tracking)game.act('KeyQ');
+   review.walkTo=(pt,stop)=>{
+     const path=route(pt);
+     for(const a of path){
+       if(Math.hypot(pt.x-h.x,pt.y-h.y)<stop)break;
+       for(let j=0;j<49;j++){
+         const dx=a.x-h.x,dy=a.y-h.y;
+         if(Math.hypot(dx,dy)<.42)break;
+         s.yaw=Math.atan2(dx,-dy);
+         game.update(1/60,{x:0,z:1},true)
+       }
+     }
+     step(.105);
+     if(!t.near())throw Error('route stopped '+[pt.x,pt.y,h.x,h.y])
+   };
+   review.walkTo(p,23.5)
+ });
+ await press('e',.163);await step(1.045);
+ assert(await ev(()=>review.find('숯을 긁던 쇠갈퀴')&&review.c.tale.modal.cinder));
+ await press('e');
+ assert(await ev(()=>review.c.tale.modal.showTracks));
+ await press('e');
+ const crossing=await ev(()=>{
+   const {c,game,walkTo}=review,t=c.tale,q=t.q;
+   Expedition.save(c);
+   const stored=Expedition.read().frontier.story.overlap;
+   const overlap=q.overlap;
+   if(!overlap||stored?.x!==overlap.x||!q.boots.some(b=>b.x===overlap.x&&b.y===overlap.y&&b.over))throw Error('no overprint');
+   if(!c.tracking)game.act('KeyQ');
+   walkTo(overlap,15.3);
+   return [q.heard,overlap.x,overlap.y]
+ });
+ assert(crossing[0]);
+ await press('e',.52);await step(.722);
+ assert.deepEqual(await ev(()=>{
+   const {c,find,v}=review;
+   const mark=find('나를 쫓는 발자국').userData.crossed;
+   return [c.tale.modal.asking&&c.tale.modal.brushed&&v.uniforms.pressed.value.w>0,mark.x,mark.y]
+ }),crossing);
+ await tap(0);
+ assert(await ev(()=>review.c.tale.modal.wrong&&!review.c.tale.q.read.includes('echo')));
+ await tap(1);await press('e',.334);
+ const eyes=()=>ev(()=>review.find('단풍 사이로 낮아지는 두 눈')?.visible);
+ assert(await eyes());
+ await step(2.611);assert(!await eyes());
+ await press('e');await press('e');
+ assert(await ev(()=>{
+   const {c,v,find}=review,q=c.tale.q;
+   return !c.paused&&!c.tale.modal&&q.chapter===7&&c.frontier.permit===7&&c.frontier.profile.aid===1&&
+    !find('단풍 사이로 낮아지는 두 눈')&&!q.overlap&&q.boots.length===0&&v.uniforms.pressed.value.w===0&&
+    q.relics.includes('겹쳐진 발자국')&&!v.gpu.getContext().getError()&&
+    localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'
+ }),'one reward, no lost prints on retry or leaked effects');
+ const cues=await ev(()=>[...new Set(review.cues)]);
+ for(const name of ['mapFold','oilWipe','reedGust','flockRise','prowl','rumble','seal'])assert(cues.includes(name),name);
+ console.log('단풍령 · 매듭 취소 · 여섯 멧새 · 숯가마 · 도보로 돌아와 대조 · 터치 오답과 재시도 · 늪 허가',cues)
+}

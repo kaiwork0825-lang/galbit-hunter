@@ -1,3 +1,6 @@
+import {crossingPrint} from './maple-echo.mjs';
+import {charcoalKiln} from './maple-kiln.mjs';
+import {windPost} from './maple-post.mjs';
 import {snowTrack,lodgeSmoke,winterView} from './snow-path.mjs';
 import {reedHide} from './reed-hide.mjs';
 import {splashStones} from './splash-stones.mjs';
@@ -49,6 +52,10 @@ export function fieldSites(view,s,kit){
      }
      if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&(step===t.current||flag)))continue;
      place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:undefined)
+   }
+   if(t.modal?.node?.id==='echo'&&q.overlap&&q.shadow){
+     const a=q.overlap,stride=q.boots.find(b=>b.x===a.x&&b.y===a.y&&b.over);
+     if(stride)place({...a,stride,behind:q.shadow},'overprint',t.current.name)
    }
    if(t.guided&&q.chapter===7&&!q.closed&&['lair','hunt'].includes(t.current.id)){
      for(const a of t.cat.sites())place(a,moon[a.id],a.name)
@@ -117,27 +124,11 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
    lantern(b,-.61,.721,0);
    return decor
  }
- case 'flag': {
-   post(0,0,.138,.138,4);
-   box(0,-.45,0,.268,4.471,.268,bark);
-   for(const h of [.61,2.91,3.878])box(0,h,0,.301,.117,.301,ash);
-   box(0,4.012,0,.221,.24,.224,linen);
-   const flag=group(b.node,'바람을 읽는 붉은 천',x,y+3.811,z);
-   const cloth=new Blocks(flag,b.material,flag.name,0);
-   for(let j=0;j<18;j++){
-     const h=.751-max(0,j-11)*.092,u=.171+j*.117,v=sin(.698*j)*.083,fall=.014*j;
-     cloth.brick(u,-h-fall,v,.13,h,.082,j%4?0xbb341c:0xa22f22,WOOD,true,.012*j);
-     cloth.brick(u,-.1-fall,v,.13,.106,.094,0xf77937,WOOD,true,.012*j)
-   }
-   cloth.flush();
-   return (s,t)=>{
-     const w=Moontrail.wind(s);
-     flag.rotation.y=atan2(-w.y,w.x)+.089*sin(t*2.23)+.046*sin(t*3.86);
-     flag.rotation.z=-.26*(1-w.strength)+sin(t*3.6)*.044
-   }
- }
+ case 'overprint':return crossingPrint(b,p,r);
+ case 'kiln':return charcoalKiln(b,x,z,r,post);
+ case 'flag':return windPost(b,x,y,z,post);
  case 'blind':return reedHide(b,p,kind,r,block);
- case 'wolfden': case 'lair': case 'bed': case 'kiln': {
+ case 'wolfden': case 'lair': case 'bed': {
    const nest=kind==='croc';
    if(art==='bed'&&(nest||Dens.label(kind)===Dens.label('deer'))){
      // The source distinguishes a grass bed from a den even on a legend hunt.
@@ -157,7 +148,7 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      }
      break
    }
-   const small=['fox','badger','raccoon','lynx'].includes(kind),kiln=art==='kiln';
+   const small=['fox','badger','raccoon','lynx'].includes(kind);
    const scale=small?.55:kind==='wolf'||art==='wolfden'?.78:1;
    const snow=Districts.index(p.x,p.y)===5;
    const dz=-1.49*scale;
@@ -168,17 +159,14 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
    for(const s of [-1,1])for(let j=0;j<5;j++){
      const w=1.352-j*j*.041,h=j*.418;
      rock(s*w,h-.384,.344,1.31,.936,1.223,r()>.5?0x715849:0x877465);
-     rock(s*w,h+.186,.988,1.216,.318,.153,kiln?0x534037:0x9a8066);
+     rock(s*w,h+.186,.988,1.216,.318,.153,0x9a8066);
      if(snow)rock(s*w,h+.548,.374,1.334,.161,1.287,0xe6ebda)
    }
    for(let j=-1;j<=1;j++){
-     rock(.711*j,1.41,0,1.131,.876-.179*abs(j),1.922,kiln?0x695247:0x8b7862);
-     rock(.711*j,2.266-.18*abs(j),0,.988,.191,1.643,snow?0xe9edde:kiln?0x443835:0x7c803f)
+     rock(.711*j,1.41,0,1.131,.876-.179*abs(j),1.922,0x8b7862);
+     rock(.711*j,2.266-.18*abs(j),0,.988,.191,1.643,snow?0xe9edde:0x7c803f)
    }
-   if(kiln){
-     rock(0,2.134,-.248,.713,.762,.778,0x604538);
-     rock(0,2.879,-.248,.872,.129,.914,0x362829)
-   }else{
+   {
      for(const s of [-1,1]){
        rock(s*1.981,-.316,.21,.812,1.58,1.262,0x71584b);
        rock(s*2.244,-.29,.146,1.047,.888,.971,0x877064);
@@ -193,7 +181,7 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
    post(0,dz,1.911*scale,.812*scale,2.393*scale);
    for(let i=0;i<21;i++){
      at((r()-.5)*3.398*scale,(r()-.51)*1.112*scale);
-     box(0,-.061,0,.144+r()*.222,.091+r()*.093,.119,kiln?(i%2?0x212024:0x443634):i%2?0x957849:0x75583d)
+     box(0,-.061,0,.144+r()*.222,.091+r()*.093,.119,i%2?0x957849:0x75583d)
    }
    if(art==='wolfden'){
      fallen(b.node,x-1.116,z+.75,true);

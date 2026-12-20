@@ -178,19 +178,21 @@ export function reedBirds(view,game){
  // event's clock, including pauses during observation.
  const alarm=Array.from({length:6},(_,i)=>({phase:2.399*i+.15,sang:-10,facing:0}));
  function disturbed(t){
-   const scatter=c.tale?.guided&&c.tale.cat?.scatter;
+   const post=c.tale?.modal?.flush;
+   const scatter=post||c.tale?.guided&&c.tale.cat?.scatter;
    mesh.userData.startled=0;
    if(!scatter)return;
    const x=scatter.x/8,z=scatter.y/8,dir=scatter.dir;
    for(let i=0;i<alarm.length;i++){
      const b=alarm[i],u=clamp((scatter.age-.081*i)/(3.7-.081*i));
      if(!u)continue;
-     const f=dir*(1.01+.18*i+.17*sin(6*u+b.phase));
+     const f=post?post.heading+2.843+(i-2.51)*.238+.204*sin(6*u+b.phase):dir*(1.01+.18*i+.17*sin(6*u+b.phase));
      const d=(16+1.21*i)*u*(.74+.26*smooth(.01,.24,u));
      const X=x+dir*(.12+.2*i)+d*sin(f),Z=z+.64*sin(b.phase)+d*cos(f);
-     const y=max(.031,height(x,z))+.25+5.36*(1-(1-u)**4)+u*(2.62+1.67*sin(b.phase))+.31*sin(7*u+b.phase);
+     const y=max(.031,height(x,z))+(post?.797+3.63*(1-(1-u)**4):.25+5.36*(1-(1-u)**4))
+       +u*(2.62+1.67*sin(b.phase))+.31*sin(7*u+b.phase);
      const range=hypot(X-s.x,Z-s.z);
-     const size=1.33*smooth(0,.039,u)*smooth(1,.72,u)*smooth(51,28,range)*smooth(.39,1,range);
+     const size=(post?1.682:1.33)*smooth(0,.039,u)*smooth(1,.72,u)*smooth(51,28,range)*smooth(.39,1,range);
      if(size<.021||mesh.count+parts>mesh.instanceMatrix.count)continue;
      b.facing=f;
      paint(b,X,y,Z,size,t,1,-dir*.36*cos(5*u+b.phase),.13+.71*(1-u)**8);

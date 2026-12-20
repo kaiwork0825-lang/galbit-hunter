@@ -581,6 +581,12 @@ module.exports=function environmentSound(s,patch,edit){
   }`);
  // Canvas, wood under tension and the lamp clasp use the same master
  // volume as the rest of the campsite. The journey supplies contact times.
+ // Paper is within arm's reach; keep it below a warning in the brush.
+ s=patch(s,'rustle(out,t,.21,1420,3500,.13,.035);',`rustle(out,t,.269,993,2631,.039,.063);
+        rustle(out,t+.046,.178,1862,757,.017,.035);`);
+ s=patch(s,'rustle(out,t+.10,.14,2250,755,.088,.023);','rustle(out,t+.122,.187,2032,624,.027,.049);');
+ s=patch(s,'rustle(out,t,.42,1150,2700,.11,.073);','rustle(out,t,.562,1078,2508,.052,.123);');
+ s=patch(s,'rustle(out,t+.27,.39,2600,920,.074,.057);','rustle(out,t+.293,.528,2360,828,.037,.097);');
  s=patch(s,"      case 'step':",`      case 'boardStep':{
         const hz=random(105,149);
         rustle(out,t,.159,649,119,.088,.014);
@@ -597,6 +603,23 @@ module.exports=function environmentSound(s,patch,edit){
         for(const [k,v,d] of [[1,.013,.394],[1.677,.011,.388],[2.43,.009,.201],[3.9,.008,.154]]){
           tone(out,t+.013,d,f*k*1.002,f*k,v,'sine',.0015);
           if(place)tone(out,t+.084,d*.69,f*k*1.03,f*k*1.017,v*.38,'sine',.002)
+        }
+        break
+      }
+      case 'flockRise':{
+        for(let j=0;j<6;j++){
+          const rate=random(.115,.168),start=t+j*.081;
+          for(let beat=0;beat<7;beat++){
+            const at=start+beat*rate+random(0,.019);
+            const gain=(.017+.014*Math.sin(beat*.542))*(1-beat*.113);
+            rustle(out,at,.074,random(1113,2337),random(340,710),gain,.012);
+            rustle(out,at+.037,.091,random(2348,4117),1036,gain*.46,.011)
+          }
+        }
+        for(let j=0;j<3;j++){
+          const a=t+.168+j*.249,f=random(2637,3423);
+          tone(out,a,.076,f,f*1.18,.0066,'sine',.016);
+          tone(out,a+.067,.111,f*1.18,f*.933,.0051,'sine',.008)
         }
         break
       }

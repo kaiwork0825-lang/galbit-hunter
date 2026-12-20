@@ -6,6 +6,7 @@ export const bend=`
  uniform float clock,drift;
  uniform vec3 walker,solarDir;
  uniform vec3 brushed[5];
+ uniform vec4 pressed;
  uniform vec4 weather;
  uniform vec4 impulses[8],passers[2];
  vec3 displaced(){
@@ -81,6 +82,17 @@ export const bend=`
        }
        flow+=push*inversesqrt(.03+dot(push,push))*1.43*bent*(1.-part);
        world.y-=wind*(part*.83+bent*1.57*(1.-part));
+     }
+     // Flatten only the palm-sized patch where the overprint is read.
+     if(pressed.w>0.&&world.y<pressed.y+1.33){
+       vec2 q=world.xz-pressed.xz;
+       float d2=dot(q,q)/pressed.w;
+       if(d2<1.){
+         float squash=1.-smoothstep(.51,1.,d2);
+         world.y=mix(world.y,min(world.y,pressed.y-.022),squash)
+          -wind*.04*squash;
+         flow+=q*2.34*squash;
+       }
      }
      world.xz+=wind*flow;
      world.y-=wind*.115*dot(flow,flow);
@@ -243,13 +255,13 @@ export function sunlight(gpu,scene,eye,u){
  const axisX=V(),axisY=V(),pos=V();
  const common={
    sunDepth:{value:map.depthTexture},sunMatrix:{value:new T.Matrix4()},
-   walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
+   pressed:{value:new T.Vector4(0,0,0,0)},walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
    passers:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},
    observer:{value:eye.position},strength:{value:1},pixel:{value:new T.Vector2()}
  };
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
-  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,brushed:u.brushed,passers:u.passers,
+  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,pressed:u.pressed,brushed:u.brushed,passers:u.passers,
     drift:u.drift,impulses:u.impulses,solarDir:u.solarDir},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'

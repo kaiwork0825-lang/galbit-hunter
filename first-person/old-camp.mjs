@@ -1,4 +1,5 @@
-import {T,group,V} from '../art/hunter/voxel.mjs';
+import {fieldBrush} from './field-hands.mjs';
+import {T,V} from '../art/hunter/voxel.mjs';
 import {canvas,lantern} from './sites.mjs';
 import {hearth} from './campfire.mjs';
 import {mug} from './keepsakes.mjs';
@@ -85,12 +86,7 @@ export function oldCamp(view,root,point){
  const guest={x:x-1.123,z:z-1.365};
  guest.y=max(.019,height(guest.x,guest.z));
  const b=new Blocks(root,material,'두 사람이 쉬던 자리',0);
- const brush=(parent,name,x=0,y=0,z=0)=>{
-   const node=group(parent,name,x,y,z),m=new Blocks(node,material,name,0);
-   const box=(x,y,z,w,h,d,c,k=WOOD,wind=0)=>m.brick(x,y,z,w,h,d,c,k,true,wind);
-   return {node,box,b:m,finish:()=>{m.flush();return node}}
- };
- const ctx={brush},a=1.004;
+ const ctx=fieldBrush(material),{brush}=ctx,a=1.004;
  canvas(b,x-3.39,z-1.5,3,false);
  hearth(b,x,z,y,false);
  seat(b,guest.x,guest.y,guest.z,a);seat(b,x+1.94,y,z+.961,a-PI);

@@ -1,3 +1,4 @@
+import {bearing} from './bearings.mjs';
 import {comparePages} from './watercolours.mjs';
 import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
 
@@ -60,7 +61,30 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    cut(l,y+65,94,89,'#e2bf86',4);
    g.save();g.beginPath();g.rect(l,y+65,94,89);g.clip();
    g.translate(l+46,y+111);g.scale(2.5,2.5);
-   if(n.glyph==='fur'){
+   if(n.id==='charcoal'){
+     const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
+     b(1,-14,7,9,'#553427');b(0,-15,9,2,'#40251b');
+     for(let j=0;j<6;j++){
+       const w=15-Math.floor(j*j*.334),top=7-3*j;
+       b(-w,top,2*w+1,3,'#422922');
+       for(let k=-w+1;k<w-1;k+=5)b(k,top,Math.min(4,w-k),2,j%2?'#825031':'#98603b')
+     }
+     b(-6,2,13,8,'#251a1a');b(-4,-1,9,3,'#251a1a');
+     for(let j=0;j<5;j++)b(-7+j*4,8+j%2*2,3,2,j%2?'#4d3431':'#311f1f');
+     b(3,-11,2,5,'#877732');b(-9,-7,8,2,'#8a7631');
+     b(-14,11,26,1,'#ab7441')
+   }else if(n.id==='post'){
+     const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
+     b(-9,-13,5,26,'#6a3b22');b(-8,-11,2,23,'#a85b33');
+     b(-10,-13,7,2,'#543324');b(-9,-10,5,5,'#aa361f');
+     for(let i=0;i<21;i++){
+       const top=Math.round(1.291*sin(i*.406-m.time*3.14)+.193*i);
+       b(-10+i,top-4,1,7,'#792e24');b(-10+i,top-3,1,5,i%7<3?'#c13e24':'#a22a1b');
+       b(-10+i,top+1,1,1,'#ffa648')
+     }
+     b(-4,-4,3,9,'#8d3326');b(-3,4,3,4,'#c64529');
+     b(-3,8,3,1,'#ffe59b')
+   }else if(n.glyph==='fur'){
      // The bundle in the notebook shows the same band as the specimen.
      for(let i=0;i<11;i++){
        const d=i-5;
@@ -76,7 +100,9 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    }else StoryArt.icon(g,n.glyph,m.time);
    g.restore();
    label(n.name,l+113,y+95,20,gold,'left',w-155);
-   label(m.solved?'그림 대조 완료':'현장 관찰',l+113,y+130,15,mint,'left',w-161);
+   const wInfo=n.id==='post'?Moontrail.wind(c):null;
+   const result=wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
+   label(result,l+113,y+130,15,mint,'left',w-161);
    story.forEach((v,i)=>label(v,l+1,y+188+i*26,18,paper,'left',w-42,'journal'));
    rect(l,y+h-67,w-38,1,'#715234');
    label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
@@ -91,7 +117,7 @@ export function investigation(view,c){
  let previous,shot,age=0;
  return dt=>{
    const m=c.tale.modal;
-   view.inspectTool=null;
+   view.inspectTool=null;view.uniforms.pressed.value.w=0;
    if(!m?.node||m.person||m.film||m.summary){previous=null;return false}
    if(previous!==m){
      previous=m;shot=-1;
@@ -104,6 +130,7 @@ export function investigation(view,c){
    if(i!==shot){shot=i;age=0}
    age+=dt;
    const p=plans[i],e=view.eye;
+   if(p.press)view.uniforms.pressed.value.set(p.x,p.y-.015,p.z,p.press*p.press);
    // Cut on interaction, followed by a very short lean. No change to the
    // character, aim or simulation. The lens stays level, including mirrors.
    const settle=1-smooth(0,.56,age);

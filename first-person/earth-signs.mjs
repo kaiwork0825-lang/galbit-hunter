@@ -15,6 +15,7 @@ export function earth(b,x,z,w,d,colour,lift=.007){
  }
 }
 const palette={
+ red:['#9a321d','#491e18','#cd6735','#72311f'],
  mud:['#493225','#775238','#312522','#b78950'],
  moss:['#403522','#69553a','#2e241c','#90704c'],
  snow:['#7896ae','#d4ebf1','#516980','#f8ffff'],

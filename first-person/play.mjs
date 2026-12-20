@@ -69,7 +69,7 @@ function run(){
    const front=vista.sky(c.weather);
    const elapsed=inspecting?c.tale.modal.time:0;
    const weather=elapsed?{...front,fall:front.fall+elapsed,drift:front.drift+42*front.wind*elapsed}:front;
-   air(weather);trail(inspecting||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
+   air(weather);trail(inspecting&&!c.tale.modal.showTracks||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
    if(c.lens?.photo)game.photos.expose();
    else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
