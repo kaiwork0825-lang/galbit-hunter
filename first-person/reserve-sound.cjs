@@ -22,6 +22,31 @@ module.exports=function reserveSound(layer,right,bubble){
    }
    return pick(.17,.72)
  }
+ function pine(a,t){
+   // A gust moving through needles. Alternate a soft, wide crown with
+   // closer sprays of short bright rustles, each on its own envelope.
+   const n=floor(rate*pick(.38,.87)),k=floor(t*rate),gain=pick(.006,.018);
+   const rateA=pick(.21,.41),rateB=pick(.027,.064);
+   let light=0,dark=0,slow=0;
+   for(let i=0;i<n;i++){
+     const u=i/n;
+     light+=rateA*(pick(-1,1)-light);dark+=rateB*(light-dark);
+     slow+=.008*(dark-slow);
+     a[k+i]+=gain*(light+.61*dark-1.61*slow)*sin(PI*u)**1.6
+   }
+   if(rand()<.28){
+     const f=pick(107,167),r=exp(-PI*pick(11,29)/rate);
+     let y=0,z=0;
+     for(let j=0;j<n;j++){
+       const u=j/n;
+       const q=2*r*cos(2*PI*f*(1+.269*sin(2.95*u)+.043*sin(21*u))/rate);
+       const w=q*y-r*r*z+pick(-1,1)*.008;
+       a[k+j]+=.0048*w*sin(PI*u)**2;
+       z=y;y=w
+     }
+   }
+   return pick(.31,1.06)
+ }
  function start(name,length,emit){
    const group=layer(true),sources=[];
    for(const side of [-1,1]){
@@ -50,6 +75,8 @@ module.exports=function reserveSound(layer,right,bubble){
  return (s,x,z,water,still,bankPan,canopy,gust)=>{
    const w=s.weather,zone=Districts.index(x*8,z*8);
    const current=zone===1?water*(1-.74*still)*(1-.64*w.rain):0;
-   mix('river',current*.94,bankPan,11.56,river)
+   mix('river',current*.94,bankPan,11.56,river);
+   const limbs=zone===2?canopy*(.19+.63*w.wind)*(.62+gust)*(1-.4*w.rain):0;
+   mix('pine',limbs,-.42*right(1,.24),13.17,pine)
  }
 }

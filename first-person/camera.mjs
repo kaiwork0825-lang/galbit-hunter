@@ -5,7 +5,7 @@ import {filmRoll} from './film-roll.mjs';
 import {gold,ivory,paper,ink,muted} from './paint.mjs';
 
 const residents=[
- ['오리 가족','오리 가족'],['청설모','청설모'],['물가 물총새','물총새'],
+ ['오색딱따구리','오색딱따구리'],['오리 가족','오리 가족'],['청설모','청설모'],['물가 물총새','물총새'],
  ['갈대숲 멧새','멧새'],['물가 청개구리','청개구리'],['기러기 떼','기러기 떼']
 ];
 // Only test a subject when the shutter is pressed. Small inhabitants use
@@ -43,7 +43,7 @@ function caption(v,c,s){
  else if(Math.hypot(x-c.camp.x,y-c.camp.y)<66)site='남쪽 본부';
  else if(Crossings.at(x,y,5))site='나무다리';
  if(site===place)site='야외';
- const note={eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
+ const note={drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
    cling:'나무에 매달려 쉬는 중',descend:'나무에서 내려오는 중',swim:'물 위를 헤엄치는 중',feed:'물속에서 먹이를 찾는 중',
    flee:'물살을 가르는 중',glide:'바람을 타고 활공하는 중',fly:'날개를 펴고 나는 중'}[action];
  return {title:label||sky,animal:kind,place,site,note,direction,

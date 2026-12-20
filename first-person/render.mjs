@@ -100,6 +100,21 @@ const frag=air+shadowing+`
     base*=1.-.21*dampness.x;
     base=mix(base,vec3(.85,.88,.82),dampness.y*(.22+.7*step(.69,salt)));
   }
+  if(k>7.5&&k<8.5&&range<26.){
+    // Broad red-grey scales and recessed seams in a pine trunk. Quantise
+    // both scales to the bark and fade the small cells before they alias.
+    vec2 p=vec2(dot(world.xz,abs(nor.zx)),world.y);
+    vec2 p0=floor(p*vec2(35.,22.));
+    float flank=rand(floor(p*vec2(9.,1.8)));
+    vec2 cell=p0*vec2(.23,.087);
+    cell+=vec2(.09*floor(2.6*rand(p0)),rand(vec2(floor(cell.x),6.3)));
+    float plate=rand(floor(cell));
+    float notch=step(.85,fract(cell.x))*step(.37,plate);
+    vec3 bark=base*(.82+flank*.15+.37*plate-.21*notch);
+    float grey=step(.76,plate)*step(.21,flank)*.28;
+    bark=mix(bark,vec3(.42,.414,.311),grey);
+    base=mix(base,bark,(1.-smoothstep(.022,.083,span))*(1.-smoothstep(13.,26.,range)));
+  }
   if(leaf&&range<38.){
     float s=rand(floor((world.xz+world.y*vec2(.7,1.1))*6.));
     base*=mix(.97,.95+step(.84,s)*.086+step(.977,s)*.05,grain);
@@ -168,7 +183,7 @@ const frag=air+shadowing+`
     // inward faces of the stones and catches the edge of the tent.
     color+=vec3(1.,.44,.095)*light*(.20+.87*face)*(.53+base);
   }
-  if(k>6.5) {
+  if(k>6.5&&k<7.5) {
     float drop=floor(world.y*2.4+clock*8.);
     float foam=rand(vec2(floor(world.x*8.),drop));
     color=mix(color,paint*skyColor,.54);

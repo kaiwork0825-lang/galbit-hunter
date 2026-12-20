@@ -84,9 +84,20 @@ module.exports=async function reserves({ev,key,page,step}){
    }
    check(count>25&&count<75&&size>.95&&!fry.visible,'catch and swallow '+[count,size,fry.visible,a.x,a.y,a.state]);
    check(v.uniforms.impulses.value.slice(4).some(r=>Math.abs(r.x-a.x/8)<.72&&r.w>=.34),'fishing ripple');
+   c.frontier.permit=2;c.roaming.settle();
+   visit(-2421,-1163);
+   const bird=find('오색딱따구리');
+   check(bird?.visible&&bird.userData.tree?.wood===2,'pine visitor');
+   const at=bird.position.clone(),before=events.length;
+   for(let i=0;i<130;i++)frame(1/30);
+   const taps=events.slice(before).filter(n=>n==='tapBark').length;
+   check(taps===11&&bird.position.y>at.y+.11&&bird.userData.state==='listen','drum and climb '+[taps,bird.userData.state,bird.position.y-at.y]);
+   s.shots++;
+   for(let i=0;i<16;i++)frame(1/30);
+   check(bird.userData.state==='fly'&&bird.position.distanceTo(at)>.5&&events.includes('chip'),'disturbed bird takes flight');
    v.paint=paint;MarshAudio.grove=emit;
    check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
-   return {otter:count,events:events.filter(n=>n==='mooring').length}
+   return {taps,otter:count,events:events.filter(n=>n==='mooring').length}
  });
- console.log('야외 안내 · 일시정지 · 여울강 부두와 수달',result)
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리',result)
 };

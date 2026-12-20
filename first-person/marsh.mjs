@@ -1,4 +1,5 @@
-import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD} from './blocks.mjs';
+import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './blocks.mjs';
+import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
 import {riverWillow,lowerBank} from './riverbank.mjs';
 import {understory,sprig} from './understory.mjs';
 import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy} from './land.mjs';
@@ -45,8 +46,9 @@ function terrain(view,left,north){
    const value=cl*.47+.3*stain+gravel*.23;
    const way=path<1.56+.94*(stain-.5)+.44*(gravel-.5);
    const region=Land.region(x*8,z*8);
-   const soil=region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;
-   let pal=way?road:moss+.35*cl>.64?soil:shade;
+   const pine=region==='pine'&&Districts.index(x*8,z*8)===2;
+   const soil=pine&&moss+.47*cl<.68?pineDuff:region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;
+   let pal=way?road:pine?soil:moss+.35*cl>.64?soil:shade;
    if(b<.75+.64*(stain-.5))pal=b<.3?silt:edge;
    if(x<-180&&z>=-67.5&&!way&&b>.26&&b<1.61&&noise(x*.24,z*.24)>.47)pal=edge;
    if(snowy(region,x,z))pal=b<.43?ice:way?snowTrack:powder;
@@ -70,6 +72,7 @@ function groveIndex(view){
  const plots=new Map();
  function add(x,z,h,type,wood,region){
   const r=rng(seed(x,z)),rad=h*(wood===1?.026:wood===2?.037:.033)*mix(.82,1.18,r());
+  if(wood===2&&Districts.index(x*8,z*8)===2)h*=1.33+.53*hash(z*8,x*8+9);
   const y=height(x,z),id=tileId(x,z),plot=plots.get(id)||[];
   const tree={x,z,h,type,wood,rad,y,region,frost:snowy(region,x,z),hidden:clueSite(x,z),
      r:rad*.91,top:y+h*.77,floor:y-.15};
@@ -154,13 +157,14 @@ function trees(view,plot){
  }
  function tree({x,z,h,type,wood,rad,y,frost,region}){
   r=rng(seed(x,z));
-  const pale=wood===1,conifer=wood===2,base=pale?birch:bark;
+  const zone=Districts.index(x*8,z*8);
+  const pale=wood===1,conifer=wood===2,base=pale?birch:zone===2?pineBark:bark;
   const s=4;
   let tx=x,tz=z;
   for(let j=0;j<s;j++){
     const w=rad*2*(1.08-.54*j/s),baseY=y-.16+j*h*.75/s,len=h*.75/s+.19;
     const col=pick(base,.22+.41*(j/s)+r()*.33);
-    trunk.brick(tx,baseY,tz,w,len,w,col,BARK,false);
+    trunk.brick(tx,baseY,tz,w,len,w,col,conifer&&zone===2?PINE:BARK,false);
     for(let k=0;k<4;k++){
      const l=r(),mark=pale?pick(bark,r()*.58):pick(bark,r());
      const side=r()<.5,a=range(.2,.97)*w,d=range(.028,.10)*max(.6,w*2);
@@ -174,7 +178,7 @@ function trees(view,plot){
     const a=i*PI/2+r()*.6;
     trunk.brick(x+cos(a)*rad,y-.09,z+sin(a)*rad,rad*1.28,rad*1.09+.07,rad*1.2,pale?0x93846d:0x493126);
   }
-  const zone=Districts.index(x*8,z*8);
+  if(zone===2&&conifer)return pineTop(trunk,tx,y,tz,h,rad,r);
   if(zone===1&&type===3)return riverWillow(trunk,tx,y,tz,h,rad,r);
   if(conifer&&zone)return fir(tx,y,tz,h,frost);
   if(conifer){
@@ -343,7 +347,7 @@ function grasses(view,left,north,plot,cover){
    const zone=Districts.index(x*8,z*8);
    const tall=winter?.11+n*n*.28:open?.13:.13+n*n*.57;
    const amber=noise(.16*x,.16*z)<(zone===1?.31:region==='pine'?.18:zone===7?.26:.58);
-   const hue=winter?stalks:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
+   const hue=winter?stalks:zone===2&&!amber?pineGrass:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
    const offset=range(-.18,.18);
    for(let j=0;j<4;j++){
      const u=x+range(-.2,.2),v=z+range(-.19,.19),h=range(.32,1.28)*tall;
@@ -359,6 +363,9 @@ function grasses(view,left,north,plot,cover){
    else if(r()<.061)rock.cap(x,y+.007,z,.09,.07,pick([0xe3a331,0x814e24,0xae651b,0xd6b041]));
  }
  understory(grass,plot,rng(seed(left,north)^0x431bcd),left,north,size);
+ let log=false;
+ for(const tree of plot||[])if(!tree.hidden&&tree.wood===2&&Districts.index(tree.x*8,tree.z*8)===2)
+   log=pineLitter(grass,tree,cover,log)||log;
  const meshes=grass.flush();
  if(meshes.length&&blooms.length)meshes[0].userData.blooms=blooms;
  return meshes

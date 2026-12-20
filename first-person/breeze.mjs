@@ -8,6 +8,7 @@ import {risingFish} from './rising-fish.mjs';
 import {forestFloor} from './forest-floor.mjs';
 import {frogs} from './frogs.mjs';
 import {duckFamily} from './duck-family.mjs';
+import {woodpecker} from './woodpecker.mjs';
 import {squirrel} from './squirrel.mjs';
 import {flyway} from './flyway.mjs';
 import {skyState} from './ephemeris.mjs';
@@ -179,6 +180,7 @@ export function breeze(view,game){
  }
  const wakes=view.uniforms.wakes.value;
  const emit=(...args)=>MarshAudio.grove(...args);
+ const drummer=woodpecker(view,game,emit);
  const skein=flyway(game,birds,cube,emit);
  const family=duckFamily(view,game,emit),nuts=squirrel(view,game,emit);
  let last=null,foot=null,hand=null,nextWake=0;
@@ -259,6 +261,13 @@ export function breeze(view,game){
    const w=(.044+a.speed*.049)*smooth(.01,.13,u)*smooth(1,.91,u)*near;
    if(w<.003)continue;
    const spin=t*(1.7+a.speed)+a.angle;
+   const zone=Districts.index(x*8,z*8);
+   if(zone===2){
+     if(a.i%4===0)continue;
+     const tint=night?0x756a53:a.i%3?0x9a843d:0xb5a15d;
+     cube(leaves,x,y,z,w*1.46,w*.183,w*.104,tint,spin*.71,spin*.94,.82*sin(spin));
+     continue
+   }
    const c=night?0x948672:a.col;
    cube(leaves,x,y,z,w,w*.61,w*.135,c,spin*.71,spin*.93,1.1*sin(spin))
   }
@@ -297,7 +306,7 @@ export function breeze(view,game){
   skein(t);
   if(weather){
     family(t,darkness,weather.rain);
-    nuts(t,darkness,weather.rain)
+    nuts(t,darkness,weather.rain);drummer(t,darkness,weather.rain)
   }
   if(s.flash){
    const {point,hit}=s.flash,q=(t-s.flash.time)/.39;

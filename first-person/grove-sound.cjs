@@ -4,6 +4,7 @@ function groveSound(right,listener,quietUntil,occupy){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
+   tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    mooring:[18,2.9,.135,1.21],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
@@ -78,6 +79,24 @@ function groveSound(right,listener,quietUntil,occupy){
        const f=random(615,2440);
        grain(.01+random(0,.57)**2,29/f,f,0,random(.11,.41),.0017,.31)
      }
+   }else if(name==='tapBark'){
+     // A very short contact and two resonances in the same hollow trunk.
+     const f=443+variant*11;
+     for(const [hz,band,amp,len] of [[f,72,.53,.089],[f*2.32,122,.8,.091],
+       [1890,710,.84,.059],[3220,1310,.62,.034]]){
+       grain(.001,len,hz,band,amp,.0007);
+       grain(.054,len*1.46,hz,band*2,.143*amp,.008)
+     }
+   }else if(name==='chip'){
+     let ph=0,hiss=0;
+     const len=.114+.014*variant;
+     for(let i=0;i<len*rate;i++){
+       const t=i/rate,u=t/len;
+       ph+=tau*(1740+variant*51+472*sin(3.85*u)-648*u+random(-133,133))/rate;
+       hiss+=.44*(random(-1,1)-hiss);
+       a[i]+=sin(PI*u)**.65*(sin(ph)+.41*sin(2*ph)+.21*sin(3*ph)+.51*hiss)
+     }
+     for(let i=a.length-1;i>1911;i--)a[i]+=.19*a[i-1911]
    }else if(name==='mooring'){
      // Rope tightens against the cleat, then the gunwale taps the pier.
      let phase=0,rasp=0,trem=0;

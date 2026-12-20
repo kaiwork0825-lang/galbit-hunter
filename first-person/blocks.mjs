@@ -6,7 +6,7 @@ export function tint(c,f){
  return (min(255,round((c>>16)*f))<<16)|(min(255,round((c>>8&255)*f))<<8)|min(255,round((c&255)*f))
 }
 export const choose=(list,r)=>list[min(list.length-1,floor(r*list.length))];
-export const SOIL=0,BARK=1,CROWN=2,GRASS=3,LAMP=4,WOOD=5,FLAT=6;
+export const SOIL=0,BARK=1,CROWN=2,GRASS=3,LAMP=4,WOOD=5,FLAT=6,PINE=8;
 const corners=[
  [[1,0,0],[1,1,0],[1,1,1],[1,0,1]],
  [[0,0,1],[0,1,1],[0,1,0],[0,0,0]],
