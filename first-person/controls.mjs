@@ -49,7 +49,7 @@ export function controls(field,v,game){
  }
  function modal(){
   return !!(c.tale.modal||c.book.opened||c.atlas.opened||c.journey.panel||
-    c.journey.rest&&!waiting(c.journey.rest)||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
+    c.journey.rest&&!c.journey.rest.pitch&&!waiting(c.journey.rest)||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
  }
  function sync(){
   ui.mute=c.muted;
@@ -162,9 +162,29 @@ export function controls(field,v,game){
    else if(!ui.look)ui.look=a
  }
  field.addEventListener('contextmenu',ev=>ev.preventDefault());
+ // A mouse detent is one step. High-resolution pads also report horizontal
+ // passes and a long trail of fractional wheel deltas after a gesture.
+ let wheelLens=null,scroll=0,lastWheel=-Infinity,stepped=false;
  field.addEventListener('wheel',ev=>{
-  if(!active()||!game.s.aiming)return;
-  ev.preventDefault();game.act(ev.deltaY<0?'closer':'wider')
+   if(!active()||!c.lens)return;
+   ev.preventDefault();
+   if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+   const mode=ev.deltaMode,dy=ev.deltaY;
+   if(!dy||Math.abs(dy)<=Math.abs(ev.deltaX))return;
+   const pixels=dy*(mode===1?40:mode===2?540:1);
+   if(Math.abs(pixels)<2)return;
+   const t=ev.timeStamp;
+   if(wheelLens!==c.lens||t-lastWheel>160||scroll*pixels<0){
+     wheelLens=c.lens;scroll=0;stepped=false
+   }
+   lastWheel=t;
+   if(Math.abs(pixels)<40){
+     if(stepped)return;
+     scroll+=pixels;
+     if(Math.abs(scroll)<40)return
+   }
+   stepped=true;scroll=0;
+   game.act(pixels<0?'closer':'wider')
  },{passive:false});
  field.addEventListener('pointerdown',ev=>{
    if(panels.contains(ev.target)){
@@ -194,6 +214,9 @@ export function controls(field,v,game){
    if(active()&&!ui.touch&&Math.abs(ev.movementX)<1600&&Math.abs(ev.movementY)<1200)mouse(ev.movementX,ev.movementY)
  });
  field.addEventListener('pointermove',ev=>{
+   // A second mouse button changes the pointer's button mask without a
+   // second pointerdown. Only fire on the left button's down transition.
+   if(active()&&ev.pointerType==='mouse'&&ev.button===0&&(ev.buttons&3)===3&&game.s.aiming)game.act('fire');
    if(locked()||ui.mode==='panel')return;
    const a=at(ev);
    if(!active()){

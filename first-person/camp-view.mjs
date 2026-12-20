@@ -1,4 +1,4 @@
-import {sin,cos,smooth,mix,floorY} from './land.mjs';
+import {sin,cos,smooth,mix,floorY,atan2,hypot,height,max} from './land.mjs';
 import {ivory,gold} from './paint.mjs';
 
 // A time choice and fast travel share the Journey clock. Only a local
@@ -57,12 +57,28 @@ export function drift(c,previous,dt,rest){
 export function campView(view){
  const {eye}=view;
  let rest,weather;
+ // The entrance faces south at every shelter. Look across the roll
+ // and rise to standing eye level while the two poles are raised.
+ function setup({site,time:t}){
+   const x=site.x/8,z=site.y/8,y=max(.018,height(x-1.2,z-1.92));
+   const lift=smooth(.44,2.76,t),frame=smooth(0,4.6,t),fire=smooth(3.58,5.04,t);
+   const ex=x+1.66+.76*frame,ez=z+3.48+1.27*frame;
+   const dx=x-1.03+.97*fire-ex,dz=z-1.13+.28*fire-ez;
+   const h=1.03+.64*lift,aim=.34+.8*lift-.16*fire;
+   eye.position.set(ex,y+h,ez);
+   eye.rotation.set(atan2(aim-h,hypot(dx,dz)),-atan2(dx,-dz),0,'YXZ');
+   eye.fov=36.4+3.7*frame;
+   eye.updateProjectionMatrix();eye.updateMatrixWorld()
+ }
  function prepare(c){
-   const r=waiting(c.journey.rest)?c.journey.rest:null;
+   const action=c.journey.rest;
+   c.pitching=action?.pitch||null;
+   const r=c.pitching||waiting(action)?action:null;
    if(r!==rest){
      rest=r;weather=c.weather
    }
    if(!r)return;
+   if(r.pitch)return setup(r.pitch);
    const {o}=r;
    const views=nightView(r)?east:Math.abs(r.trip.to-.82)<.001?west:shots;
    const [start,end,radius]=views[o.id]||views.home;
@@ -75,7 +91,7 @@ export function campView(view){
    eye.updateProjectionMatrix();eye.updateMatrixWorld()
  }
  function sky(w){
-   if(!rest||weather===w||rest.t>=4.74)return w;
+   if(!rest||rest.pitch||weather===w||rest.t>=4.74)return w;
    const blend=smooth(3.1,4.74,rest.t),v={...w};
    for(const k of ['rain','snow','wet','cover','wind','fog','pulse'])v[k]=mix(weather[k],w[k],blend);
    return v
@@ -85,6 +101,17 @@ export function campView(view){
    const {t,o,trip}=rest,{g}=p;
    g.clearRect(0,0,960,540);
    ui.buttons.length=0;
+   if(rest.pitch){
+     if(ui.hide)return;
+     const phase=t<1.18?'바닥 펴기':t<2.38?'지주 세우기':t<3.77?'천막 펼치기':
+       t<rest.pitch.ignite?'등불 달기':'모닥불 피우기';
+     g.globalAlpha=smooth(.02,.3,t)*smooth(rest.pitch.duration,5.31,t);
+     p.bevel(364,478,232,34,'#211715c9');
+     p.text(o.name,469,495,14,ivory,'right',false,1);
+     p.diamond(480,494,3,gold);
+     p.text(phase,491,495,14,gold,'left',false,1);
+     g.globalAlpha=1;return
+   }
    const a=smooth(.1,.66,t)*smooth(arrival,4.48,t);
    if(a===0||ui.hide)return;
    g.globalAlpha=a;

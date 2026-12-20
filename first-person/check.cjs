@@ -9,9 +9,9 @@ async function main(){
  build('--check');
  const files=fs.mkdtempSync(path.join(os.tmpdir(),'galbit-first-'));
  const file=path.join(files,'check.html');
- const nature=process.argv.includes('--nature');
+ const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
-    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature?
+    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field?
       ['--use-angle=swiftshader','--disable-gpu-compositing','--renderer-process-limit=1']:[])]});
  const errors=[];
  async function open(options={}){
@@ -19,9 +19,9 @@ async function main(){
   page.on('pageerror',e=>{errors.push(e.stack?.slice(0,650));console.error(errors.at(-1))});
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,330))});
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('offline request '+r.url())});
-  await page.addInitScript(nature=>{
+  await page.addInitScript(isolated=>{
     window.manualFrames=true;
-    if(nature){
+    if(isolated){
       Element.prototype.requestPointerLock=undefined;
       // Read the actual output of the game limiter in an isolated tab.
       const connect=AudioNode.prototype.connect;
@@ -36,7 +36,7 @@ async function main(){
     for(const k of ['expedition.v1','survey.v1','leather.1','tutorial.v1','mute','lastRun']){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }
-  },nature);
+  },nature||field);
   await page.goto(pathToFileURL(file).href);
   const ev=(f,a)=>page.evaluate(f,a);
   assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup '+errors.join());
@@ -47,6 +47,13 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(field){
+    await require('./scope-check.cjs')({page,ev,key,step});
+    await page.close();
+    const camp=await open();
+    await require('./pitch-check.cjs')(camp);
+    assert.deepEqual(errors,[]);return
+  }
   await require('./sky-check.cjs')(ev);
   assert(await ev(()=>{
    const {c}=review,d=Districts.areas[0];
@@ -117,6 +124,7 @@ async function main(){
   assert(await ev(()=>review.s.hit&&review.c.hover===review.c.marks[0]));
   await page.mouse.click(640,360);await page.keyboard.up('Shift');await step(2.35);
   assert(await ev(()=>review.c.bodies[0]?.fall===1&&review.s.ammo===4),'rifle shot');
+  assert(await ev(()=>review.s.aiming&&review.s.aim===1),'keep scope after impact marker fades');
   // Approach from a different angle than the overhead edition's fixed
   // dressing spot. A held movement key must not walk us to that spot.
   const position=()=>ev(()=>[review.c.hero.x,review.c.hero.y,review.s.x,review.s.z,review.s.travel]);
@@ -314,7 +322,9 @@ async function main(){
   await ev(()=>{review.s.yaw=0;review.step(4.8,{x:0,z:1,shift:false})});
   assert(await ev(()=>review.c.hero.y<375&&!review.c.journey.mounted),'walk across south bridge');
   await ev(()=>walkToTestPoint(102,-57));await key('j');await step(.1);await key('1');await step(3.1);
-  assert(await ev(()=>review.c.journey.camps[0].fire>0),'make fire');
+  assert(await ev(()=>review.c.pitching&&review.c.journey.camps[0].fire===0),'unroll tent before lighting');
+  await step(2.7);
+  assert(await ev(()=>!review.c.journey.busy&&review.c.journey.camps[0].fire>0),'make fire');
   await ev(()=>{
     const {v,c,step,draw}=review,site=c.journey.camps[0];
     const sparks=v.scene.getObjectByName('불티'),flames=v.scene.getObjectByName('불길과 숯불');

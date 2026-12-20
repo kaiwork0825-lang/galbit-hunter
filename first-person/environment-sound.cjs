@@ -498,6 +498,28 @@ module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function afterDark()', '  function sync() {',`  function marsh(){
     if(active)marshTimer=setTimeout(marsh,menu?2500:surroundings.call())
   }`);
+ // Canvas, wood under tension and the lamp clasp use the same master
+ // volume as the rest of the campsite. The journey supplies contact times.
+ s=patch(s,"      case 'step':",`      case 'tentPole':
+        tone(out,t,.15,soft?224:176,soft?102:84,.095,'sine',.003);
+        rustle(out,t,.104,1860,438,.136,.004);
+        rustle(out,t+.061,.166,780,302,.064,.014);
+        break;
+      case 'tentCloth':
+        rustle(out,t,.79,350,989,.068,.22);
+        rustle(out,t+.34,.83,1628,443,.089,.23);
+        rustle(out,t+.79,.29,893,332,.085,.039);
+        break;
+      case 'tentTie':
+        rustle(out,t,.215,2443,745,.093,.015);
+        tone(out,t+.07,.117,308,121,.045,'triangle',.012);
+        break;
+      case 'tentLamp':
+        rustle(out,t,.075,3700,1340,.069,.003);
+        tone(out,t+.018,.34,1352,1350,.022,'sine',.003);
+        tone(out,t+.065,.25,2032,2024,.011,'sine',.005);
+        break;
+      case 'step':`);
  s=patch(s,"      case 'step':","      case 'step':\n        surroundings.brush(t,soft);");
  s=patch(s,"      case 'report':","      case 'report':\n        surroundings.quiet();");
  return s

@@ -80,7 +80,10 @@ export function hunt(view,core){
    if(s.aiming)s.lens=clamp(s.lens*(code==='closer'?1.22:1/1.22),1.3,6+Gear.rank(c,'glass'));
    return
   }
-  if(c.lens)lower();
+  // Unbound keys (including IME key events) must not lower the rifle.
+  if(!['KeyE','KeyQ','KeyL','KeyN','KeyJ','KeyB','KeyV','KeyX','KeyY','KeyF','KeyG','KeyT','KeyI',
+       'KeyM','AltLeft','AltRight','Enter'].includes(code))return;
+  if(c.lens&&code!=='KeyY')lower();
   if(code==='KeyQ')sound(c.tracking?'rustle':'trailStep');
   if(code==='KeyX'&&!c.tutorial)return core.returnHome();
   if(code==='KeyY'&&!c.tutorial){
@@ -112,12 +115,13 @@ export function hunt(view,core){
  }
  function camera(dt){
   const talk=c.conversation.person,w=c.conversation.weight||0;
-  const breath=sin(s.t*1.91),zoom=smooth(.51,1,s.aim);
+  const breath=sin(s.t*1.91),zoom=smooth(.22,1,s.aim);
   const sway=Gear.power(c,"scope")*(1-s.focus*.967)*(.0039+.0048*s.walk+.005*(1-s.stamina))*(s.crouch?.7:1);
   const wiggle=s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track||s.meal ? .5:1);
   const bob=wiggle*(.026+.027*s.run)*sin(2*s.stride);
   s.kneel=damp(s.kneel,s.skin?1:0,7,dt);
-  s.zoom=damp(s.zoom,s.lens,11,dt);
+  s.zoom=damp(s.zoom,s.lens,13,dt);
+  if(abs(s.zoom-s.lens)<.0001)s.zoom=s.lens;
   const aMeal=s.meal;
   const scoop=aMeal?.type==='drink'?smooth(0,.23,aMeal.time)*smooth(.82,.26,aMeal.time):0;
   eye.position.set(s.x,s.y+mix(1.61-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
@@ -153,7 +157,11 @@ export function hunt(view,core){
    pitchView=mix(pitchView,atan2(floorY(tx,tz)+1.61-eye.position.y,gap-.29)-.165,w);
   }
   eye.rotation.set(pitchView,-yawView,.002*wiggle*sin(s.stride),'YXZ');
-  const fov=mix(57+2.4*s.run-1.95*s.tracking,360/PI*Math.atan(.543/s.zoom),zoom)-12*w-9*crouched;
+  // Ease apparent magnification, so the last few degrees of the
+  // shoulder motion don't account for most of the zoom.
+  const base=57+2.4*s.run-1.95*s.tracking;
+  const tangent=mix(Math.tan(base*PI/360),.543,zoom)/s.zoom**zoom;
+  const fov=(zoom?360/PI*Math.atan(tangent):base)-12*w-9*crouched;
   if(eye.fov!==fov){eye.fov=fov;eye.updateProjectionMatrix()}
   eye.updateMatrixWorld()
  }
@@ -221,7 +229,7 @@ export function hunt(view,core){
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}
-  if(s.flash?.hit&&s.time-s.flash.time>1.64){lower();s.flash=null;sound('rustle')}
+  if(s.flash&&s.time-s.flash.time>1.64)s.flash=null;
   if(s.bolt>0){
    const prev=s.bolt;s.bolt=max(0,s.bolt-dt);
    if(prev>.64&&s.bolt<=.64)sound('bolt');

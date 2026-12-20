@@ -4,6 +4,7 @@ import {Blocks,palette,tint,WOOD,LAMP} from './blocks.mjs';
 import {height,obstacle,sin,cos,tau,max,abs} from './land.mjs';
 import {landmarks} from './landmarks.mjs';
 import {fieldSites} from './field-sites.mjs';
+import {pitchTent} from './pitching.mjs';
 
 // Campsite.draw and Campsite.kit share these four dye colours.
 export const dyes=['33473c 53735a 708954 8d9e5e 96a360','612e28 904330 b14a29 bf5a33 d56438',
@@ -103,46 +104,61 @@ function stove(b,x,z,level,cold){
    b.brick(0,1.12,0,.66,.02,.66,0x79331b)
  }
 }
-function canvas(b,x,z,dye,ruin=false){
+function canvas(b,x,z,dye,ruin=false,part){
  at(b,x,z);
  const colour=dyes[dye];
  const h=ruin?.112:.143;
  for(const sign of [-1,1]){
+   part?.('pole',sign);
    b.brick(0,-.31,1.46*sign,.12,17*h+.48,.12,log);
    for(let j=0;j<16;j++){
      const u=(j+.5)*sign*.11,v=(15-j)*h,d=ruin?2.84-1.35*abs(sin(j*7)):3.1;
      const c=colour[4-Math.floor(j*.31)];
+     part?.('roof',sign,j);
      b.brick(u,v,-1.55+d*.5,.135,h+.024,d,c);
      for(const s of [-1,1])b.brick(u,v,s*1.55,.135,h+.05,.085,s===1?0xe8c371:colour[0]);
      b.brick(u,v+.043,-.72,.16,h,.084,tint(c,.76));
-     if(j>3&&!ruin)b.brick(u*.84,0,1.473,.25,v+h,.093,colour[1]);
+     if(j>3&&!ruin){
+       part?.('door',sign,j);
+       b.brick(u*.84,0,1.473,.25,v+h,.093,colour[1])
+     }
      if(j>3&&ruin&&(j+sign)%5===0)b.brick(u,v-.4,1.49,.145,.53,.071,c);
+     part?.('back',sign,j);
      b.brick(0,v,-1.5,2*abs(u),h+.027,.051,colour[0])
    }
+   part?.('hem',sign);
    b.brick(.91*sign,-.27,0,1.73,.35,3.09,colour[0]);
  }
+ part?.('floor');
  b.brick(0,0,0,2.74,.13,2.93,0x733f2b);
+ part?.('rug');
  b.brick(.026,.072,1.51,.95,.052,1.32,0x873d27);
  for(let k=0;k<3;k++)b.brick(.026,.121,1.91+.074*k,.942,.016,.031,light);
+ part?.('bed');
  b.brick(-.27,.15,.53,.59,.17,1.74,0x9c4222);
+ part?.('pillow');
  b.brick(-.27,.32,.12,.61,.17,.42,0xd18547);
  if(!ruin){
+   part?.('flag');
    pennant(b,0,2.59,1.47,10,0xb5421f,0xff9e27);
+   part?.('lantern');
    lantern(b,1.19,.57,1.52)
  }
 }
-function kit(b,x,z,level,decor){
- at(b,x-3.64,z);
- if(!level){
-   at(b,x-1,z-.77);
-   b.brick(0,-.2,0,1.85,.67,.78,0x74804e);
-   b.brick(0,.46,0,1.79,.094,.64,0xadab63);
-   for(const s of [-1,1]){
-     b.brick(.49*s,0,0,.14,.593,.87,log);
-     b.brick(.49*s,.33,.437,.153,.138,.084,light)
-   }
-   at(b,x-3.64,z)
+function packed(b,x,z,part){
+ at(b,x-1,z-.77);
+ part?.('bundle');
+ b.brick(0,-.2,0,1.85,.67,.78,0x74804e);
+ b.brick(0,.46,0,1.79,.094,.64,0xadab63);
+ for(const s of [-1,1]){
+   part?.('strap',s);
+   b.brick(.49*s,0,0,.14,.593,.87,log);
+   b.brick(.49*s,.33,.437,.153,.138,.084,light)
  }
+}
+function kit(b,x,z,level,decor){
+ if(!level)packed(b,x,z);
+ at(b,x-3.64,z);
  if(level<3){
    b.brick(0,-.17,0,1.42,.76,.74,wood);
    b.brick(0,.59,0,1.48,.081,.8,iron);
@@ -225,9 +241,9 @@ export function sites(view,s,lodge){
    view.shadow(x+2.27,z-.38,.98,.87,.6);
    return groupSite(o,o.name||'남쪽 본부')
  });
- function build(c,level,decor,trophy){
+ function build(c,level,decor,trophy,pitch){
    const {node,p,solids}=c,x=p.x/8,z=p.y/8;
-   destroy(node);
+   destroy(node);c.raise=null;
    for(const body of solids){
      const i=obstacle.indexOf(body);
      if(i>=0)obstacle.splice(i,1)
@@ -239,9 +255,13 @@ export function sites(view,s,lodge){
    if(level===5){
      lodge(b,x-.75,ground(x-.75,z-3.89),z-3.89,decor,block,Districts.index(p.x,p.y)===5)
    }else if(level){
-     canvas(b,x-1.2,z-1.92,decor);
-     const y=ground(x-1.2,z-1.92);
-     block({x:x-1.2,z:z-1.92,w:1.62,h:1.45,top:y+1.85,floor:y-.3})
+     const u=x-1.2,v=z-1.92,y=ground(u,v);
+     if(pitch)c.raise=pitchTent(node,view.material,u,y,v,(mesh,part)=>{
+       packed(mesh,x,z,part);
+       canvas(mesh,u,v,decor,false,part)
+     });
+     else canvas(b,u,v,decor);
+     block({x:u,z:v,w:1.62,h:1.45,top:y+1.85,floor:y-.3})
    }
    stove(b,x+2.25,z-.49,level,false);
    display(b,x-(p.field?2.88:4.5),z+.9,trophy);
@@ -257,11 +277,14 @@ export function sites(view,s,lodge){
      const o=c.p,home=o===s.camp;
      c.node.visible=Districts.allowed(s,o.x,o.y)&&
        (s.hero.x-o.x)**2+(s.hero.y-o.y)**2<(120*8)**2;
-     if(!c.node.visible){c.lit=false;continue}
-     const level=home?1:o.built?o.level:0,decor=o.decor||0,key=home?s.frontier.trophy:o.trophy;
-     if(c.level!==level||c.decor!==decor||c.trophy!==key)build(c,level,decor,key);
-     c.lit=home||o.fire>0
+     if(!c.node.visible&&!c.raise){c.lit=false;continue}
+     const pitch=s.pitching?.site===o?s.pitching:null;
+     const level=home||pitch?1:o.built?o.level:0,decor=o.decor||0,key=home?s.frontier.trophy:o.trophy;
+     if(c.level!==level||c.decor!==decor||c.trophy!==key||!!c.raise!==!!pitch)
+       build(c,level,decor,key,pitch);
+     if(pitch)c.raise(pitch.time);
+     c.lit=c.node.visible&&(home||o.fire>0)
    }
-   burn(camps,t,s.weather?.wind||0);
+   burn(camps,t,s.weather?.wind||0,s.pitching);
  }
 }

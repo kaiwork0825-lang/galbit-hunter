@@ -64,7 +64,7 @@ export function campfires(view){
  const batches=[flames,flecks,haze];
  view.skipReflection.push(haze);
  const palette=[0xbe2b12,0xf1470b,0xff6910,0xff8a11,0xffad18,0xffd232,0xffe85b,0xfff594,0xffffcb];
- let x,y,z,phase,wind;
+ let x,y,z,phase,wind,ageOfFire;
  function block(m,u,v,w,width,h,d,c,rx=0,ry=0,rz=0){
    if(m.count>=m.instanceMatrix.count)return;
    dummy.position.set(x+u,y+v,z+w);dummy.rotation.set(rx,ry,rz);
@@ -74,7 +74,9 @@ export function campfires(view){
  function plume(i,angle,reach,radius,length,heat){
    const seed=7.13*i,ox=sin(angle)*reach,oz=cos(angle)*reach;
    const pulse=phase*(5.1+1.8*hash(i,44))+seed;
-   const tall=length*(.87+.17*sin(pulse)+.106*sin(pulse*1.74+seed)+.065*sin(phase*3.43));
+   const spread=smooth(.04+reach*.8,.45+reach*.8,ageOfFire);
+   if(!spread)return;
+   const tall=length*spread*(.87+.17*sin(pulse)+.106*sin(pulse*1.74+seed)+.065*sin(phase*3.43));
    const step=.046,levels=Math.ceil(tall/step);
    for(let j=0;j<levels;j++){
      const f=j*step/tall,q=f*f,k=phase*6.3-6.7*f+seed;
@@ -99,6 +101,7 @@ export function campfires(view){
    for(let i=0;i<26;i++){
      const a=i*2.4,r=hash(i,81),life=1.1+1.65*r;
      const cycle=phase/life+hash(i,28)*7,u=cycle%1;
+     if(u*life>ageOfFire)continue;
      const f=a+floor(cycle)*.7,hot=1-u;
      const w=(.014+.018*r)*smooth(0,.21,hot);
      const radius=.095+.22*hash(i,21)+.16*u;
@@ -110,7 +113,7 @@ export function campfires(view){
      block(flecks,dx,v,dz,w,w*(1.14+.65*sin(i+phase*6)),w,c,f,phase+i,.6*sin(phase*3+f))
    }
    const no=floor(phase/1.72),age=phase-1.72*no-.53*hash(no,31);
-   if(age<0||age>1.14)return;
+   if(age<0||age>1.14||age>ageOfFire)return;
    if(dist<12&&age<.15&&lastBurst.get(site)!==no){
      lastBurst.set(site,no);
      MarshAudio.crackle(.4+.71*hash(no,84))
@@ -150,13 +153,15 @@ export function campfires(view){
    sparks(pot,c.p,dist);
    for(let i=0;i<13;i++){
      const u=(i/13+phase*.297)%1;
+     if(u/.297>ageOfFire)continue;
      const size=(.14+.44*u)*smooth(0,.23,u)*smooth(1,.62,u);
      const drift=u*(.33+2.3*w)+.21*sin(phase*1.22-u*4);
      block(haze,drift,.87+u*2.95,.17*cos(phase*1.24-4*u)+u*w*.65,
        size,size*.7,size*.91,0x918483,u*.47,phase*.24+i,0)
    }
  }
- return (camps,t,w)=>{
+ return (camps,t,w,pitch)=>{
+
    for(const m of batches)m.count=0;
    let nearest=Infinity;
    for(const c of camps){
@@ -164,11 +169,15 @@ export function campfires(view){
      const dx=c.p.x/8+2.25-view.eye.position.x,dz=c.p.y/8-.49-view.eye.position.z;
      const d=hypot(dx,dz);
      if(d>62)continue;
+     // Only embers born after ignition can already be aloft.
+     if(pitch?.site===c.p)c.struckAt=t-(pitch.time-pitch.ignite);
+     ageOfFire=c.struckAt<=t?t-c.struckAt:Infinity;
      burn(c,t,w,d);
      if(d<nearest){
        nearest=d;
        view.uniforms.bonfire.value.set(x,y+.49,z);
-       view.uniforms.firelight.value=.94+.063*sin(phase*6.6)+.04*sin(phase*11.3)+.049*sin(phase*3.43)
+       view.uniforms.firelight.value=smooth(0,.48,ageOfFire)*
+         (.94+.063*sin(phase*6.6)+.04*sin(phase*11.3)+.049*sin(phase*3.43))
      }
    }
    if(nearest===Infinity)view.uniforms.firelight.value=0;

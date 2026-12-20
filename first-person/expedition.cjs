@@ -146,8 +146,22 @@ module.exports=(source,read)=>{
     s=patch(s,"fx(flying?'wings':'scatter',a.x)","MarshAudio.wild('flee',a.kind,a.x/8,a.y/8)");
   }
   if(file==='journey.js'){
-    // Keep fast travel and pitching a tent on the original schedule.
-    s=patch(s,'if(t>=(r.sleep?5.36:2.6)){','if(t>=(r.sleep?5.36+(r.trip.destination?0:3):2.6)){');
+    // Only a new tent uses the longer construction shot. The journey
+    // still owns the timer, warmth, hero position, persistence and fuel.
+    s=patch(s,'if(item.destination)Land.prepareArrival',`if(!sleep&&!o.built)api.rest.pitch={site:o,time:0,duration:5.6,ignite:4.72};
+          if(item.destination)Land.prepareArrival`);
+    s=patch(s,'const t=r.t+=dt;',`const t=r.t+=dt;
+      if(r.pitch){
+        const p=r.pitch;
+        if(p.time<2&&t>=2)fx('tentPole',o.x-18);
+        if(p.time<2.38&&t>=2.38)fx('tentPole',o.x-4,true);
+        if(p.time<2.5&&t>=2.5)fx('tentCloth',o.x-8);
+        if(p.time<3.71&&t>=3.71)fx('tentTie',o.x-16);
+        if(p.time<4.26&&t>=4.26)fx('tentLamp',o.x);
+        p.time=t
+      }`);
+    s=patch(s,'if(t>=1.62&&!r.lit)', 'if(t>=(r.pitch?.ignite??1.62)&&!r.lit)');
+    s=patch(s,'if(t>=(r.sleep?5.36:2.6)){','if(t>=(r.sleep?5.36+(r.trip.destination?0:3):(r.pitch?.duration??2.6))){');
     s=patch(s,'if(t>4.4){p.up=false;', 'if(t>4.4&&t<5.36){p.up=false;');
     s=patch(s,'p.y+=min(1,(t-4.4)/.9)*12}', 'p.y+=min(1,(t-4.4)/.9)*12}else if(t>=5.36){p.moving=false;p.y+=12}');
   }
