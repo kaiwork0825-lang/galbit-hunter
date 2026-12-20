@@ -219,9 +219,10 @@ export const waterSurface=`
      }
      swell*=1.-smoothstep(10.,17.,range);
    }
-   if(breastWave.w>.025&&range<25.){
-     swell+=animalWake(floor(a*48.+.5)/48.,detail,w2)*(1.-smoothstep(14.,25.,range));
+   if(breastWave.w>.025&&range<64.){
+     swell+=animalWake(floor(a*48.+.5)/48.,detail,w2)*(1.-smoothstep(32.,64.,range));
    }
+   if(swimArea.w>1.5&&range<64.)swell+=trailingWater(a,span,w2,range);
    vec3 slope=mat3(viewMatrix)*vec3(swell.x,0.,swell.y);
    vec2 samplePos=uv+vec2(.002*(w2-.5)+.002*breeze*r,.001+.013*r);
    samplePos+=vec2(.014*slope.x,.021*slope.z+.009*swell.z);

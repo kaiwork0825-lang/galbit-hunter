@@ -1,3 +1,4 @@
+import {swimTrack,longWake} from './swim-track.mjs';
 import {T,V} from '../art/hunter/voxel.mjs';
 import {atan2,sin,cos,clamp,min,wet,floorY,damp} from './land.mjs';
 
@@ -9,9 +10,11 @@ export function riverHunt(view,splash){
  const front=new T.Vector4(),wake=new T.Vector4();
  view.uniforms.breastWave={value:front};view.uniforms.strokeWave={value:wake};
  let nearest,next,across;
- function begin(){
+ const path=swimTrack(view);
+ function begin(dt){
+   path.begin(dt);
    nearest=next=17*17;
-   across=25**2;front.w=0;
+   across=64**2;front.w=0;
    for(const lane of lanes)lane.w=0
  }
  function trace(d,range,ds,dt){
@@ -62,6 +65,7 @@ export function riverHunt(view,splash){
    const dx=sin(d.yaw),dz=cos(d.yaw);
    const line=d.crossing??={};
    Object.assign(line,{speed:drive,frame:d.frame});
+   path.sample(d,range,cut,drive*swim);
    if(range>=across||drive<.04)return;
    const x=d.x+dx*d.length*.85,z=d.z+dz*d.length*.85;
    const afloat=wet(x,z)&&floorY(x,z)<=0;
@@ -69,10 +73,10 @@ export function riverHunt(view,splash){
    wake.set(d.length,d.cycle%1,d.k*d.r,d.walk);
    across=range
  }
- return {begin,trace,crossing}
+ return {begin,trace,crossing,finish:path.finish}
 }
 
-export const riverWave=`
+export const riverWave=longWake+`
  uniform vec4 riverLanes[2],breastWave,strokeWave;
  // The first lip rolls away from the breast, then two alternating
  // shoulder strokes disturb the softer bands trailing down either side.
@@ -89,16 +93,18 @@ export const riverWave=`
    float phase=6.28318*strokeWave.y-5.7*along;
    float beat=sin(phase)*sign(width)*strokeWave.w;
    float arc=strokeWave.z*smoothstep(0.,.637,along)+along*.334;
-   float band=(abs(width)-arc+.037*beat+.033*(grain-.5))/(.061+.028*along+.03*(1.-detail));
+   float band=(abs(width)-arc+.037*beat+.033*(grain-.5))/(.064+.028*along+.062*(1.-detail));
    float cap=1.-smoothstep(.05,1.,abs(band));
    float crest=cap-.67*(1.-smoothstep(.0,1.6,abs(band+1.45)));
    crest+=.55*(1.-smoothstep(.1,1.3,abs(band+3.5)));
    crest+=.36*(1.-smoothstep(.1,1.3,abs(band+6.4)));
    float scale=smoothstep(0.,.49,breastWave.w)*smoothstep(.0,.273,along)*
     (1.-smoothstep(.18,1.,along/reach));
-   float fleck=cap*smoothstep(.16,.89,grain+.1*beat);
+   float fleck=cap*smoothstep(.15,.91,grain+.24*beat);
+   float stroke=.5+.5*sin(phase*1.76+1.3*sign(width));
+   crest*=.88+.21*stroke;
    vec2 bend=side*sign(width)+heading*.38;
-   return vec3(bend*crest,crest*(.52+.23*grain+.11*beat)+.71*fleck)*scale;
+   return vec3(bend*crest,crest*(.52+.23*grain+.11*beat)+.66*fleck)*scale;
  }
  // Slightly curved bow wave and two smaller shoulder crests. Keep
  // neighbouring pixels together and let ripples bend the reflection.

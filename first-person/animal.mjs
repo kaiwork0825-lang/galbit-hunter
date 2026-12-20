@@ -314,7 +314,7 @@ export function wildlife(view,scene){
      }
      d.strike=stage
    }
-   if(afloat&&!native&&d.length>.67&&range<25**2)river.crossing(d,range,ds,dt,swim);
+   if(afloat&&!native&&d.length>.67&&range<64**2)river.crossing(d,range,ds,dt,swim);
    else if(afloat&&a.kind!=='crane'&&ground<=0&&range<17**2){
      if(a.kind==='croc')river.trace(d,range,ds,dt);
      else{
@@ -343,7 +343,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin();wolves.update();
+   river.begin(dt);wolves.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;
@@ -351,7 +351,7 @@ export function wildlife(view,scene){
    for(const b of scene.bodies)show(b,dt,true);
    const fallen=scene.tale?.q?.fallen;
    if(fallen&&!scene.tale.q.closed)show(fallen,dt,true);
-   glimpse(scene.tale,clock);
+   river.finish();glimpse(scene.tale,clock);
    for(const [id,d] of active)if(d.frame!==frame){remove(d);active.delete(id)}
  }
  function center(a){

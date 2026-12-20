@@ -44,11 +44,19 @@ module.exports=async function crossing({ev,key}){
        if(j<35)ok(!t.cat.listen?.heard,'ambush waits two seconds')
      }
      const ear=t.cat.listen;
+     const area=u.swimArea.value,trace=u.swimTrace.value;
+     ok(area.w>=5&&Math.hypot(trace[0].x-a.x/8,trace[0].y-a.y/8)<.002,'swim track starts on the swimming body');
+     const point=trace[2].clone();
+     for(let n=1;n<=area.w;n++){
+       const b=trace[n],f=trace[n-1];ok(b.z>f.z&&b.z-f.z<.52,'sample times');
+       ok(Math.hypot(b.x-f.x,b.y-f.y)<1.79,'no stretched trail')
+     }
      ok(rise>50&&ear?.bearing&&ear.heard.includes('물 튀는 소리'),'stereo cue '+JSON.stringify(ear));
      ok(cues.includes('swimStroke')&&cues.includes('bowWater')&&!cues.includes('squelch'),'water only '+cues);
      ok(words.includes('귀 기울이는 중')&&words.includes(ear.heard),'hearing HUD');
      s.yaw+=2.3;step(.072);
      ok(t.cat.listen?.bearing===ear.bearing,'coarse bearing held');
+     ok(trace.some(b=>b.x===point.x&&b.y===point.y&&b.z>point.z),'the earlier crest stays where it was');
      game.act('KeyC');step(.073);
      ok(!t.cat.listen,'standing resets hearing');
      // Look across the bank first, then walk this same rig into the dry.
@@ -64,7 +72,9 @@ module.exports=async function crossing({ev,key}){
      const coat=dry.getObjectByName('Face').material;
      const active=()=>Math.hypot(front.x-a.x/8,front.y-a.y/8)<2&&front.w>.04;
      ok(coat.color.r<.85&&!active(),'wet fur and no lingering bow wave');
+     const lastWater=trace[0].clone();
      for(let i=0;i<120;i++)game.animals.update(.1);
+     ok(!area.w||Math.hypot(area.x-lastWater.x,area.y-lastWater.y)>1,'the last wake fades out');
      ok(coat.color.r>.95,'gradual drying');
      const trail=v.scene.getObjectByName('반달귀가 걸은 길');
      const m={x:3887,y:161,age:46,life:205,dx:.953,dy:-.303};
