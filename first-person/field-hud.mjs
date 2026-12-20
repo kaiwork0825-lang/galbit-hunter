@@ -1,8 +1,8 @@
 import {wounded,aid} from './safety.mjs';
 import {horizon} from './sky-ribbon.mjs';
-import {PI,min,max,round,floor,clamp,atan2,angle,abs} from './land.mjs';
+import {PI,min,max,round,floor,clamp,atan2,angle,abs,sin,smooth} from './land.mjs';
 import {skyState} from './ephemeris.mjs';
-import {gold,paper,ivory,ink,muted,red} from './paint.mjs';
+import {gold,paper,ivory,ink,muted,red,mint} from './paint.mjs';
 
 import {points} from './bearings.mjs';
 const pale='#ffefcf',water='#9edfde';
@@ -47,6 +47,26 @@ export function compass(p,s,c,goal,small){
  }
  for(let i=0;i<5;i++)rect(mid-i,y+15+i,i*2+1,1,ink);
  for(let i=0;i<4;i++)rect(mid-i,y+16+i,i*2+1,1,gold);
+ const ear=c.tale.guided&&c.tale.cat?.listen;
+ if(ear?.bearing&&ear.age<2.847){
+   // Use only the eight compass directions in the written observation.
+   // The marker fades where the sound came from, even during a turn.
+   const index=points.indexOf(ear.bearing.slice(0,-1));
+   const degrees=angle(index*PI/4-s.yaw)*180/PI;
+   const x=mid+clamp(1.94*degrees,12-span,span-12);
+   g.save();g.globalAlpha*=smooth(0,.095,ear.age)*(1-smooth(1.326,2.847,ear.age));
+   for(let j=-3;j<=3;j++){
+     const wave=sin(9.76*ear.age-.691*j)**2;
+     const h=round((4-abs(j))*(.55+.87*wave));
+     rect(x+3*j-1,y+26-h-1,4,h*2+3,ink);
+     rect(x+3*j,y+26-h,2,h*2+1,mint)
+   }
+   if(abs(degrees)*1.94>span-12){
+     const side=Math.sign(degrees);
+     for(let j=0;j<4;j++)rect(x+side*(15-j),y+26-j,2,1+2*j,mint)
+   }
+   g.restore()
+ }
  if(!goal)return;
  const bearing=angle(atan2(goal.x-s.x,s.z-goal.z)-s.yaw);
  // Align the marker with the actual tick at every visible heading.
@@ -87,7 +107,9 @@ export function weatherPlate(p,c){
  const area=Districts.at(c.hero.x,c.hero.y);
  text(area.name,x+11,y+15,14,gold,'left',true,1,99);
  text(localTime(c),x+w-11,y+15,13,ivory,'right',false,1);
- const period={dawn:'새벽',day:'낮',night:'밤',dusk:'해질녘'}[Fauna.period(c)];
+ // The hour ribbon and the label share one sky during time-lapse too.
+ const sky=skyState(c),h=sky.hour;
+ const period=h<.16?'아침':h<.78?'낮':h<.962?'해질녘':sky.sunYaw<PI&&sky.night<.6?'새벽':'밤';
  text(period+' · '+c.weather.name,x+11,y+36,12,pale,'left',false,1,115);
  rect(x+w-64,y+29,1,13,'#875d3c');
  text(c.tutorial?'K 연습 끝':'M  지도',x+w-11,y+36,12,paper,'right',false,1,49)
@@ -163,4 +185,26 @@ export function tracking(p,title,line,y){
  sprite(p,'paw',x+22,y+25,1.5);
  text(title,x+43,y+15,14,gold,'left',false,1,w-52);
  text(line,x+43,y+36,13,pale,'left',false,1,w-52)
+}
+
+export function listening(p,ear,y){
+ const {g,rect,bevel,text}=p;
+ const on=ear.heard,hot=!!ear.bearing;
+ const alpha=smooth(.187,.453,ear.still)*(on?1-smooth(2.862,3.718,ear.age):1);
+ if(alpha<=0)return;
+ const label=on||'귀 기울이는 중';
+ g.save();g.globalAlpha*=alpha;
+ g.font='14px Galmuri,monospace';
+ const w=clamp(g.measureText(label).width+68,186,328),x=480-w/2;
+ bevel(x,y,w,34,'#211612de',3);
+ const color=hot?mint:on?gold:muted;
+ const begin=clamp(ear.still*.5);
+ for(let j=-3;j<=3;j++){
+   const active=on||j+3<7*begin;
+   const f=hot?.5+.5*sin(ear.age*10-j*1.098):.329;
+   const h=1+round((4-abs(j))*(.827+f));
+   rect(x+24+3*j,y+17-h,2,2*h+1,active?color:'#795737')
+ }
+ text(label,x+44,y+17,14,on?ivory:paper,'left',false,1,w-56);
+ g.restore()
 }

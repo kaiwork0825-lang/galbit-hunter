@@ -8,13 +8,13 @@ function groveSound(right,listener,quietUntil,occupy){
    lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
-   pad:[53,.17,.164,.47],squelch:[53,.17,.151,.63],flush:[51,1.07,.139,1.32],
+   pad:[53,.17,.164,.47],squelch:[53,.17,.103,.63],bowWater:[53,.71,.068,1.16],flush:[51,1.07,.139,1.32],
    prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
-   paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
+   swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    mooring:[18,2.9,.135,1.21],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
@@ -200,12 +200,36 @@ function groveSound(right,listener,quietUntil,occupy){
        grain(.05,.29,298,148,paw?1.54:.73,.03);
        grain(.097,.21,672,326,1.15,.02)
      }
+   }else if(name==='swimStroke'){
+     // Quiet pressure ahead of the chest and the bubbles pulled behind
+     // a paw, pitched a little differently on each successive stroke.
+     grain(.011,.611,243+variant*18,147,1.07,.093);
+     grain(.024,.721,846,571,.54,.09);
+     grain(.128,.419,1843,882,.38,.026);
+     for(let j=0;j<23;j++){
+       const t=.075+random(.015,.687)**1.84,h=random(239,1911);
+       grain(t,19/h,h,0,random(.022,.183),.005,random(.091,.431))
+     }
+     grain(.254,.474,502,323,.591,.083)
+   }else if(name==='bowWater'){
+     // A bow wave comes in two overlapping, uneven swells. All bubbles
+     // are brief and lightly damped, with no long rising whistle.
+     grain(.0,.812,337+variant*35,263,.85,.104);
+     grain(.05,.793,967,627,.754,.112);
+     grain(.067,.624,2461,1181,.46,.119);
+     grain(.279,.852,271,173,.49,.155);
+     grain(.335,.782,1377,958,.357,.131);
+     for(let j=0;j<52;j++){
+       const dt=.064+random(0,.813)**1.619,h=random(343,2571);
+       grain(dt,random(.022,.115),h,216+h*.121,.151,.006);
+       if(j%3===1)grain(dt+.018,min(.039,18/h),h,0,random(.028,.157),.002,.108)
+     }
    }else if(name==='squelch'){
      grain(0,.38,147,96,1.33,.02);
      grain(.024,.49,830,642,.81,.036);
      for(let i=0;i<17;i++){
        const t=random(.048,.35),f=random(410,2250);
-       grain(t,.12,f,0,random(.06,.23),.007,random(.16,.73));
+       grain(t,min(.046,17/f),f,0,random(.036,.139),.003,random(.06,.185));
        grain(t,.15,f,618,.25,.014)
      }
    }else if(name==='lapping'){
@@ -466,6 +490,7 @@ function groveSound(right,listener,quietUntil,occupy){
      if(far||name==='hen'||name==='scold')occupy(t+(name==='wolfCall'?3.26:name==='wolfReply'?2.5:far?1.7:.74))
    }
    next[name]=t+wait;
+   if(name==='bowWater')next.swimStroke=t+.537;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
    source.buffer=render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);

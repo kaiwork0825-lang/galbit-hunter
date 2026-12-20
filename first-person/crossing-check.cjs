@@ -1,0 +1,99 @@
+const assert=require('node:assert/strict');
+module.exports=async function crossing({ev,key}){
+ for(const k of ['Enter','Enter','k'])await key(k);
+ const result=await ev(()=>{
+   const {c,v,game,s,step}=review;
+   const ok=(v,msg)=>{if(!v)throw Error(msg)};
+   const g=document.querySelector('#hud').getContext('2d'),text=g.fillText;
+   const sound=MarshAudio.grove,paint=v.paint,words=[],cues=[];
+   g.fillText=function(label,...args){words.push(label);return text.call(this,label,...args)};
+   MarshAudio.grove=(name,...args)=>{cues.push(name);return sound(name,...args)};
+   try{
+     c.runSeed=917;c.frontier.permit=7;c.peril.grace=300;c.roaming.settle();
+     c.tale=Tale.create(c,c.tale.events,false);
+     const t=c.tale,q=t.q;
+     Object.assign(q,{chapter:7,index:2,guide:true,rifle:true,marks:[],visits:[2,4,3],
+       read:['marsh','post','echo','lair','charcoal'],pin:null});
+     t.cat.bind();
+     const a=t.cat.actor;
+     Object.assign(c.hero,{x:a.x-62,y:a.y+58});
+     Object.assign(s,{stowed:true,permit:7,time:21,down:1,yaw:.718,pitch:-.162,crouch:false});
+     c.hintTime=0;
+     const rig=()=>v.scene.children.find(m=>m.name==='tiger'&&Math.hypot(m.position.x-a.x/8,m.position.z-a.y/8)<.01);
+     step(.055);game.act('KeyC');
+     v.paint=t=>{v.uniforms.clock.value=t};
+     const u=v.uniforms,front=u.breastWave.value;
+     let rise=0,wet;
+     for(let j=0;j<65;j++){
+       step(.04);
+       const r=rig();
+       ok(r&&Marsh.shore(a.x,a.y)<-19&&r.position.y<-.59,'deep channel');
+       const skull=r.getObjectByName('Skull');
+       const nose=skull.localToWorld(v.eye.position.clone().set(0,-2,11));
+       ok(nose.y>.031&&nose.y<.54,'muzzle '+nose.y);
+       if(front.w>.17){
+         rise++;
+         const d=Math.hypot(front.x-a.x/8,front.y-a.y/8);
+         ok(d>.83&&d<1.06,'wave originates ahead of the shoulders')
+       }
+       if(j===42){
+         const coat=r.getObjectByName('Face').material;
+         wet=coat.color.r;
+         ok(wet<.81&&coat.name==='물 먹은 털','unshared wet fur')
+       }
+       if(j<35)ok(!t.cat.listen?.heard,'ambush waits two seconds')
+     }
+     const ear=t.cat.listen;
+     ok(rise>50&&ear?.bearing&&ear.heard.includes('물 튀는 소리'),'stereo cue '+JSON.stringify(ear));
+     ok(cues.includes('swimStroke')&&cues.includes('bowWater')&&!cues.includes('squelch'),'water only '+cues);
+     ok(words.includes('귀 기울이는 중')&&words.includes(ear.heard),'hearing HUD');
+     s.yaw+=2.3;step(.072);
+     ok(t.cat.listen?.bearing===ear.bearing,'coarse bearing held');
+     game.act('KeyC');step(.073);
+     ok(!t.cat.listen,'standing resets hearing');
+     // Look across the bank first, then walk this same rig into the dry.
+     // A material shared with the dry master would change the whole herd.
+     let land;
+     for(const site of t.cat.sites())if(Marsh.shore(site.x,site.y)>20){land=site;break}
+     Object.assign(c.hero,{x:land.x+6,y:land.y+12});
+     Object.assign(a,{x:land.x,y:land.y,state:'idle',vx:0,vy:0});
+     v.eye.position.set(c.hero.x/8,1.5,c.hero.y/8);
+     game.animals.update(.073);
+     const dry=rig();
+     ok(dry&&dry.position.y>.089,'standing on dry ground');
+     const coat=dry.getObjectByName('Face').material;
+     const active=()=>Math.hypot(front.x-a.x/8,front.y-a.y/8)<2&&front.w>.04;
+     ok(coat.color.r<.85&&!active(),'wet fur and no lingering bow wave');
+     for(let i=0;i<120;i++)game.animals.update(.1);
+     ok(coat.color.r>.95,'gradual drying');
+     const trail=v.scene.getObjectByName('반달귀가 걸은 길');
+     const m={x:3887,y:161,age:46,life:205,dx:.953,dy:-.303};
+     q.last=null;q.marks=[{...m,x:3888,dx:-m.dx,dy:-m.dy,age:93},m];
+     Object.assign(c.hero,{x:m.x-19,y:m.y+9});
+     s.yaw=1.274;s.pitch=-.6;
+     if(!c.tracking)game.act('KeyQ');
+     step(.328);
+     ok(trail.visible&&t.cat.tread===m&&t.cat.reading>.2&&t.cat.reading<.89&&!q.last,'newest tread under study');
+     ok(u.pressed.value.w>0,'pressed grass');
+     const attr=trail.geometry.attributes;
+     const count=()=>trail.geometry.drawRange.count/6;
+     const split=count();
+     for(let j=0;j<split;j++){
+       const k=4*j,x0=attr.position.getX(k),z0=attr.position.getZ(k);
+       const x1=attr.position.getX(k+2),z1=attr.position.getZ(k+2);
+       ok([x0,z0,x1,z1].every(Number.isFinite)&&x1-x0<=.501&&z1-z0<=.501,'cell bounds');
+       ok(attr.position.getY(k)===attr.position.getY(k+2),'sheet lies flat')
+     }
+     v.paint=paint;step(.373);
+     ok(q.last?.x===m.x&&q.last.y===m.y&&count()<split,'read, ring cleared, pin stored');
+     const stable=count();
+     q.marks=[m];step(.073);ok(count()===stable,'doubled path hidden');
+     t.guide(false);step(.064);
+     ok(!trail.visible&&!u.pressed.value.w,'hide overlay and release grass');
+     ok(!v.gpu.getContext().getError()&&localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved','render or save');
+     return {wet,dry:coat.color.r,heard:ear.heard,rise}
+   }finally{g.fillText=text;MarshAudio.grove=sound;v.paint=paint}
+ });
+ assert(result.rise>50);
+ console.log('깊은 물의 반달귀 · 주둥이 높이와 물살 · 젖은 털이 마르는 시간 · 잠복한 방향과 해제',result)
+}

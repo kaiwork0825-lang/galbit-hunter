@@ -144,10 +144,22 @@ module.exports=(source,read)=>{
   }
   if(file==='weather.js')s=weather(s);
   if(file==='moontrail.js'){
-    s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer},get scatter(){return scatter}');
+    // Keep a coarse bearing at the moment a sound was heard. It must
+    // not follow the animal, survive standing up or leak onto the map.
+    s=patch(s,'let examining,progress=0;', 'let examining,progress=0,echoAt=0,heardFrom=null;');
+    s=patch(s,'          if(d<355){',`          echoAt=still;heardFrom=d<355?dir:null;
+          if(d<355){`);
+    s=patch(s,'get shadow(){return q.shadow}',`get shadow(){return q.shadow},get glimmer(){return glimmer},get scatter(){return scatter},
+      get listen(){
+        if(!still||current()!=='hunt'||!t.guided)return null;
+        return {still,heard,age:still-echoAt,bearing:heard?heardFrom:null}
+      },
+      get tread(){return live()&&t.guided?examining:null},
+      get reading(){return live()&&t.guided&&examining?progress:0}`);
     s=patch(s,'    function rustle(a){',`    function pursuitSound(name,a){
       if(!a)return;
       if(name==='pad'&&Marsh.wet(a.x,a.y))name='squelch';
+      if(name==='squelch'&&a.kind==='tiger'&&Marsh.shore(a.x,a.y)<-13)name='bowWater';
       window.MarshAudio?.grove?.(name,a.x/8,a.y/8,1,a)
     }
     function rustle(a){`);

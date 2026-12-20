@@ -435,7 +435,7 @@ export function poseBeast(rig){
    const eat=t-mouth,alarm=t-startle;
    const step=TAU*cycle,land=1-water,live=1-fold,still=(1-w)*(1-alert)*(1-snarl)*live;
    const breath=sin(t*(squirrel?4.2:heavy?1.92:croc?1.25:2.7)+.13*sin(t*1.29));
-   const sleepy=resting*still,watch=alert*(1-snarl),crouch=.46*rest+.17*snarl;
+   const sleepy=resting*still,watch=alert*(1-snarl),crouch=(.46*rest+.17*snarl)*(cat||wolf||bull||bear?land:1);
    const bite=pulse(eat,.125,.125)*still,drink=lapping*g*land;
    const stoop=(cat||wolf||squirrel)?drink:0;
    const inhale=(pulse(alarm,.135,.135)+.57*pulse(alarm,.39,.12))*watch;
@@ -450,16 +450,16 @@ export function poseBeast(rig){
    // The crocodile brings the eyes, but not the entire head, above water.
    const dive=otter?water*(.74*bite+3.71*noseDown):croc?pulse(t-submerge,.31,.31):0;
    const scan=still*(.16*sin(t*.81)+.08*sin(t*1.47))*(1-.8*sleepy);
-   const stalk=prowl*w;
+   const stalk=prowl*w*land;
    const pitch=(squirrel?.065:croc?.052:.146)*g*land+.017*onFoot*pad+
-      (otter?.031:beaver?.012:.005)*paddle*sin(step)+.041*dive-.041*watch*land-.135*liftCatch+
+      (otter?.031:beaver?.012:cat?.019:.005)*paddle*sin(step)+.041*dive-.041*watch*land-.135*liftCatch+
       (squirrel?.168:.195)*stoop;
    body.rotation.set(pitch,(croc?.113:.033)*onFoot*roll+
      (croc?.12:otter?.074:.023)*paddle*roll,.009*breath+.025*onFoot*roll+.029*root*sin(t*6));
    body.position.y=h+.14*breath+.25*onFoot*pad-crouch*h-.091*h*stalk+.21*bob-.46*dive-.138*h*stoop;
    const nod=(croc?.13:small?.46:.63)*g*land+.058*root*sin(9*t)+.082*bite-.076*sniff;
    head.position.y=y+watch*(small?1.16:1.87)-(small?1.65:2.72)*g*land-
-      1.9*snarl-1.42*sleepy*land-.87*stalk+.34*sniff+1.38*liftCatch+1.38*water*(croc?0:1)-
+      1.9*snarl*(cat?land:1)-1.42*sleepy*land-.87*stalk+.34*sniff+1.38*liftCatch+1.38*water*(croc?0:1)-
       (kind==='lynx'?3.1:bear||cat||wolf||kind==='raccoon'?1.65:0)*drink;
    head.rotation.set(.037+nod-.124*watch+.018*breath+.032*onFoot*pad+.1*sleepy*land+
       (croc?.037:-.087)*water+.13*dive-.153*liftCatch+.093*chewFish,
@@ -529,10 +529,11 @@ export function poseBeast(rig){
        yaw+=water*(croc?.245:otter?.186:.091)*w*sin(stroke);
        if(otter)pitch+=.115*pulse(fish,.43+.065*i,.46)-.08*liftCatch
      }else if(cat){
-       yaw+=.206*flick*sin(6*t-.44*i)+.08*snarl*sin(7*t-.39*i);
+       yaw+=land*(.206*flick*sin(6*t-.44*i)+.08*snarl*sin(7*t-.39*i))+.131*paddle*sin(stroke);
+       pitch=pitch*land-.015*water*(i?sin(delayed*2.9):5)+.026*water*sin(stroke);
        if(kind==='lynx')pitch+=i?.24:.47
      }
-     tail[i].rotation.set(pitch+.026*sin(delayed*2.4),yaw,.022*breath);
+     tail[i].rotation.set(pitch+.026*sin(delayed*2.4)*(cat?land:1),yaw,.022*breath);
    }
    // Opposite paws lead half a stride apart. Advance the hind foot before
    // its forefoot leaves the ground. Squirrels instead land in pairs.

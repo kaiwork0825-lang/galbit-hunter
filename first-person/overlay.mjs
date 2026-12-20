@@ -3,7 +3,7 @@ import {windStrip} from './bearings.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {abs,distance,round,height} from './land.mjs';
 import {gold,paper,muted,brass,ivory,red,ink,lens} from './paint.mjs';
-import {assignment,weatherPlate,compass,vitals,tracking} from './field-hud.mjs';
+import {assignment,weatherPlate,compass,vitals,tracking,listening} from './field-hud.mjs';
 import {world} from './hunt.mjs';
 
 const format=n=>round(n)+' m';
@@ -119,6 +119,9 @@ export function overlay(p,v,game,ui){
   message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
  }else if(c.hintTime>0)message(c.alert,390);
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
+ else if(guided&&t.cat?.listen&&!c.threat&&!c.meals.action){
+  listening(p,t.cat.listen,s.near?381:mobile?395:475)
+ }
  else if(c.tracking||c.reading||q.readTime>0){
   const [a,b]=guided&&s.track&&(t.cat?.message()||StoryField.sense(c,t))||Trails.message(c);
   if(c.tracking||c.reading)tracking(p,a,b,s.near?375:mobile?392:469);
@@ -161,6 +164,11 @@ function objective(c,story,job,ticket){
  if(c.returning||c.fieldDone)return {title:'남쪽 야영지',line:c.fieldDone?'사냥을 마치고 다음 기록으로':'이동 키로 자동 복귀 중단',point:c.camp,label:'본부'};
  if(story){
   const n=t.current,point=t.lead();
+  if(n.id==='hunt'){
+    const label=point?.name||'';
+    const line=point?(Number.isInteger(t.q.pin)?'표시한 곳  ·  ':t.q.last?'':'조사한 곳  ·  ')+label+'  ·  '+Quests.bearing(c.hero,point):errand.hunt;
+    return {title:'8장  ·  '+n.name,point,label,line}
+  }
   return {title:(t.q.chapter+1)+'장  ·  '+n.name,point,label:point?.name||n.name,
    line:t.cat?.detail()||errand[n.id]||n.hint}
  }

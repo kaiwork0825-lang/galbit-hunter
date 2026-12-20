@@ -169,7 +169,7 @@ export function poseMammal(rig){
  const dip=boar?.674:fox?.825:rabbit?.914:.225;
  const legHeight=boar?.034:fox?.024:rabbit?rig.name==='snowhare'?.018:.016:.021;
  let last=-Infinity,crop=-Infinity,heard=-Infinity,feeding=false,listening=false,relax=0;
- return (t,w,g,alert,look,cycle,lift,fold,flight,snarl,swim,rest=0,state)=>{
+ return (t,w,g,alert,look,cycle,lift,fold,flight,snarl,swim=0,rest=0,state)=>{
   let cue;
   const dt=t-last,live=1-fold;
   last=t;
@@ -205,7 +205,7 @@ export function poseMammal(rig){
   const liftHead=rabbit?.19:fox?.15:boar?.126:.086;
   const reach=live*g;
   const lean=bow*reach+(rabbit?-.13:fox?-.049:-.027)*attention;
-  const bound=rabbit?w*sway:0;
+  const bound=rabbit?w*sway*(1-swim):0;
   const chestBob=rabbit?-.62*w*stride:.21*w*stride;
   body.rotation.set(lean-.18*bound+.027*w*stride-.023*listen+.017*rest,
     (boar?.058:.037)*w*sway+.24*search,w*(fox?.027:.051)*sway+.008*slow*calm);
@@ -213,7 +213,7 @@ export function poseMammal(rig){
   body.position.x=(boar?.66:.34)*w*sway;
   body.position.z=.63*rake-.24*pull;
   body.scale.set(1+.018*breath,1+.012*breath,1);
-  const lower=mix(.046,dip,reach);
+  const lower=mix(.046,dip,reach)-.224*swim;
   const warningLift=fox?.128:boar?.065:.048;
   head.rotation.set(lower-liftHead*attention-warningLift*listen-.112*rake-.075*pull
     +.024*slow*live+.051*w*stride+.063*bound+.085*rest,
@@ -257,8 +257,8 @@ export function poseMammal(rig){
    const tuckLeg=front?reach*(fox?1.24:.65)+rest*.68:rest*.46;
    const bend=end*(.11+.53*fold)+w*swing;
    const curl=rabbit?-end*(.16+.83*fold+w*knee):mix(-end*(.16+.83*fold),-bend+.38*knee,w);
-   leg.rotation.x=bend;
-   foot.rotation.x=curl;
+   leg.rotation.x=mix(bend,.17+.61*sin(phase),swim);
+   foot.rotation.x=mix(curl,-.37*end+.39*cos(phase),swim);
    leg.position.y=h-tuckLeg;
    const high=rabbit?0:w*(bob-knee*h*.26);
    const upper=-foot.position.y;

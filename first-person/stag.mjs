@@ -254,7 +254,7 @@ function align(g,a,b,len){
  const line=b.clone().sub(a);g.position.copy(a);
  g.scale.y=line.length()/len;g.quaternion.setFromUnitVectors(down,line.normalize());
 }
-function stride(leg,chest,u,w,g,l,fold){
+function stride(leg,chest,u,w,g,l,fold,swim){
  const {s,rear,top,bone,shank,hoof}=leg;
  const hip=V(4.75*s,rear?29.7:29,rear?-12:10.9)
    .applyQuaternion(chest.quaternion).add(chest.position);
@@ -270,7 +270,10 @@ function stride(leg,chest,u,w,g,l,fold){
  const y=3+w*(rear?3.8:4.45)*lift+l*(!rear&&s===-1?4.6:0)+fold*(rear?6+s:9+s);
  // Bring the hooves in first. Solve hip, knee and ankle against the
  // new position so that every segment stays joined during a fall.
- const foot=V(s*(rear?5.3:5.1)+s*g*.68,y,z+fold*(rear?4+s:-3-s));
+ const stroke=TAU*q;
+ const treadY=mix(y,8+2.77*sin(stroke)+1.31*cos(stroke),swim);
+ const treadZ=mix(z,(rear?-16:12)+5.22*cos(stroke),swim);
+ const foot=V(s*(rear?5.3:5.1)+s*g*.68,treadY,treadZ+fold*(rear?4+s:-3-s));
  const hock=foot.clone().add(V(.2*s,9.15-w*lift*1.95-fold*2.5,rear?-2.2+kick*w-3*fold:.25+w*lift*2.9+5*fold));
  const line=hock.clone().sub(hip),len=line.length();line.normalize();
  const pole=V(s*.11,0,rear?1:-1);
@@ -349,7 +352,7 @@ export function poseStag(rig){
    return 'pluck'
   }
  }
- function pose(t=0,w=0,g=0,a=0,look=0,cycle=t/1.5,lift=0,fold=0,_flight,_snarl,_afloat,_rest,state){
+ function pose(t=0,w=0,g=0,a=0,look=0,cycle=t/1.5,lift=0,fold=0,_flight,_snarl,swim=0,_rest,state){
   const c=(cycle%1+1)%1,step=c*TAU,clock=TAU*t/6;
   const breath=sin(clock*2*pace);
   const bob=.55+.45*cos(clock*6),slow=sin(clock);
@@ -357,7 +360,7 @@ export function poseStag(rig){
   chest.rotation.set(lean,w*.025*sin(step),w*.016*cos(step),'YXZ');
   chest.position.copy(V(0,29,0).sub(V(0,29,0).applyQuaternion(chest.quaternion)));
   chest.position.add(V(.5*w*sin(step),.22*breath-.82*g+.49*w*cos(2*step)+.38*a,0));
-  const bend=.54+w*(.11+.045*sin(2*step))-.21*a+.02*breath;
+  const bend=.54+w*(.11+.045*sin(2*step))-.21*a+.02*breath+.128*swim;
   const sound=cue(t,g,a,w,state,fold);
   const live=1-fold,focus=a*(1-w*.78);
   const since=t-pluck,alarm=t-sniff;
@@ -372,7 +375,7 @@ export function poseStag(rig){
   // while feeding, but centre the muzzle on the listener during an alert.
   neck.rotation.set(mix(bend,2.28+.041*bob,g)-.054*pull-.029*inhale,
     turn*mix(-.092+.06*slow+.17*look+.062*g*scan,.27*look,focus),.022*slow,'YXZ');
-  skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a,.94+.081*bob+(mountain?.18:heavy?.085:0),g)-.06*pull-.064*inhale,
+  skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a-.361*swim,.94+.081*bob+(mountain?.18:heavy?.085:0),g)-.06*pull-.064*inhale,
     turn*mix(-.28+.12*scan+.55*look+.05*w*cos(step)+g*.09*slow,.96*look,focus),
     .028*slow+.049*focus*look+.035*pull,'YXZ');
   // The lower incisors crop once, then a sideways grinding stroke
@@ -403,7 +406,7 @@ export function poseStag(rig){
   const sweep=(pulse(t%5.67,1.98,.154)-.61*pulse(t%5.67,2.21,.132))*(1-.68*a);
   tail.rotation.set(-.68+.061*breath+.21*w*sin(2*step)+(heavy?.41:1.29)*a+.48*abs(sweep),.14*slow+turn*.7*sweep,0,'YXZ');
   skull.position.copy(V(0,20.1*neck.scale.y,0).applyQuaternion(neck.quaternion).add(neck.position));
-  for(const b of legs)stride(b,chest,c,w,g,lift,fold);
+  for(const b of legs)stride(b,chest,c,w,g,lift,fold,swim*(1-fold));
   return sound
  }
  return pose;

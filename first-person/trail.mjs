@@ -1,3 +1,4 @@
+import {moonMarks} from './moon-marks.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {floorY,height,deck,atan2,PI,clamp,sin,cos,distance} from './land.mjs';
 
@@ -34,6 +35,7 @@ function stamp(kind,type,on,soil){
 }
 export function marks(view,game){
  const {s,c}=game,ink=new Map();
+ const crossing=moonMarks(view);
  const geometry=new T.PlaneGeometry(1,1),path=new T.Group();
  view.skipReflection.push(path);view.scene.add(path);
  let count=0;
@@ -58,6 +60,7 @@ export function marks(view,game){
  }
  return function draw(hidden=false){
   path.visible=!hidden;
+  crossing(hidden?null:c.tale,s);
   if(hidden)return;
   count=0;
 
@@ -77,12 +80,11 @@ export function marks(view,game){
        dx:-cos(p.theta),dy:-sin(p.theta)},p===next||recall,plot.id)
    }
   }
-  if(c.tale.guided&&c.tale.q.chapter>=6){
-   const story=c.tale.q,boots=story.chapter===6;
-   const signs=boots?story.boots:story.marks;
+  if(c.tale.guided&&c.tale.q.chapter===6){
+   const signs=c.tale.q.boots;
    for(let i=(signs?.length||0)-1;i>=0;i--){
     const m=signs[i];
-    const type=m.wet?'ripple':boots?(m.over?'over':'boot'):m.blood?'blood':'print';
+    const type=m.wet?'ripple':m.over?'over':'boot';
     print({...m,type},s.track||!!m.over)
    }
   }

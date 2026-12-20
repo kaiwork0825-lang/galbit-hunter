@@ -1,7 +1,7 @@
 import {wolfCalls} from './wolf-calls.mjs';
 import {riverHunt} from './river-hunt.mjs';
 import {T,V,vox,group} from '../art/hunter/voxel.mjs';
-import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,height,floorY,wet,obstacleBetween} from './land.mjs';
+import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,bank,height,floorY,wet,obstacleBetween} from './land.mjs';
 import {stag,poseStag} from './stag.mjs';
 import {mammal,poseMammal} from './mammals.mjs';
 import {bird,poseBird} from './cranes.mjs';
@@ -37,7 +37,21 @@ for(const [kind,voxel,length,stride] of [
 }
 const draft={crane:4.4,duck:7.25,swan:8.2,otter:10.5,beaver:13,croc:8.6};
 const muzzleLength={croc:24,wolf:15,buffalo:15,bear:13,lynx:10,leopard:10,tiger:10,otter:10};
-function depth(a){return a.state==='submerged'&&a.kind==='croc'?14.95:draft[a.kind]||0}
+// Follow the same three-metre depth gradient used under the visible
+// water. A shallow crossing still has paw contact. Farther out the
+// shoulders settle at the waterline, with the muzzle free to breathe.
+function waterline(a){
+ const {kind}=a;
+ if(draft[kind])return a.state==='submerged'&&kind==='croc'?14.95:draft[kind];
+ const meta=shape[kind];
+ if(!meta||meta[0]===bird)return 0;
+ return meta[3]+meta[4]*(kind==='tiger'?.304:meta[0]===stag?.38:.162)
+}
+function depth(a,x,z,k,limit){
+ if(draft[a.kind])return limit;
+ const shallow=max(0,-bank(x,z));
+ return min(limit,(.225*shallow+.324*smooth(.62,3.46,shallow))/k)
+}
 
 // In chapter seven the hidden animal is heard well before it can be hunted.
 // This brief reflection in the undergrowth never participates in ray tests.
@@ -113,7 +127,26 @@ export function wildlife(view,scene){
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
-   view.scene.remove(d.rig,d.shade);
+   view.scene.remove(d.rig,d.shade);d.soak?.dispose();
+ }
+ // A single material per wet rig keeps its coat damp as it climbs
+ // back ashore. The dry master and every other animal stay untouched.
+ function wetCoat(d,swim,dt){
+   if(!d.soak){
+     if(swim<.05)return;
+     d.rig.traverse(o=>{
+       if(!o.isMesh||!o.material.isMeshStandardMaterial)return;
+       if(!d.soak){
+         d.original=o.material;d.soak=o.material.clone();
+         d.soak.name='물 먹은 털';d.soaked=0
+       }
+       if(o.material===d.original)o.material=d.soak
+     });
+     if(!d.soak)return
+   }
+   d.soaked=damp(d.soaked,swim,swim>d.soaked?5.27:.204,dt);
+   d.soak.color.copy(d.original.color).multiplyScalar(1-.269*d.soaked);
+   d.soak.roughness=d.original.roughness-.315*d.soaked
  }
  function splash(x,z,strength,kind){
    const now=view.uniforms.clock.value;
@@ -140,8 +173,11 @@ export function wildlife(view,scene){
      else animals.onPaw?.(d.kind,x,z,min(5,ds/dt),d.length);
      return
    }
-   const paddling=draft[d.kind]&&d.kind!=='crane';
-   const strength=paddling?.13+.055*min(ds/dt,1):min(1,.36+d.length*.32+.11*min(ds/dt,2));
+   const paddling=draft[d.kind]&&d.kind!=='crane'||d.depth>d.h*.68;
+   const strength=!paddling?min(1,.36+d.length*.32+.11*min(ds/dt,2)):
+     draft[d.kind]?.13+.055*min(ds/dt,1):.207+.218*min(ds/dt/3,1)*d.length;
+   if(!draft[d.kind]&&paddling&&d.length>.677&&beat%3===1)
+     MarshAudio.grove('swimStroke',x,z,min(1.09,.54+d.length*.39)*(.83+.17*cos(d.phase+beat*.783)));
    splash(x,z,strength,d.kind)
  }
  function action(d,cue,range){
@@ -229,10 +265,15 @@ export function wildlife(view,scene){
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
-   const afloat=inWater&&!!draft[a.kind]&&!flight;
-   const immersion=afloat?depth(a):0;
-   d.depth=d.depth===null?immersion:damp(d.depth,immersion,9,dt);
-   const dip=-d.depth*k+(afloat?.008*sin(3.8*t):0);
+   const limit=inWater&&!ground&&!flight?waterline(a):0;
+   const immersion=limit?depth(a,x,z,k,limit):0;
+   const native=!!draft[a.kind],afloat=native?!!limit:immersion>.54*limit;
+   d.depth=d.depth===null||ds>2.1||dt>.322?immersion:damp(d.depth,immersion,native?9:14,dt);
+   // Debris, sandbars and deck planks carry the animal above the water.
+   if(!native&&ground>0)d.depth=0;
+   const swim=native?Number(afloat):limit?smooth(.49,.938,d.depth/limit):0;
+   if(!native&&!dead)wetCoat(d,swim,dt);
+   const dip=-d.depth*k+(native?.008:.014)*swim*sin(3.8*t);
    const jump=a.kind==='rabbit'||a.kind==='snowhare'||a.kind==='squirrel';
    const bounce=abs(sin(d.cycle*PI*(jump?1:2)));
    // Reserve animals keep their feet planted and lift the spine instead.
@@ -248,9 +289,9 @@ export function wildlife(view,scene){
      rig.userData.delay=((a.id||0)*1.693)%2.6;
      rig.userData.morning=!dead&&Fauna.period(scene)==='dawn'&&range<33**2&&scene.weather.rain<.5
    }
-   const cue=d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
+   const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    rig.updateMatrixWorld(true);
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
    if(!dead){
@@ -271,7 +312,8 @@ export function wildlife(view,scene){
      }
      d.strike=stage
    }
-   if(afloat&&a.kind!=='crane'&&ground<=0&&range<17**2){
+   if(afloat&&!native&&d.length>.67&&range<25**2)river.crossing(d,range,ds,dt,swim);
+   else if(afloat&&a.kind!=='crane'&&ground<=0&&range<17**2){
      if(a.kind==='croc')river.trace(d,range,ds,dt);
      else{
        if(d.trailX==null||ds>1.35||dt>.25){d.trailX=x;d.trailZ=z}
@@ -281,7 +323,8 @@ export function wildlife(view,scene){
          const first=range<firstSwim;
          if(first){swimmers[1].copy(swimmers[0]);lastSwim=firstSwim;firstSwim=range}
          else lastSwim=range;
-         swimmers[first?0:1].set(x,z,dx,dz)
+         const lead=native?0:length*.64*swim;
+         swimmers[first?0:1].set(x+lead*sin(d.yaw),z+lead*cos(d.yaw),dx,dz)
        }
      }
    }else d.trailX=null;
@@ -313,7 +356,7 @@ export function wildlife(view,scene){
    const d=active.get(key(a));
    const x=a.x/scale,z=a.y/scale,meta=shape[a.kind];
    if(d?.a===a&&d.x===x&&d.z===z)return d.at.clone();
-   const dip=!a.flight&&wet(x,z)?depth(a):0;
+   const dip=!a.flight&&meta&&wet(x,z)&&height(x,z)<=0&&floorY(x,z)<=0?depth(a,x,z,meta[2]*(a.scale||1),waterline(a)):0;
    const y=max(0,height(x,z),floorY(x,z))+max(.022,meta?meta[2]*(meta[3]-dip)*(a.scale||1):.5);
    return V(x,y+(a.flight||0)/scale,z)
  }
