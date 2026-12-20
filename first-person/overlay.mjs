@@ -1,3 +1,4 @@
+import {slipState,slip} from './track-slip.mjs';
 import {glasses,scopeNotes} from './optics.mjs';
 import {windStrip} from './bearings.mjs';
 import {V} from '../art/hunter/voxel.mjs';
@@ -111,6 +112,11 @@ export function overlay(p,v,game,ui){
  }
  if(s.meal||c.meals.action?.type==='bandage')return;
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
+ const note=slipState(c,s);
+ if(__DEBUG__)v.lastSlip=note;
+ if(note&&c.meals.noticeTime<=0&&!c.saveError&&(c.hintTime<=0||note.progress!==undefined)){
+   slip(p,c,note,mobile);return
+ }
  const prog=c.reading?.progress||t.search?.progress;
  if(prog>0&&prog<1)bar(425,322,110,prog,gold);
  if(c.meals.noticeTime>0)message(c.meals.notice,390);

@@ -68,7 +68,16 @@ module.exports=async function pineCheck({ev,press,step,go,tap,close}){
  assert(await ev(()=>!review.c.tale.modal&&!review.c.tale.q.read.includes('den')&&!review.v.inspectTool),'cancel at den');
  await press('e');await press('e');await press('e');
  await go('name');
- for(let i=0;i<4&&await ev(()=>!review.c.tale.modal?.summary);i++)await press('e');
+ // Let Hansol speak and finish his charcoal sketch before leaving.
+ await press('e',1.33);await press('e');await press('e');
+ const portrait=await ev(()=>{
+   const {v,c,step}=review,paint=v.paint;
+   v.paint=t=>v.uniforms.clock.value=t;
+   try{for(let i=0;i<124;i++)step(.052)}finally{v.paint=paint}
+   return [c.tale.modal?.node?.id,c.tale.modal?.at,c.speakerLine?.line,c.frontier.permit]
+ });
+ assert.deepEqual(portrait.slice(0,2),['name',2]);
+ await press('e');
  assert(await ev(()=>{
    const {c}=review,t=c.tale;
    return t.modal?.summary&&t.q.chapter===3&&c.frontier.permit===3&&

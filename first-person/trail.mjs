@@ -1,3 +1,4 @@
+import {trailGarden} from './spoor.mjs';
 import {moonMarks} from './moon-marks.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {floorY,height,deck,atan2,PI,clamp,sin,cos,distance} from './land.mjs';
@@ -35,12 +36,12 @@ function stamp(kind,type,on,soil){
 }
 export function marks(view,game){
  const {s,c}=game,ink=new Map();
- const crossing=moonMarks(view);
+ const crossing=moonMarks(view),garden=trailGarden(view,s,c);
  const geometry=new T.PlaneGeometry(1,1),path=new T.Group();
  view.skipReflection.push(path);view.scene.add(path);
  let count=0;
  function print(p,main=false,soil=''){
-  if(!p||count>=130)return;
+  if(!p||count>=130||garden.near.has(p))return;
   const x=p.x/8,z=p.y/8,d=distance(s,{x,z});
   if(d>(main?10+3*s.tracking:soil?10:s.track?9:3))return;
   const glow=main||!soil&&s.track&&c.track?.id===p.id;
@@ -61,6 +62,7 @@ export function marks(view,game){
  return function draw(hidden=false){
   path.visible=!hidden;
   crossing(hidden?null:c.tale,s);
+  garden.draw(hidden);
   if(hidden)return;
   count=0;
 
