@@ -5,6 +5,7 @@ function groveSound(right,listener,quietUntil,occupy){
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
+   paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    mooring:[18,2.9,.135,1.21],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
@@ -97,6 +98,26 @@ function groveSound(right,listener,quietUntil,occupy){
        a[i]+=sin(PI*u)**.65*(sin(ph)+.41*sin(2*ph)+.21*sin(3*ph)+.51*hiss)
      }
      for(let i=a.length-1;i>1911;i--)a[i]+=.19*a[i-1911]
+   }else if(name==='paddle'){
+     // The impact is lower than the sheet of water leaving the blade.
+     const p=.92+variant*.074;
+     grain(.002,.24,162*p,115,.21,.032);
+     grain(.008,.54,557*p,425,.73,.04);
+     grain(.023,.68,1186*p,941,.89,.099);
+     grain(.11,.65,2113*p,1313,.73,.113);
+     for(let j=0;j<39;j++){
+       const at=.041+.667*random(0,1)**2,f=random(424,2371);
+       grain(at,36/f,f,0,random(.05,.31),.001,.31)
+     }
+   }else if(name==='axle'){
+     for(let j=0;j<29;j++){
+       const u=j/29,v=sin(PI*u),hz=167+variant*16+78*v+random(-8,8);
+       const a=.64*u-.03*v;
+       grain(a,.151,hz,33,v*random(.36,.72),.008);
+       grain(a,.104,hz*2.67,57,.37*v,.011);
+       grain(a,.09,hz*3.7,201,.46*v,.008)
+     }
+     grain(.47,.52,510,236,.43,.096)
    }else if(name==='mooring'){
      // Rope tightens against the cleat, then the gunwale taps the pier.
      let phase=0,rasp=0,trem=0;

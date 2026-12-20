@@ -1,3 +1,4 @@
+import {waterfallLight} from './cataract.mjs';
 import {T,V} from '../art/hunter/voxel.mjs';
 import {abs,PI,cos,sin,house,height,smooth,limit} from './land.mjs';
 import {panorama,skies,sky,clouds,skyView} from './sky.mjs';
@@ -183,13 +184,7 @@ const frag=air+shadowing+`
     // inward faces of the stones and catches the edge of the tent.
     color+=vec3(1.,.44,.095)*light*(.20+.87*face)*(.53+base);
   }
-  if(k>6.5&&k<7.5) {
-    float drop=floor(world.y*2.4+clock*8.);
-    float foam=rand(vec2(floor(world.x*8.),drop));
-    color=mix(color,paint*skyColor,.54);
-    float splash=(1.-smoothstep(.12,.73,world.y))*(.57+.18*sin(11.*clock+world.x*6.));
-    color=mix(color,vec3(.99,1.,.93)*skyColor,max(splash,smoothstep(.73,.99,foam)*.57+.11));
-  }
+  ${waterfallLight}
   if(fire)color=paint*(.98+.07*sin(clock*4.)+.03*sin(clock*11.));
   gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;

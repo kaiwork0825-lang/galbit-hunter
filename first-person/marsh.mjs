@@ -1,3 +1,4 @@
+import {cataract} from './cataract.mjs';
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './blocks.mjs';
 import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
 import {riverWillow,lowerBank} from './riverbank.mjs';
@@ -449,7 +450,6 @@ function crossings(view,marshRandom){
 function waterfalls(view,r){
  const stone=palette('313c37 414c45 515a4e 696d58 828063 9e9878 bab28e');
  const moss=palette('36452d 4a582f 687336 898e41 a7a24f cec166');
- const cascade=palette('76a599 97bcb0 86b2ac a2cac3 c6e2d7 cbdfce');
  const b=new Blocks(view.scene,view.material,'falls',size);
  // Break the skyline behind the upper cascades. The shelves and trees
  // stay inside the source rock wall, clear of the falling water.
@@ -516,19 +516,7 @@ function waterfalls(view,r){
    const y=Y*j/5-.46,c=choose(stone,r()*.56+.13);
    b.brick(side*(w-.61),y,u,1+r()*.42,Y/5+.26,1.42,c)
   }
-  for(const [offset,rad] of f.veils){
-   const center=offset/8,R=rad/8;
-   b.brick(center,Y-.29,0,2*R,.49,2*h,0x92b7ae,7);
-   for(let i=-R;i<=R;i+=.16){
-    const k=h-.27+r()*.18;
-    b.brick(center+i,-.45,k,.21,Y+.58+r()*.2,.51,choose(cascade,r()),7,true);
-    b.brick(center+i,Y+.1,k,.23,.22,.76,0xf6f7e2,7,true);
-    for(let j=0;j<3;j++){
-     const px=center+i+r()-.5;
-     b.brick(px,-.21,k+.45+r()*1.12,.39+r()*.39,.36+r()*.31,.58,choose(cascade,.52+.48*r()),7,true)
-    }
-   }
-  }
+  cataract(b,f,Y,frost)
  }
  b.flush()
 }

@@ -95,9 +95,27 @@ module.exports=async function reserves({ev,key,page,step}){
    s.shots++;
    for(let i=0;i<16;i++)frame(1/30);
    check(bird.userData.state==='fly'&&bird.position.distanceTo(at)>.5&&events.includes('chip'),'disturbed bird takes flight');
+   c.frontier.permit=3;c.roaming.settle();
+   visit(-2821,-2368,.86,.12,.62);
+   const falls=Terrain.falls.find(f=>f.x===-2650),spray=find('폭포 물보라');
+   check(spray?.visible&&spray.geometry.instanceCount>20,'mist bank in cloud gorge');
+   check(v.uniforms.sprayLine.value.every((p,i)=>p.x*8===falls.veils[i][0]&&p.y*8===falls.veils[i][1]),'sources match each curtain');
+   visit(-2910,-2470,1.22);
+   check(Discoveries.near(c)?.id===3,'mill sketch');
+   const wheel=find('물레바퀴'),splash=find('바퀴에 맺힌 물방울');
+   wheel.updateWorldMatrix(true,false);
+   const axle=wheel.getWorldPosition(e.position.clone()),angle=wheel.rotation.z;
+   check(Marsh.wet(axle.x*8,axle.z*8)&&axle.y>1.8&&axle.y<2.12,'wheel contacts stream');
+   check(Crossings.at(-2902,-2465)?.approach&&!Marsh.wet(-2902,-2465),'inspection walkway');
+   let drops=0;
+   for(let i=0;i<155;i++){frame(1/30);drops=Math.max(drops,splash.count)}
+   const paddles=events.filter(n=>n==='paddle').length;
+   check(paddles>=4&&paddles<=7&&events.includes('axle')&&wheel.rotation.z-angle>2.5&&drops>12,'blade splash '+[paddles,drops,wheel.rotation.z-angle]);
+   visit(-2112,-1026);
+   check(!spray.visible&&v.uniforms.lip.value.z===0,'clear distant spray');
    v.paint=paint;MarshAudio.grove=emit;
    check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
-   return {taps,otter:count,events:events.filter(n=>n==='mooring').length}
+   return {paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
  });
- console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리',result)
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아',result)
 };

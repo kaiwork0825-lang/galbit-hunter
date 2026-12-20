@@ -1,3 +1,4 @@
+import {sprayBanks} from './spray.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {bank,hash,height,max,noise,round,smooth,snowy,track,protectedSite,hypot} from './land.mjs';
 
@@ -20,13 +21,13 @@ function vapour(){
  return tex
 }
 
-function mist(view){
+function mist(view,texture){
  const u=view.uniforms;
  const mesh=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1));
  const centres=new T.InstancedBufferAttribute(new Float32Array(17*17*4),4);
  mesh.setAttribute('pool',centres);
  const material=new T.ShaderMaterial({
-  uniforms:{...u,vapour:{value:vapour()}},transparent:true,depthWrite:false,
+  uniforms:{...u,vapour:{value:texture}},transparent:true,depthWrite:false,
   vertexShader:`
     attribute vec4 pool;
     uniform float clock,drift,dew,night,amber,beam,mirror;
@@ -207,5 +208,6 @@ function fireflies(view,game){
 }
 
 export function marshAir(view,game){
- view.beforePaint.push(mist(view),fireflies(view,game))
+ const texture=vapour();
+ view.beforePaint.push(mist(view,texture),sprayBanks(view,texture),fireflies(view,game))
 }

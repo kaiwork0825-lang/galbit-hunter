@@ -322,14 +322,26 @@ function fieldSound(layer){
    scene=s;land=ground;heading=yaw;
    const {x,y}=s.hero,u=x/8,v=y/8,w=s.weather;
    habitat=Land.region(x,y);
-   let falls=0,pan=0;
+   // A broad roar from the whole gorge, and clear spray at the lip.
+   let falls=0,pan=0,rumble=0;
    for(const f of Terrain.falls){
-     const dx=f.x-x,dy=f.y+f.h*.7-y,d=hypot(dx,dy);
-     const reach=unit((355-d)/285);
-     if(reach<=falls)continue;
-     falls=reach;pan=.8*right(dx,dy)/hypot(d,94)
+     if(hypot(f.x-x,f.y-y)>798)continue;
+     let near=1e5,weight=0,side=0;
+     const dy=f.y+f.h+11-y;
+     for(const [offset,r] of f.veils){
+       const u=f.x+offset-x;
+       const dx=u-min(r,max(-r,u)),d=hypot(dx,dy);
+       near=min(near,d);
+       const amount=(r+6)/(1800+d*d);
+       side+=amount*right(u,dy)/hypot(u,dy,46);
+       weight+=amount
+     }
+     const reach=unit((561-near)/502);
+     if(reach<=rumble)continue;
+     rumble=reach;falls=unit((336-near)/303);
+     pan=.86*side/max(.0001,weight)
    }
-   fade(spray,falls*falls*(3-2*falls),pan);
+   fade(spray,.83*falls*falls*(3-2*falls),pan);
    // Sample the hand-painted southern bay as well as the generated lakes.
    const d=Marsh.shore(x,y);
    const dx=Marsh.shore(x-21,y)-Marsh.shore(x+21,y);
@@ -363,7 +375,7 @@ function fieldSound(layer){
    // The same advected wind front bends the blades in sunlight.mjs.
    const phase=u*.63+v*.21-.94*w.cloud-time*1.33;
    const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
-   zoneAudio(s,u,v,water,still,bankPan,canopy,gust);
+   zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble,falls,pan);
    fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
    fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
    fade(gale,(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
@@ -466,7 +478,7 @@ module.exports=function environmentSound(s,patch,edit){
  const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
- s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||!Districts.open(s,p.id))return;');
+ s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id===3||!Districts.open(s,p.id))return;');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
  s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`

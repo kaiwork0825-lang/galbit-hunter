@@ -12,7 +12,13 @@ export const bend=`
    vec3 world=(modelMatrix*vec4(position,1.)).xyz;
    // Negative weights mark floating plants. Pads, petals and centres
    // ride the same disturbance that makes the rings in the water pass.
-   if(wind<0.){
+   if(wind< -1.5){
+     // Pressure waves lift the foam across the basin. Short diagonal
+     // oscillations break up the expanding crests, even in the shadow.
+     float phase=4.11*world.z-clock*4.+1.7*sin(world.x*2.45+clock);
+     world.y+=.076*sin(phase)+.046*cos(phase*1.13+3.6*world.x-clock*1.8);
+     world.z+=.084*cos(phase-.85);
+   }else if(wind<0.){
      float phase=world.x*.63+world.z*.21-clock*1.33-drift*.94;
      float lift=.009*sin(phase*1.4)+.004*cos(world.z*2.3+clock*2.2);
      world.xz+=vec2(.026*cos(phase),.011*sin(phase));

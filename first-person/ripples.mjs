@@ -1,5 +1,5 @@
 import {T} from '../art/hunter/voxel.mjs';
-import {bank,abs,round,clamp} from './land.mjs';
+import {bank,abs,round,clamp,falls} from './land.mjs';
 import {shoals,streamBed} from './shoals.mjs';
 
 export function ripples(uniforms){
@@ -10,6 +10,10 @@ export function ripples(uniforms){
  uniforms.impulses={value:impulses};
  uniforms.swimmers={value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]};
  uniforms.rainfall={value:0};
+ const sprayLine=Array.from({length:6},()=>new T.Vector2(0,0));
+ const edge=new T.Vector3(0,0,0);
+ uniforms.sprayLine={value:sprayLine};uniforms.lip={value:edge};
+ let cliff=null;
  const swim=shoals(uniforms);
  // Match the centres of the half-metre terrain cells. Reuse the overlapping
  // part of the window, so a walk only samples the newly exposed banks.
@@ -31,6 +35,14 @@ export function ripples(uniforms){
   }
   swim(eye,t);
   if(abs(x-center.x)<6&&abs(z-center.y)<6)return;
+  const site=falls.find(f=>abs(f.x/8-x)<114&&abs((f.y+f.h)/8-z)<114);
+  if(site!==cliff){
+    cliff=site;
+    if(site){
+      edge.set(site.x/8,(site.y+site.h)/8+1.16,site.w/8);
+      sprayLine.forEach((v,i)=>v.set((site.veils[i]?.[0]||0)/8,(site.veils[i]?.[1]||0)/8))
+    }else edge.z=0
+  }
   const cx=round(x*2)*.5,cz=round(z*2)*.5;
   const dx=(cx-center.x)*2,dz=(cz-center.y)*2,old=bed.image.data;
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -43,7 +55,8 @@ export function ripples(uniforms){
 }
 export const waterSurface=`
  uniform sampler2D reflection,bedDepth;
- uniform vec2 bedCenter;
+ uniform vec2 bedCenter,sprayLine[6];
+ uniform vec3 lip;
  uniform mat4 toMirror;
  uniform vec4 impulses[8];
  uniform vec4 swimmers[2];
@@ -146,6 +159,28 @@ export const waterSurface=`
      curl=delta*detail*(1.-tip)*smoothstep(.81,.96,silk)*(.16+.84*band);
      r+=delta*mix(.18*sin(run*1.3+lane*1.2),.31*(silk-.5),detail)+.21*curl;
    }
+   // Interlocking wakes arrive from the actual six veil positions.
+   // Offset the travelling crests, not the reflected world coordinates.
+   vec2 basin=a-lip.xy;
+   float froth=0.;
+   if(lip.z>0.&&abs(basin.x)<lip.z+5.&&basin.y> -1.2&&basin.y<10.){
+     float dist=100.;
+     for(int i=0;i<6;i++){
+       vec2 src=sprayLine[i];
+       if(src.y>0.){
+         float u=max(0.,abs(basin.x-src.x)-src.y*.79);
+         dist=min(dist,length(vec2(u,basin.y)));
+       }
+     }
+     float wake=1.-smoothstep(.85,9.7,dist);
+     float phase=dist*4.1-4.*clock+1.14*sin(a.x*2.45+clock)+.41*sin(a.x*4.6);
+     float churn=.49+.32*sin(phase)+.19*sin(phase*1.46+.87*a.x);
+     float bubbles=rand(floor((a-vec2(.071,.92)*clock)*vec2(6.,8.)));
+     float speckle=mix(.5,bubbles,detail);
+     froth=wake*(.41+.53*churn)*smoothstep(.57,.97,churn*.53+.51*speckle+.19*wake);
+     froth+=.54*(1.-smoothstep(.45,3.16,dist));
+     r+=wake*(.53*sin(phase)+.69*(speckle-.5));
+   }
    vec3 swell=vec3(0.);
    if(range<17.){
      // The front of a wake breaks up against the fine waves already there.
@@ -210,5 +245,6 @@ export const waterSurface=`
    color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.31+.35*path)*(1.-night*.46));
    color+=skyColor*vec3(.23,.27,.24)*curl*(.45+.55*openSky);
    color+=skyColor*vec3(.42,.45,.4)*clamp(swell.z,-.42,1.)*(.59+.31*openSky);
+   color=mix(color,vec3(.86,.98,.94)*skyColor,min(.84,froth));
    gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;

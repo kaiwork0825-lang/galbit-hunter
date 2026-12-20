@@ -1,3 +1,4 @@
+import {watermill} from './mill.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD} from './blocks.mjs';
 import {height,obstacle,max,abs,sin,cos,tau} from './land.mjs';
@@ -150,27 +151,7 @@ function build(view,node,p,lantern,pennant,s){
    break
  }
  case 3: {
-   for(const s of sides)post(1.21*s,-.78,2.83,.429);
-   box(0,2.202,-.677,3.546,.346,.473,oak);
-   box(0,2.256,0,.346,.355,2.2,bark);
-   solid(0,-.17,2.14,.874,4.84);
-   moving('물레바퀴',0,2.441,0,tile=>{
-     for(let j=0;j<12;j++){
-       const a=tau*j/12,x=2.16*cos(a),y=2.16*sin(a);
-       for(let k=1;k<10;k++)tile(x*k/10,y*k/10-.089,0,.228,.227,.158,oak);
-       for(let i=0;i<6;i++){
-         const t=a+tau*i/72;
-         for(const s of sides)tile(2.116*cos(t),2.116*sin(t)-.107,.406*s,.242,.243,.198,i%3?oak:bark)
-       }
-       tile(x,y-.162,0,.348,.336,1.183,bark);
-       for(const s of sides)tile(x,y-.118,s*.607,.279,.247,.083,ash)
-     }
-     tile(0,-.457,0,.914,.914,1.168,bark);
-     for(const s of sides){
-       tile(0,-.313,.633*s,.626,.626,.259,brass);
-       tile(0,-.121,.769*s,.242,.242,.093,ink)
-     }
-   },(m,t)=>m.rotation.z=-t*.63);
+   motion.push(watermill(view,node,s));
    break
  }
  case 4: {

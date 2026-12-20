@@ -48,15 +48,28 @@ const landing={x:mooring.x-12.72,y:mooring.y+6,u:mooring.x-12.72,v:mooring.y-12,
 function onLanding(x,y,pad=0){
  return x>landing.x-landing.r-pad&&x<landing.x+landing.r+pad&&y>landing.v-pad&&y<landing.y+pad
 }
+// Shore props use the same narrow deck test as the bridges. The
+// inspection walk is short, so keep its squared ends on the actual boards.
+export const millSite={x:4.19,z:-1.325,yaw:-1.018};
+function pier(id,a,b,u,v,r){
+ const p=Discoveries.list[id],x=p.x+a*scale,y=p.y+b*scale;
+ u=p.x+u*scale;v=p.y+v*scale;
+ const length=hypot(u-x,v-y);
+ const span={x,y,u,v,r:r*scale,length,dx:(u-x)/length,dy:(v-y)/length,approach:true};
+ indexBox(landings,{x:(x+u)/16,z:(y+v)/16,span,pier:true},
+   (abs(u-x)*.5+span.r+26)/scale,(abs(v-y)*.5+span.r+26)/scale)
+}
+const {x:mx,z:mz,yaw:ma}=millSite;
+pier(3,mx+2.54*sin(ma),mz+2.54*cos(ma),mx+4.93*sin(ma),mz+4.93*cos(ma),.912);
 const onBridge=Crossings.at;
 Crossings.at=(x,y,pad=0)=>{
  if(onLanding(x,y,pad))return landing;
  const b=onBridge(x,y,pad);
  if(b)return b;
  const local=landings.get(tileId(x/scale,y/scale));
- if(local)for(const {span:s} of local){
+ if(local)for(const {span:s,pier} of local){
   const t=(x-s.x)*s.dx+(y-s.y)*s.dy;
-  if(t>=-4-pad&&t<=s.length+pad&&abs((y-s.y)*s.dx-(x-s.x)*s.dy)<s.r+pad)return s
+  if(t>=-(pier?0:4)-pad&&t<=s.length+pad&&abs((y-s.y)*s.dx-(x-s.x)*s.dy)<s.r+pad)return s
  }
 };
 // Connect eight isolated bridge ends to the nearest dry bend in the

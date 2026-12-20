@@ -47,6 +47,28 @@ module.exports=function reserveSound(layer,right,bubble){
    }
    return pick(.31,1.06)
  }
+ function gorge(a,t){
+   // Overlapping slow eddies with independent bass envelopes.
+   const n=floor(rate*pick(.46,.91)),k=floor(t*rate),gain=pick(.034,.064);
+   let slow=0,bass=0,body=0,spray=0;
+   const f=pick(.026,.059),g=pick(.096,.173);
+   for(let i=0;i<n;i++){
+     const v=pick(-1,1);
+     spray+=g*(v-spray);body+=f*(spray-body);
+     bass+=.046*(body-bass);slow+=.021*(bass-slow);
+     a[k+i]+=gain*(body-.79*slow+.85*(bass-slow)+.23*(spray-body))*sin(PI*i/n)**1.34
+   }
+   return pick(.121,.254)
+ }
+ function splash(a,t){
+   const n=floor(rate*pick(.142,.51)),k=floor(t*rate),gain=pick(.006,.019);
+   let hiss=0,rush=0;
+   for(let i=0;i<n;i++){
+     hiss+=.63*(pick(-1,1)-hiss);rush+=.27*(hiss-rush);
+     a[k+i]+=gain*(hiss-.69*rush)*sin(PI*i/n)**1.73
+   }
+   return pick(.091,.32)
+ }
  function start(name,length,emit){
    const group=layer(true),sources=[];
    for(const side of [-1,1]){
@@ -72,11 +94,13 @@ module.exports=function reserveSound(layer,right,bubble){
      }
    }
  }
- return (s,x,z,water,still,bankPan,canopy,gust)=>{
+ return (s,x,z,water,still,bankPan,canopy,gust,rumble,falls,pan)=>{
    const w=s.weather,zone=Districts.index(x*8,z*8);
    const current=zone===1?water*(1-.74*still)*(1-.64*w.rain):0;
    mix('river',current*.94,bankPan,11.56,river);
    const limbs=zone===2?canopy*(.19+.63*w.wind)*(.62+gust)*(1-.4*w.rain):0;
-   mix('pine',limbs,-.42*right(1,.24),13.17,pine)
+   mix('pine',limbs,-.42*right(1,.24),13.17,pine);
+   mix('gorge',rumble*rumble,.72*pan,10.82,gorge);
+   mix('spray',falls**3,pan,8.73,splash)
  }
 }

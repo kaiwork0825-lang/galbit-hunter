@@ -124,14 +124,18 @@ module.exports=async function natureCheck({ev,key,step}){
    check(wet&&calls.wade>prior&&toes.some(p=>p.z>41)&&hand.z===20,'frog jumps into shallows');
    visit(244,509);view(.24,44);
    check(!frogs.visible,'daytime shelter');
+   // The route to the shore can alert a second deer on a new survey
+   // seed. Count only the controlled deer's grass and alarm sequence.
+   feeding.length=0;ground.clear();
    const deer=c.marks.find(a=>a.kind==='deer');
    c.marks=[deer];
    Object.assign(deer,{uid:'nature.deer',x:244,y:480,flight:0,warning:0,alive:true,face:1,
      state:'graze',activity:'forage',phase:0});
    game.animals.update(0);advance(56);
    check(feeding.includes('pluck'),'cropping grass');
+   const alertStart=feeding.length;
    deer.state='alert';advance(14);
-   check(feeding.filter(k=>k==='sniff').length===1,'one alert response');
+   check(feeding.slice(alertStart).filter(k=>k==='sniff').length===1,'one alert response '+JSON.stringify(feeding.slice(alertStart)));
    const beforeDrink=feeding.length;
    deer.state='graze';deer.activity='drink';advance();
    check(feeding.length===beforeDrink,'drinking without grazing sounds');

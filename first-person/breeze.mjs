@@ -1,3 +1,4 @@
+import {droplets as airborneSpray} from './spray.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {marshAir} from './marsh-air.mjs';
 import {reedBirds} from './reed-birds.mjs';
@@ -12,7 +13,7 @@ import {woodpecker} from './woodpecker.mjs';
 import {squirrel} from './squirrel.mjs';
 import {flyway} from './flyway.mjs';
 import {skyState} from './ephemeris.mjs';
-import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,bank,wet,hash,atan2,deck,track,snowy} from './land.mjs';
+import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,bank,wet,hash,atan2,deck,track,snowy} from './land.mjs';
 
 export function breeze(view,game){
  marshAir(view,game);
@@ -31,8 +32,8 @@ export function breeze(view,game){
    ghost.updateMatrix();m.setMatrixAt(m.count,ghost.matrix);m.setColorAt(m.count++,color.setHex(c))
  }
  const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(132),sparks=swarm(33);
- const spray=swarm(256,.63),cloud=swarm(64,.123),rain=swarm(880,.43),snow=swarm(760,.89);
- const swarms=[leaves,dust,cinders,birds,sparks,spray,cloud,rain,snow];
+ const spray=swarm(320,.66),rain=swarm(880,.43),snow=swarm(760,.89);
+ const swarms=[leaves,dust,cinders,birds,sparks,spray,rain,snow];
  const droplets=swarm(36,.64);
  swarms.push(droplets);
  const drip=throughfall(view,game,droplets,cube);
@@ -280,23 +281,7 @@ export function breeze(view,game){
     if(w<.002)continue;
     cube(dust,x,y,z,w,w,w,0xffedac)
   }
-  // Spray rises on short arcs from the foot of each original curtain.
-  for(const f of falls){
-   const front=(f.y+f.h)/8;
-   if(hypot(f.x/8-s.x,front-s.z)>43)continue;
-   for(const [offset,r] of f.veils){
-    const left=(f.x+offset-r)/8;
-    for(let i=0;i<r*2;i++){
-     const q=(i*.697+t*(.87+.28*sin(i)))%1,k=4*q*(1-q),w=.074*(1-q*.59);
-     const x=left+i/8+q*.56*cos(i*11),z=front+.33+q*(1.52+.87*sin(i*9));
-     cube(spray,x,.11+k*(.73+.55*cos(i*3.74)),z,w,w*1.41,w,night?0x8c9fb9:0xfffee3,q,0,i);
-     if(i%4===0){
-      const v=(i*.267+t*.27)%1,l=sin(v*PI);
-      cube(cloud,left+i/8+v,.31+v*.95,front+.49+v*1.36,l*2,l*.67,l,night?0x8396bc:0xe3fbf2,0,v,0)
-     }
-    }
-   }
-  }
+  airborneSpray(s,t,night,cube,spray);
   const lodgeRange=hypot(s.x-house.x,s.z-house.z);
   if(lodgeRange<61)for(let j=0;j<10;j++){
    const q=(t*.17+j/10)%1,w=.26+.79*q;
