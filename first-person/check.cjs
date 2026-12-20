@@ -131,6 +131,7 @@ async function main(){
     assert.deepEqual(errors,[]);return
   }
   if(talk){
+    await require('./field-names-check.cjs')({page,ev,key,step});
     await page.close();
     await require('./talk-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return

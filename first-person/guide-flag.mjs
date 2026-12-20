@@ -155,7 +155,7 @@ export function watchPost(b,x,y,z,post){
 export function cliffGuide(a,waist,head,c,material){
  const rig=waist.parent,staff=rig.getObjectByName('Walking staff');
  const {move,hands}=grip(waist);
- const loop=group(rig,'은경의 지팡이',8,31.933*staff.scale.y,12);
+ const loop=group(staff.parent,'은경의 지팡이',8,31.933*staff.scale.y,12);
  const fly=pennant(loop,material,true);
  const gripPoint=group(hands[0],'은경이 집은 깃털',1.09,.63,3.84);
  const plume=flightFeather({node:gripPoint,material},{x:0,y:0,z:.143},0,1);

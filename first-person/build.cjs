@@ -17,8 +17,17 @@ const fonts=assets(source.match(/@font-face[^\n]*/g).join('\n'));
 const models={name:'figure-rigs',setup(b){
  b.onLoad({filter:/[\\/]art[\\/]hunter[\\/](residents|doyun)\.mjs$/},a=>{
   const villager=a.path.endsWith('residents.mjs');
-  const rig=read(a.path).split(villager?'// Keep the field poses':'const model=companion();')[0]
+  let rig=read(a.path).split(villager?'// Keep the field poses':'const model=companion();')[0]
    .replace("import {miniature} from './field.mjs';",'');
+  // The original two legs are authored together for a sprite. Split at
+  // the existing voxel loop so a planted shoe can stay in world space
+  // while the other one steps around it. The source art stays untouched.
+  if(villager){
+    rig=rig.replace("const feet=vox(rig,'Leather boots');","const soles=group(rig,'Leather boots');")
+     .replace('   feet.b(x,5,-3,', "   const feet=vox(soles,s<0?'Left sole':'Right sole');\n   feet.b(x,5,-3,")
+     .replace(/\r?\n \}\r?\n feet\.build\(\);/,"\n   feet.build();\n }");
+    if(!rig.includes("Left sole")||!rig.includes("feet.build();\n }"))throw Error('Resident footwear changed')
+  }
   return {contents:rig+'\nexport {'+(villager?'resident':'companion,pose')+'};',loader:'js'};
  });
 }};

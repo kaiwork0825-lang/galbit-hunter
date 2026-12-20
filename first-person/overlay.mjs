@@ -1,3 +1,4 @@
+import {nameInView} from './field-names.mjs';
 import {chapterName,direction} from './casebook.mjs';
 import {earLine} from './listen.mjs';
 import {slipState,slip} from './track-slip.mjs';
@@ -93,13 +94,9 @@ export function overlay(p,v,game,ui){
   }else windStrip(p,c,s.yaw,827,70)
  }
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
- if(!c.tutorial)for(const a of Villagers.folks){
-  if(Districts.allowed(c,a.x,a.y)&&Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
- }
- const merchant=world(c.trader);
- if(!c.tutorial&&(seeking||distance(s,merchant)<14))marker(p,v,s,merchant,'상인 태수',2.17);
- if(!seeking&&point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
-  marker(p,v,s,point,goal.label,goal.point.village?2:.56);
+ nameInView(p,v,game,ui,goal,seeking);
+ if(!seeking&&point&&!c.hover&&!goal.point.village&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
+  marker(p,v,s,point,goal.label,.56);
  const section=seeking?'market':c.fieldDone?'finish':c.returning?'return':guided?'story':
    job||Requests.pin(c)?'job':c.frontier.settled?'free':'hunt';
  if(!brief||seeking||c.fieldDone)assignment(p,c,s,goal,point?distance(s,point):null,section,mobile);

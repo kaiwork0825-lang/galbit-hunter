@@ -1,3 +1,4 @@
+import {footing,plantStaff} from './resident-turn.mjs';
 import {fenKeeper} from './fen-keeper.mjs';
 import {mapleGuide} from './maple-guide.mjs';
 import {snowHost} from './snow-host.mjs';
@@ -65,6 +66,8 @@ export function villager(a,c,material){
  if(hat)hat.scale.set(1.009,1.003,1.009);
  const rest=a.person===1?-.8:.4;
  rig.rotation.y=rest;
+ const adjust=c?footing(rig,a,c,rest):null;
+ const plant=staff&&adjust?plantStaff(rig,staff,waist):null;
  const tool=a.zone===0&&a.person===2?ferryKeeper(a,waist,head,c,material):
    a.zone===1&&a.person===2?fishingNet(a,waist,head,c,material):
    a.zone===2&&a.person===1?pineVet(a,waist,head,c,material):
@@ -79,20 +82,22 @@ export function villager(a,c,material){
    if(!talking)speech=null;
    else speech??=now;
    const t=now+a.look*4.73,clock=t%(12+3*a.person);
-   const attention=1-smooth(36,108,d),work=clock<3&&d>48&&!talking;
+   const gaze=adjust?.(now,dt,yaw,d,talking);
+   const attention=gaze?.look??1-smooth(36,108,d),work=clock<3&&d>48&&!talking;
    const voice=talking?(line?.age??now-speech):0;
    const emphasis=line?.activity??(talking?1:0),gesturing=talking&&emphasis>.001;
    const frame=gesturing?(voice*(8.05+.953*a.person))%24:work?36+clock*20/3:24+t*4%12;
-   turn(rig,d<108?yaw:rest,dt);
+   if(!adjust)turn(rig,d<108?yaw:rest,dt);
    sample(gesturing?'talk':work?'work':'idle',now,()=>{
      pose(frame);
      waist.position.y=15+rise+.29*sin(t*1.95)+.043*sin(t*3.9);
-     const glance=clamp(angle(yaw-rig.rotation.y),-.5,.5);
+     const glance=clamp(angle((gaze?.where??yaw)-rig.rotation.y),-.637,.637);
      const nod=talking ? .048*sin(voice*5.2)*sin(voice*2.4)*emphasis : 0;
      head.rotation.y=mix(head.rotation.y,glance-waist.rotation.y+.023*sin(t*2.11),attention);
      head.rotation.x=mix(head.rotation.x,-waist.rotation.x+.012*sin(t*2.4)+nod,attention);
      tool?.pose(now,dt,d,talking,line)
    });
+   plant?.();
    tool?.rig(now,dt,d,talking,wind);
    blink(eyes,t,3.53+a.person*.39);
    const syllable=.5-.5*cos(voice*22+.42*sin(voice*11));
