@@ -11,7 +11,7 @@ export const skies=[
 
 function texture(canvas){
  const t=new T.CanvasTexture(canvas);
- t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.NearestFilter;t.generateMipmaps=false;
+ t.wrapS=T.RepeatWrapping;t.minFilter=t.magFilter=T.LinearFilter;t.generateMipmaps=false;
  return t
 }
 export function panorama(index){

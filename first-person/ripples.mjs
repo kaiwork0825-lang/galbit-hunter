@@ -1,9 +1,11 @@
 import {T} from '../art/hunter/voxel.mjs';
 import {bank,abs,round,clamp} from './land.mjs';
+import {shoals,streamBed} from './shoals.mjs';
 
 export function ripples(uniforms){
  uniforms.wakes={value:Array.from({length:4},()=>new T.Vector3(0,0,-100))};
  uniforms.rainfall={value:0};
+ const swim=shoals(uniforms);
  // Match the centres of the half-metre terrain cells. Reuse the overlapping
  // part of the window, so a walk only samples the newly exposed banks.
  const n=96,half=(n-1)*.5,center=new T.Vector2(1e4,1e4);
@@ -11,9 +13,11 @@ export function ripples(uniforms){
  let next=new Uint8Array(n*n),previous=-1;
  bed.minFilter=bed.magFilter=T.LinearFilter;
  uniforms.bedDepth={value:bed};uniforms.bedCenter={value:center};
- return ({x,z},t)=>{
+ return (eye,t)=>{
+  const {x,z}=eye;
   if(t<previous)for(const wake of uniforms.wakes.value)wake.z=-100;
   previous=t;
+  swim(eye,t);
   if(abs(x-center.x)<6&&abs(z-center.y)<6)return;
   const cx=round(x*2)*.5,cz=round(z*2)*.5;
   const dx=(cx-center.x)*2,dz=(cz-center.y)*2,old=bed.image.data;
@@ -27,9 +31,11 @@ export function ripples(uniforms){
 }
 export const waterSurface=`
  uniform sampler2D reflection,bedDepth;
- uniform vec2 viewport,bedCenter;
+ uniform vec2 bedCenter;
+ uniform mat4 toMirror;
  uniform vec3 wakes[4];
  uniform float rainfall;
+ ${streamBed}
 
  // A bright rim, the darker trough following it, then a weaker second
  // ring. The horizontal slope bends the reflected image along the radius.
@@ -72,7 +78,14 @@ export const waterSurface=`
  void main(){
    vec3 d=world-cameraPosition;float range=length(d);
    vec3 ray=d/range;vec2 a=world.xz;
-   vec2 uv=vec2(gl_FragCoord.x/viewport.x,1.-gl_FragCoord.y/viewport.y);
+   // When a small head turn reuses the last reflection, keep it anchored
+   // to the water instead of letting it jump at the next mirror refresh.
+   vec4 projected=toMirror*vec4(world,1.);
+   vec2 uv=.5+.5*projected.xy/max(.001,projected.w);
+   // A distant pixel covers many wave crests. Gradually exchange those
+   // unresolved facets for the slower wind bands instead of white noise.
+   vec2 span=fwidth(a);
+   float detail=1.-smoothstep(.036,.185,max(span.x,span.y));
    // Use the same travelling gust as the reeds. Keep the long facets of
    // sun on the lake visible between runs of short, wind-blown ripples.
    float front=a.x*.63+a.y*.21-clock*1.33-drift*.94;
@@ -83,6 +96,9 @@ export const waterSurface=`
    float w2=rand(floor(a*vec2(3.7,13.)-vec2(1.3,-.62)*flow));
    float r=sin(a.y*34.+sin(a.x*3.-flow)+clock*2.)*.36+sin(a.y*18.+a.x*1.6+clock*2.7)*.32+(w-.5)*.58;
    r+=breeze*(.27*sin(a.x*12.+a.y*3.7-flow*8.)+.34*(w2-.5));
+   r=mix(.16*sin(a.y*1.57+a.x*.91+flow*1.6)+.12*gust,r,detail);
+   w=mix(.46+.12*gust,w,detail);
+   w2=mix(.5,w2,detail);
    vec3 swell=vec3(0.);
    if(range<17.){
      // The front of a wake breaks up against the fine waves already there.
@@ -104,6 +120,7 @@ export const waterSurface=`
    samplePos+=vec2(.014*slope.x,.021*slope.z+.009*swell.z);
    vec3 refl=texture2D(reflection,clamp(samplePos,vec2(.004),vec2(.996))).rgb;
    float fresnel=pow(1.-abs(ray.y),2.3);
+   float openSky=1.-shadowAt(world);
    vec3 pond=mix(vec3(.22,.43,.46),vec3(.46,.65,.62),.6+w*.18+r*.13)*skyColor;
    if(range<16.){
      float depth=texture2D(bedDepth,.5+(a-bedCenter)/48.).r;
@@ -113,17 +130,26 @@ export const waterSurface=`
      float cobble=rand(floor(bottom*vec2(5.,6.)));
      vec3 bed=mix(vec3(.48,.69,.61),vec3(.29,.62,.61),smoothstep(.0,.66,depth));
      bed*=.91+floor(sand*4.)*.032+step(.86,cobble)*.15-step(.94,sand)*.12;
+     float daylight=beam*openSky*(1.-night)*(1.-weather.x)*(1.-rainfall);
+     if(range<8.&&daylight>.02&&shallow>.01){
+       float sunlit=daylight*(1.-smoothstep(4.,8.,range))*smoothstep(.03,.24,depth);
+       bed+=vec3(.25,.21,.12)*sunlit*caustics(bottom,flow);
+     }
      pond=mix(pond,bed*skyColor,shallow*(.77-.53*fresnel));
+     if(range<6.5&&depth<.98){
+       float clearWater=smoothstep(.025,.16,depth)*(1.-smoothstep(.68,.98,depth))*
+         smoothstep(.16,.56,-ray.y)*(1.-smoothstep(4.1,6.5,range))*(1.-.85*rainfall)*(1.-.84*night);
+       if(clearWater>.035)pond=minnows(pond,a+ray.xz*.11+.025*swell.xy+vec2(r,w2-.5)*.009,daylight,clearWater);
+     }
    }
 
    float light=dot(ray.xz/max(.001,length(ray.xz)),normalize(sun.xz));
-   float openSky=1.-shadowAt(world);
    vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
    float path=beam*openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
-   color+=mix(vec3(1.,.75,.39),vec3(.56,.63,.88),night)*(1.-night*.44)*path*(.31+step(.58,w+r*.26)*.16);
-   float shine=openSky*step(.93-path*.4,w+.13*r)*step(.44,w2+.45*r);
+   color+=mix(vec3(1.,.75,.39),vec3(.56,.63,.88),night)*(1.-night*.44)*path*(.31+smoothstep(.46,.73,w+r*.26)*.14);
+   float shine=detail*openSky*smoothstep(.86,1.05,w+.13*r+path*.34)*smoothstep(.32,.59,w2+.45*r);
    vec3 sparkle=mix(vec3(1.,.93,.61),vec3(.77,.83,1.),night);
-   color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.43+.36*path)*(1.-night*.46));
+   color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.31+.35*path)*(1.-night*.46));
    color+=skyColor*vec3(.42,.45,.4)*clamp(swell.z,-.42,1.)*(.59+.31*openSky);
    gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;

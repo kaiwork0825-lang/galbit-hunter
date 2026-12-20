@@ -4,11 +4,30 @@ import {T,V} from '../art/hunter/voxel.mjs';
 export const bend=`
  attribute float wind;
  uniform float clock,drift;
- uniform vec3 observer;
+ uniform vec3 walker;
+ uniform vec3 brushed[5];
  uniform vec4 weather;
+ uniform vec3 wakes[4];
  vec3 displaced(){
    vec3 world=(modelMatrix*vec4(position,1.)).xyz;
-   if(wind>0.){
+   // Negative weights mark floating plants. Pads, petals and centres
+   // ride the same disturbance that makes the rings in the water pass.
+   if(wind<0.){
+     float phase=world.x*.63+world.z*.21-clock*1.33-drift*.94;
+     float lift=.009*sin(phase*1.4)+.004*cos(world.z*2.3+clock*2.2);
+     world.xz+=vec2(.026*cos(phase),.011*sin(phase));
+     for(int i=0;i<4;i++){
+       float age=(clock-wakes[i].z)/1.72;
+       if(age<0.||age>=1.)continue;
+       vec2 d=world.xz-wakes[i].xy;
+       float radius=length(d);
+       float delta=age*1.61-radius;
+       float push=smoothstep(-.12,.03,delta)*(1.-smoothstep(.03,.68,delta))*(1.-age);
+       world.xz+=d/max(.1,radius)*push*.083;
+       lift+=.048*cos(delta*11.)*push;
+     }
+     world.y+=max(-.014,lift);
+   }else if(wind>0.){
      // A broad gust travels down the meadow. Shorter eddies give each
      // clump its own phase. Stem, seed head and shadow use the same field.
      float sweep=world.x*.63+world.z*.21-clock*1.33-drift*.94;
@@ -17,14 +36,25 @@ export const bend=`
      float flutter=sin(world.x*2.34+world.z*1.49-clock*3.64);
      vec2 flow=vec2(-.29+.25*front+.88*gust+.16*flutter,.21*cos(sweep*.72)+.14*flutter);
      flow+=weather.z*vec2(.76+1.34*gust,.21+.15*front);
-     // Flexible stems part at the hunter's knees. Leave rigid blocks,
-     // roots and branches above the observer alone.
-     vec2 away=world.xz-observer.xz;
+     // Bend at the hunter's knees even when the camera leaves the hunter.
+     // A few strokes stay depressed for a moment and then rebound.
+     vec2 away=world.xz-walker.xz;
      float radius=dot(away,away);
-     if(radius<.72&&world.y<observer.y+.12){
+     if(radius<12.25&&world.y<walker.y+1.69){
        float part=1.-smoothstep(.015,.72,radius);
        flow+=away*inversesqrt(radius+.02)*part*2.7;
-       world.y-=wind*part*.83;
+       float bent=0.;
+       vec2 push=vec2(0.);
+       for(int i=0;i<5;i++){
+         float age=clock-brushed[i].z;
+         if(age>=0.&&age<1.36){
+           vec2 gap=world.xz-brushed[i].xy;
+           float contact=(1.-smoothstep(.02,.48,dot(gap,gap)))*(1.-smoothstep(.06,1.36,age));
+           if(contact>bent){bent=contact;push=gap;}
+         }
+       }
+       flow+=push*inversesqrt(.03+dot(push,push))*1.43*bent*(1.-part);
+       world.y-=wind*(part*.83+bent*1.57*(1.-part));
      }
      world.xz+=wind*flow;
      world.y-=wind*.115*dot(flow,flow);
@@ -86,6 +116,7 @@ const diffuse=`
 const combine=depth+`
  varying vec2 coord;
  uniform sampler2D source,blur,terrain;
+ uniform vec2 texel;
  uniform vec3 sun;
  uniform mat3 eye;
  uniform vec2 windowSize,planes;
@@ -108,7 +139,7 @@ const combine=depth+`
    vec3 origin=(sunMatrix*vec4(observer,1.)).xyz*.5+.5;
    vec3 march=(sunMatrix*vec4(ray,0.)).xyz*.5*range/float(samples);
    // Fixed screen-door sampling keeps the grain still on the pixel grid.
-   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+   float jitter=.27+.46*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
    vec3 p=origin+march*(.20+.6*jitter);
    float lit=0.;
    for(int i=0;i<samples;i++){
@@ -139,8 +170,25 @@ const combine=depth+`
    }
    return power*pow(forward,5.)*(.67*(1.-exp(-range*.10))*amount*amount+1.22*shafts);
  }
+ // Only temper isolated high-contrast pixels. Continuous edges, stars,
+ // pixel art and text keep their outlines. No previous-frame blending.
+ float luma(vec3 c){return dot(c,vec3(.26,.62,.12));}
+ vec3 settle(vec3 c){
+   if(texture2D(terrain,coord).r>=.99998)return c;
+   vec3 a=texture2D(source,coord+vec2(texel.x,0.)).rgb;
+   vec3 b=texture2D(source,coord-vec2(texel.x,0.)).rgb;
+   vec3 d=texture2D(source,coord+vec2(0.,texel.y)).rgb;
+   vec3 e=texture2D(source,coord-vec2(0.,texel.y)).rgb;
+   vec3 average=(a+b+d+e)*.25;
+   float edge=abs(luma(a-b))+abs(luma(d-e));
+   float outlier=abs(luma(c-average))-.33*edge;
+   // A reed may be only one pixel wide but continue along the other axis.
+   float across=abs(luma(c-a))+abs(luma(c-b));
+   float along=abs(luma(c-d))+abs(luma(c-e));
+   return mix(c,average,.32*smoothstep(.054,.25,outlier)*smoothstep(.028,.15,min(across,along)));
+ }
  void main(){
-   vec3 c=texture2D(source,coord).rgb;
+   vec3 c=settle(texture2D(source,coord).rgb);
    vec3 bloom=texture2D(blur,coord).rgb;
    vec3 warmth=vec3(1.,.76,.36);
    float rays=scatter();
@@ -158,22 +206,26 @@ export function sunlight(gpu,scene,eye,u){
  const light=new T.OrthographicCamera(-32,32,18,-18,.1,128);
  light.layers.set(1);
  const map=target(1024,576),screenColor=target(640,360);
+ // Resolve subpixel coverage before extracting bloom. The colour grid
+ // stays at the chosen dot size while thin twigs can cover part of a dot.
+ const coverage=Math.min(4,gpu.capabilities.maxSamples);
  const glow=new T.WebGLRenderTarget(160,90,{depthBuffer:false}),temp=glow.clone();
  const axisX=V(),axisY=V(),pos=V();
  const common={
    sunDepth:{value:map.depthTexture},sunMatrix:{value:new T.Matrix4()},
+   walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
    observer:{value:eye.position},strength:{value:1},pixel:{value:new T.Vector2()}
  };
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
-  uniforms:{clock:u.clock,weather:u.weather,observer:common.observer,drift:u.drift},side:T.DoubleSide,colorWrite:false,
+  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,brushed:u.brushed,drift:u.drift,wakes:u.wakes},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'
  });
  caster.defaultAttributeValues.wind=[0];
  const composite={
    ...common,eye:u.eye,windowSize:u.windowSize,sun:u.sun,weather:u.weather,night:u.night,
-   planes:{value:new T.Vector2(eye.near,eye.far)},samples:{value:16},
+   planes:{value:new T.Vector2(eye.near,eye.far)},samples:{value:16},texel:{value:new T.Vector2()},
    source:{value:screenColor.texture},blur:{value:glow.texture},terrain:{value:screenColor.depthTexture}
  };
  function pass(fragmentShader,uniforms){
@@ -188,7 +240,9 @@ export function sunlight(gpu,scene,eye,u){
  function resize(w,h,index){
    const res=[640,1024,1536][index];
    map.setSize(res,res*9/16);common.pixel.value.set(1/res,1/map.height);
+   screenColor.samples=index===0?0:coverage;
    screenColor.setSize(w,h);
+   composite.texel.value.set(1/w,1/h);
    glow.setSize(w/4,h/4);temp.setSize(w/4,h/4);
    extract.uniforms.offset.value.set(1/w,1/h);
    across.uniforms.offset.value.set(1.6/glow.width,0);

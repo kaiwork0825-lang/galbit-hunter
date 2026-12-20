@@ -1,0 +1,186 @@
+import {T} from '../art/hunter/voxel.mjs';
+import {PI,tau,cos,sin,hypot,atan2,angle,mix,hash,floor,round,min,max,clamp,smooth,damp,
+  height,bank,track,blocked,protectedSite,bridges,bridgeY,snowy} from './land.mjs';
+
+// Use the actual post tops in marsh.mjs. A few birds like the clearing
+// over the water, especially at the first crossing from the parking area.
+function bridgeFlocks(){
+ const groups=[];
+ for(const b of bridges){
+  const seed=hash(b.x,b.y);
+  if((b!==bridges[0]&&seed<.69)||snowy(Land.region(b.x,b.y),b.x/8,b.y/8))continue;
+  const length=b.length/8,n=max(2,round((length-.6)/2.8)),birds=[];
+  const side=b===bridges[0]||seed>.85?1:-1;
+  for(const [post,rail] of [[1,side],[2,side],[2,-side]]){
+   const d=.3+post*(length-.6)/n,w=rail*(b.r-1)/8;
+   birds.push({x:b.x/8+b.dx*d-b.dy*w,z:b.y/8+b.dy*d+b.dx*w,
+     y:bridgeY+(post===n?.791:.755),yaw:atan2(-b.dy*rail,b.dx*rail),perched:true})
+  }
+  groups.push(flock(birds,seed))
+ }
+ return groups
+}
+
+function flock(birds,seed){
+ for(let i=0;i<birds.length;i++){
+   const b=birds[i];
+   b.phase=hash(round(b.x*8),round(b.z*8))*tau;
+   b.yaw??=b.phase;
+   b.facing=b.yaw;
+   b.lag=i*.105+.045*sin(b.phase)+.045
+ }
+ return {birds,seed,x:birds[0].x,z:birds[0].z,travel:0,away:false,heading:0}
+}
+
+// Sample one patch per cell on entering it. Hops stay on the same level
+// half-metre tile, clear of trunks, investigation sites, and the bridges.
+function foragers(i,j){
+ const seed=hash(i+571,j);
+ if(seed<.49)return;
+ const birds=[];
+ for(let k=0;k<16&&birds.length<3;k++){
+   const root=birds[0];
+   const x0=root?root.x:i*19+9.5,z0=root?root.z:j*19+9.5;
+   const span=root?3.3:14;
+   const x=floor((x0+span*(hash(i+17*k,j+24)-.5))*2)*.5+.25;
+   const z=floor((z0+span*(hash(j-13*k,i+38)-.5))*2)*.5+.25;
+   const edge=bank(x,z);
+   if(edge<.62||edge>3.9||track(x,z)>1.55||protectedSite(x,z)||blocked(x,z)||
+      snowy(Land.region(x*8,z*8),x,z)||birds.some(b=>hypot(b.x-x,b.z-z)<.66))continue;
+   birds.push({x,z,y:height(x,z)})
+ }
+ if(birds.length>1)return flock(birds,seed)
+}
+
+// One instanced draw, including the articulated wings. These small
+// passers-by never enter the hunt's target, evidence or collision lists.
+export function reedBirds(view,game){
+ const {s,c}=game,rails=bridgeFlocks();
+ let patches=new Map();
+ const parts=27;
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts*18);
+ mesh.name='갈대숲 멧새';mesh.frustumCulled=false;mesh.count=0;
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);view.scene.add(mesh);
+ const pose=new T.Object3D(),colour=new T.Color();
+ const body=new T.Matrix4(),joint=new T.Matrix4();
+ function transform(x,y,z,w,h,d,pitch,yaw,roll){
+   pose.position.set(x,y,z);pose.rotation.set(pitch,yaw,roll,'YXZ');
+   pose.scale.set(w,h,d);pose.updateMatrix()
+ }
+ function part(x,y,z,pitch=0,yaw=0,roll=0){
+   transform(x,y,z,1,1,1,pitch,yaw,roll);joint.multiplyMatrices(body,pose.matrix)
+ }
+ function box(x,y,z,w,h,d,col,pitch=0,yaw=0,roll=0){
+   transform(x,y,z,w,h,d,pitch,yaw,roll);pose.matrix.premultiply(joint);
+   mesh.setMatrixAt(mesh.count,pose.matrix);mesh.setColorAt(mesh.count++,colour.setHex(col))
+ }
+ function paint(b,x,y,z,k,t,fly,banking,climb){
+   const p=b.phase,u=(t*(.31+.05*sin(p))+p)%1;
+   const hop=sin(PI*clamp((u-.35)/.074))*(1-fly);
+   const peck=sin(PI*clamp((u-.64)/.11))*(1-fly);
+   const stroke=t*(43+4*cos(p))+p,beat=sin(stroke);
+   const roll=banking*fly,bob=hop*(b.perched?.031:.092)+.002*sin(t*4+p);
+   const stride=(b.perched?.018:.095)*hop;
+   transform(x+stride*sin(b.facing),y+bob*k,z+stride*cos(b.facing),k,k,k,0,b.facing,0);
+   body.copy(pose.matrix);
+   const wing=b.phase<3.8?0x835033:0x74543f,dark=0x3c2c2b;
+   if(fly<.94){
+     part(0,0,0);
+     for(const sign of [-1,1]){
+       box(sign*.021,.028+.026*fly,0,.009,.052,.009,0x73402a);
+       box(sign*.021,.005+.052*fly,.007,.013,.01,.036,0x8a5135)
+     }
+   }
+   // The body rises between downstrokes. Pivot the neck separately to
+   // get a short, quick peck and a longer look around before each hop.
+   part(0,.095+.014*fly*beat,0,.49*peck-.16*(1-fly)-climb*fly,0,roll);
+   body.copy(joint);
+   box(0,0,0,.095,.081,.134,0xb17b47);
+   box(0,-.026,.019,.083,.047,.106,0xf1d194);
+   box(0,.027,-.017,.086,.041,.108,wing);
+   box(0,.008,-.092,.056+.028*fly,.019,.109,dark,.18+.15*sin(t*5+p));
+   box(0,.021,-.083,.043,.012,.096,wing,.18);
+   const look=(smooth(-.22,.2,sin(t*2.1+p))-.5)*1.46*(1-fly);
+   part(0,.046-.031*peck,.053+.018*peck,.64*peck+.26*fly,look);
+   box(0,0,0,.077,.068,.075,0xe8cc9d);
+   box(0,.025,-.004,.079,.032,.077,0x99461f);
+   box(0,-.021,.035,.035,.032,.014,dark);
+   box(0,.003,.052,.028,.019,.034,0x362b29);
+   for(const sign of [-1,1]){
+     box(sign*.039,.004,.003,.008,.015,.063,dark);
+     box(sign*.043,.007,.021,.009,.017,.016,0x150f18);
+     box(sign*.039,-.011,-.007,.008,.014,.023,0x664331)
+   }
+   for(const sign of [-1,1]){
+     // Sweep folded primaries backwards against the flank. At full
+     // extension the wrist trails the shoulder by a fraction of a stroke.
+     const flap=.89*beat+.19,span=sign*fly;
+     part(sign*.041,.017,.022,0,sign*1.48*(1-fly),span*flap);
+     box(sign*.043,0,0,.095,.052-.036*fly,.029+.048*fly,wing);
+     box(sign*.061,.017-.006*fly,0,.017,.01,.034+.039*fly,0xf7d996);
+     const tip=span*(.36*cos(stroke)-.32);
+     box(sign*(.088+.041*cos(tip)),sign*.041*sin(tip),-.011,.088,.017,.055,dark,0,0,tip);
+     box(sign*(.088+.037*cos(tip))-.011*sin(tip),sign*.037*sin(tip)+.011*cos(tip),
+       -.018,.074,.009,.016,0xc48c51,0,0,tip)
+   }
+ }
+ let prevX,prevZ,last=-1,shots=0,quiet=-1,cell;
+ function update(f,t,dt,shot,light){
+   if(hypot(f.x-s.x,f.z-s.z)>31)return;
+   let range=Infinity;
+   for(const b of f.birds)range=min(range,hypot(s.x-b.x,s.z-b.z));
+   const flush=shot&&range<23||range<(s.track||s.crouch?1.15:3.35+s.run*2.35);
+   if(flush&&light>.2){
+     f.until=t+9+f.seed*9;
+     if(!f.away){
+       if(f.travel===0)f.heading=atan2(f.x-s.x,f.z-s.z);
+       if(f.travel<.4&&range<9&&t>=quiet&&!c.awaitDeparture&&!c.journey.busy){
+         game.sound('wings');quiet=t+3
+       }
+       f.away=true
+     }
+   }else if(f.away&&t>f.until&&range>(s.track||s.crouch?2.4:4.7))f.away=false;
+   f.travel=clamp(f.travel+(f.away?dt:-dt*.82),0,3.72);
+   if(!light||f.travel>=3.72)return;
+   for(const b of f.birds){
+     const u=clamp((f.travel-b.lag)/3.4),fly=smooth(0,.053,u);
+     const turn=f.heading+.29*sin(b.phase)+.27*sin(4*u+b.phase);
+     const flight=18*u*(.75+.25*smooth(0,.29,u));
+     const x=b.x+flight*sin(turn);
+     const z=b.z+flight*cos(turn);
+     const y=b.y+4.2*(1-(1-u)**4)+u*(1.6+sin(b.phase))+fly*.32*sin(8*u+b.phase);
+     const d=hypot(x-view.eye.position.x,y-view.eye.position.y,z-view.eye.position.z);
+     const k=light*smooth(24,15,d)*smooth(.44,1.2,d)*smooth(1,.67,u)*(1+.075*cos(b.phase));
+     if(k<.012||mesh.count+parts>mesh.instanceMatrix.count)continue;
+     const rest=b.yaw+.38*sin(t*1.4+b.phase);
+     const yaw=rest+angle(turn+(f.away?0:PI)-rest)*fly;
+     b.facing+=angle(yaw-b.facing)*damp(0,1,16,dt);
+     paint(b,x,y,z,k,t,fly,-.32*cos(4*u+b.phase),f.away?.13+.51*(1-u)**8:-.06)
+   }
+ }
+ return (weather,darkness)=>{
+   const t=s.time,reset=t<last||last<0||hypot(s.x-prevX,s.z-prevZ)>8;
+   const dt=reset?0:t-last,shot=!reset&&s.shots>shots;
+   if(reset){
+     patches.clear();cell=null;quiet=t+.16;
+     for(const f of rails){f.travel=0;f.away=false}
+   }
+   last=t;shots=s.shots;prevX=s.x;prevZ=s.z;
+   const x=floor(s.x/19),z=floor(s.z/19);
+   if(cell!==x*4096+z){
+     cell=x*4096+z;
+     const near=new Map();
+     for(let i=x-2;i<=x+2;i++)for(let j=z-2;j<=z+2;j++){
+       const id=i*4096+j;
+       near.set(id,patches.has(id)?patches.get(id):foragers(i,j))
+     }
+     patches=near
+   }
+   const light=smooth(.68,.19,darkness)*smooth(.58,.1,weather.rain+weather.snow);
+   mesh.count=0;
+   for(const f of rails)update(f,t,dt,shot,light);
+   for(const f of patches.values())if(f)update(f,t,dt,shot,light);
+   mesh.visible=mesh.count>0;
+   if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+ }
+}

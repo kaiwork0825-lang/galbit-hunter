@@ -12,6 +12,35 @@ const leafFall=[
 const marshLeaf=palette('457046 568348 729743 91ab49 a2ad4b');
 const rush=palette('516c38 668437 859346 a1aa42 c5b751');
 const caps=palette('973726 b84c22 c15c23 d88330');
+const plumes=palette('ddae68 f2cf92 fae6be ffe2ac e0be88');
+
+// Seed heads stand in loose, wind-swept stands of common reed. Split
+// each plume into a stem, an arching spine and several fine sprays.
+function reedBed(g,x,z,r){
+ const tilt=.35+r()*.28;
+ for(let i=0;i<7;i++){
+  const a=2.4*i+r()*.35,u=x+cos(a)*i*.15,v=z+sin(a)*i*.15;
+  const b=bank(u,v);
+  if(b<-.7||b>1.28||track(u,v)<1.6||protectedSite(u,v))continue;
+  const y=height(u,v)-.04,h=.63+r()*.65;
+  const dx=h*(.03+cos(a)*.17),dz=h*.16*sin(a),wind=.067*h;
+  g.blade(u,y,v,.032,h,a,dx,dz,0xaa883e,wind,GRASS,.62);
+  for(const j of [-1,1]){
+   const k=.27+.19*r(),d=a+j*.6;
+   g.blade(u+k*dx,y+h*k,v+k*dz,.058,.24+r()*.2,d+PI/2,
+     .32*cos(d),.32*sin(d),j<0?0xbca04a:0x8e893c,wind+.027,GRASS,.035,k*wind)
+  }
+  const angle=tilt+.27*cos(a),w=.17+.15*r(),tx=w*cos(angle),tz=w*sin(angle);
+  const top=.23+r()*.16,base=y+h,col=choose(plumes,r()),end=wind+.066;
+  g.blade(u+dx,base,v+dz,.046,top,angle+PI/2,tx,tz,col,end,GRASS,.2,wind);
+  for(let j=0;j<5;j++){
+   const f=j*.16,d=angle+1.97*j+.5;
+   g.blade(u+dx+tx*f,base+top*f,v+dz+tz*f,.054,.12*(1-f)+.055,
+     d+.5,.14*cos(angle)+.068*cos(d),.14*sin(angle)+.068*sin(d),
+     tint(col,.95+.16*r()),end+.014*f,GRASS,.18,wind+(end-wind)*f)
+  }
+ }
+}
 
 // Twig and paired leaves for the outermost shoots of a low bush.
 export function sprig(g,x,y,z,a,h,c,fruit){
@@ -124,18 +153,18 @@ export function understory(g,plot,r,left,north,size){
    const w=(.27+r()*.15)*(1-i*.09),y=.019+.002*i,c=pick(marshLeaf);
    // A notch on the open side of each pad and scattered duckweed.
    g.local(u,y,v,a);
-   g.cap(-w*.15,0,0,w*.64,w*.91,c,GRASS);
-   g.cap(w*.31,.001,-w*.18,w*.31,w*.26,c,GRASS);
-   g.cap(w*.31,.001,w*.18,w*.31,w*.26,c,GRASS);
-   g.cap(-w*.12,.002,0,w*.56,w*.084,tint(c,1.25),GRASS);
-   g.cap(w*.56,0,w*.55,w*.18,w*.18,tint(c,1.13),GRASS);
+   g.cap(-w*.15,0,0,w*.64,w*.91,c,GRASS,-1);
+   g.cap(w*.31,.001,-w*.18,w*.31,w*.26,c,GRASS,-1);
+   g.cap(w*.31,.001,w*.18,w*.31,w*.26,c,GRASS,-1);
+   g.cap(-w*.12,.002,0,w*.56,w*.084,tint(c,1.25),GRASS,-1);
+   g.cap(w*.56,0,w*.55,w*.18,w*.18,tint(c,1.13),GRASS,-1);
    g.reset();
    if(i||r()>.46)continue;
    for(let j=0;j<8;j++){
     const a=j*2.4,l=j%2?.104:.064;
-    g.blade(u,y,v,.058,.165-l,a+PI*.5,l*cos(a),l*sin(a),j%2?0xffefd0:0xffc6ae,.005,GRASS,.56);
+    g.blade(u,y,v,.058,.165-l,a+PI*.5,l*cos(a),l*sin(a),j%2?0xffefd0:0xffc6ae,-1,GRASS,.56,-1);
    }
-   g.brick(u,y,v,.078,.087,.078,0xffc52e,GRASS);
+   g.brick(u,y,v,.078,.087,.078,0xffc52e,GRASS,false,-1);
   }
  }
  // Favour loose colonies on one stretch of a bank and quiet gaps on the
@@ -178,5 +207,11 @@ export function understory(g,plot,r,left,north,size){
    if(!j&&pine){fern(u,y,v,.53);continue}
    for(let k=0;k<6;k++)sprig(g,u,y-.015,v,k*2.4+a,.12+.21*r(),tint(c,.83+r()*.35),false);
   }
+ }
+ // Place these last to preserve the random stream for existing plants.
+ for(let i=0;i<90;i++){
+  const x=left+size*r(),z=north+size*r(),b=bank(x,z);
+  if(b<-.48||b>1||noise(x*.19,z*.19+71)<.46||track(x,z)<1.6)continue;
+  if(!snowy(Land.region(x*8,z*8),x,z)&&!protectedSite(x,z))reedBed(g,x,z,r)
  }
 }

@@ -1,7 +1,12 @@
 import {T} from '../art/hunter/voxel.mjs';
+import {marshAir} from './marsh-air.mjs';
+import {reedBirds} from './reed-birds.mjs';
+import {skyState} from './ephemeris.mjs';
 import {cos,sin,PI,tau,max,hypot,rng,smooth,floor,house,height,falls,track,bank,wet,hash,atan2} from './land.mjs';
 
 export function breeze(view,game){
+ marshAir(view,game);
+ const flock=reedBirds(view,game);
  const {s}=game,random=rng(81717),scene=view.scene;
  const ghost=new T.Object3D(),color=new T.Color(),box=new T.BoxGeometry(1,1,1);
 
@@ -63,6 +68,19 @@ export function breeze(view,game){
  }
  const wakes=view.uniforms.wakes.value;
  let last=null,seen=0,foot=null,hand=null,nextWake=0;
+ const brushed=view.uniforms.brushed.value;
+ let bx,bz,stroke=0;
+ function brushGrass(t){
+   view.uniforms.walker.value.set(s.x,s.y,s.z);
+   const distance=hypot(s.x-bx,s.z-bz);
+   if(bx===undefined||distance>2||t<last){
+     bx=s.x;bz=s.z;
+     for(const p of brushed)p.z=-10
+   }else if(distance>.43){
+     brushed[stroke].set(bx,bz,t);stroke=(stroke+1)%brushed.length;
+     bx=s.x;bz=s.z
+   }
+ }
  function touchWater(x,z,time){
    wakes[nextWake].set(x,z,time);nextWake=(nextWake+1)%wakes.length
  }
@@ -101,11 +119,13 @@ export function breeze(view,game){
  }
  function update(weather){
   const t=s.time;
+   brushGrass(t);
   if(last!==null&&t<last){seen=0}
   last=t;
   const night=view.mode===2;
   for(const m of swarms)m.count=0;
-  if(weather){precipitation(weather,night);skimmers(t,weather)}
+  const darkness=skyState(game.c).night;
+  if(weather){precipitation(weather,night);skimmers(t,weather);flock(weather,darkness)}
   surface(t);
   for(const a of flakes){
    if(weather&&a.speed<weather.snow)continue;
@@ -124,13 +144,14 @@ export function breeze(view,game){
    const c=night?0x948672:a.col;
    cube(leaves,x,y,z,w,w*.61,w*.135,c,spin*.71,spin*.93,1.1*sin(spin))
   }
-  for(const a of seeds){
+  const pollen=(1-smooth(.3,.72,darkness))*(1-smooth(.08,.5,weather.rain+weather.snow));
+  if(pollen>.01)for(const a of seeds){
     const x=wrap(a.x,s.x,57)+.77*cos(.75*t+a.seed),z=wrap(a.z,s.z,51)+.56*sin(t*.79+a.seed);
     if((x-s.x)**2+(z-s.z)**2>17**2)continue;
-    const y=max(0,height(x,z))+a.y*(night?.37:1)+.221*cos(a.seed*.333+.64*t)+.41;
-    const w=(night?.044:.024)*smooth(-.54,.84,sin(t*1.73+a.seed))*smooth(.64,2.02,hypot(x-s.x,z-s.z));
+    const y=max(0,height(x,z))+a.y+.221*cos(a.seed*.333+.64*t)+.41;
+    const w=.024*pollen*smooth(-.54,.84,sin(t*1.73+a.seed))*smooth(.64,2.02,hypot(x-s.x,z-s.z));
     if(w<.002)continue;
-    cube(dust,x,y,z,w,w,w,night?0xffef7a:0xffedac)
+    cube(dust,x,y,z,w,w,w,0xffedac)
   }
   // Spray rises on short arcs from the foot of each original curtain.
   for(const f of falls){

@@ -89,17 +89,20 @@ const frag=air+shadowing+`
   else if(ground)direct=.72;
   else if(blade)direct=.78;
   vec3 base=paint;
+  vec3 footprint=fwidth(world);
+  float span=max(max(footprint.x,footprint.z),footprint.y);
+  float grain=1.-smoothstep(.048,.22,span);
   if(ground&&range<48.){
     float s=rand(floor(world.xz*11.));
     float salt=rand(floor(world.xz*5.));
-    base*=.95+floor(s*4.)*.026+step(.93,salt)*.065;
-    if(s>.981)base+=vec3(.065,.055,.025);
+    base*=mix(1.,.962+floor(s*4.)*.021+step(.93,salt)*.05,grain);
+    if(s>.981)base+=vec3(.053,.045,.021)*grain;
     base*=1.-.21*dampness.x;
     base=mix(base,vec3(.85,.88,.82),dampness.y*(.22+.7*step(.69,salt)));
   }
   if(leaf&&range<38.){
     float s=rand(floor((world.xz+world.y*vec2(.7,1.1))*6.));
-    base*=.95+step(.84,s)*.095+step(.977,s)*.07;
+    base*=mix(.97,.95+step(.84,s)*.086+step(.977,s)*.05,grain);
   }
   float darkness=shadowAt(world);
   mask=mix(mask,1.,.65*strength*(1.-smoothstep(18.,30.,range)));
@@ -112,6 +115,19 @@ const frag=air+shadowing+`
   vec3 env=mix(vec3(.60,.64,.76),vec3(1.),mask);
   if(k>4.5)env=mix(env,vec3(1.),.42);
   vec3 color=base*light*env;
+  // Low, backlit seed heads transmit the colour of the sun. Small
+  // highlights catch on dew as each blade turns in and out of the light.
+  if((blade||leaf)&&range<22.&&night<.5){
+    float sunward=max(0.,-dot(normalize(toEye),sun));
+    float rim=sunward*sunward*sunward*beam*(1.-darkness)*(1.-weather.x);
+    float warm=blade?.31:.14;
+    color+=vec3(1.,.73,.29)*rim*warm*mask*(.25+base.r)*(1.-.81*color);
+    if(blade&&range<8.5&&dew+dampness.x>.08){
+      float bead=rand(floor((world.xz+world.y*vec2(.23,.47))*16.));
+      float fleck=smoothstep(.994,.9999,bead)*(1.-smoothstep(.022,.069,span));
+      color+=vec3(.31,.38,.43)*fleck*rim*min(1.,dew+dampness.x);
+    }
+  }
   if(stove.w>0.&&range<2.5){
     vec2 delta=world.xz-stove.xy;
     float r=length(delta);
@@ -155,11 +171,12 @@ const frag=air+shadowing+`
 const waterFrag=air+shadowing+waterSurface;
 const color=n=>V((n>>16)/255,((n>>8)&255)/255,(n&255)/255);
 export function renderer(canvas){
- const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:false,stencil:false});
+ const handsAA=!matchMedia('(pointer:coarse)').matches;
+ const gpu=new T.WebGLRenderer({canvas,powerPreference:'high-performance',alpha:false,antialias:handsAA,stencil:false});
  gpu.outputColorSpace=T.SRGBColorSpace;gpu.autoClear=false;gpu.setPixelRatio(1);
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(60,16/9,.045,165);
  const mirror=new T.PerspectiveCamera(60,16/9,.045,165);
- const texture=new T.WebGLRenderTarget(320,180,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true});
+ const texture=new T.WebGLRenderTarget(320,180,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
  const shade=document.createElement('canvas');shade.width=3072;shade.height=1920;
  const shadowCanvas=shade.getContext('2d',{alpha:false});
  shadowCanvas.fillStyle='#fff';shadowCanvas.fillRect(0,0,shade.width,shade.height);
@@ -177,8 +194,10 @@ export function renderer(canvas){
   solarDir:{value:V()},lunarDir:{value:V()},moonRight:{value:V()},moonUp:{value:V()},
   phase:{value:0},beam:{value:0},
   stars:{value:starMap()},toGalaxy:{value:new T.Matrix3()},visibility:{value:V()},
-  reflection:{value:texture.texture},shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
+  reflection:{value:texture.texture},toMirror:{value:new T.Matrix4()},
+  shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
  };
+ const skipReflection=[],beforePaint=[ripples(uniforms)];
  const sunPass=sunlight(gpu,scene,eye,uniforms);
  const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
  const water=new T.Mesh(new T.PlaneGeometry(width+160,depth+160),new T.ShaderMaterial({uniforms,vertexShader:`
@@ -252,7 +271,6 @@ export function renderer(canvas){
    const v=Math.tan(camera.fov*PI/360);
    uniforms.windowSize.value.set(v*16/9,v)
  }
- const skipReflection=[],beforePaint=[ripples(uniforms)];
  function paint(t,refresh=false,weather){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
@@ -274,6 +292,7 @@ export function renderer(canvas){
      previous=t;mirror.fov=eye.fov;mirror.updateProjectionMatrix();
      mirror.position.copy(eye.position);mirror.position.y*=-1;mirror.rotation.set(-eye.rotation.x,eye.rotation.y,0,'YXZ');
      prepare(mirror);water.visible=false;uniforms.mirror.value=1;
+     uniforms.toMirror.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
      const hide=skipReflection.filter(m=>m.visible);for(const m of hide)m.visible=false;
      gpu.setRenderTarget(texture);gpu.clear();gpu.render(scene,mirror);gpu.setRenderTarget(null);
      for(const m of hide)m.visible=true;water.visible=true;uniforms.mirror.value=0;

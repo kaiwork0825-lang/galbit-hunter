@@ -9,20 +9,23 @@ async function main(){
  build('--check');
  const files=fs.mkdtempSync(path.join(os.tmpdir(),'galbit-first-'));
  const file=path.join(files,'check.html');
+ const nature=process.argv.includes('--nature');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
-    args:['--enable-webgl','--enable-unsafe-swiftshader']});
+    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature?
+      ['--use-angle=swiftshader','--disable-gpu-compositing','--renderer-process-limit=1']:[])]});
  const errors=[];
  async function open(options={}){
   const page=await browser.newPage({viewport:{width:1280,height:720},...options});
   page.on('pageerror',e=>{errors.push(e.stack?.slice(0,650));console.error(errors.at(-1))});
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,330))});
   page.on('request',r=>{if(/^https?:/.test(r.url()))errors.push('offline request '+r.url())});
-  await page.addInitScript(()=>{
+  await page.addInitScript(nature=>{
     window.manualFrames=true;
+    if(nature)Element.prototype.requestPointerLock=undefined;
     for(const k of ['expedition.v1','survey.v1','leather.1','tutorial.v1','mute','lastRun']){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }
-  });
+  },nature);
   await page.goto(pathToFileURL(file).href);
   const ev=(f,a)=>page.evaluate(f,a);
   assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup '+errors.join());
@@ -54,6 +57,11 @@ async function main(){
     }
     return v.scene.children.some(o=>o.name==='grove'&&o.castShadow&&o.layers.isEnabled(1))
   }),'shadow map, world and postprocessing at all resolutions');
+  if(nature){
+    await require('./nature-check.cjs')({ev,key,step});
+    assert.deepEqual(errors,[]);
+    return
+  }
   await page.mouse.click(640,614);await step(.2);
   assert(await ev(()=>review.c.tale.modal.film==='prologue'));
   await key('Enter');await step(.04);
@@ -542,6 +550,9 @@ async function main(){
   assert(await mobile.ev(()=>review.ui.touch&&review.s.track&&!review.c.tutorial),'touch tracking');
   await tap(841,47);assert(await mobile.ev(()=>review.c.atlas.opened),'touch map');
   await mobile.page.close();
+  const marsh=await open();
+  await require('./nature-check.cjs')(marsh);
+  await marsh.page.close();
   const quests=await open();
   const report=await require('./quest-check.cjs')(quests.page);
   assert.equal(report.regionalClues,22);
