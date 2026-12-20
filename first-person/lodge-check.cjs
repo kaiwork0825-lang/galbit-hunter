@@ -17,6 +17,26 @@ module.exports=async function shelter({page,ev,key,step}){
    Object.assign(c.hero,{x:p.x+6,y:p.y+13});step(.13);
    if(!t.near())throw Error('unreachable '+id)
  },id);
+ await ev(()=>{
+   const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
+   const logs=review.logs={voices:[],active:0,max:0,boots:0};
+   AudioBufferSourceNode.prototype.start=function(...args){
+     const a=this.buffer;
+     if(a?.sampleRate===20000&&[262540,183260].includes(a.length)){
+       let sum=0,peak=0;
+       const samples=a.getChannelData(0);
+       for(const x of samples){sum+=x*x;peak=Math.max(peak,Math.abs(x))}
+       const edge=Math.abs(samples[0]-samples.at(-1));
+       this.woodFire=true;logs.active++;logs.max=Math.max(logs.max,logs.active);
+       logs.voices.push([a.length,this.loop,args[1],Math.sqrt(sum/a.length),peak,edge])
+     }else if(a?.sampleRate===24000&&a.length===10080&&review.c.tale.modal?.film==='cabin')logs.boots++;
+     return start.apply(this,args)
+   };
+   AudioBufferSourceNode.prototype.stop=function(...args){
+     if(this.woodFire){logs.active--;this.woodFire=false}
+     return stop.apply(this,args)
+   }
+ });
  for(const k of ['Enter','Enter','k'])await key(k);
  await ev(()=>{
    const {c,s}=review,t=c.tale;
@@ -212,6 +232,15 @@ module.exports=async function shelter({page,ev,key,step}){
  assert.deepEqual(earned.slice(0,4),[6,6,0,[1,2,3,0,4]]);
  await press('e');
  const sound=await ev(()=>[...new Set(review.cues)]);
+ const logs=await ev(()=>review.logs);
+ assert.equal(logs.max,2,'one fire with two recordings');
+ assert.deepEqual(logs.voices.slice(0,2).map(a=>a[0]),[262540,183260]);
+ for(const [len,loop,offset,rms,peak,seam] of logs.voices){
+   assert(loop&&offset>=0&&offset<len/20000);
+   assert(rms>.003&&rms<.009&&peak<.1&&seam<.003,'audio range '+[len,rms,peak,seam])
+ }
+ assert(logs.boots>=2,'floor boards use location takes');
+ console.log('장작불 단일 재생, 두 녹음의 연결부와 음량, 산막 장화',logs.max,logs.boots);
  for(const cue of ['bitSlide','barrelCatch','bitOut','hingeWood','doorOpen','tinLift','tinSet','hearthHiss','oilWipe','boardStep','mapFold','memory','doorClose'])assert(sound.includes(cue),cue);
  await ev(()=>review.c.tale.preview('cabin'));await step(.862);
  assert(await ev(()=>review.c.tale.modal.visited.length===0));

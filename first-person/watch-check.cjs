@@ -137,7 +137,21 @@ module.exports=async function watch({page,ev,key,step}){
    assert.equal(!!built[4],!id);
    if(touch)await tap(0);else await press('e');
    assert((await locked())[2]);
-   await fast(3.545);
+   if(id==='north'){
+     const reed=()=>ev(()=>{
+       const stem=review.v.scene.getObjectByName('북쪽 물가의 갈대');
+       const tip=stem.getObjectByName('여문 갈대 끝');
+       return [stem.rotation.z,tip.rotation.z,review.c.tale.modal.focus]
+     });
+     await fast(.812);const first=await reed();
+     await fast(1.084);const second=await reed();
+     assert(first[0]>.32&&first[1]>.07&&second[0]<-.17&&second[1]<-.058,'reeds part before scoring '+[first,second]);
+     assert.equal(first[2],0);
+     await fast(1.649)
+   }else{
+     assert(!await ev(()=>!!review.v.scene.getObjectByName('북쪽 물가의 갈대')));
+     await fast(3.545)
+   }
    assert(await ev(()=>{
      const {c,v}=review,m=c.tale.modal,p=m.observation;
      return p.lapping&&p.contact>-.01&&p.contact<.1&&m.step===0&&m.focus>.62&&
@@ -213,7 +227,7 @@ module.exports=async function watch({page,ev,key,step}){
  const five=await ledger();assert.equal(five[0],5);assert.equal(five[4],1);
  await press('e');
  const sounds=await ev(()=>[...new Set(review.heard)]);
- for(const k of ['tailCall','lapping','wetPad','shallows','stoneSlip','plunk'])assert(sounds.includes(k),'missing sound '+k);
+ for(const k of ['tailCall','lapping','wetPad','shallows','stoneSlip','plunk','reedBrush'])assert(sounds.includes(k),'missing sound '+k);
  await ev(()=>review.c.tale.preview('falls'));await sighting(null,true);
  assert.deepEqual(await ledger(),five,'no duplicate permits, supplies or relics');
  const save=await ev(()=>{

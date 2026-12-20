@@ -26,7 +26,7 @@ function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
- const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound();
+ const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound(),wood=hearthSound(fire);
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
  let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,lastSong=-1;
  const nearby=[],trees=[];
@@ -171,6 +171,7 @@ function fieldSound(layer){
    if(!active||nearFire<.03||ctx.currentTime-lastPop<.36)return;
    const t=ctx.currentTime+.012;
    lastPop=t;
+   k*=.38;
    rustle(fire.bus,t,.12,1570,482,.15*k,.002);
    rustle(fire.bus,t,.27,447,120,.131*k,.008);
    for(let j=0;j<5;j++){
@@ -181,6 +182,11 @@ function fieldSound(layer){
  // The world uses +Z south. Project horizontal offsets onto camera right.
  function right(x,z,yaw=heading){return x*cos(yaw)+z*sin(yaw)}
  function campfire(s,yaw){
+   const heat=nearestFire(s,yaw),m=s.tale?.modal;
+   wood(heat,m?.film==='cabin'&&!m.memory);
+   return heat
+ }
+ function nearestFire(s,yaw){
    const shelter=s.tale?.modal;
    if(shelter?.clearing){
      if(fire.pan)ease(fire.pan.pan,-.242,.184);
@@ -189,7 +195,10 @@ function fieldSound(layer){
    if(shelter?.film==='cabin'&&!shelter.memory){
      const pan=shelter.detail?[.51,.294,-.086,-.352,-.519][shelter.index]:-.047;
      if(fire.pan)ease(fire.pan.pan,pan,.161);
-     return .92
+     const open=shelter.unlocking?unit((shelter.time-2.993)/1.231):1;
+     const inside=open*open*(3-2*open);
+     // At the lock the door screens almost all of the fire.
+     return .032+.831*inside
    }
    // sites.mjs places each fire 2.25 m east and .49 m north of its tent.
    // The base fire is permanent. Upgraded shelters can be warm but unlit.
@@ -533,7 +542,7 @@ function fieldSound(layer){
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil);
- return {update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -542,8 +551,13 @@ module.exports=function environmentSound(s,patch,edit){
  const at=footsteps.indexOf('data');
  if(at<12||footsteps.readUInt16LE(20)!==7||footsteps.readUInt32LE(24)!==24000||
     footsteps.readUInt32LE(at+4)!==46*10080||footsteps.length!==at+8+46*10080)throw Error('Invalid 1P step bank');
- const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),require('./boot-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ const wood=require('node:fs').readFileSync(require('node:path').join(__dirname,'hearth.wav'));
+ const start=wood.indexOf('data');
+ if(start<12||wood.readUInt16LE(20)!==7||wood.readUInt32LE(24)!==20000||
+   wood.readUInt32LE(start+4)!==445800||wood.length!==start+8+445800)throw Error('Invalid hearth recordings');
+ const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),require('./boot-sound.cjs'),require('./hearth-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  sounds[sounds.length-1]=patch(sounds.at(-1),'boot=bootSound()',"boot=bootSound('"+footsteps.subarray(at+8).toString('base64')+"')");
+ sounds[sounds.length-1]=patch(sounds.at(-1),'wood=hearthSound(fire)',"wood=hearthSound('"+wood.subarray(start+8).toString('base64')+"',fire)");
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
  s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=7||!Districts.open(s,p.id))return;');
@@ -571,23 +585,24 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'[birds, evening, hearth]','[birds, evening]');
  // Local insects replace the two always-on loops, leaving the low night air.
  s=edit(s,'        ambienceLoop(evening, -0.7,','        breeze(0.16, 510,');
- s=patch(s,'breeze(0.16, 510, 0.041, 0.75, hearth);','breeze(0,368,.035,.43,hearth);');
- s=patch(s,'ambienceLoop(hearth, 0.18, 8.7, true);','ambienceLoop(hearth, 0, 13.7, true);');
- s=patch(s,'embers ? 1 :','embers ? (Math.random()<.2?2:1) :');
- s=patch(s,'random(0.018, 0.065)','random(.024,.084)');
+ s=patch(s,'breeze(0.16, 510, 0.041, 0.75, hearth);','');
+ s=patch(s,'ambienceLoop(hearth, 0.18, 8.7, true);','');
  s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
  // A field observation is played on the story layer. Keep the outdoor
  // listener alive while the sighting is on screen, including in a replay.
  s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.collection?.active||s.conversation?.active||s.tale?.modal?.observation||s.tale?.modal?.closeView||s.tale?.modal?.clearing;
     menu = (s.tale?.modal&&!watching) || s.paused`);
  s=patch(s,'s.book?.opened || s.journey.panel','(s.book?.opened&&!s.book.contact&&!s.collection?.active) || s.journey.panel');
- s=patch(s,'ease(outdoors.gain, menu ? .32 :','ease(outdoors.gain, menu ? .32 : watching ? .73 :');
+ s=patch(s,'ease(outdoors.gain, menu ? .32 :',`const hut=s.tale?.modal;
+    const crossing=hut?.film==='cabin'&&!hut.memory?(hut.unlocking?unit((hut.time-3.143)/1.636):1):null;
+    const shelter=crossing==null?0:Math.round(32*crossing*crossing*(3-2*crossing))/32;
+    ease(outdoors.gain, crossing!=null?.81-.59*shelter:menu ? .32 : watching ? .73 :`);
  s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
-   "    ease(air.frequency,s.tale?.modal?.film==='cabin'&&!s.tale.modal.memory?1540:Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
+   "    ease(air.frequency,crossing!=null?Math.min(ctx.sampleRate*.48,14700*.081**shelter):Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
  s=patch(s,'    landmark(s);','');
  s=patch(s,'    fade(gale,weather.wind+.25*weather.snow);','');
  s=patch(s,'channel(.75*dx/Math.hypot(d,31),outdoors)','channel(.75*surroundings.right(dx,p.y-h.y)/Math.hypot(d,31),outdoors)');
- s=edit(s,'    const {x, y} = s.hero;', '  // Independently looping', '    surroundings.update(s,heading,ground,time);\n    landmark(s);\n  }');
+ s=edit(s,'    const {x, y} = s.hero;', '  function setNight(', '    surroundings.update(s,heading,ground,time);\n    landmark(s);\n  }');
  s=edit(s,'  function afterDark()', '  function sync() {',`  function marsh(){
     if(active)marshTimer=setTimeout(marsh,menu?2500:surroundings.call())
   }`);
@@ -600,11 +615,11 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'rustle(out,t,.42,1150,2700,.11,.073);','rustle(out,t,.562,1078,2508,.052,.123);');
  s=patch(s,'rustle(out,t+.27,.39,2600,920,.074,.057);','rustle(out,t+.293,.528,2360,828,.037,.097);');
  s=patch(s,"      case 'step':",`      case 'boardStep':{
-        const hz=random(105,149);
-        rustle(out,t,.159,649,119,.088,.014);
-        tone(out,t+.011,.23,hz,hz*.66,.039,'sine',.004);
-        rustle(out,t+.077,.18,889,273,.047,.023);
-        tone(out,t+.029,.158,hz*2.32,hz*2.09,.017,'sine',.031);
+        surroundings.board(t,out);
+        const hz=random(121,157);
+        rustle(out,t+.027,.206,510,119,.021,.018);
+        tone(out,t+.036,.18,hz,hz*.76,.008,'sine',.011);
+        rustle(out,t+.097,.146,716,297,.011,.037);
         break
       }
       case 'bitSlide':
@@ -740,9 +755,9 @@ module.exports=function environmentSound(s,patch,edit){
         break
       }
       case 'hearthHiss':
-        rustle(out,t,random(.94,1.58),random(420,840),334,random(.009,.023),.36);
+        rustle(out,t,random(.94,1.58),random(420,840),334,random(.005,.012),.36);
         for(let i=0;i<4;i++){
-          const start=t+random(.012,.422),amp=random(.006,.022);
+          const start=t+random(.012,.422),amp=random(.002,.008);
           rustle(out,start,random(.04,.157),random(1012,3880),561,amp,.002)
         }
         break;

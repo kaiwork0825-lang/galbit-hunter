@@ -21,7 +21,7 @@ module.exports=function bootSound(encoded){
    for(let i=0;i<frames;i++)a[i]=linear[source.charCodeAt(n*frames+i)];
    return cache[n]=audio
  }
- function play(material,t,side,soft,run,damp,weight){
+ function play(material,t,side,soft,run,damp,weight,room){
    const [start,count,level,rate]=bank[material],previous=last.get(material);
    const n=previous===undefined?Math.floor(random(0,count)):(previous+1+Math.floor(random(0,count-1)))%count;
    last.set(material,n);
@@ -29,10 +29,11 @@ module.exports=function bootSound(encoded){
    foot.buffer=take(start+n);
    foot.playbackRate.value=rate*(soft?.879:run?1.153:1)*random(.958,1.054);
    amp.gain.value=level*(soft?.429:run?1.18:1)*weight*random(.856,1.049)*(1-.113*damp);
-   foot.connect(amp);amp.connect(channel(side*random(.061,.172),outdoors));foot.start(t)
+   foot.connect(amp);amp.connect(room||channel(side*random(.061,.172),outdoors));foot.start(t)
  }
- return (material,t,side,soft,run,damp,weight=1)=>{
-   play(material,t,side,soft,run,damp,weight);
+ return (material,t,side,soft,run,damp,weight=1,room)=>{
+   play(material,t,side,soft,run,damp,weight,room);
+   if(room)return;
    // Needles and grains slide on top of softer soil. Keep both contacts
    // under the same foot, separated by just the sole's roll.
    if(material==='pine')play('earth',t+.029,side,soft,run,damp,weight*.58);

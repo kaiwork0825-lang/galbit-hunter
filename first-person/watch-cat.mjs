@@ -1,3 +1,4 @@
+import {windward} from './lake-reeds.mjs';
 import {scree} from './scree.mjs';
 import {vox,V,group} from '../art/hunter/voxel.mjs';
 import {PI,min,cos,sin,smooth} from './land.mjs';
@@ -34,9 +35,11 @@ export function watchCat(v,c,m,{root,stamp}){
    wakes[4+(wave++%4)].set(p.x,p.z,now,weight);
    v.waterMotion(now)
  }
+ const wind=m.film==='lakeA'?windward(v,c,m,root):null;
  const fall=m.film==='falls'?scree(root,sound,ripple):null;
  function update(now){
    const t=m.time;
+   wind?.(t);
    if(m.step&&leaveAt===undefined)leaveAt=m.step===1?t-m.age:t-4.6;
    const since=m.step?t-leaveAt:0,exit=smooth(.71,3.9,since);
    const intro=smooth(-.63,2.38,t),rest=1-intro;
