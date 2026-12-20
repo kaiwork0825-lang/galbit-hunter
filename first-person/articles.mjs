@@ -26,7 +26,7 @@ function ink(w,h){
  return g
 }
 
-function rubbing(q,kind){
+export function rubbing(q,kind,targets){
  const spread=kind==='pair',W=spread?480:336,H=spread?262:224,g=ink(W,H);
  const n=spread?2:1;
  for(let i=0;i<n;i++){
@@ -40,6 +40,10 @@ function rubbing(q,kind){
    if(!picture||spread){
      g.save();g.translate(dx,picture?204:H/2+13);
      const scale=picture?3.17:4.76;
+     if(targets&&spread&&i===q.lake){
+       const mid=picture?204:H/2+13;
+       targets.push({x:dx+18*scale,y:mid-8*scale},{x:dx-11*scale,y:mid+scale})
+     }
      g.scale(scale,scale);
      StoryArt.comparison(g,{q},'pair',spread?i:q.lake,0);g.restore()
    }

@@ -15,7 +15,7 @@ function groveSound(right,listener,quietUntil,occupy){
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
-   silkWind:[14,1.5,.083,.781],pinFeather:[6,.573,.044,.489],openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
+   mapTap:[6,.432,.071,.392],silkWind:[14,1.5,.083,.781],pinFeather:[6,.573,.044,.489],openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
    mooring:[18,2.9,.135,1.21],lash:[6,.324,.047,.456],takeFood:[6,.713,.057,.556],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
@@ -142,6 +142,13 @@ function groveSound(right,listener,quietUntil,occupy){
          a[i]+=low*level*(close?.64:1)
        }
      }
+   }else if(name==='mapTap'){
+     const f=variant*18;
+     grain(0,.241,275+f,43,1,.002);
+     grain(.003,.172,687+f,107,.72,.0021);
+     grain(.002,.128,1744+f,782,1.14,.002);
+     grain(.023,.232,2420+f,1542,.434,.033);
+     grain(.136,.207,1164+f,522,.227,.021)
    }else if(name==='silkWind'){
      // Two soft flaps, then a shorter crack from one corner of damp cloth.
      const span=.146+.026*variant;

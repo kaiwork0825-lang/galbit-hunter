@@ -1,9 +1,10 @@
+import {surveyLesson} from './lake-researcher.mjs';
 import {charcoalPass} from './logger-sketch.mjs';
 import {ferryChoice} from './boatman.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,cos,angle,atan2,abs,hypot,floorY,clamp,smooth,mix,obstacleBetween} from './land.mjs';
 
-const handwork=c=>ferryChoice(c)||charcoalPass(c);
+const handwork=c=>ferryChoice(c)||charcoalPass(c)||surveyLesson(c);
 const ink='#251a16',gold='#ffd17e',paper='#ffedc7',dull='#d8ba93',mint='#b9e3bf';
 const ribbons=['#a25b29','#366b6c','#57643a','#555c83','#386573','#596885','#913925','#605932'];
 function voice(s,person,line){

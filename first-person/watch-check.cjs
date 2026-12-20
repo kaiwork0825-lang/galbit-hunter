@@ -159,7 +159,25 @@ module.exports=async function watch({page,ev,key,step}){
  await sighting('watch',true,true);
  assert(await ev(()=>review.c.tale.modal?.summary&&review.c.tale.q.relics.includes('물가의 초상')));
  const four=await ledger();assert.equal(four[0],4);assert.equal(four[3],1);
- await press('e');await go('lake');for(let i=0;i<3;i++)await press('e');
+ await press('e');await go('lake');await press('e');await fast(.895);
+ const research=()=>ev(()=>{
+   const {v,c}=review;
+   const board=v.scene.getObjectByName('유림의 관찰판'),stick=board.parent.parent.getObjectByName('지도에 댄 나뭇가지');
+   const face=board.getObjectByName('손에 펼친 지도'),pic=face.material.map.image;
+   const p=face.worldToLocal(stick.getWorldPosition(stick.position.clone()));
+   const target=face.userData.targets;
+   const x=(p.x/face.geometry.parameters.width+.5)*pic.width;
+   const y=(.5-p.y/face.geometry.parameters.height)*pic.height;
+   return [board.visible,stick.visible,...target.map(a=>Math.hypot(x-a.x,y-a.y)),c.tale.modal?.at]
+ });
+ await press('e');await fast(1.389);
+ const p1=await research();assert(p1[0]&&p1[1]&&p1[2]<13&&p1[3]>125&&p1[4]===1,'north first '+p1);
+ await fast(2.256);const p2=await research();assert(p2[3]<13&&p2[2]>125,'pointing at east '+p2);
+ await press('Escape');await fast(.882);
+ assert(await ev(()=>review.c.tale.current.id==='lake'&&!review.v.scene.getObjectByName('유림의 관찰판').visible));
+ await press('e');await press('e');await press('e');
+ assert(await ev(()=>review.c.tale.current.id==='lake'&&review.c.tale.modal.at===1),'skipping the demonstration preserves the second reply');
+ await press('e');
  for(const [id,moon] of [['north',false],['south',true]]){
    await go(id);
    const atHide=()=>ev(id=>{
@@ -177,6 +195,9 @@ module.exports=async function watch({page,ev,key,step}){
  await go('compare');await press('e');await press('e');
  await press('1');assert(await ev(()=>review.c.tale.modal.wrong));
  await press('2');assert(await ev(()=>review.c.tale.modal.solved));
+ await fast(1.415);const ear=await research();assert(ear[2]>7&&ear[2]<28&&ear[3]>50,'correct ear '+ear);
+ await fast(1.402);const toes=await research();assert(toes[3]>19&&toes[3]<49&&toes[2]>50,'correct foot '+toes);
+ await fast(1.55);
  await press('e');await press('e');
  assert(await ev(()=>review.c.tale.modal.summary&&review.c.tale.q.relics.includes('호숫가의 탁본 두 장')));
  const five=await ledger();assert.equal(five[0],5);assert.equal(five[4],1);
@@ -195,5 +216,5 @@ module.exports=async function watch({page,ev,key,step}){
  assert.equal(save[3],'2D preserved');
  assert.deepEqual(save[4],['falls','lakeA','lakeB']);
  assert.deepEqual(save[5],[7200,7200,7200]);
- console.log('은경의 날개깃 · 구름재 길잡이 깃발 · 할미새 착지와 이륙 · 할미새 5마리 · 깃대 구도 · 망보기 세 곳 · 귀와 발 맞춤 · 취소와 터치 · 잘못 고른 뒤 재대조 · 설산 허가 · 회상과 저장',sounds);
+ console.log('북쪽과 동쪽 관찰막 안내, 검은 귀와 발 끝, 은경의 날개깃 · 구름재 길잡이 깃발 · 할미새 착지와 이륙 · 할미새 5마리 · 깃대 구도 · 망보기 세 곳 · 귀와 발 맞춤 · 취소와 터치 · 잘못 고른 뒤 재대조 · 설산 허가 · 회상과 저장',sounds);
 }

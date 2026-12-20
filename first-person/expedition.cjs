@@ -122,6 +122,8 @@ module.exports=(source,read)=>{
   if(file==='hud.js')s=patch(s,'  window.MarshUI=','  window.FieldInk={icons,ink};\n  window.MarshUI=');
   if(file==='lens.js')s=patch(s,'window.Lens={vitals,','window.Lens={binocularMask,rim,vitals,');
   if(file==='atlas.js'){
+    s=patch(s,'  function chart(){','  function chart(W=640,H=360,west=Land.west,north=Land.north,unit=(Land.east-west)/W){');
+    s=patch(s,'window.Atlas={create};','window.Atlas={create,chart};');
     s=patch(s,'s.lens.glass?2:1','s.lens.glass&&!s.lens.photo?2:1');
     s=patch(s,'if(s.tale?.guided&&x>=670){',`if(s.tale?.guided&&x>=670){
           if(s.fenAtlas?.choose(x,y,center))return;`);
