@@ -653,6 +653,25 @@ module.exports=function environmentSound(s,patch,edit){
         }
         break
       }
+      case 'sketchLine':{
+        // Friction rises in the middle of a pencil sweep and falls to
+        // silence as the wrist slows. A few grains catch on the paper.
+        const lead=ctx.createBufferSource(),grain=ctx.createBiquadFilter(),weight=ctx.createGain();
+        lead.buffer=noise;grain.type='bandpass';grain.Q.value=1.24;
+        const pitch=random(1726,2706),pressure=random(.017,.026);
+        for(let i=0;i<=32;i++){
+          const u=i/32,v=Math.sin(Math.PI*u),at=t+u*.748;
+          grain.frequency.linearRampToValueAtTime(pitch*(.85+.71*v)*random(.94,1.093),at);
+          weight.gain.linearRampToValueAtTime(pressure*v*random(.33,1.16),at)
+        }
+        lead.connect(grain);grain.connect(weight);weight.connect(out);
+        lead.start(t,random(0,noise.duration-.75),.75);
+        for(let j=0;j<5;j++){
+          const a=t+random(.124,.62);
+          rustle(out,a,random(.029,.081),random(2417,4546),1327,random(.003,.012),.011)
+        }
+        break
+      }
       case 'reedGust':{
         rustle(out,t,1.813,718,1338,.021,.571);
         rustle(out,t+.341,1.47,1534,712,.022,.439);

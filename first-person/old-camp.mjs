@@ -32,8 +32,8 @@ function dusk(root,x,y,z){
  const ash=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xb93c17}),14);
  ash.name='남은 불씨';ash.frustumCulled=false;root.add(ash);
  const dummy=new T.Object3D();
- return (t,empty)=>{
-   const light=smooth(4.1,9.2,t);
+ return (t,empty,dawn)=>{
+   const light=smooth(4.1,9.2,t)*(1-dawn);
    bugs.count=0;
    if(light)for(const {u,v,base,speed,phase} of dots){
      const a=speed*t+phase;
@@ -43,10 +43,10 @@ function dusk(root,x,y,z){
      dummy.scale.set(k,k*.813,k);dummy.updateMatrix();bugs.setMatrixAt(bugs.count++,dummy.matrix)
    }
    bugs.visible=bugs.count>0;bugs.instanceMatrix.needsUpdate=true;
-   ash.visible=empty;
+   ash.visible=empty&&dawn<.98;
    if(empty){
      for(let j=0;j<ash.count;j++){
-       const a=2.405*j,r=.224+j*.0211,k=.578+.368*sin(.963*t+j*.76);
+       const a=2.405*j,r=.224+j*.0211,k=(.578+.368*sin(.963*t+j*.76))*(1-dawn);
        dummy.position.set(x+sin(a)*r,y+.111,z+cos(a)*r);
        dummy.scale.set(.063*k,.022*k,.05*k);dummy.updateMatrix();ash.setMatrixAt(j,dummy.matrix)
      }
@@ -139,7 +139,7 @@ export function oldCamp(view,root,point){
    whistle.box(-.003-.0042*j,.031-.011*j,-.081+.002*j,.007,.014,.009,j%3?0x982e1e:0xcd4931)
  }
  whistle.finish();const response=glove(ctx,whistle.node,1);
- return {x,y,z,guest,frame(t,eye,empty,answer){
+ return {x,y,z,guest,frame(t,eye,empty,answer,remaining,dawn=0){
    const setDown=smooth(2.14,4.11,t),lift=smooth(1.04,1.983,t)*(1-setDown);
    const shake=.007*sin(t*2.043);
    const pour=.43+.032*lift;
@@ -160,10 +160,17 @@ export function oldCamp(view,root,point){
      response(.041,-.042,-.031,1,-.277,.704)
    }
    scarf.visible=empty;
-   steamAt(t,[guestCup,mine],!empty);
-   duskAt(t,empty);
-   fire.lit=!empty;
+   if(remaining!==undefined){
+     mine.visible=true;
+     mine.position.set(x-.356,y+.457,z-.922);
+     mine.rotation.set(0,-.62,0);
+     held(0,0,0,0)
+   }
+   steamAt(t,[guestCup,mine],!empty||remaining>.72);
+   duskAt(t,empty,dawn);
+   fire.heat=remaining??1;
+   fire.lit=!empty||remaining>.042;
    view.storyFlame([fire],t+7.47,.146);
-   if(empty)view.uniforms.firelight.value=.071+.015*sin(2.44*t)
+   if(!fire.lit)view.uniforms.firelight.value=(1-dawn)*(.071+.015*sin(2.44*t))
  }}
 }

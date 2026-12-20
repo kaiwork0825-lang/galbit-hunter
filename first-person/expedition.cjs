@@ -273,6 +273,19 @@ module.exports=(source,read)=>{
     s=patch(s,"else m.follow=true;","else if(!m.follow){m.follow=true;MarshAudio.play('glassRing')}");
     s=patch(s,"m.follow=false;MarshAudio.play('identify');","m.follow=false;if(m.step===1)MarshAudio.play('sketchMatch');");
   }
+  if(file==='afterword.js'){
+    // The field director supplies the live scene beneath the original
+    // script, letterbox, page art, credits and replay/skip hit areas.
+    s=patch(s,'}else if(u<35){','}else if(u<35&&!m.clearing){');
+    s=patch(s,"    }else{\n      d.rect(0,0,960,540,'#151416');",
+      "    }else if(u>=35){\n      d.rect(0,0,960,540,'#151416');");
+    s=patch(s,"[6.75,'charcoal'],[8.48,'charcoal'],[10.22,'charcoal']",
+      "...Array.from({length:7},(_,j)=>[5.89+5.47*j/7,'sketchLine',j%2?.39:.21])");
+    s=patch(s,"[14.3,'kindle']","[14.3,'hearthHiss',-.18]");
+    s=patch(s,"[25.9,'leaves']","[25.9,'reedGust',.31]");
+    s=patch(s,'window.Afterword={start','window.Afterword={engraving,notebook,start');
+    s=patch(s,"'Esc  기록 후 건너뛰기'","document.pointerLockElement?'Enter  기록 후 건너뛰기':'Esc  기록 후 건너뛰기'");
+  }
   if(file==='storyfilm.js'){
     s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");
     s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");

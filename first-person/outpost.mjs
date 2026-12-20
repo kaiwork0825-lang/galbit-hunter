@@ -219,6 +219,11 @@ function parkedJeep(view){
  // Leave the line of sight open over the low bonnet.
  obstacle.push({x,z,w:2.16,h:1.09,floor:y+.2,top:y+1.2},
    {x:x-.585,z,w:1.45,h:.95,floor:y+1.2,top:y+2.1});
+ jeepModel(view,node)
+}
+// The closing shot reuses the parked prop. Only that copy gets axles
+// and animated tyres. Neither one has controls, fuel or storage.
+export function jeepModel(view,node,wheels){
  const b=new Blocks(node,view.material,'지프');
  const ink=0x201c22,black=0x31282a,rubber=0x393235,
  sage=0x777a43,olive=0x55582e,bright=0x9b9b5a,shade=0x353f24,tan=0xae6027;
@@ -252,14 +257,22 @@ function parkedJeep(view){
     box(x,.826,z,1.149,.144,.392,shade);
     box(x,.937,z,1.11,.054,.388,sage);
     for(const t of [-1,1])box(x+t*.498,.668,z,.219,.201,.377,shade);
+    let tyre=box,parts;
+    if(wheels){
+      const hub=group(node,'산길 바퀴',x,.456,z);
+      wheels.push(hub);
+      parts=new Blocks(hub,view.material,'바퀴살',0);
+      tyre=(u,y,v,w,h,d,c)=>parts.brick(u-x,y-.456,v-z,w,h,d,c,BARK,true)
+    }
     for(let j=-4;j<=4;j++){
      const w=2*round(Math.sqrt(22-j*j))*.095;
-     box(x,.02+(j+4)*.097,z,w,.102,.414,Math.abs(j)>3?ink:rubber);
-     if(Math.abs(j)<4)box(x,.016+(j+4)*.096,z*1.22,w*.892,.102,.114,ink);
-     if(Math.abs(j)<3)box(x,.03+(j+4)*.095,z*1.274,j%2===0?.323:.474,.096,.091,olive);
+     tyre(x,.02+(j+4)*.097,z,w,.102,.414,Math.abs(j)>3?ink:rubber);
+     if(Math.abs(j)<4)tyre(x,.016+(j+4)*.096,z*1.22,w*.892,.102,.114,ink);
+     if(Math.abs(j)<3)tyre(x,.03+(j+4)*.095,z*1.274,j%2===0?.323:.474,.096,.091,olive);
     }
-    box(x,.345,z*1.312,.206,.23,.077,bright);
-    box(x,.398,z*1.375,.115,.115,.039,black);
+    tyre(x,.345,z*1.312,.206,.23,.077,bright);
+    tyre(x,.398,z*1.375,.115,.115,.039,black);
+    parts?.flush();
    }
    box(2.05,.687,s*.602,.114,.364,.37,shade);box(2.123,.728,s*.602,.071,.255,.265,0xcac3a0);
    box(-2.021,.718,s*.712,.074,.246,.158,0xb33822);

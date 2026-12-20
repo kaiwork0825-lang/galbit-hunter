@@ -1,0 +1,142 @@
+import {lastRoad} from './last-road.mjs';
+import {V,group} from '../art/hunter/voxel.mjs';
+import {sin,cos,PI,max,mix,smooth,clamp,atan2,floorY,height,blocked,obstacleBetween,rememberCamp} from './land.mjs';
+import {skyState} from './ephemeris.mjs';
+import {lastBook} from './last-book.mjs';
+import {oldCamp} from './old-camp.mjs';
+
+const ground=(x,z)=>max(.018,floorY(x,z),height(x,z));
+// The last track can end on either bank. Choose a clear patch next to
+// the posed head. Moving only the eye keeps replay and save positions intact.
+function approach(a,from,animals){
+ const body=animals.center(a),head=animals.head(a),p=body.clone().lerp(head,.55);
+ const bearing=atan2(from.x/8-p.x,from.y/8-p.z);
+ const toward=atan2(head.x-body.x,head.z-body.z);
+ let best=Infinity,chosen;
+ for(let i=0;i<24;i++){
+   const b=bearing+i*PI/12,dx=sin(b),dz=cos(b);
+   const place=(r,h)=>{
+     const x=p.x+r*dx,z=p.z+r*dz;
+     return V(x,max(p.y+.21,ground(x,z)+h),z)
+   };
+   const rest=place(1.56,.996),start=place(clamp(Math.hypot(from.x/8-p.x,from.y/8-p.z),1.86,3.27),1.577);
+   let score=.74*(1-cos(b-bearing))+1.36*Math.abs(cos(b-toward)-.397);
+   for(const spot of [start,rest]){
+     if(blocked(spot.x,spot.z,.37))score+=6;
+     if(obstacleBetween(spot,head)<Infinity)score+=2;
+     if(obstacleBetween(spot,body)<Infinity)score+=1;
+     if(obstacleBetween(spot,p)<.87)score+=6
+   }
+   if(score<best){best=score;chosen={start,rest,body,head,p}}
+ }
+ return chosen
+}
+export function homecoming(view,c,game){
+ const {eye,uniforms}=view,aim=V();
+ let session,stage,root,book,home,ruin,path,road;
+ function close(){
+   if(!session)return;
+   delete session.clearing;
+   uniforms.pressed.value.w=0;
+   if(ruin)ruin.visible=true;
+   view.storyFlame([],0,0);
+   book?.release();
+   view.scene.remove(root);
+   root.traverse(o=>{
+     o.geometry?.dispose();
+     if(o.isInstancedMesh){o.dispose();o.material.dispose()}
+   });
+   session=stage=root=book=home=ruin=road=path=null
+ }
+ function prepare(){
+   const m=c.tale.modal,showing=m?.film==='ending'&&m.time<35;
+   if(session&&(!showing||m!==session))close();
+   if(!showing)return false;
+   if(!session){
+     root=group(view.scene,'마지막 발자국 · 돌아가는 길');
+     stage=Object.create(c);
+     stage.hero={...c.hero,moving:false,running:false};
+     stage.weather={...c.weather};
+     session=m;
+     m.clearing={x:c.hero.x/8,z:c.hero.y/8,heat:0};
+     game.animals.update(0);
+     const a=c.tale.q.fallen;
+     if(!m.replay&&a)path=approach(a,m.start,game.animals)
+   }
+   return true
+ }
+ function clearing(){
+   const node=Storyline.chapters[0].steps.find(n=>n.id==='pages');
+   const p=c.tale.mark(node,0);
+   rememberCamp(p);
+   ruin=view.scene.getObjectByName(node.name);
+   if(ruin)ruin.visible=false;
+   const camp=group(root,'목도리와 두 잔');
+   return {camp,...oldCamp(view,camp,p)}
+ }
+ function kneel(t){
+   const m=session;
+   book??=lastBook(view,root);
+   const step=smooth(.012,1.419,t),sit=smooth(1.33,2.658,t),read=smooth(3.08,5.09,t);
+   if(path){
+     const {start,rest,p,body,head}=path;
+     eye.position.lerpVectors(start,rest,step);
+     eye.position.y=mix(start.y,rest.y+.58,step)-.58*sit+.019*sin(8*t)*(1-step)+.004*sin(2*t);
+     aim.copy(body).lerp(head,.37+.399*sit);aim.y+=.09-.69*read;
+     uniforms.pressed.value.set(p.x,ground(p.x,p.z),p.z,5.29);
+     stage.sun=c.sun
+   }else{
+     home??=clearing();
+     const {x,y,z}=home;
+     eye.position.set(x+1.316,y+1.195,z+.984);
+     aim.set(x,y+.246,z);
+     stage.sun=Daylight.path(1.028);stage.sun.skyDay=0;
+     Object.assign(stage.weather,{rain:0,snow:0,wet:0,cover:.1,fog:.055,wind:.149,pulse:0});
+     m.clearing.heat=.93
+   }
+   eye.lookAt(aim);eye.fov=56.25-5.25*sit-7.02*read;
+   if(!path)home.frame(t,eye,true,0,1,0);
+   book.frame(eye,t)
+ }
+ function returnToCamp(t){
+   home??=clearing();
+   const {x,y,z,guest}=home;
+   const after=smooth(14,27.967,t),back=smooth(20.15,27.96,t);
+   const call=smooth(18.58,19.533,t)*(1-smooth(20.37,21.54,t));
+   const dawn=smooth(21.8,28,t),heat=1-smooth(17,26.87,t);
+   eye.position.set(x+1.134+.49*after+1.311*back,y+1.023+.287*after+.721*back+.006*sin(t*1.926),z+.633+.731*after+1.872*back);
+   aim.set(guest.x+.17+.291*after,guest.y+.674+.22*after,guest.z+.496+.351*after);
+   eye.lookAt(aim);eye.fov=42.75+10.68*after;
+   home.frame(t,eye,true,call,heat,dawn);
+   session.clearing.heat=heat;
+   const hour=mix(1.116,1.227,smooth(21.6,23.73,t))+(1.299-1.227)*smooth(22.87,28.16,t);
+   stage.sun=Daylight.path(hour);stage.sun.skyDay=0
+ }
+ function frame(refresh){
+   const m=session,t=m.time,w=stage.weather;
+   if(t<14)kneel(t);
+   else{
+     if(book)book.node.visible=false;
+     uniforms.pressed.value.w=0;
+     Object.assign(w,{rain:0,wet:0,snow:0,cover:.119,wind:.154,fog:.062,pulse:0});
+     if(t<28)returnToCamp(t);
+     else{
+       if(home)home.camp.visible=false;
+       view.storyFlame([],0,0);
+       m.clearing.heat=0;
+       road??=lastRoad(view,root);
+       road(eye,t);
+       stage.sun=Daylight.path(1.299+.0029*(t-28));stage.sun.skyDay=0
+     }
+   }
+   eye.updateProjectionMatrix();eye.updateMatrixWorld();
+   const {night,amber}=skyState(stage);
+   const tone=night>.56?2:amber>.35?1:0;
+   if(view.mode!==tone)view.light(tone);
+   w.fall=c.weather.fall+t;w.drift=c.weather.drift+42*w.wind*t;w.cloud=c.weather.cloud+.59*t;
+   stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
+   m.clearing.x=eye.position.x;m.clearing.z=eye.position.z;
+   view.paint(game.s.time+t,refresh,w,stage)
+ }
+ return {prepare,frame,get listener(){return stage}}
+}

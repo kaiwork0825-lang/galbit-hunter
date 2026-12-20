@@ -18,7 +18,8 @@ async function main(){
  const maple=process.argv.includes('--maple');
  const fen=process.argv.includes('--fen');
  const crossing=process.argv.includes('--crossing');
- const reserves=crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const ending=process.argv.includes('--ending');
+ const reserves=ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
@@ -57,6 +58,11 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(ending){
+    await page.close();
+    await require('./ending-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
+    assert.deepEqual(errors,[]);return
+  }
   if(crossing){
     await require('./crossing-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return

@@ -91,7 +91,9 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene);
- const animals={update,sight,center,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ const animals={update,sight,center,head(a){
+   const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
+ },onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);

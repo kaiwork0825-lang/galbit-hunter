@@ -64,19 +64,19 @@ export function campfires(view){
  const batches=[flames,flecks,haze];
  view.skipReflection.push(haze);
  const palette=[0xbe2b12,0xf1470b,0xff6910,0xff8a11,0xffad18,0xffd232,0xffe85b,0xfff594,0xffffcb];
- let x,y,z,phase,wind,ageOfFire;
+ let x,y,z,phase,wind,ageOfFire,heat=1;
  function block(m,u,v,w,width,h,d,c,rx=0,ry=0,rz=0){
    if(m.count>=m.instanceMatrix.count)return;
    dummy.position.set(x+u,y+v,z+w);dummy.rotation.set(rx,ry,rz);
    dummy.scale.set(width,h,d);dummy.updateMatrix();
    m.setMatrixAt(m.count,dummy.matrix);m.setColorAt(m.count++,colour.setHex(c))
  }
- function plume(i,angle,reach,radius,length,heat){
+ function plume(i,angle,reach,radius,length,temperature){
    const seed=7.13*i,ox=sin(angle)*reach,oz=cos(angle)*reach;
    const pulse=phase*(5.1+1.8*hash(i,44))+seed;
    const spread=smooth(.04+reach*.8,.45+reach*.8,ageOfFire);
    if(!spread)return;
-   const tall=length*spread*(.87+.17*sin(pulse)+.106*sin(pulse*1.74+seed)+.065*sin(phase*3.43));
+   const tall=length*heat*spread*(.87+.17*sin(pulse)+.106*sin(pulse*1.74+seed)+.065*sin(phase*3.43));
    const step=.046,levels=Math.ceil(tall/step);
    for(let j=0;j<levels;j++){
      const f=j*step/tall,q=f*f,k=phase*6.3-6.7*f+seed;
@@ -87,7 +87,7 @@ export function campfires(view){
      const r=radius*(1.-.47*q-.54*f)*(.92+.135*roll+.08*cos(k*1.83))+.013;
      const w=max(.026,Math.round(2*r/.028)*.028);
      const h=min(step+.001,tall-step*j+.001);
-     const col=palette[clamp(floor(heat+.76*roll-6.44*f-.3*turn),0,8)];
+     const col=palette[clamp(floor(temperature+.76*roll-6.44*f-.3*turn),0,8)];
      // Clip the corners of wider sections. Keep the silhouette stepped,
      // including on the far side of the logs.
      const base=.19+j*step;
@@ -101,7 +101,7 @@ export function campfires(view){
    for(let i=0;i<26;i++){
      const a=i*2.4,r=hash(i,81),life=1.1+1.65*r;
      const cycle=phase/life+hash(i,28)*7,u=cycle%1;
-     if(u*life>ageOfFire)continue;
+     if(u*life>ageOfFire||hash(i,39)>heat)continue;
      const f=a+floor(cycle)*.7,hot=1-u;
      const w=(.014+.018*r)*smooth(0,.21,hot);
      const radius=.095+.22*hash(i,21)+.16*u;
@@ -113,7 +113,7 @@ export function campfires(view){
      block(flecks,dx,v,dz,w,w*(1.14+.65*sin(i+phase*6)),w,c,f,phase+i,.6*sin(phase*3+f))
    }
    const no=floor(phase/1.72),age=phase-1.72*no-.53*hash(no,31);
-   if(age<0||age>1.14||age>ageOfFire)return;
+   if(age<0||age>1.14||age>ageOfFire||hash(no,81)>heat*heat)return;
    if(dist<12&&age<.15&&lastBurst.get(site)!==no){
      lastBurst.set(site,no);
      MarshAudio.crackle(.4+.71*hash(no,84))
@@ -162,14 +162,14 @@ export function campfires(view){
  }
  function burn(c,t,w,dist){
    x=c.p.x/8+2.25;z=c.p.y/8-.49;y=max(.018,height(x,z));
-   phase=t+hash(floor(x),floor(z))*13;wind=w;
+   phase=t+hash(floor(x),floor(z))*13;wind=w;heat=c.heat??1;
    const pot=c.level<2?0:c.upgrade?.level===2?smooth(2.31,2.78,c.upgrade.time):1;
    if(dist>25){
      for(let i=0;i<4;i++)block(flames,.13*sin(i*2.4),.36+i*.1,.13*cos(i*2.4),
        .52-i*.1,.31+.14*sin(phase*7+i),.51-i*.105,palette[6-i]);
      return
    }
-   for(let i=0;i<46;i++){
+   for(let i=0;i<46*heat;i++){
      const a=i*2.4,r=.192+.304*hash(7,i);
      const glow=.75+.55*sin(phase*3.17+i)+.37*sin(phase*6.-i);
      const c=glow<.27?0x741b0c:glow<.65?0xb31d04:glow<1.32?0xf54408:0xff9515;
@@ -218,7 +218,7 @@ export function campfires(view){
      if(d<nearest){
        nearest=d;
        view.uniforms.bonfire.value.set(x,y+.49,z);
-       view.uniforms.firelight.value=smooth(0,.48,ageOfFire)*
+       view.uniforms.firelight.value=heat*smooth(0,.48,ageOfFire)*
          (.94+.063*sin(phase*6.6)+.04*sin(phase*11.3)+.049*sin(phase*3.43))
      }
    }
