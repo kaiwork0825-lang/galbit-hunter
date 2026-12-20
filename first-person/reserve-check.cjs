@@ -148,9 +148,36 @@ module.exports=async function reserves({ev,key,page,step}){
    }
    game.animals.onSplash=onSplash;
    check(spread>39&&wetBeats===2&&!wing.visible&&!left.visible&&!white.flight,'morning swan '+[spread,wetBeats,white.flight,white.state]);
+   c.frontier.permit=5;c.roaming.settle();
+   visit(2455,-2392,.164,.092,.16);
+   check(Discoveries.near(c,64)?.id===5,'wind bell survey');
+   check(v.uniforms.alpine.value>.98&&v.uniforms.peaks.value.image.width===2048,'high mountain horizon');
+   const bell=find('바람종'),clapper=find('바람종 추');
+   let angleAtStrike=0,bodySwing=0;
+   for(let i=0;i<126;i++){
+     const before=events.length;frame(1/30);
+     if(events.slice(before).includes('bell'))angleAtStrike=Math.abs(clapper.rotation.z);
+     bodySwing=Math.max(bodySwing,Math.abs(bell.rotation.z))
+   }
+   check(angleAtStrike>.34&&bodySwing>.017,'clapper contacts bronze '+[angleAtStrike,bodySwing]);
+   visit(2953,-2916,.714,-.07,.137);
+   const track=find('눈 위의 발자국'),powder=find('전나무에서 떨어지는 눈');
+   const prior=events.length;
+   Object.assign(s,{crouch:false,creep:0,track:false});
+   let flakes=0;
+   for(let i=0;i<71;i++){
+     step(.05,{x:0,z:1,shift:false});
+     flakes=Math.max(flakes,powder.count)
+   }
+   const prints=track.userData.prints;
+   check(prints>=7&&prints<=14&&track.visible&&track.geometry.instanceCount<=216,'fresh boot prints '+prints);
+   check(flakes>12&&events.slice(prior).includes('bough')&&events.slice(prior).includes('settle'),'fir discharges powder '+[flakes,events.slice(prior)]);
+   c.weather.snow=1;
+   for(let i=0;i<116;i++)frame(.125);
+   check(!track.visible&&track.userData.prints===0,'snow fills the trail');
    v.paint=paint;MarshAudio.grove=emit;
    check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
-   return {spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
+   return {prints,flakes,spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
  });
- console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니',result)
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니 · 별빛 설산 눈길과 종탑',result)
 };

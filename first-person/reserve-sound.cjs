@@ -89,6 +89,24 @@ module.exports=function reserveSound(layer,right,bubble){
    }
    return pick(.61,1.96)
  }
+ function winter(a,t){
+   const k=floor(t*rate),n=min(a.length-k,floor(rate*pick(1.23,3.79)));
+   // Snow absorbs the sharp rustle of needles. Broad, low air passes
+   // through an opening, with a fleeting whistling partial on the crest.
+   const tone=pick(239,469),peak=pick(.38,.74),r=exp(-PI*pick(21,59)/rate);
+   let air=0,low=0,x=0,y=0;
+   for(let i=0;i<n;i++){
+     const u=i/n,wind=sin(PI*u)**1.44,sweep=sin(3.76*u);
+     const v=pick(-1,1);
+     air+=.111*(v-air);low+=.029*(air-low);
+     const hz=tone*(.914+.091*sweep+.011*cos(u*19.3));
+     const p=2*r*cos(2*PI*hz/rate)*x-r*r*y+.0092*v;
+     y=x;x=p;
+     const edge=max(0,1-abs(u-peak)*3.17);
+     a[k+i]+=wind*(.029*(air-.61*low)+.0052*x*edge*edge)
+   }
+   return pick(1.16,3.1)
+ }
  function start(name,length,emit){
    const group=layer(true),sources=[];
    for(const side of [-1,1]){
@@ -120,6 +138,8 @@ module.exports=function reserveSound(layer,right,bubble){
    mix('river',current*.94,bankPan,11.56,river);
    const limbs=zone===2?canopy*(.19+.63*w.wind)*(.62+gust)*(1-.4*w.rain):0;
    mix('pine',limbs,-.42*right(1,.24),13.17,pine);
+   const winterGust=zone===5?(.13+.81*w.wind+.27*w.snow)*(.47+.71*gust)*(1-.67*canopy):0;
+   mix('winter',winterGust,-.43*right(1,.24),16.18,winter);
    mix('gorge',rumble*rumble,.72*pan,10.82,gorge);
    mix('spray',falls**3,pan,8.73,splash);
    const pier=Discoveries.list[4],dx=pier.x/8-2.84-x,dz=pier.y/8-z;

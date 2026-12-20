@@ -381,10 +381,51 @@ function fieldSound(layer){
    fade(gale,(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
    locate(u,v);banks(s,u,v,w)
  }
+ const snowSteps=[];
+ function crunch(out,t,amp){
+   const i=Math.floor(random(0,5));
+   const rate=24000;
+   if(!snowSteps[i]){
+     const clip=ctx.createBuffer(1,rate*.46,rate),a=clip.getChannelData(0);
+     const grit=random(.34,.49);
+     let mid=0,bass=0,air=0;
+     for(let k=0;k<rate*.36;k++){
+       const dt=k/rate;
+       air+=grit*(random(-1,1)-air);mid+=.14*(air-mid);bass+=.044*(mid-bass);
+       // The heel presses down first, then the toe pushes off.
+       const heel=dt<.21?sin(PI*(dt/.21)**.63)**2:0;
+       const toe=dt>.067&&dt<.272?sin(PI*(dt-.067)/.205)**2:0;
+       a[k]=.72*heel*(mid*.68+bass)+.162*toe*(air-.72*mid)
+     }
+     for(let k=0;k<114;k++){
+       const start=random(.016,.26),len=random(.003,.036),idx=Math.floor(start*rate);
+       const gain=random(.037,.167)*sin(PI*start/.29);
+       let low=0;
+       for(let j=0;j<len*rate;j++){
+         low+=random(.21,.75)*(random(-1,1)-low);
+         a[idx+j]+=gain*low*(1-j/(rate*len))**2
+       }
+     }
+     snowSteps[i]=clip
+   }
+   const src=ctx.createBufferSource(),g=ctx.createGain();
+   src.buffer=snowSteps[i];src.playbackRate.value=random(.87,1.14);
+   g.gain.value=amp;src.connect(g);g.connect(out);src.start(t)
+ }
  function brush(t,soft){
    if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
-   if(land.deck(x,z)||land.protectedSite(x,z))return;
+   if(land.deck(x,z))return;
+   if(land.snowy(Land.region(x*8,z*8),x,z)){
+     const stamp=scene.hero.stride/PI+.5;
+     const side=Math.floor(stamp)%2?1:-1;
+     const out=channel(side*.197,outdoors);
+     const amp=(soft?.081:scene.hero.running?.218:.146)*(land.track(x,z)<1.37?.69:1);
+     crunch(out,t,amp);
+     tone(out,t,.13,random(86,107),48,amp*.091,'sine',.019);
+     return true
+   }
+   if(land.protectedSite(x,z))return;
    // Use the same path edge and seeded grass patches as the rendered blades.
    const n=land.noise(x*.31+3,z*.31),m=land.noise(x*.82,z*.82);
    if(land.track(x,z)<1.33+.71*(m-.42)||n+.74*m<.64)return;
@@ -478,7 +519,7 @@ module.exports=function environmentSound(s,patch,edit){
  const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
- s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id===3||p.id===4||!Districts.open(s,p.id))return;');
+ s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=5||!Districts.open(s,p.id))return;');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
  s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`
@@ -579,7 +620,7 @@ module.exports=function environmentSound(s,patch,edit){
         rustle(out,t+.087,.28,3688,903,.096,.008);
         break;
       case 'step':`);
- s=patch(s,"      case 'step':","      case 'step':\n        surroundings.brush(t,soft);");
+ s=patch(s,"      case 'step':","      case 'step':\n        if(surroundings.brush(t,soft))break;");
  s=patch(s,"      case 'report':","      case 'report':\n        surroundings.quiet();");
  return s
 };

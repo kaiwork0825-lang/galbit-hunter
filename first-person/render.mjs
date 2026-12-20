@@ -1,3 +1,4 @@
+import {highPass} from './alpine.mjs';
 import {waterfallLight} from './cataract.mjs';
 import {T,V} from '../art/hunter/voxel.mjs';
 import {abs,PI,cos,sin,house,height,smooth,limit} from './land.mjs';
@@ -226,7 +227,7 @@ export function renderer(canvas){
   reflection:{value:texture.texture},toMirror:{value:new T.Matrix4()},
   shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
  };
- const skipReflection=[],beforePaint=[ripples(uniforms)];
+ const skipReflection=[],beforePaint=[ripples(uniforms),highPass(uniforms)];
  const sunPass=sunlight(gpu,scene,eye,uniforms);
  const material=new T.ShaderMaterial({uniforms,vertexShader:vert,fragmentShader:frag,side:T.DoubleSide});
  const water=new T.Mesh(new T.PlaneGeometry(width+160,depth+160),new T.ShaderMaterial({uniforms,vertexShader:`

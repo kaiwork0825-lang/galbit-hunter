@@ -1,3 +1,4 @@
+import {powder} from './powder.mjs';
 import {droplets as airborneSpray} from './spray.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {marshAir} from './marsh-air.mjs';
@@ -34,6 +35,10 @@ export function breeze(view,game){
  const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(132),sparks=swarm(33);
  const spray=swarm(320,.66),rain=swarm(880,.43),snow=swarm(760,.89);
  const swarms=[leaves,dust,cinders,birds,sparks,spray,rain,snow];
+ const frost=swarm(132,.92),white=swarm(92,.075);
+ frost.name='전나무에서 떨어지는 눈';white.name='흰 입김과 눈가루';
+ swarms.push(frost,white);
+ const ice=powder(view,game,cube,frost,white);
  const droplets=swarm(36,.64);
  swarms.push(droplets);
  const drip=throughfall(view,game,droplets,cube);
@@ -243,7 +248,7 @@ export function breeze(view,game){
   for(const m of swarms)m.count=0;
   const darkness=skyState(game.c).night;
   if(weather){
-    precipitation(weather,night);drip(t,weather,night);
+    ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night)
   }
@@ -263,6 +268,11 @@ export function breeze(view,game){
    if(w<.003)continue;
    const spin=t*(1.7+a.speed)+a.angle;
    const zone=Districts.index(x*8,z*8);
+   if(zone===5&&snowy(Land.region(x*8,z*8),x,z)){
+     if(a.i%2||weather.snow>.16)continue;
+     cube(leaves,x,y,z,w*.37,w*.29,w*.22,night?0x9bacd1:0xfceede,spin*.74,spin*.85,spin);
+     continue
+   }
    if(zone===2){
      if(a.i%4===0)continue;
      const tint=night?0x756a53:a.i%3?0x9a843d:0xb5a15d;
@@ -279,7 +289,7 @@ export function breeze(view,game){
     const y=max(0,height(x,z))+a.y+.221*cos(a.seed*.333+.64*t)+.41;
     const w=.024*pollen*smooth(-.54,.84,sin(t*1.73+a.seed))*smooth(.64,2.02,hypot(x-s.x,z-s.z));
     if(w<.002)continue;
-    cube(dust,x,y,z,w,w,w,0xffedac)
+    cube(dust,x,y,z,w,w,w,s.z< -202.5&&s.x>97?0xfff7ec:0xffedac)
   }
   airborneSpray(s,t,night,cube,spray);
   const lodgeRange=hypot(s.x-house.x,s.z-house.z);

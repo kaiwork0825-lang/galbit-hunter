@@ -5,6 +5,8 @@ function groveSound(right,listener,quietUntil,occupy){
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
+   bell:[52,4.72,.142,7.71],
+   bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    float:[11,.26,.034,.41],
    paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    mooring:[18,2.9,.135,1.21],
@@ -99,6 +101,39 @@ function groveSound(right,listener,quietUntil,occupy){
        a[i]+=sin(PI*u)**.65*(sin(ph)+.41*sin(2*ph)+.21*sin(3*ph)+.51*hiss)
      }
      for(let i=a.length-1;i>1911;i--)a[i]+=.19*a[i-1911]
+   }else if(name==='bell'){
+     // Same five prominent partials as the original rescue bell, with
+     // independent decays and short reflected arrivals off the snow.
+     for(const [f,g,decay] of [[219.2,.48,1.41],[441,1,1.72],[445,.42,1.49],[655,.14,1.15],
+         [1063,.389,1.32],[1716,.217,.76],[2429,.13,.41],[3868,.08,.26]]){
+       for(let i=0;i<a.length;i++){
+         const v=i/rate;
+         const envelope=min(1,v/.011)*exp(-v/decay)*min(1,(7.71-v)/.89);
+         a[i]+=g*envelope*sin(tau*f*v+.026*sin(9*v))
+       }
+     }
+     grain(.0,.186,1327,714,.51,.001);
+     grain(.0,.216,271,84,.74,.0016);
+     for(const [delay,k] of [[.471,.127],[.214,.196],[.132,.148]]){
+       const len=floor(delay*rate);
+       for(let i=a.length-1;i>len;i--)a[i]+=a[i-len]*k
+     }
+   }else if(name==='bough'||name==='settle'){
+     const high=name==='bough',p=.92+variant*.08;
+     if(high){
+       grain(0,.17,382*p,64,.56,.014);
+       grain(.036,.13,1140*p,532,.88,.002);
+       grain(.031,.315,1725,913,.64,.021);
+       grain(.054,.86,3217,1863,.64,.163)
+     }else{
+       grain(0,.358,133*p,101,.63,.031);
+       grain(.02,.54,542*p,433,.91,.048);
+       grain(.051,.74,1532*p,1064,.66,.091)
+     }
+     for(let j=0;j<48;j++){
+       const dt=random(.0,.73),f=random(1217,4981);
+       grain(dt,.019+random(0,.073),f,.62*f,(1-dt)*random(.14,.63),.0027)
+     }
    }else if(name==='float'){
      const p=583+variant*76;
      grain(0,.083,p,274,.7,.003);
@@ -197,8 +232,8 @@ function groveSound(right,listener,quietUntil,occupy){
    }
    next[name]=t+wait;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
-   source.buffer=render(name,camera?0:floor(random(0,3)));
-   source.playbackRate.value=camera?random(.98,1.02):random(.919,1.062);
+   source.buffer=render(name,camera||name==='bell'?0:floor(random(0,3)));
+   source.playbackRate.value=name==='bell'?1:camera?random(.98,1.02):random(.919,1.062);
    amp.gain.value=level*k;
    source.connect(amp);amp.connect(camera?volume:channel(pan,outdoors));source.start(t+.007)
  }

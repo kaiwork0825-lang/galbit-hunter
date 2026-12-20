@@ -130,7 +130,8 @@ function trees(view,plot){
  const birch=palette('92866e b5ae96 cec6a5 e4d8b5 eee1c2 f4ebd3');
  // The upper forests have staggered whorls with light between them.
  // Keep even the lowest hanging tips above the hunter's line of sight.
- function fir(x,y,z,h,frost){
+ function fir(x,y,z,h,frost,tree){
+  if(frost)tree.powder=[];
   const first=max(2.48,h*range(.24,.35)),n=5+floor(r()*3);
   const dy=(h-first)/n,reach=h*range(.18,.241),twist=r()*tau;
   const colors=frost?spruce:pineColors;
@@ -146,7 +147,13 @@ function trees(view,plot){
     leaf.brick(u,bottom,v,span,height,span*.91,tint(c,range(.81,1.19)),CROWN,true,.026);
     if(frost&&r()>.09){
      const cap=dy*range(.093,.23),snow=pick(powder,.13+t*.44+r()*.37);
-     leaf.brick(u,bottom+height-.042,v,span*1.04,cap+.056,span*.93,snow,CROWN,true,.026)
+     leaf.brick(u,bottom+height-.042,v,span*1.04,cap+.056,span*.93,snow,CROWN,true,.026);
+     if(j<2)tree.powder.push({x:u+dx*.45*span,y:bottom+height+cap,z:v+dz*.419*span,dx,dz});
+     if(j<3){
+       const depth=.064+.133*hash(42*k+x,j+z);
+       leaf.brick(u+dx*span*.423,bottom+height-depth*.87,v+dz*span*.401,
+         .37*span,depth+.51*cap,.35*span,tint(snow,.94),CROWN,true,.031)
+     }
     }
     const tip=span*range(.28,.59),xx=u+dx*.46*span,zz=v+dz*.43*span;
     leaf.brick(xx,bottom-.09,zz,tip,height*.72,tip,tint(c,range(.83,1.31)),CROWN,true,.045);
@@ -157,7 +164,8 @@ function trees(view,plot){
   leaf.brick(x,y+h-.16,z,tip,.42,tip,pick(colors,.9),CROWN,true,.03);
   if(frost)leaf.brick(x,y+h+.11,z,tip*1.08,.24,tip*1.08,0xe5f3f3,CROWN,true,.03)
  }
- function tree({x,z,h,type,wood,rad,y,frost,region}){
+ function tree(entry){
+  const {x,z,h,type,wood,rad,y,frost,region}=entry;
   r=rng(seed(x,z));
   const zone=Districts.index(x*8,z*8);
   const pale=wood===1,conifer=wood===2,base=pale?birch:zone===2?pineBark:bark;
@@ -182,7 +190,7 @@ function trees(view,plot){
   }
   if(zone===2&&conifer)return pineTop(trunk,tx,y,tz,h,rad,r);
   if(zone===1&&type===3)return riverWillow(trunk,tx,y,tz,h,rad,r);
-  if(conifer&&zone)return fir(tx,y,tz,h,frost);
+  if(conifer&&zone)return fir(tx,y,tz,h,frost,entry);
   if(conifer){
     for(let j=0;j<7;j++){
       const t=j/7,w=h*(.35-.271*t),a=h*(.23+.103*j);

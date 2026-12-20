@@ -1,3 +1,4 @@
+import {rescueBell} from './wind-bell.mjs';
 import {moonLanding} from './moon-landing.mjs';
 import {watermill} from './mill.mjs';
 import {group} from '../art/hunter/voxel.mjs';
@@ -160,28 +161,7 @@ function build(view,node,p,lantern,pennant,s){
    break
  }
  case 5: {
-   for(const s of sides){
-     post(1.49*s,0,3.97,.334);
-     box(1.49*s,3.417,0,.419,.228,.424,brass)
-   }
-   box(0,3.811,0,4.31,.306,.63,bark);
-   box(0,4.111,0,4.482,.221,.783,snow);
-   pennant(b,1.676,3.667,0,13,red,sun);
-   for(let j=-1;j<=1;j++)for(let i=0;i<(j?2:3);i++){
-     const w=(j?1.1:1.64)-i*.23,h=.31*i;
-     box(j*1.453,h-.46,0,w,.711,w*.712,i%2?0x655d53:0x928a79);
-     box(j*1.453,h+.247,0,w-.032,.117,w*.694,snow)
-   }
-   solid(0,0,1.934,.534,3.87);
-   moving('바람종',0,3.819,0,tile=>{
-     tile(0,-.363,0,.129,.438,.144,ink);
-     for(let j=0;j<6;j++){
-       const w=.732+.183*(j===5?5:j*.63);
-       tile(0,-.495-j*.197,0,w,.206,w,j===4?ink:j===5?brass:0x9c672f)
-     }
-     tile(0,-1.58,0,.249,.441,.249,brass);
-     tile(0,-1.694,0,.311,.194,.311,sun)
-   },(m,t)=>m.rotation.z=.151*sin(2.6*t));
+   motion.push(rescueBell(view,node,s,b,post,solid,pennant));
    break
  }
  case 6: {

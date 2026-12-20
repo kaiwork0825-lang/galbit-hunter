@@ -142,6 +142,8 @@ for(const [i,a] of Villagers.houses.entries()){
  indexBox(pads,pad,pad.w+pad.fade,pad.h+pad.fade);
  indexBox(clearings,{...pad,w:pad.w+.2,h:pad.h+.2},pad.w+.2,pad.h+.2)
 }
+const tower=fromMap(Discoveries.list[5]);
+indexBox(pads,{...tower,w:2.36,h:.85,fade:2.48,shore:2.26},5,4);
 for(const p of Discoveries.list)indexBox(clearings,{...fromMap(p),w:4,h:3.625},4);
 let seed,cabin,changed;
 const reserved=new Set();
@@ -193,14 +195,24 @@ export function ground(x,z,b=bank(x,z)){
  const edge=max(limit.west-x,x-limit.east,limit.north-z,z-limit.south);
  let h=.055+min(b*.2,.42)+smooth(.25,4,b)*(.09+n*.33+l*.63)
    +smooth(3,12,b)*(.25+ridge)+smooth(3,29,edge)*(2.7+ridge*4);
+ // Long shoulders of rock under the firs. They taper to the source
+ // stream and forest road without adding an obstruction to either.
+ if(x>97.5&&z< -202.5&&b>1.21){
+   const alpine=smooth(97.5,142,x)*smooth(-202.5,-254,z);
+   const furrow=abs(noise(x*.024-38,z*.026+49)-.5);
+   const shelf=.56+.82*noise(x*.049,z*.04);
+   const open=smooth(1.3,10.1,track(x,z));
+   h+=alpine*smooth(2.41,14,b)*(.176+open*(.36+furrow*2.91)*shelf)
+ }
  const X=x*scale,Y=z*scale;
  // Taper each approach down to the plank height instead of cutting a
  // vertical step across the path on the higher banks.
- const span=Crossings.at(X,Y,22);
+ const apron=x>97.5&&z< -202.5?49:22;
+ const span=Crossings.at(X,Y,apron);
  if(span){
    const u=X-span.x,v=Y-span.y,t=u*span.dx+v*span.dy;
    const d=max(-t,t-span.length,abs(v*span.dx-u*span.dy)-span.r);
-   h=mix(min(h,bridgeY-.12),h,smooth(4,22,d))
+   h=mix(min(h,bridgeY-.12),h,smooth(4,apron,d))
  }
  const local=pads.get(tileId(x,z));
  if(local)for(const p of local){

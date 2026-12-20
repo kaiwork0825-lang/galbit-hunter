@@ -1,3 +1,4 @@
+import {peaksLight} from './alpine.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {tau,sin,cos,abs,sqrt,floor,round,rng,noise} from './land.mjs';
 
@@ -79,7 +80,8 @@ export function clouds(){
  return texture(c)
 }
 export const skyView=`
- uniform sampler2D horizon,horizonB,cloudLayer;
+ uniform sampler2D horizon,horizonB,cloudLayer,peaks;
+ uniform float alpine;
  uniform float transition,drift,amber;
  uniform vec3 solarDir,lunarDir,moonRight,moonUp;
  uniform float phase;
@@ -165,6 +167,7 @@ export const skyView=`
      }
      c=mix(c,vapour,veil);
    }
+   ${peaksLight}
    c=mix(c,gold,solar*.29*smoothstep(.946,.999,s));
    c=mix(c,silver,glow*.08*smoothstep(.961,.999,m));
    return c;
