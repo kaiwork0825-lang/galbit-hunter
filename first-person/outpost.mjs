@@ -4,6 +4,7 @@ import {Blocks,choose,palette,tint,WOOD,LAMP,BARK} from './blocks.mjs';
 import {round,rng,height,floorY,obstacle,atan2,hypot,jeep} from './land.mjs';
 import {sites,dyes,lantern} from './sites.mjs';
 import {workshop} from './hamlets.mjs';
+import {trader} from './trader.mjs';
 
 // Use the very same articulated models as the resident sprite sheets.
 function actors(view,s){
@@ -53,7 +54,7 @@ export function outpost(view,s){
    return {x,z,base,zone,node}
  });
  parkedJeep(view);
- const animate=actors(view,s),camp=sites(view,s,lodge);
+ const animate=actors(view,s),camp=sites(view,s,lodge),shopkeeper=trader(view,s);
  view.maskTex.needsUpdate=true;
  return (dt=0)=>{
    let nearest=Infinity;
@@ -67,7 +68,7 @@ export function outpost(view,s){
        view.uniforms.lodge.value.set(x,base+1.56,z+.75)
      }
    }
-   animate(dt);camp()
+   animate(dt);camp();shopkeeper(dt)
  }
 }
 
@@ -95,7 +96,7 @@ function buildStation(view,{x,z,base,zone,node}){
  town.reset();town.flush();
 }
 
-function lodge(b,x,base,z,decor,block,snow=false){
+function lodge(b,x,base,z,decor,block,snow=false,part){
  const r=rng(311);
  const pick=a=>choose(a,r()),log=palette('774220 874822 884925 935328 9b572e a15f33'),
    roof=dyes[decor],
@@ -104,12 +105,14 @@ function lodge(b,x,base,z,decor,block,snow=false){
  const post=(x,y,z,h)=>box(x,y,z,.18,h,.18,brown);
  b.local(x,base,z);
  block({x,z,w:3.04,h:2.23,top:base+4,floor:base-.7});
+ part?.('foundation');
  box(0,-.74,0,6.18,.99,4.65,0x685043);
  for(let j=0;j<13;j++){
    const y=.18+.208*j;
    for(const s of [-1,1]){
     const k=j%2===0?.35:0;
     const c=pick(log);
+    part?.('wall',s,j);
     box(0,y,2.14*s,6.18+k,.202,.225,c);
     box(0,y+.166,2.14*s,6.18+k,.03,.235,tint(c,1.28));
     box(2.91*s,y,0,.24,.202,4.84-k,pick(log));
@@ -118,11 +121,13 @@ function lodge(b,x,base,z,decor,block,snow=false){
  }
  for(const d of [-1,1]){
   for(let j=0;j<12;j++){
+   part?.('gable',d,j);
    box(0,2.825+j*.146,d*2.147,6.09-j*.51,.148,.174,pick(log));
   }
  }
  for(const s of [-1,1]){
   const x=1.76*s;
+  part?.('window',s);
   box(x,1.01,2.28,1.39,1.36,.1,black);
   box(x,1.12,2.336,1.18,1.15,.04,light,LAMP);
   for(const d of [-1,1]){
@@ -132,45 +137,71 @@ function lodge(b,x,base,z,decor,block,snow=false){
   box(x,1.11,2.39,.062,1.15,.095,brown);
   box(x,1.62,2.395,1.31,.066,.085,brown);
   box(x,.95,2.407,1.58,.12,.23,oak);box(x,2.3,2.41,1.5,.137,.26,brown);
+  part?.('side',s);
   box(3.05*s,1.1,0,.07,1.26,1.52,brown);
   for(let i=0;i<3;i++)box(3.11*s,1.21,.442*(i-1),.06,1,.364,light,LAMP);
  }
+ part?.('frame');
  box(0,.23,2.285,1.32,2.21,.125,brown);
- for(let j=0;j<6;j++)box(.175*(j-2.5),.245,2.37,.17,2.04,.09,0x734129+j*0x050300);
+ for(let j=0;j<6;j++){
+   part?.('door',0,j);
+   box(.175*(j-2.5),.245,2.37,.17,2.04,.09,0x734129+j*0x050300)
+ }
+ part?.('hinges');
  for(const y of [.44,1.84])box(0,y,2.42,1.07,.11,.08,0x432721);
  box(.348,1.08,2.457,.093,.16,.088,0xe4b054);
  box(0,1.51,2.432,.27,.27,.082,light,LAMP);
  // Shingles, a broad broken ridge line and a stone flue.
  for(const s of [-1,1])for(let j=0;j<14;j++){
    const x=(j+.5)*.254*s,y=4.724-.146*j;
+   part?.('rafter',s,j);
    box(x,y-.05,.47,.33,.22,6.72,brown);
-   for(let i=0;i<16;i++)box(x,y+.052,(i-7.5)*.421+.47,.335,.168+r()*.036,.416,pick(roof));
+   for(let i=0;i<16;i++){
+     if(i%4===0)part?.('shingles',s,j,i/4);
+     box(x,y+.052,(i-7.5)*.421+.47,.335,.168+r()*.036,.416,pick(roof))
+   }
+   part?.('eave',s,j);
    box(x,y+.029,3.864,.39,.204,.151,oak);
    if(snow){
      box(x,y+.237,.51,.35,.155,6.82,j%4?0xe1e8da:0xf1f0df);
      if(j%3===0)box(x,y-.072,3.94,.082,.35,.089,0xc6d9d8)
    }
  }
+ part?.('ridge');
  box(0,4.832,.47,.36,.22,6.999,0x683323);
  if(snow)box(0,5.042,.47,.46,.116,7.05,0xf4f3df);
- for(let i=0;i<7;i++)box(1.92,3.38+.27*i,-.8,.72,.263,.75,i%2?0x6c5346:0x866757);
+ for(let i=0;i<7;i++){
+   part?.('flue',0,i);
+   box(1.92,3.38+.27*i,-.8,.72,.263,.75,i%2?0x6c5346:0x866757)
+ }
+ part?.('cap');
  box(1.92,5.206,-.8,.88,.19,.86,0x423136);
- for(let i=0;i<27;i++)box((i-13)*.232,.058,3,.225,.152,1.5,pick(log));
+ for(let i=0;i<27;i++){
+   part?.('plank',0,i);
+   box((i-13)*.232,.058,3,.225,.152,1.5,pick(log))
+ }
  for(const s of [-1,1]){
-   post(2.81*s,0,3.54,3.24);post(1.08*s,.179,3.54,.94);
+   part?.('post',s);
+   post(2.81*s,0,3.54,3.24);
+   part?.('rail',s);
+   post(1.08*s,.179,3.54,.94);
    box(1.974*s,.967,3.54,1.9,.13,.19,oak);
    for(let i=0;i<6;i++)box((1.24+i*.28)*s,.2,3.54,.061,.81,.094,brown);
+   part?.('lantern',s);
    box(.824*s,1.63,2.59,.23,.33,.21,0xffdd78,LAMP);
    for(const y of [1.579,1.94])box(.824*s,y,2.59,.29,.066,.27,black);
    box(.824*s,1.75,2.478,.08,.367,.23,black);
    block({x:x+1.96*s,z:z+3.53,w:.96,h:.092,top:base+1.08,floor:base});
  }
+ part?.('step');
  box(0,-.05,3.892,2.04,.157,.32,0xb37843);
  for(const x of [-2.32,-1.65,2.41])for(let i=0;i<(x< -2?2:1);i++){
+   part?.('crate',x,i);
    box(x,.212+i*.55,2.87,.601,.546,.56,0xa76131);
    for(const s of [-1,1])box(x+s*.185,.221+i*.55,2.87,.071,.55,.59,0x402828);
  }
  // A pair of antlers above the door.
+ part?.('antlers');
  for(const s of [-1,1])for(let j=0;j<8;j++){
    const y=3.19+j*.066,x=s*(.12+j*.11);
    box(x,y,2.385,.15,.1,.104,0xf1cf95);

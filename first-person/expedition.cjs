@@ -81,6 +81,11 @@ function simulation(s){
  s=patch(s,'      playerStep(real);\n      stamina(real);',
    '      const travelTime=real*(1-.68*scene.focus);\n      playerStep(travelTime);\n      stamina(travelTime);\n      if(hero.moving)scene.near=pelts.select(hero.x,hero.y,true);');
  s=patch(s,'if(scene.lens&&Lens.advance(scene,real))closeLens();','');
+ // B and the headquarters signpost give directions. The in-person stall
+ // runs all transactions through the original campaign wallet.
+ s=edit(s,'  function shop(value) {','  function sell(index)',`  function shop(value){
+   if(value)scene.findTrader?.()
+  }`);
 
  // The WebGL field replaces paintField, the cursor-based shot and the overhead
  // walk commands. Keep original window, book, map and inventory input.
@@ -95,6 +100,8 @@ function simulation(s){
    '  function allowed(x,y){return Districts.allowed(scene,x,y)&&(scene.returning||scene.approach||!scene.collider?.(x/8,y/8))}',
    '  window.expeditionView={scene,ui,begin,update,hint,pause,proceed,startLesson,leaveLesson,returnHome,bandFor,',
    '    shoot,clearInput,toggleSound,',
+   '    sell(i){if(Armory.counter(scene))pelts.trade(i)},',
+   '    stored(){return pelts.stored()},collect(){if(Armory.counter(scene))return pelts.collect()},',
    '    start(){scene.awaitDeparture=false;if(scene.resuming)pause(false);else startDay()},',
    '    restart(){if(scene.tutorial)leaveLesson();Expedition.clear();prepare(1)},',
    "    key(code){onKey({code,target:canvas,preventDefault(){}})},",
@@ -126,6 +133,8 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Terrain={shore,','window.Terrain={basins,shore,')
   }
   s=onFoot(file,s,patch,edit);
+  if(file==='pelts.js')s=patch(s,'if(!s.shop||!bag.length)return;','if(!Armory.counter(s)||!bag.length)return;');
+  if(file==='outposts.js')s=patch(s,"option('trade','가죽 거래',bag+pelts.stored()+'장')","option('trade','상인 위치 안내','태수')");
   if(file==='leatherui.js'){
     // Keep the hands visible between the timing dial and the status bar.
     s=patch(s,'const x=480+183*w.side, y=240;','const x=143, y=225;');
@@ -145,12 +154,41 @@ module.exports=(source,read)=>{
     s=patch(s,"fx('alert',a.x)","MarshAudio.wild('stir',a.kind,a.x/8,a.y/8)");
     s=patch(s,"fx(flying?'wings':'scatter',a.x)","MarshAudio.wild('flee',a.kind,a.x/8,a.y/8)");
   }
+  if(file==='outposts.js'){
+    // Charge and persist once, before the first frame. A reload in the
+    // middle of construction resumes at the completed, paid-for shelter.
+    s=patch(s,"j.message=o.level+'단계  ·  '+perks[o.level];fx('identify');break;",`{
+          const level=o.level,duration=[0,0,3.8,4.4,4.8,6.8][level];
+          const p=s.hero,dx=(p.x-o.x)/8,dz=(p.y-o.y)/8;
+          // Preserve the approach unless the new footprint covers it.
+          const inside=level===5&&Math.abs(dx+.75)<3.49&&dz<-.96||
+            level===4&&Math.abs(dx-4.95)<.9&&Math.abs(dz-.8)<.9||
+            level===3&&Math.abs(dx+4.3)<1.52&&Math.abs(dz-.49)<.97||
+            level===2&&Math.abs(dx-2.25)<1.25&&Math.abs(dz+.49)<.82;
+          if(inside){p.x=o.x;p.y=o.y+21}
+          p.moving=p.running=false;
+          s.saveRequested=true;pelts.save();close();
+          j.rest={o,t:0,build:{site:o,level,time:0,duration}};
+          s.hintTime=s.placeTime=0;
+          return true
+        }`);
+  }
   if(file==='journey.js'){
-    // Only a new tent uses the longer construction shot. The journey
-    // still owns the timer, warmth, hero position, persistence and fuel.
+    // Construction uses Journey's clock and input lock. Keep it separate
+    // from refuelling and sleeping so it never moves the clock to dawn.
     s=patch(s,'if(item.destination)Land.prepareArrival',`if(!sleep&&!o.built)api.rest.pitch={site:o,time:0,duration:5.6,ignite:4.72};
           if(item.destination)Land.prepareArrival`);
     s=patch(s,'const t=r.t+=dt;',`const t=r.t+=dt;
+      if(r.build){
+        const b=r.build;
+        b.time=t;
+        if(t>=b.duration){
+          api.rest=null;s.saveRequested=true;
+          const message=Outposts.levels[b.level]+' 완성  ·  '+Outposts.perks[b.level];
+          fx('identify');hint(message,3.8);report(message);resume();
+        }
+        return
+      }
       if(r.pitch){
         const p=r.pitch;
         if(p.time<2&&t>=2)fx('tentPole',o.x-18);
@@ -184,9 +222,8 @@ module.exports=(source,read)=>{
     .replaceAll('원 안의 동물을 눌러 쏘세요.','사격 버튼을 누르세요.')
     .replaceAll('원 밖을 누르면 시야를 닫습니다.','해제로 시야를 닫습니다.')
     .replaceAll('쓰러진 동물을 눌러','쓰러진 동물 곁에서 조사 버튼을 눌러');
-  if(file==='equipment.js')s=s.replace('15+n*1.5','(150+15*n)/8').replace('1+n*.4','3+n');
-  if(file==='storyui.js')s=s.replaceAll('s.range/10','s.range/8');
-  scripts.push(s);
+  s=require('./rifle-rules.cjs')(file,s,patch);
+  scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }
  // Scope *all* storage calls, including settings, notes and field survey data.
  return '(function(localStorage){\n'+scripts.join('\n;\n')+

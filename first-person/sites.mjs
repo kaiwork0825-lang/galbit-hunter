@@ -4,6 +4,8 @@ import {Blocks,palette,tint,WOOD,LAMP} from './blocks.mjs';
 import {height,obstacle,sin,cos,tau,max,abs} from './land.mjs';
 import {landmarks} from './landmarks.mjs';
 import {fieldSites} from './field-sites.mjs';
+import {campFixtures} from './camp-build.mjs';
+import {buildLodge} from './lodge-build.mjs';
 import {pitchTent} from './pitching.mjs';
 
 // Campsite.draw and Campsite.kit share these four dye colours.
@@ -24,8 +26,9 @@ export function lantern(b,x,y,z){
    b.brick(x,y+.095,z+side*.108,.094,.22,.03,0xfff2ac,LAMP)
  }
 }
-function pennant(b,x,y,z,l,c,trim){
+function pennant(b,x,y,z,l,c,trim,strip){
  for(let i=0;i<l;i++){
+   strip?.(i);
    const h=(l-i)*.038+.036;
    const u=x+.089*i,v=z+sin(i*.53)*.073;
    b.box(u,y-h,v,.1,h,.04,c,WOOD,true,.013*i);
@@ -89,21 +92,6 @@ function marker(b,x,z){
    b.brick(a,y+.1,1.008,.114,.116,.024,wood)
  }
 }
-function stove(b,x,z,level,cold){
- hearth(b,x,z,ground(x,z),cold);
- if(level<2)return;
- for(const s of [-1,1]){
-   b.brick(s*.83,-.22,0,.1,1.75,.11,log);
-   b.brick(s*.29,1.04,0,.043,.42,.061,iron)
- }
- if(level>=2){
-   b.brick(0,1.43,0,1.89,.11,.12,wood);
-   b.brick(0,.73,0,.69,.37,.69,iron);
-   b.brick(0,.63,0,.51,.1,.51,ink);
-   b.brick(0,1.04,0,.82,.09,.82,0x726259);
-   b.brick(0,1.12,0,.66,.02,.66,0x79331b)
- }
-}
 function canvas(b,x,z,dye,ruin=false,part){
  at(b,x,z);
  const colour=dyes[dye];
@@ -156,35 +144,6 @@ function packed(b,x,z,part){
    b.brick(.49*s,.33,.437,.153,.138,.084,light)
  }
 }
-function kit(b,x,z,level,decor){
- if(!level)packed(b,x,z);
- at(b,x-3.64,z);
- if(level<3){
-   b.brick(0,-.17,0,1.42,.76,.74,wood);
-   b.brick(0,.59,0,1.48,.081,.8,iron);
-   b.brick(0,.68,0,1.43,.18,.76,light);
-   b.brick(0,.47,.411,.18,.26,.076,gold);
-   for(const s of [-1,1]){
-     b.brick(.41*s,0,0,.119,.88,.839,iron);
-     b.brick(.41*s,.85,0,.13,.064,.841,light)
-   }
- }else{
-   for(const s of [-1,1])for(const side of [-1,1])b.brick(.923*s,-.27,.378*side,.177,1.23,.17,log);
-   for(let j=0;j<5;j++)b.brick(0,.94,(j-2)*.24,2.37,.15,.23,j%2?wood:0xb57841);
-   b.brick(0,.87,.58,2.41,.1,.08,light);
-   b.brick(-.67,1.09,0,.39,.33,.38,iron);
-   b.brick(-.67,1.38,0,.46,.08,.44,0xc4c3a7);
-   b.brick(.52,1.05,0,.071,1.07,.082,wood);
-   b.brick(.43,1.61,0,.57,.31,.159,iron);
-   b.brick(.23,1.59,0,.24,.34,.124,0xacb5a0)
- }
- if(level>=4){
-   at(b,x+3.82,z-1.09);
-   b.brick(0,-.26,0,.15,4.31,.15,log);
-   b.brick(0,4.03,0,.29,.177,.29,light);
-   pennant(b,0,3.94,0,18,dyes[decor][2],gold)
- }
-}
 // Extrude the original trophy silhouette so rare coats retain their exact markings.
 function display(b,x,z,key){
  if(!key)return;
@@ -208,7 +167,7 @@ function evidence(b,p,old){
  const x=p.x/8,z=p.y/8;
  if(old){
    canvas(b,x-1.39,z-1.82,3,true);
-   stove(b,x+2,z-.32,0,true);
+   hearth(b,x+2,z-.32,ground(x+2,z-.32),true);
    at(b,x+.19,z);
    b.brick(0,-.23,0,.85,.59,.62,wood);
    b.brick(0,.36,0,.51,.15,.39,log);
@@ -241,9 +200,9 @@ export function sites(view,s,lodge){
    view.shadow(x+2.27,z-.38,.98,.87,.6);
    return groupSite(o,o.name||'남쪽 본부')
  });
- function build(c,level,decor,trophy,pitch){
+ function build(c,level,decor,trophy,pitch,upgrade){
    const {node,p,solids}=c,x=p.x/8,z=p.y/8;
-   destroy(node);c.raise=null;
+   destroy(node);c.raise=null;c.animate=null;
    for(const body of solids){
      const i=obstacle.indexOf(body);
      if(i>=0)obstacle.splice(i,1)
@@ -251,9 +210,21 @@ export function sites(view,s,lodge){
    solids.length=0;
    const block=body=>{solids.push(body);obstacle.push(body)};
    const b=new Blocks(node,view.material,node.name);
-   if(p.field){marker(b,x+4,z);kit(b,x,z,level,decor)}
+   if(p.field){
+     marker(b,x+4,z);
+     if(!level)packed(b,x,z);
+     c.animate=campFixtures(b,x,z,level,dyes[decor][2],pennant,upgrade?.level)
+   }
    if(level===5){
-     lodge(b,x-.75,ground(x-.75,z-3.89),z-3.89,decor,block,Districts.index(p.x,p.y)===5)
+     // Leave a gap between the right porch post and the suspended kettle.
+     const home=[b,x-.75,ground(x-.75,z-5.12),z-5.12,decor,block,Districts.index(p.x,p.y)===5];
+     if(upgrade){
+       const u=x-1.2,v=z-1.92;
+       const fold=pitchTent(node,view.material,u,ground(u,v),v,
+         (mesh,part)=>canvas(mesh,u,v,decor,false,part));
+       const raise=buildLodge(...home,fold,lodge);
+       c.animate=t=>raise(t/upgrade.duration)
+     }else lodge(...home)
    }else if(level){
      const u=x-1.2,v=z-1.92,y=ground(u,v);
      if(pitch)c.raise=pitchTent(node,view.material,u,y,v,(mesh,part)=>{
@@ -263,10 +234,10 @@ export function sites(view,s,lodge){
      else canvas(b,u,v,decor);
      block({x:u,z:v,w:1.62,h:1.45,top:y+1.85,floor:y-.3})
    }
-   stove(b,x+2.25,z-.49,level,false);
-   display(b,x-(p.field?2.88:4.5),z+.9,trophy);
+   hearth(b,x+2.25,z-.49,ground(x+2.25,z-.49),false);
+   display(b,x-(p.field?2.24:4.5),z+.9,trophy);
    b.flush();
-   Object.assign(c,{level,decor,trophy})
+   Object.assign(c,{level,decor,trophy,upgrade})
  }
  return ()=>{
    const t=s.now;
@@ -277,11 +248,13 @@ export function sites(view,s,lodge){
      const o=c.p,home=o===s.camp;
      c.node.visible=Districts.allowed(s,o.x,o.y)&&
        (s.hero.x-o.x)**2+(s.hero.y-o.y)**2<(120*8)**2;
-     if(!c.node.visible&&!c.raise){c.lit=false;continue}
+     if(!c.node.visible&&!c.raise&&!c.upgrade){c.lit=false;continue}
      const pitch=s.pitching?.site===o?s.pitching:null;
+     const upgrade=s.upgrading?.site===o?s.upgrading:null;
      const level=home||pitch?1:o.built?o.level:0,decor=o.decor||0,key=home?s.frontier.trophy:o.trophy;
-     if(c.level!==level||c.decor!==decor||c.trophy!==key||!!c.raise!==!!pitch)
-       build(c,level,decor,key,pitch);
+     if(c.level!==level||c.decor!==decor||c.trophy!==key||!!c.raise!==!!pitch||c.upgrade!==upgrade)
+       build(c,level,decor,key,pitch,upgrade);
+     if(c.animate)c.animate(upgrade.time);
      if(pitch)c.raise(pitch.time);
      c.lit=c.node.visible&&(home||o.fire>0)
    }

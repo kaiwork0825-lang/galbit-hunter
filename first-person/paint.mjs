@@ -57,7 +57,7 @@ export function pen(canvas){
 
 // Pixel brass reticle. The angular size of the live 3-D field changes with
 // the eye, so a running deer stays in the very same spot during the zoom.
-export function lens(p,s,hitColor,mobile){
+export function lens(p,s,hitColor,mobile,far){
  const {g,rect,text,ring,diamond,vignette,bar}=p,x=480,y=270;
  const opacity=clamp((s.aim-.702)/.156);
  if(!opacity)return;
@@ -83,15 +83,34 @@ export function lens(p,s,hitColor,mobile){
     rect(x+i*18*a,y-l,1,2*l+1,metal);rect(x-l,y+i*18*a,2*l+1,1,metal)
    }
  }
+ // Four short arcs show the true projected grouping without masking
+ // the centre of a distant animal. Fade them as the hunter settles.
+ if(!s.noHud&&s.cone>0){
+   const spread=s.cone*270*s.zoom/.543;
+   if(spread>4){
+     g.globalAlpha=opacity*clamp((spread-4)/5)*.66;
+     for(let i=0;i<4;i++){
+       const a=tau*(i+.5)/4;
+       ring(x,y,spread,2,a-.23,a+.23,ink);
+       ring(x,y,spread,1,a-.22,a+.22,ivory)
+     }
+     g.globalAlpha=opacity
+   }
+ }
  diamond(x,y,3,ink);diamond(x,y,2,hitColor);
  if(s.hit&&!s.noHud){
-   rect(496,286,49,17,'#181311ae');text(Math.round(s.range)+' m',520,295,12,hitColor,'center',true)
+   const w=far?98:49;
+   rect(496,286,w,17,'#181311be');
+   text(Math.round(s.range)+' m'+(far?' · 원거리':''),496+w/2,295,12,hitColor,'center',true)
  }
  if(s.tag>0){
   for(const i of [-1,1])for(const j of [-1,1])for(let k=5;k<11;k++)rect(x+i*k,y+j*k,2,2,gold)
  }
  if(!s.noHud){
-   if(!mobile)text('× '+s.zoom.toFixed(1)+'   휠로 배율 조절',41,503,13,muted,'left',false,1);
+   if(!mobile){
+     if(s.cone>0)text(Armory.guns[s.rifleId].name,41,480,15,ivory,'left',true,1);
+     text('× '+s.zoom.toFixed(1)+'   휠로 배율 조절',41,503,13,muted,'left',false,1)
+   }
    if(s.hit){const w=40+s.label.length*14;bevelTag(p,s.label,x,y-168,w);diamond(x-w/2+11,y-168,2,gold)}
    const c=s.exhausted?red:s.focus>.18?mint:paper;
    const label=s.exhausted?'호흡 회복 중':s.focus>.18?'숨 고르기':mobile?'숨을 고르세요':'Shift   숨 고르기';

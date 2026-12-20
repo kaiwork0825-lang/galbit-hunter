@@ -49,12 +49,13 @@ export function controls(field,v,game){
  }
  function modal(){
   return !!(c.tale.modal||c.book.opened||c.atlas.opened||c.journey.panel||
-    c.journey.rest&&!c.journey.rest.pitch&&!waiting(c.journey.rest)||c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
+    c.journey.rest&&!c.journey.rest.pitch&&!c.journey.rest.build&&!waiting(c.journey.rest)||
+    c.meals.modal||c.shop||c.peril.revive||c.tutorial?.result||!['play','ready'].includes(c.mode))
  }
  function sync(){
   ui.mute=c.muted;
   if(c.awaitDeparture)return;
-  const wanted=modal()?'panel':c.paused?'menu':'play';
+  const wanted=c.market?'market':modal()?'panel':c.paused?'menu':'play';
   if(ui.mode!==wanted){
    panels.hidden=wanted!=='panel';
    if(wanted==='panel'){core.ui.sync();game.lower()}
@@ -110,7 +111,12 @@ export function controls(field,v,game){
    if((active()||c.meals.modal)&&/^Key[WASD]$/.test(k))heldWalk.add(k);
    // The browser can release a newly acquired lock with the same Escape
    // that dismissed a panel. Wait for that physical key to come back up.
-   if(k==='Escape'&&!ev.repeat&&(ui.mode==='panel'||ui.mode==='menu'))resumingWithEscape=true;
+   if(k==='Escape'&&!ev.repeat&&(ui.mode==='panel'||ui.mode==='menu'||ui.mode==='market'))resumingWithEscape=true;
+   if(ui.mode==='market'){
+    ev.preventDefault();
+    if(!ev.repeat){game.stall.key(k);ui.dirty=true;sync()}
+    return
+   }
    if(ui.mode==='panel'){
     core.onKey(ev);sync();
     return
@@ -199,6 +205,10 @@ export function controls(field,v,game){
     return
    }
    if(ui.mode==='ready'){start();return}
+   if(ui.mode==='market'){
+    if(ev.button===0){game.stall.click(at(ev));ui.dirty=true;sync()}
+    return
+   }
    if(!active()){menuAction(find(at(ev)));return}
    if(ui.touch){touchDown(ev);return}
    if(!locked())lock();
@@ -219,6 +229,10 @@ export function controls(field,v,game){
    if(active()&&ev.pointerType==='mouse'&&ev.button===0&&(ev.buttons&3)===3&&game.s.aiming)game.act('fire');
    if(locked()||ui.mode==='panel')return;
    const a=at(ev);
+   if(ui.mode==='market'){
+    const hot=game.stall.hover(a);
+    field.style.cursor=hot?'pointer':'default';ui.dirty=true;return
+   }
    if(!active()){
     const hover=find(a);if(hover!==ui.hover){ui.hover=hover;ui.dirty=true}
     field.style.cursor=hover?'pointer':'default';return

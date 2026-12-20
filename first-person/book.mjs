@@ -42,7 +42,7 @@ function menu(p,v,game,ui){
   key(t,r+29,140+i*29,58);text(u,r+73,141+i*29,13,paper)
  });
  rect(l,407,592,1,'#714829');
- text('X  본부 복귀     B  거래     V  붕대     H  안내     Z  쌍안경     Alt  음식     Enter  정산',480,392,12,paper,'center');
+ text('X  복귀    B  상인 찾기    V  붕대    H  안내    Z  쌍안경    Alt  음식    Enter  정산',480,392,12,paper,'center');
  button(p,ui,'reset',l,431,166,45,ui.confirm?'처음부터 할까요?':'다시 시작');
  button(p,ui,'practice',l+184,431,156,45,game.c.tutorial?'연습 끝내기':'도윤과 연습');
  button(p,ui,'resume',l+358,431,232,45,'계속하기',null,true);
@@ -68,7 +68,7 @@ function fingers(p,v,game,ui){
    }
    if(game.c.tutorial)zone('KeyK',888,117,'연습 끝',false,34);
    else zone('KeyY',893,118,'안내',false,27);
-   if(game.c.fieldDone)zone('KeyB',701,451,'거래',false,30)
+   if(game.c.fieldDone)zone('KeyB',701,451,'상인',false,30)
  }
  const moving=ui.stick,x=moving?.x??113,y=moving?.y??421;
  ring(x,y,33,65,0,tau,'#28191b4a');ring(x,y,65,2,0,tau,'#ffe8b66b');

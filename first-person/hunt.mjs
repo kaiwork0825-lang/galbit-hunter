@@ -2,6 +2,8 @@ import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,bl
 import {wildlife} from './animal.mjs';
 import {drift} from './camp-view.mjs';
 import {cookingSite} from './grilling.mjs';
+import {facility,focusFacility} from './camp-use.mjs';
+import {market} from './market.mjs';
 
 export const world=p=>p&&({x:p.x/8,z:p.y/8});
 export function hunt(view,core){
@@ -9,13 +11,27 @@ export function hunt(view,core){
  eye.rotation.order='YXZ';
  const sound=name=>MarshAudio.play(name),notice=core.hint;
  const animals=wildlife(view,c);
+ const stall=market(c,s,core);
+ c.findTrader=()=>{
+  if(c.tutorial)return;
+  s.findUntil=s.time+28;
+  notice('남쪽 본부 모닥불 옆에 있는 태수에게 말을 걸어 보세요.',3.4)
+ };
+ function loadout(){
+  s.rifleId=Armory.current(c);
+  s.optic=Gear.rank(c,'optic');s.barrel=Gear.rank(c,'rifle');
+  // One centimetre at 100 m subtends a slope of 1/10000. Concentrate
+  // the grouping when steady, and widen it during a footfall.
+  const motion=(1-.63*s.focus)*(1-.18*s.creep)*(1+1.35*s.walk);
+  s.cone=c.tutorial||c.lens?.glass?0:Armory.spread(c,s.rifleId)*motion/10000
+ }
  function reset(){
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
-   skin:null,meal:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,
+   skin:null,meal:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
-  s.y=floorY(s.x,s.z);camera(0)
+  s.y=floorY(s.x,s.z);loadout();camera(0)
  }
  c.collider=(x,z)=>blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8);
  c.pickFireSite=()=>cookingSite(s,view.coverNear(s.x,s.z));
@@ -32,7 +48,7 @@ export function hunt(view,core){
  function pressAim(glass=false){
   if(c.lens){lower();sound('rustle');return}
   if(c.approach||s.reload||c.meals.action||c.work)return;
-  if(glass&&!Gear.rank(c,'glass')){notice('첫 관찰 의뢰를 마치거나 수첩에서 쌍안경을 마련하세요.',3);return}
+  if(glass&&!Gear.rank(c,'glass')){notice('첫 관찰 의뢰를 마치거나 태수에게 쌍안경을 구입하세요.',3);return}
   if(c.tutorial&&(!c.marks.length||!Tutorial.canView(c,c.marks[0]))){notice('두 단서를 조사하고 사슴이 있는 풀밭으로 가세요.');return}
   if(c.returning)core.clearInput();
   if(c.tracking)core.key('KeyQ');
@@ -46,38 +62,43 @@ export function hunt(view,core){
   if(c.work||s.ammo===5||s.reload||s.bolt>.35)return;
   lower();s.reload=1.68;sound('bolt');s.stowed=false
  }
+ function locked(a){
+  return a&&(Districts.boundary(c,a.x,a.y)||c.tale.cat?.blocked(a)||Requests.locked(c,a)||
+    (Quests.locked(c,a)?'조사하지 않은 의뢰 단서가 남아 있어요.':''))
+ }
  function shoot(){
   if(c.work||s.reload||s.bolt>0||c.hero.cool>0)return;
   if(!c.lens||s.aim<.94){if(!c.lens)notice('먼저 우클릭으로 조준하세요.',1.8);return}
   if(c.lens.glass){notice('쌍안경으로 관찰 중입니다. Z로 내려놓으세요.');return}
   if(!s.ammo){reload();return}
-  const hit=animals.sight(),a=hit?.a;
-  if(a){
-   const reason=Districts.boundary(c,a.x,a.y)||c.tale.cat?.blocked(a)||Requests.locked(c,a)||
-    (Quests.locked(c,a)?'조사하지 않은 의뢰 단서가 남아 있어요.':'');
-   if(reason){notice(reason,3);return}
-   if(!core.bandFor(a).chance){notice('사정거리 밖입니다. 조금 더 가까이 가세요.');return}
-  }
-  if(c.tutorial&&(!a||!Tutorial.ready(c,a,core.bandFor(a)))){notice('사슴에 조준하고 Shift로 숨을 고르세요.');return}
+  const center=animals.sight(),reason=locked(center?.a);
+  if(reason){notice(reason,3);return}
+  const radius=s.cone*Math.random(),angle=2*PI*Math.random();
+  const hit=radius?animals.sight(radius*cos(angle),radius*sin(angle)):center;
+  const a=hit?.a&&!locked(hit.a)?hit.a:null,band=a&&core.bandFor(a,hit.distance);
+  if(c.tutorial&&(!a||!Tutorial.ready(c,a,band))){notice('사슴에 조준하고 Shift로 숨을 고르세요.');return}
   s.shots++;s.ammo--;s.bolt=1.18;s.pop=1;s.kick=1;
   if(a){
    const before=c.bodies.length;
-   core.shoot(a,core.bandFor(a),hit.vital);
+   core.shoot(a,band,hit.vital);
    s.flash={time:s.time,point:hit.point,hit:false,story:!!a.storyAnimal,before};
   }else{
    s.flash=null;sound('report');sound('miss');c.roaming.spook(c.hero.x,c.hero.y,245)
   }
  }
  function act(code){
+  if(c.market)return stall.key(code);
   if(c.work){if(['KeyE','fire','Space'].includes(code))core.key('KeyE');return}
   if(c.journey.busy||c.peril.revive||c.meals.action)return;
+  if(code==='KeyE'&&!c.near&&!c.tale.near()&&stall.nearby())return stall.open();
   if(code==='aim'||code==='KeyZ')return pressAim(code==='KeyZ'&&!!Gear.rank(c,'glass'));
   if(code==='fire'||code==='Space')return shoot();
   if(code==='KeyR')return reload();
   if(code==='KeyC'){s.crouch=!s.crouch;sound('rustle');return}
   if(code==='KeyF'&&!c.meals.source||code==='KeyU'){lower();s.stowed=!s.stowed;sound('rustle');return}
   if(code==='closer'||code==='wider'){
-   if(s.aiming)s.lens=clamp(s.lens*(code==='closer'?1.22:1/1.22),1.3,6+Gear.rank(c,'glass'));
+   const limit=c.lens?.glass?6+Gear.rank(c,'glass'):Armory.zoom(c);
+   if(s.aiming)s.lens=clamp(s.lens*(code==='closer'?1.22:1/1.22),1.3,limit);
    return
   }
   // Unbound keys (including IME key events) must not lower the rifle.
@@ -94,13 +115,16 @@ export function hunt(view,core){
    return
   }
   if(code==='KeyE'&&c.fieldDone&&!c.near&&!c.tale.near())return core.proceed();
-  core.key(code==='KeyV'?'KeyH':code)
+  core.key(code==='KeyV'?'KeyH':code);
+  if(code==='KeyE')focusFacility(c.journey,s.facility)
  }
  function prompt(){
   const h=c.hero,j=c.journey;
+  s.facility=null;
   if(c.work||c.approach||c.lens||c.meals.action||j.busy||c.returning)return '';
   if(c.near)return c.species[c.near.kind].name+' 무두질';
   if(c.tale.near())return c.tale.current.name;
+  if(stall.nearby())return '상인 태수와 거래';
   if(c.fieldDone)return '오늘의 사냥 마치기';
   if(c.tutorial)return Tutorial.evidence(c)?'단서 조사':'';
   if(!c.tracking){
@@ -110,13 +134,19 @@ export function hunt(view,core){
   const b=Requests.near(c,h.x,h.y,26)||Quests.near(c,h.x,h.y,26);
   if(b)return '단서 조사';
   const near=j.near();
-  if(near&&!c.tracking)return near.name||'야영지';
+  if(near&&!c.tracking){
+    s.facility=facility(near,s);
+    return s.facility?.label||near.name||'야영지'
+  }
   return c.trace||c.compared?'흔적 살피기':''
  }
  function camera(dt){
   const talk=c.conversation.person,w=c.conversation.weight||0;
   const breath=sin(s.t*1.91),zoom=smooth(.22,1,s.aim);
-  const sway=Gear.power(c,"scope")*(1-s.focus*.967)*(.0039+.0048*s.walk+.005*(1-s.stamina))*(s.crouch?.7:1);
+  // Steadiness depends on the equipped barrel and zoom, never on whether
+  // a moving target happens to pass under the reticle this frame.
+  const steady=c.lens?.glass?1:mix(1,(1-.08*s.optic)*480/c.range,smooth(2,4,s.zoom));
+  const sway=steady*Gear.power(c,"scope")*(1-s.focus*.967)*(.0039+.0048*s.walk+.005*(1-s.stamina))*(s.crouch?.7:1);
   const wiggle=s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track||s.meal ? .5:1);
   const bob=wiggle*(.026+.027*s.run)*sin(2*s.stride);
   s.kneel=damp(s.kneel,s.skin?1:0,7,dt);
@@ -168,7 +198,7 @@ export function hunt(view,core){
 
  function target(){
   const hit=animals.sight();
-  c.hover=hit?.a||null;c.band=c.hover?core.bandFor(c.hover):null;
+  c.hover=hit?.a||null;c.band=c.hover?core.bandFor(c.hover,hit.distance):null;
   s.hit=!!hit;s.range=hit?.distance||0;
   s.label=c.hover?Quests.title(c,c.hover):'';
 
@@ -240,8 +270,8 @@ export function hunt(view,core){
    if(!s.reload){s.ammo=5;sound('bolt')}
   }
   s.cycle=s.reload?sin(PI*s.reload/1.68):s.bolt<.88?sin(PI*s.bolt/.88):0;
-  s.near=prompt();camera(dt)
+  loadout();s.near=prompt();camera(dt)
  }
  reset();
- return {s,c,core,camera,animals,act,update,target,look,reset,sound,notice,lower}
+ return {s,c,core,camera,animals,act,update,target,look,reset,sound,notice,lower,stall}
 }

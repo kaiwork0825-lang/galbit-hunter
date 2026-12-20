@@ -1,6 +1,7 @@
 import {T,group,vox} from '../art/hunter/voxel.mjs';
 import {hands} from './hands.mjs';
 import {gun} from '../art/hunter/model.mjs';
+import {gunFinish} from './gun-finish.mjs';
 import {sin,cos,PI,clamp,abs,smooth,mix} from './land.mjs';
 
 // Same walnut stock, brass bands and gloved hands as the field hunter.
@@ -60,6 +61,7 @@ export function rifle(view){
    cuff.rotation.set(s*.51,.19,-.79,'ZXY');
  }
  sleeve(left,1);sleeve(right,-1);
+ const fit=gunFinish(g);
  const handleItems=hands(scene);
  if(__DEBUG__)view.handScene=scene;
  const flash=new T.PointLight(0xff9636,0,3);flash.position.set(.07,-.05,-1.2);scene.add(flash);
@@ -70,6 +72,7 @@ export function rifle(view){
   const working=handleItems(s);
   g.visible=!s.cook&&aim<.705&&down<.999;
   if(!g.visible&&!working)return;
+  if(g.visible)fit(s.rifleId,s.optic,s.barrel);
   const {bonfire,firelight,amber,night}=view.uniforms;
   const i=night.value>.001?1:0,mixLight=i?night.value:amber.value;
   hemi.color.lerpColors(palette[i][0],palette[i+1][0],mixLight);

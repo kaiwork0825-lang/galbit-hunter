@@ -1,6 +1,6 @@
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD} from './blocks.mjs';
 import {understory,sprig} from './understory.mjs';
-import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy} from './land.mjs';
+import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
 const biome={
  pine:palette('394231 424d33 4d5a36 56613d 626938 737940 828147 8e9150 999951'),
@@ -525,7 +525,7 @@ export function marsh(view){
  crossings(view,r);waterfalls(view,r);
  view.maskTex.needsUpdate=true;
  const tiles=new Map(),pending=[];
- let lastX=Infinity,lastZ=Infinity;
+ let lastX=Infinity,lastZ=Infinity,lastYaw=null,wasLong=false;
  function release(meshes){
   for(const mesh of meshes){
    const k=view.skipReflection.indexOf(mesh);
@@ -546,18 +546,32 @@ export function marsh(view){
    }
   }
   const delta=hypot(x-lastX,z-lastZ);
-  if(delta>1.8){
+  // Start fetching a narrow wedge while the rifle is still being raised.
+  // Keep a margin on both sides for small aim corrections. Outside the
+  // optic the original terrain radius and streaming budget still apply.
+  const field=window.expeditionView.scene,aim=field.lens||field.lowering,yaw=view.eye.rotation.y;
+  // At 6x the fully upgraded 102 m rifle still has terrain and targets
+  // beyond its nominal range. Keep the extra tiles in the sight cone.
+  const long=!!aim&&view.eye.fov<14;
+  const reach=long?134:114;
+  const fx=-sin(yaw),fz=-cos(yaw);
+  const ahead=(left,north)=>(left+size/2-x)*fx+(north+size/2-z)*fz;
+  if(!aim||long!==wasLong)lastYaw=null;
+  wasLong=long;
+  if(delta>1.8||aim&&(lastYaw===null||abs(yaw-lastYaw)>.11)){
+   lastYaw=aim?yaw:null;
    lastX=x;lastZ=z;pending.length=0;
    for(const [id,t] of tiles){
     const d=hypot(t.left+size/2-x,t.north+size/2-z);
-    if(d>93){
+    if(d>93&&(!aim||d>reach+8||ahead(t.left,t.north)<.58*d)){
      release(t.land);if(t.grass)release(t.grass);tiles.delete(id)
    }else if(t.grass&&d>49){release(t.grass);t.grass=t.cover=null}
    }
-   for(let j=floor(z/size)-6;j<=floor(z/size)+6;j++)for(let i=floor(x/size)-6;i<=floor(x/size)+6;i++){
+   const radius=long?9:aim?8:6;
+   for(let j=floor(z/size)-radius;j<=floor(z/size)+radius;j++)for(let i=floor(x/size)-radius;i<=floor(x/size)+radius;i++){
     const left=i*size,north=j*size,id=tileId(left,north);
     const d=hypot(left+size/2-x,north+size/2-z);
-    if(d>85)continue;
+    if(d>85&&(!aim||d>reach||ahead(left,north)<.74*d))continue;
     const t=tiles.get(id);
     if(!t||d<38&&!t.grass)pending.push({id,left,north,d})
    }
@@ -566,7 +580,9 @@ export function marsh(view){
   const start=performance.now();
   while(pending.length){
    const {id,left,north,d}=pending[0];
-   if(delta<15&&d>26&&performance.now()-start>4)break;
+   if(d>85){
+    if(!aim||performance.now()-start>2)break
+   }else if(delta<15&&d>26&&performance.now()-start>4)break;
    pending.shift();
    let tile=tiles.get(id);
    if(!tile){
@@ -580,6 +596,12 @@ export function marsh(view){
     view.skipReflection.push(...tile.grass)
    }
   }
+  // Keep silhouettes behind the haze until their tiles are resident.
+  // Each 16 m tile extends at most 11.32 m beyond its centre.
+  const gap=aim&&pending.find(t=>ahead(t.left,t.north)>.825*t.d);
+  const ready=gap?max(0,(gap.d-86)/28):1.7;
+  const goal=smooth(31,16,view.eye.fov)+.7*smooth(14,10.7,view.eye.fov);
+  view.uniforms.optics.value=aim?min(goal,ready):0
  }
  // Small rocks and shrubs are walkable. Keep their local bounds only
  // while the matching tile is present, for placing a stove between them.

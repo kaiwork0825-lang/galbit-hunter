@@ -30,7 +30,7 @@ const air=`
  uniform vec2 dampness;
  uniform vec3 sun,mist,skyColor,castColor;
  ${skyView}
- uniform float haze,dew;
+ uniform float haze,dew,optics;
  float rand(vec2 p){
    vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);
    return fract((p3.x+p3.y)*p3.z);
@@ -55,7 +55,7 @@ const air=`
    // Fade all three to the same pixel of the mountain panorama.
    if(range>48.){
      vec3 ray=normalize(world-cameraPosition);
-     color=mix(color,skyline(ray),smoothstep(48.,72.,range));
+     color=mix(color,skyline(ray),smoothstep(48.+27.*optics,72.+28.*optics,range));
    }
    color=mix(color,color*vec3(.57,.69,.84)+vec3(.045,.057,.095),weather.x);
    float vapor=weather.y*smoothstep(1.,37.,range);
@@ -68,7 +68,7 @@ const frag=air+shadowing+`
  varying vec3 paint,nor;varying float kind;
  uniform sampler2D shade;
  uniform vec3 lodge,bonfire;
- uniform vec4 stove;
+ uniform vec4 stove,cabin;
  uniform float lantern,firelight;
  void main(){
   if(mirror>.5&&world.y<.015)discard;
@@ -148,6 +148,16 @@ const frag=air+shadowing+`
     float lamps=min(length(vec3(abs(q.x)-1.65,q.y,q.z)),length(q-vec3(4.49,.37,.65)));
     color+=vec3(1.,.51,.125)*pow(max(0.,1.-lamps*.31),2.)*(.21+.54*night+.034*sin(clock*4.2));
   }
+  // Each window starts casting its own amber pool as the glass warms.
+  if(cabin.w>0.){
+    vec3 pane=world-cabin.xyz;
+    if(abs(pane.x)<5.&&abs(pane.z)<3.6){
+      float side=smoothstep(0.,.51,cabin.w-.49*step(0.,pane.x));
+      float d=length(vec3(abs(pane.x)-1.75,pane.y,pane.z));
+      float pool=pow(max(0.,1.-d*.305),2.)*side;
+      color+=vec3(1.,.51,.14)*pool*(.19+.61*night+.018*sin(clock*3.5));
+    }
+  }
   vec3 toFire=bonfire-world;
   float fireDist=length(toFire);
   if(fireDist<4.7&&firelight>0.){
@@ -183,9 +193,9 @@ export function renderer(canvas){
  shadowCanvas.scale(shade.width/width,shade.height/depth);shadowCanvas.translate(maskX,maskZ);
  const maskTex=new T.CanvasTexture(shade);maskTex.flipY=false;maskTex.generateMipmaps=false;maskTex.minFilter=T.LinearFilter;maskTex.magFilter=T.NearestFilter;
  const uniforms={
-  clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},
+  clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},optics:{value:0},
   weather:{value:new T.Vector4(0,0,0,0)},dampness:{value:new T.Vector2()},
-  stove:{value:new T.Vector4(0,0,0,0)},
+  stove:{value:new T.Vector4(0,0,0,0)},cabin:{value:new T.Vector4()},
   lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},firelight:{value:0},
   sun:{value:V()},mist:{value:V()},skyColor:{value:V()},castColor:{value:V()},
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},
@@ -289,6 +299,13 @@ export function renderer(canvas){
      }
    }
    for(const step of beforePaint)step(eye.position,t);
+   // Keep rain and weather fog; only the clear-air haze recedes in the lens.
+   const optics=uniforms.optics.value;
+   if(optics){
+     const clarity=Math.min(optics,1)+.41*Math.max(0,optics-1);
+     uniforms.haze.value*=1-.33*clarity;
+     scene.fog.density-=(.015+.005*uniforms.amber.value+.004*uniforms.night.value)*.28*clarity
+   }
    sunPass.project();
    const moved=abs(eye.rotation.x-mirror.rotation.x*-1)+abs(eye.rotation.y-mirror.rotation.y)>.006||
     abs(eye.position.x-mirror.position.x)+abs(eye.position.z-mirror.position.z)>.04||abs(eye.position.y+mirror.position.y)>.04;

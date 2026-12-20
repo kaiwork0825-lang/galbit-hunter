@@ -52,6 +52,15 @@ async function main(){
     await page.close();
     const camp=await open();
     await require('./pitch-check.cjs')(camp);
+    await camp.page.close();
+    const upgrades=await open();
+    await require('./upgrade-check.cjs')(upgrades);
+    await upgrades.page.close();
+    const range=await open();
+    await require('./range-check.cjs')(range);
+    await range.page.close();
+    const armory=await open();
+    await require('./armory-check.cjs')(armory);
     assert.deepEqual(errors,[]);return
   }
   await require('./sky-check.cjs')(ev);

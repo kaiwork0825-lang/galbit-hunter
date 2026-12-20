@@ -167,7 +167,12 @@ export function wildlife(view,scene){
  function show(a,dt,dead){
    const x=a.x/scale,z=a.y/scale,eye=view.eye.position;
    const range=(x-eye.x)**2+(z-eye.z)**2;
-   if(!shape[a.kind]||range>74**2)return;
+   if(!shape[a.kind])return;
+   if(range>74**2){
+     if(!(scene.lens||scene.lowering)||range>(74+26*view.uniforms.optics.value)**2)return;
+     const yaw=view.eye.rotation.y;
+     if((eye.x-x)*sin(yaw)+(eye.z-z)*cos(yaw)<.82*Math.sqrt(range))return
+   }
    const id=key(a);
    let d=active.get(id);
    if(!d||d.kind!==a.kind||d.coat!==a.coat){
@@ -283,9 +288,12 @@ export function wildlife(view,scene){
    const y=max(0,height(x,z),floorY(x,z))+max(.022,meta?meta[2]*(meta[3]-dip)*(a.scale||1):.5);
    return V(x,y+(a.flight||0)/scale,z)
  }
- function sight(){
+ function sight(right=0,up=0){
    const eye=view.eye.position;
    view.eye.getWorldDirection(look);
+   // Offset in the scope's own plane before testing the posed body.
+   // Cover, missed edges and story vitals all use this same line of flight.
+   if(right||up)look.add(delta.set(right,up,0).applyQuaternion(view.eye.quaternion)).normalize();
    ray.set(eye,look);
    let closest=null;
    for(const d of active.values()){

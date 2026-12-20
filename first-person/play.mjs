@@ -16,6 +16,7 @@ import * as ground from './land.mjs';
 
 function run(){
  const core=window.expeditionView,c=core.scene;
+ c.trader={name:'태수',x:c.camp.x+3.05*8,y:c.camp.y+1.18*8};
  const field=document.querySelector('#field'),canvas=document.querySelector('#world');
  const v=renderer(canvas),vista=campView(v);
  marsh(v);
@@ -44,7 +45,9 @@ function run(){
    v.paint(s.time,refresh,weather);
    if(!vista.wide&&!c.conversation.active)weapon(s);
   }
-  if(ui.mode==='panel'){
+  if(ui.mode==='market'){
+   game.stall.draw(p,ui)
+  }else if(ui.mode==='panel'){
    p.g.clearRect(0,0,960,540);
    core.render()
   }else if(vista.wide&&ui.playing){

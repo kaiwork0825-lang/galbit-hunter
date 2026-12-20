@@ -105,9 +105,9 @@ export function overlay(p,v,game,ui){
  }
  const job=Requests.job(c),ticket=Requests.ongoing(c),q=c.quest,t=c.tale;
  if(s.aim>.55){
-  const reason=c.hover&&(c.tale.cat?.blocked(c.hover)||Requests.locked(c,c.hover)||(Quests.locked(c,c.hover)?'먼저 단서를 모두 조사하세요.':''));
+  const reason=c.hover&&(Districts.boundary(c,c.hover.x,c.hover.y)||c.tale.cat?.blocked(c.hover)||Requests.locked(c,c.hover)||(Quests.locked(c,c.hover)?'먼저 단서를 모두 조사하세요.':''));
   const color=c.lens?.glass?'#a6e7bb':reason?'#ffb071':c.band?.color||paper;
-  lens(p,s,color,mobile);
+  lens(p,s,color,mobile,!reason&&!c.lens?.glass&&c.band?.far);
   if(!no&&s.aim>.86){
    if(!mobile&&!c.lens?.glass)rounds(p,s,815,474);
    const a=Requests.owner(c,c.hover);
@@ -119,14 +119,17 @@ export function overlay(p,v,game,ui){
  }
  if(no)return;
  const guided=t.guided;
- const goal=objective(c,guided,job,ticket);
+ const seeking=!c.tutorial&&s.time<s.findUntil;
+ const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:objective(c,guided,job,ticket);
  const point=world(goal.point);
  compass(p,s,point);
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
  if(!c.tutorial)for(const a of Villagers.folks){
   if(Districts.allowed(c,a.x,a.y)&&Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
  }
- if(point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
+ const merchant=world(c.trader);
+ if(!c.tutorial&&(seeking||distance(s,merchant)<14))marker(p,v,s,merchant,'상인 태수',2.17);
+ if(!seeking&&point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,goal.point.village?2:.56);
  const left=16,top=16;
  plaque(left,top,273,61);
@@ -135,7 +138,7 @@ export function overlay(p,v,game,ui){
  if(point)text(format(distance(s,point)),274,36,13,muted,'right');
  text(goal.line,30,59,goal.line.length>22?11:13,paper,'left',false,0,245);
  if(!c.tutorial&&(job||guided||c.fieldDone)&&!c.frontier.settled){
-  const sub=c.fieldDone?'B  거래     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':guided&&!mobile?'Y  안내 전환':'Q  흔적 추적');
+  const sub=c.fieldDone?'B  상인 찾기     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':guided&&!mobile?'Y  안내 전환':'Q  흔적 추적');
   bevel(20,80,265,25,'#221411c7');text(sub,152,93,13,ivory,'center',false,1,250)
  }
  const hp=c.frontier.health;

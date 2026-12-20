@@ -519,6 +519,48 @@ module.exports=function environmentSound(s,patch,edit){
         tone(out,t+.018,.34,1352,1350,.022,'sine',.003);
         tone(out,t+.065,.25,2032,2024,.011,'sine',.005);
         break;
+      case 'woodSlide':
+        rustle(out,t,.54,425,187,.112,.108);
+        for(let i=0;i<4;i++)rustle(out,t+.085*i,.17,1266,754,.048,.031);
+        break;
+      case 'timber':case 'plank':case 'axeBite':{
+        const light=name==='plank',split=name==='axeBite';
+        const f=(light?242:119)*random(.92,1.08),k=soft?.75:1;
+        // Short impact, then the two resonances of the wood under load.
+        rustle(out,t,.079,split?3805:2277,526,.143*k,.002);
+        rustle(out,t+.008,.176,638,197,.16*k,.005);
+        tone(out,t,.155,f*1.36,f,.104*k,'sine',.002);
+        tone(out,t+.009,.203,2.62*f,2.24*f,.035*k);
+        if(split){
+          rustle(out,t+.012,.159,3511,1823,.12,.006);
+          tone(out,t+.018,.43,1172,1113,.023,'sine',.009)
+        }else if(!light)rustle(out,t+.091,.18,960,310,.065,.027);
+        break;
+      }
+      case 'kettle':{
+        const f=soft?371:278;
+        rustle(out,t,.115,2730,519,.124,.003);
+        for(const [ratio,peak,tail] of [[1,.049,.55],[2.45,.024,.41],[4.36,.018,.27],[6.1,.009,.22]])
+          tone(out,t,tail,f*ratio*1.015,f*ratio,peak,'sine',.003);
+        if(!soft){
+          rustle(out,t+.133,.08,3141,1334,.072,.004);
+          tone(out,t+.137,.43,891,883,.017)
+        }
+        break;
+      }
+      case 'waterPour':
+        rustle(out,t,.76,942,1720,.135,.105);
+        rustle(out,t+.18,.51,2432,862,.108,.126);
+        for(let i=0;i<11;i++){
+          const f=random(282,545)+i*21;
+          tone(out,t+.056*i,.084,f,f*1.58,.021,'sine',.008)
+        }
+        break;
+      case 'masonry':
+        rustle(out,t,.22,1745,438,.21,.003);
+        tone(out,t,.137,193,88,.1);
+        rustle(out,t+.087,.28,3688,903,.096,.008);
+        break;
       case 'step':`);
  s=patch(s,"      case 'step':","      case 'step':\n        surroundings.brush(t,soft);");
  s=patch(s,"      case 'report':","      case 'report':\n        surroundings.quiet();");

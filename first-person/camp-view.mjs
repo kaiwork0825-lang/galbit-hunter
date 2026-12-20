@@ -1,5 +1,6 @@
 import {sin,cos,smooth,mix,floorY,atan2,hypot,height,max} from './land.mjs';
 import {ivory,gold} from './paint.mjs';
+import {construction,upgradePhase} from './upgrade-view.mjs';
 
 // A time choice and fast travel share the Journey clock. Only a local
 // wait has one continuous view of the campsite.
@@ -73,11 +74,13 @@ export function campView(view){
  function prepare(c){
    const action=c.journey.rest;
    c.pitching=action?.pitch||null;
-   const r=c.pitching||waiting(action)?action:null;
+   c.upgrading=action?.build||null;
+   const r=c.pitching||c.upgrading||waiting(action)?action:null;
    if(r!==rest){
      rest=r;weather=c.weather
    }
    if(!r)return;
+   if(r.build)return construction(eye,r.build);
    if(r.pitch)return setup(r.pitch);
    const {o}=r;
    const views=nightView(r)?east:Math.abs(r.trip.to-.82)<.001?west:shots;
@@ -91,7 +94,7 @@ export function campView(view){
    eye.updateProjectionMatrix();eye.updateMatrixWorld()
  }
  function sky(w){
-   if(!rest||rest.pitch||weather===w||rest.t>=4.74)return w;
+   if(!waiting(rest)||weather===w||rest.t>=4.74)return w;
    const blend=smooth(3.1,4.74,rest.t),v={...w};
    for(const k of ['rain','snow','wet','cover','wind','fog','pulse'])v[k]=mix(weather[k],w[k],blend);
    return v
@@ -101,13 +104,15 @@ export function campView(view){
    const {t,o,trip}=rest,{g}=p;
    g.clearRect(0,0,960,540);
    ui.buttons.length=0;
-   if(rest.pitch){
+   if(rest.pitch||rest.build){
      if(ui.hide)return;
-     const phase=t<1.18?'바닥 펴기':t<2.38?'지주 세우기':t<3.77?'천막 펼치기':
+     const {build}=rest,{duration}=build||rest.pitch;
+     const name=build?build.level+'단계  '+Outposts.levels[build.level]:o.name;
+     const phase=build?upgradePhase(build):t<1.18?'바닥 펴기':t<2.38?'지주 세우기':t<3.77?'천막 펼치기':
        t<rest.pitch.ignite?'등불 달기':'모닥불 피우기';
-     g.globalAlpha=smooth(.02,.3,t)*smooth(rest.pitch.duration,5.31,t);
-     p.bevel(364,478,232,34,'#211715c9');
-     p.text(o.name,469,495,14,ivory,'right',false,1);
+     g.globalAlpha=smooth(.02,.3,t)*smooth(duration,duration-.29,t);
+     p.bevel(340,478,280,34,'#211715c9');
+     p.text(name,469,495,14,ivory,'right',false,1);
      p.diamond(480,494,3,gold);
      p.text(phase,491,495,14,gold,'left',false,1);
      g.globalAlpha=1;return

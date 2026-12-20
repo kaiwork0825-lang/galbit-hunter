@@ -107,9 +107,9 @@ function indexBox(map,p,w,h=w,changed){
 const pads=new Map(),clearings=new Map(),clues=new Map();
 for(const a of scene.journey.camps){
  const {x,z}=fromMap(a);
- indexBox(pads,{x,z:z-1.25,w:5,h:5,fade:4,shore:2},9);
+ indexBox(pads,{x,z:z-1.9,w:5,h:5.65,fade:4,shore:2},9,9.65);
  // A fully upgraded lodge reaches north of the original tent clearing.
- indexBox(clearings,{x,z,w:5.625,h:7},7)
+ indexBox(clearings,{x,z:z-.7,w:5.625,h:7.7},8)
 }
 for(const [i,a] of Villagers.houses.entries()){
  const {x,z}=fromMap(a);

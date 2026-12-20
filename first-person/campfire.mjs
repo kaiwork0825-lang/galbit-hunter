@@ -130,10 +130,40 @@ export function campfires(view){
      block(flecks,d*sin(a)+wind*t*.61,rise,d*cos(a),w,w*2.68,w,c,.47*sin(a),0,-Math.atan2(sin(a),v-9.28*t))
    }
  }
+ // Reuse the translucent ember batch. Time each puff from its birth so
+ // neither the kettle nor the flue starts with a column already in the air.
+ function vapour(c,t,w,flue){
+   const start=flue?5.45:2.95;
+   const key=flue?'chimneyAt':'steamAt';
+   if(c.upgrade?.level===(flue?5:2))c[key]=t-c.upgrade.time+start;
+   const age=c[key]==null?Infinity:t-c[key];
+   if(age<0)return;
+   if(flue){
+     x=c.p.x/8+1.17;z=c.p.y/8-5.92;
+     y=max(.018,height(x-1.92,z+.8))+5.37
+   }
+   const count=flue?17:12,life=flue?4.8:1.76;
+   const clock=t+hash(floor(x),floor(z))*9;
+   for(let i=0;i<count;i++){
+     const u=(clock/life+i/count)%1;
+     if(u*life>age)continue;
+     const s=sin(clock*1.86-4.3*u),q=u*u;
+     const fade=smooth(0,.12,u)*smooth(1,.53,u);
+     if(flue){
+       const size=(.27+.67*u+.14*s)*fade;
+       block(haze,q*(.71+3.4*w)+.27*u*s,3.9*u,.14*s+.69*u,
+         size,size*.79,size,0xe2d5c5,.05*s,1.2*u)
+     }else{
+       const size=(.085+.16*u)*fade;
+       block(haze,.137*sin(2.4*i)+u*(.105*s+w*.29),1.138+.91*u,.126+.116*cos(i*2.4)+.071*u,
+         size,size*1.55,size,0xffefd7,.16*s,.48*u)
+     }
+   }
+ }
  function burn(c,t,w,dist){
    x=c.p.x/8+2.25;z=c.p.y/8-.49;y=max(.018,height(x,z));
    phase=t+hash(floor(x),floor(z))*13;wind=w;
-   const pot=c.level>=2;
+   const pot=c.level<2?0:c.upgrade?.level===2?smooth(2.31,2.78,c.upgrade.time):1;
    if(dist>25){
      for(let i=0;i<4;i++)block(flames,.13*sin(i*2.4),.36+i*.1,.13*cos(i*2.4),
        .52-i*.1,.31+.14*sin(phase*7+i),.51-i*.105,palette[6-i]);
@@ -145,12 +175,13 @@ export function campfires(view){
      const c=glow<.27?0x741b0c:glow<.65?0xb31d04:glow<1.32?0xf54408:0xff9515;
      block(flames,sin(a)*r,.113+.022*sin(i),cos(a)*r,.043+.053*hash(i,8),.03,.059,c)
    }
-   const h=pot?.51:1;
+   const h=1-.49*pot;
    plume(0,0,0,.157,1.1*h,8.26);
    for(let i=1;i<=5;i++)plume(i,i*2.4,.198,.099,h*(.65+.29*hash(i,7)),7.19);
    for(let i=6;i<=15;i++)plume(i,i*2.4,.306+.06*hash(i,2),.069,
-     (.34+.31*hash(i,37))*(pot?.77:1),i%2?5.45:8.87);
+     (.34+.31*hash(i,37))*(1-.23*pot),i%2?5.45:8.87);
    sparks(pot,c.p,dist);
+   if(pot===1)vapour(c,t,w,false);
    for(let i=0;i<13;i++){
      const u=(i/13+phase*.297)%1;
      if(u/.297>ageOfFire)continue;
@@ -163,12 +194,23 @@ export function campfires(view){
  return (camps,t,w,pitch)=>{
 
    for(const m of batches)m.count=0;
-   let nearest=Infinity;
+   const cabin=view.uniforms.cabin.value;
+   cabin.w=0;
+   let nearest=Infinity,porch=Infinity;
    for(const c of camps){
-     if(!c.lit)continue;
+     if(!c.node.visible||!c.lit&&c.level!==5)continue;
      const dx=c.p.x/8+2.25-view.eye.position.x,dz=c.p.y/8-.49-view.eye.position.z;
      const d=hypot(dx,dz);
      if(d>62)continue;
+     if(c.level===5){
+       vapour(c,t,w,true);
+       if(d<porch){
+         porch=d;
+         const u=c.p.x/8-.75,v=c.p.y/8-5.12;
+         cabin.set(u,max(.018,height(u,v))+1.6,v+2.49,c.upgrade?smooth(5.47,5.94,c.upgrade.time):1)
+       }
+     }
+     if(!c.lit)continue;
      // Only embers born after ignition can already be aloft.
      if(pitch?.site===c.p)c.struckAt=t-(pitch.time-pitch.ignite);
      ageOfFire=c.struckAt<=t?t-c.struckAt:Infinity;
