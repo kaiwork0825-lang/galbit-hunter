@@ -1,3 +1,4 @@
+import {fireside} from './fireside.mjs';
 import {snowLodge} from './snow-lodge.mjs';
 import {drawStudy,keepStudy,studyStrip} from './watercolours.mjs';
 import {observation} from './observation.mjs';
@@ -30,7 +31,7 @@ function run(){
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
- const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c);
+ const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
@@ -41,9 +42,10 @@ function run(){
   if(ui.mode==='ready'){
    title.draw(refresh,dt);ui.dirty=false;return
   }
+  const recalled=memory.prepare();
   const {night,amber}=skyState(c);
   const sky=night>.56?2:amber>.35?1:0;
-  if(v.mode!==sky)v.light(sky);
+  if(!recalled&&v.mode!==sky)v.light(sky);
   s.cook=c.meals.cook;
   const watching=watch.prepare(),sheltered=lodge.prepare();
   if(watching)s.time+=dt;
@@ -52,7 +54,9 @@ function run(){
   if(s.cook)stove??=grilling(v);
   stove?.(s.cook,s.meal);
   vista.prepare(c);
-  if(sheltered){
+  if(recalled){
+   trail(true);memory.frame(refresh)
+  }else if(sheltered){
    lodge.frame(dt);trail(true)
   }else if(watching){
    watch.frame(s.time);
@@ -95,8 +99,8 @@ function run(){
   }
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
-  const ready=ui.mode==='ready',listener=ready?title.stage:watch.listener||c;
-  const heading=ready||vista.wide||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
+  const ready=ui.mode==='ready',listener=ready?title.stage:memory.listener||watch.listener||c;
+  const heading=ready||vista.wide||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
   MarshAudio.setEnvironment(listener,heading,ground,s.time)
  }

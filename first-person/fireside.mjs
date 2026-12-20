@@ -1,0 +1,90 @@
+import {V,group} from '../art/hunter/voxel.mjs';
+import {sin,mix,smooth,rememberCamp} from './land.mjs';
+import {skyState} from './ephemeris.mjs';
+import {seated,crossing} from './fireside-cast.mjs';
+import {oldCamp} from './old-camp.mjs';
+
+export function fireside(view,c){
+ const {eye}=view,target=V();
+ let session,stage,root,home,friend,cat,ruin;
+ function close(){
+   if(!session)return;
+   delete session.clearing;
+   if(ruin)ruin.visible=true;
+   view.scene.remove(root);
+   root.traverse(o=>{
+     o.geometry?.dispose();
+     if(o.isInstancedMesh){o.dispose();o.material.dispose()}
+   });
+   stage=session=root=home=friend=cat=ruin=null
+ }
+ function prepare(){
+   const t=c.tale,m=t.modal;
+   const showing=m?.film==='prologue'||m?.film==='cabin'&&m.memory;
+   if(session&&(!showing||m!==session))close();
+   if(!showing)return false;
+   if(!session){
+     const node=Storyline.chapters[0].steps.find(n=>n.id==='pages');
+     const p=t.mark(node,0);
+     rememberCamp(p);
+     ruin=view.scene.getObjectByName(node.name);
+     if(ruin)ruin.visible=false;
+     root=group(view.scene,'황금 습지 · 두 사람의 저녁');
+     home=oldCamp(view,root,p);
+     const {x,z,guest}=home;
+     friend=seated(root,guest.x,guest.y,guest.z);
+     if(m.film==='prologue')cat=crossing(view,root,x,z);
+     const weather={...c.weather,rain:0,wet:0,snow:0,cover:.106,wind:.16,fog:.063,pulse:0};
+     stage=Object.create(c);
+     stage.hero={...c.hero,x:p.x,y:p.y,moving:false,running:false};
+     stage.weather=weather;
+     session=m;
+     m.clearing={x,z,heat:1}
+   }
+   return true
+ }
+ function frame(refresh){
+   const m=session,{x,y,z,guest}=home;
+   const memory=m.film==='cabin',age=memory?m.age:m.time;
+   const t=memory?6.572+.775*age:age,empty=t>20.29;
+   const start=smooth(.019,5.53,t),listen=smooth(13.35,16.157,t);
+   const stand=smooth(15.61,17.81,t),call=smooth(8.45,8.951,t)*(1-smooth(9.53,10.24,t));
+   const right=smooth(16.11,18.247,t);
+   const leap=smooth(19.784,20.291,t),after=smooth(22.031,28.316,t);
+   const nudge=sin(t*1.826)*.008;
+   let fov;
+   if(memory){
+     const lean=smooth(.06,8.3,age);
+     eye.position.set(x+1.666-lean*.433,y+1.235+nudge,z+.318-.229*lean);
+     target.set(guest.x+.073,guest.y+1.079+.095*lean,guest.z+.254);
+     fov=38.3-3.059*lean
+   }else if(empty){
+     eye.position.set(x+1.28-.789*after,y+.934+nudge,z+.998-.276*after);
+     target.set(guest.x+.074,guest.y+.615,guest.z+.168);
+     fov=46.3-8.3*after
+   }else{
+     eye.position.set(x+1.821-.217*start+.163*listen+.232*leap,y+1.196+nudge+.405*stand,
+       z+.877-.169*listen+.346*leap);
+     target.set(guest.x-.049+.17*right+.746*leap,
+        guest.y+.817+.166*start+.16*listen+.103*stand+.181*leap,
+        guest.z+.683-.199*start-.667*listen-1.723*right);
+     fov=57.49-6.62*start-4.34*listen+5.41*right+7.83*leap
+   }
+   target.y+=nudge;
+   eye.lookAt(target);eye.rotateZ(-.061*leap);
+   eye.fov=fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
+   friend(t,empty);cat?.(t,eye);
+   const skyHour=memory?.884+.003*age:mix(.826,1.108,smooth(1.5,17.61,t));
+   stage.sun=Daylight.path(skyHour);stage.sun.skyDay=0;
+   const {night,amber}=skyState(stage);
+   const tone=night>.56?2:amber>.35?1:0;
+   if(view.mode!==tone)view.light(tone);
+   const w=stage.weather;
+   w.fall=2+t;w.drift=1.947+6.121*t;w.cloud=.61+.59*t;
+   stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
+   home.frame(t,eye,empty,call);
+   m.clearing.heat=empty?.064:1;
+   view.paint(7.47+t,refresh,w,stage)
+ }
+ return {prepare,frame,get listener(){return stage}}
+}

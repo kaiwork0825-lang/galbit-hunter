@@ -182,6 +182,10 @@ function fieldSound(layer){
  function right(x,z,yaw=heading){return x*cos(yaw)+z*sin(yaw)}
  function campfire(s,yaw){
    const shelter=s.tale?.modal;
+   if(shelter?.clearing){
+     if(fire.pan)ease(fire.pan.pan,-.242,.184);
+     return shelter.clearing.heat*.796
+   }
    if(shelter?.film==='cabin'&&!shelter.memory){
      const pan=shelter.detail?[.51,.294,-.086,-.352,-.519][shelter.index]:-.047;
      if(fire.pan)ease(fire.pan.pan,pan,.161);
@@ -563,11 +567,11 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
  // A field observation is played on the story layer. Keep the outdoor
  // listener alive while the sighting is on screen, including in a replay.
- s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.tale?.modal?.observation||s.tale?.modal?.closeView;
+ s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.tale?.modal?.observation||s.tale?.modal?.closeView||s.tale?.modal?.clearing;
     menu = (s.tale?.modal&&!watching) || s.paused`);
  s=patch(s,'ease(outdoors.gain, menu ? .32 :','ease(outdoors.gain, menu ? .32 : watching ? .73 :');
  s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
-   "    ease(air.frequency,s.tale?.modal?.film==='cabin'?1540:Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
+   "    ease(air.frequency,s.tale?.modal?.film==='cabin'&&!s.tale.modal.memory?1540:Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
  s=patch(s,'    landmark(s);','');
  s=patch(s,'    fade(gale,weather.wind+.25*weather.snow);','');
  s=patch(s,'channel(.75*dx/Math.hypot(d,31),outdoors)','channel(.75*surroundings.right(dx,p.y-h.y)/Math.hypot(d,31),outdoors)');
@@ -593,6 +597,15 @@ module.exports=function environmentSound(s,patch,edit){
         for(const [k,v,d] of [[1,.013,.394],[1.677,.011,.388],[2.43,.009,.201],[3.9,.008,.154]]){
           tone(out,t+.013,d,f*k*1.002,f*k,v,'sine',.0015);
           if(place)tone(out,t+.084,d*.69,f*k*1.03,f*k*1.017,v*.38,'sine',.002)
+        }
+        break
+      }
+      case 'reedGust':{
+        rustle(out,t,1.813,718,1338,.021,.571);
+        rustle(out,t+.341,1.47,1534,712,.022,.439);
+        for(let j=0;j<9;j++){
+          const u=random(.102,1.071);
+          rustle(out,t+u,random(.128,.337),random(1796,4520),992,random(.0034,.009),random(.017,.105))
         }
         break
       }

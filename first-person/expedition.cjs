@@ -228,6 +228,17 @@ module.exports=(source,read)=>{
     s=patch(s,"if(F(h.stride/PI)!==F((h.stride-step*.12)/PI))MarshAudio.play('step',(h.x-240)/260);",
       "if(F(h.stride/(PI*2.35))!==F((h.stride-step*.12)/(PI*2.35)))MarshAudio.play('boardStep',(h.x-240)/320);");
     s=patch(s,"MarshAudio.play(m.index===2?'wrap':'page');","if(m.index===0||m.index===4)MarshAudio.play('page');");
+    s=patch(s,`      StoryFilm.campsite(b,7.6+m.age*.06,{close:.45,night:.36});
+      StoryFilm.present(g);d.rect`,`      if(!m.clearing){
+        StoryFilm.campsite(b,7.6+m.age*.06,{close:.45,night:.36});
+        StoryFilm.present(g)
+      }
+      d.rect`);
+    s=patch(s,"      StoryFilm.caption(g,d,row,m.age);",`      if(m.clearing){
+        const veil=1-ease(m.age,0,.574)+ease(m.age,8.179,8.79);
+        d.rect(0,0,960,540,'rgba(53,30,22,'+veil+')')
+      }
+      StoryFilm.caption(g,d,row,m.age);`);
     s=patch(s,'window.SnowCabin={start','window.SnowCabin={pages,illustration,sketch,start');
     s=patch(s,'m.index=i;m.walking=true;m.age=0;',`m.index=i;m.walking=true;m.age=0;
     m.walkSpan=hypot(m.hero.x-objects[i][2],m.hero.y-objects[i][3])/137;`);
@@ -241,7 +252,12 @@ module.exports=(source,read)=>{
     s=patch(s,"else m.follow=true;","else if(!m.follow){m.follow=true;MarshAudio.play('glassRing')}");
     s=patch(s,"m.follow=false;MarshAudio.play('identify');","m.follow=false;if(m.step===1)MarshAudio.play('sketchMatch');");
   }
-  if(file==='storyfilm.js')s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
+  if(file==='storyfilm.js'){
+    s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");
+    s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
+    s=patch(s,'const line=prologue(canvas,m);\n    present(g);',`const line=m.clearing?script.find(([a,b])=>time>=a&&time<b):prologue(canvas,m);
+    if(!m.clearing)present(g);`);
+  }
   if(file==='marsh.js'){
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');
     s=patch(s,'herbSlot(x,y,s);','herbSlot(x,y,s);herbs.at(-1).flower=f;');

@@ -54,7 +54,7 @@ function photograph(ctx){
  }
 }
 
-function mug(ctx,root,dent){
+export function mug(ctx,root,dent){
  const {box,b,finish}=ctx.brush(root,dent?'찌그러진 양철잔':'도윤의 양철잔');
  const r=.098,c=dent?0xb6b7ab:0xa5b4ba;
  const darker=dent?0x656967:0x516068;

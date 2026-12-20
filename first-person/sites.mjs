@@ -92,7 +92,7 @@ function marker(b,x,z){
    b.brick(a,y+.1,1.008,.114,.116,.024,wood)
  }
 }
-function canvas(b,x,z,dye,ruin=false,part){
+export function canvas(b,x,z,dye,ruin=false,part){
  at(b,x,z);
  const colour=dyes[dye];
  const h=ruin?.112:.143;
@@ -191,6 +191,7 @@ function evidence(b,p,old){
 }
 export function sites(view,s,lodge){
  const turn=vane(view),burn=campfires(view);
+ view.storyFlame=burn;
  const visit=landmarks(view,s,lantern,pennant);
  const field=fieldSites(view,s,{lodge,evidence,destroy,lantern});
  const groupSite=(p,name)=>({p,node:group(view.scene,name),solids:[]});

@@ -146,7 +146,7 @@ for(const [i,a] of Villagers.houses.entries()){
 const tower=fromMap(Discoveries.list[5]);
 indexBox(pads,{...tower,w:2.36,h:.85,fade:2.48,shore:2.26},5,4);
 for(const p of Discoveries.list)indexBox(clearings,{...fromMap(p),w:4,h:3.625},4);
-let seed,cabin,changed,foundation;
+let seed,cabin,changed,foundation,oldCamp;
 // Fit the lodge into the slope at the exact seeded entrance. Do not
 // choose its position until the story has actually revealed the roof.
 export function lodgeSeat(p){
@@ -155,6 +155,13 @@ export function lodgeSeat(p){
  const x=p.x/scale,z=p.y/scale;
  const y=round((.46*ground(x,z)+.54*ground(x,z-3.67))/unit)*unit;
  return foundation={x,z,y:max(.18,y),site:p}
+}
+// The camera can arrive in the prologue before the very first tile.
+export function rememberCamp(p){
+ const x=p.x/scale,z=p.y/scale;
+ if(oldCamp?.seed===scene.runSeed&&oldCamp.x===x&&oldCamp.z===z)return;
+ oldCamp=null;
+ oldCamp={x,z,y:max(.18,height(x+1.45,z-.72)),seed:scene.runSeed}
 }
 const reserved=new Set();
 // Request sites and animal dens can appear long after a grove is loaded.
@@ -173,11 +180,14 @@ export function refreshClues(){
  const actual=scene.tale.q.cabin;
  if(scene.runSeed!==seed){
   changed=new Set(clues.keys());
-  seed=scene.runSeed;cabin=null;foundation=null;clues.clear();reserved.clear();
+  seed=scene.runSeed;cabin=null;foundation=null;oldCamp=null;clues.clear();reserved.clear();
   for(const [i,ch] of Storyline.chapters.entries())for(const n of ch.steps){
    if(!n.at||n.id==='cabin')continue;
    const p=Tale.locate(seed,i,n);
-   if(p)reserveSite(p,3,3.35)
+   if(p&&n.id==='pages'){
+     rememberCamp(p);
+     reserveSite(p,6.39,5.29,-.51)
+   }else if(p)reserveSite(p,3,3.35)
   }
   for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
  }
@@ -238,6 +248,10 @@ export function ground(x,z,b=bank(x,z)){
  if(local)for(const p of local){
    const d=max(abs(x-p.x)-p.w,abs(z-p.z)-p.h);
    if(d<p.fade)h=mix(h,.72,(1-smooth(0,p.fade,d))*smooth(.2,p.shore,b))
+ }
+ if(oldCamp&&x<6&&x> -42&&z< -20&&z> -72){
+   const d=max(abs(x-oldCamp.x-.704)-3.917,abs(z-oldCamp.z+.654)-2.872);
+   if(d<1.631)h=mix(h,oldCamp.y,(1-smooth(0,1.628,d))*smooth(.21,1.52,b))
  }
  if(foundation&&x>312&&z< -290){
    const p=foundation,d=max(abs(x-p.x)-3.33,abs(z-p.z+2.95)-3.53);
