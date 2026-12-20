@@ -121,7 +121,14 @@ module.exports=(source,read)=>{
   // menus keep their own context, hit regions and event handling.
   if(file==='hud.js')s=patch(s,'  window.MarshUI=','  window.FieldInk={icons,ink};\n  window.MarshUI=');
   if(file==='lens.js')s=patch(s,'window.Lens={vitals,','window.Lens={binocularMask,rim,vitals,');
-  if(file==='atlas.js')s=patch(s,'s.lens.glass?2:1','s.lens.glass&&!s.lens.photo?2:1');
+  if(file==='atlas.js'){
+    s=patch(s,'s.lens.glass?2:1','s.lens.glass&&!s.lens.photo?2:1');
+    s=patch(s,'if(s.tale?.guided&&x>=670){',`if(s.tale?.guided&&x>=670){
+          if(s.fenAtlas?.choose(x,y,center))return;`);
+    s=patch(s,'const t=s.tale,n=t.current;',`const t=s.tale,n=t.current;
+        if(!s.fenAtlas?.panel(g,{actionAt,cut,print,fitText,ink,teal,brown,muted})){`);
+    s=patch(s,"fitText(dest,790,334,225,16,brown,'center');","fitText(dest,790,334,225,16,brown,'center');}");
+  }
   // p reaches 1 before nightfall. Keep the full clock for the 3D sky,
   // including saved runs and the interpolated hour during a camp stay.
   if(file==='daylight.js'){
@@ -216,7 +223,9 @@ module.exports=(source,read)=>{
     s=patch(s,"MarshAudio.play('identify');\n        events.hint('수첩 갱신","MarshAudio.play(modal?.closeView?'inscribe':'identify');\n        events.hint('수첩 갱신");
   }
   if(file==='storyui.js'){
-    s=patch(s,'vignette(g,i,518,134,b.time);','if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);');
+    s=patch(s,'vignette(g,i,518,134,b.time);',`if(!s.fenAtlas?.book(g,i,d)){
+      if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);`);
+    s=patch(s,'lines(ch.lead,518,231,342,16,21,dull);','lines(ch.lead,518,231,342,16,21,dull);}');
     s=patch(s,'    if(m.summary){\n      rect(0,0,960,540,',`
     if(s.fieldNotes?.(g,s,t,m,{cut,rect,label,panel,btn}))return;
     if(m.summary){

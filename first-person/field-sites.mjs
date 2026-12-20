@@ -1,3 +1,9 @@
+import {boundaryTree} from './fen-tree.mjs';
+import {foodCache} from './fen-cache.mjs';
+import {drinkingPool} from './fen-water.mjs';
+import {feedingGround} from './fen-food.mjs';
+import {fenSigns} from './fen-signs.mjs';
+import {tigerDen} from './fen-lair.mjs';
 import {crossingPrint} from './maple-echo.mjs';
 import {charcoalKiln} from './maple-kiln.mjs';
 import {windPost} from './maple-post.mjs';
@@ -33,7 +39,7 @@ export function fieldSites(view,s,kit){
      if(art==='bed'||art==='herb')reserveSite(p,art==='herb'?1.3:2.6);
      const node=group(view.scene,name),b=new Blocks(node,view.material,name,0),bodies=[];
      const block=body=>{obstacle.push(body);bodies.push(body)};
-     const update=build(b,p,art,kind,kit,block);
+     const update=build(b,p,art,kind,kit,block,view.touchWater);
      b.flush();
      live.set(key,site={node,bodies,update})
    }
@@ -98,7 +104,7 @@ function fallen(node,x,z,wolf){
  node.add(rig);return rig
 }
 
-function build(b,p,art,kind,{lodge,evidence,lantern},block){
+function build(b,p,art,kind,{lodge,evidence,lantern},block,touchWater){
  const x=p.x/8,z=p.y/8,y=ground(x,z),r=rng(Math.round(p.x*81+p.y*119));
  const box=(x,y,z,w,h,d,c,k=WOOD,wind=0)=>b.brick(x,y,z,w,h,d,c,k,true,wind);
  const at=(u=0,v=0,a=0)=>b.local(x+u,ground(x+u,z+v),z+v,a);
@@ -128,7 +134,8 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
  case 'kiln':return charcoalKiln(b,x,z,r,post);
  case 'flag':return windPost(b,x,y,z,post);
  case 'blind':return reedHide(b,p,kind,r,block);
- case 'wolfden': case 'lair': case 'bed': {
+ case 'lair':return tigerDen(fenSigns(b,x,z,r,post));
+ case 'wolfden': case 'bed': {
    const nest=kind==='croc';
    if(art==='bed'&&(nest||Dens.label(kind)===Dens.label('deer'))){
      // The source distinguishes a grass bed from a den even on a legend hunt.
@@ -187,7 +194,7 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      fallen(b.node,x-1.116,z+.75,true);
      return scratchedPine(b,x,z,r,post)
    }
-   if(Fauna.species[kind]?.predator||art==='lair'){
+   if(Fauna.species[kind]?.predator){
      at(.84,.562,-.487);
      box(0,.043,0,.57,.081,.115,0xd3c4a2);
      for(const s of [-1,1])box(.271*s,.016,0,.123,.166,.186,0xe5d5a9)
@@ -198,62 +205,31 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
    return riverSigns(b,x,z,r,art,fallen(b.node,x,z,false));
  case 'reedbed':
    return riverSigns(b,x,z,r,art);
- case 'prey':
-   fallen(b.node,x,z,false);
-   for(let j=0;j<14;j++){
-     at(-1.838+j*.137,.239*sin(j*.5));
-     box(0,-.025,0,.183,.069,.17+r()*.222,j>8?0x794033:0x735335)
-   }
-   break;
+ case 'prey':{
+   fallen(b.node,x+.421,z-1.137,false);
+   return feedingGround(fenSigns(b,x,z,r,post))
+ }
  case 'burr': {
    const update=riverSigns(b,x,z,r,art);
    const root=b.node.userData.trunk;
    post(root.x-x,root.z-z,.176,.18,2.118);
    return update
  }
- case 'scrape':
-   at(0,-.35);
-   post(0,-.35,.321,.279,3.1);
-   for(let i=0;i<21;i++){
-     const u=.189*sin(i*.239);
-     box(u,-.443+i*.177,0,.714,.199,.558,i%2?bark:0x734327);
-     if(i>=14)continue;
-     for(const s of [-1,1]){
-       box(u+s*.124*i,.211+.157*i,0,.205,.221,.146,bark);
-       if(i%4===2)box(u+s*.124*i,.413+.157*i,0,.097,.239,.109,0x8f5b38)
-     }
-   }
-   for(const s of [-1,1])for(let j=-1;j<=1;j++)for(let i=0;i<7;i++){
-     box(-.105+j*.183+.046*i+.188*sin((11+i/2)*.239),1.57+i*.105,s*.291,.075,.171,.049,linen)
-   }
-   break;
+ case 'scrape':return boundaryTree(fenSigns(b,x,z,r,post));
  case 'water':return splashStones(b,x,z,r);
- case 'herb': case 'cache': {
-   const herb=art==='herb';
-   for(let i=0;i<(herb?17:34);i++){
-     at((r()-.5)*(herb?.981:3.2),(r()-.5)*(herb?.811:1.317),r()*6);
-     if(art==='cache'){
-       box(0,-.16,0,.38,.268+r()*.104,.216,i%2?0xa26c39:0x69412c);
-       box(0,.17,0,.24,.043,.078,i%2?ash:oak)
-     }else{
-       const h=.16+r()*.456;
-       box(0,-.061,0,.041,h+.071,.043,0x5d7232,GRASS,.03);
-       box(.072,h*.672,0,.184,.091,.062,0x8d9f43,GRASS,.051);
-       box(0,h,0,.116,.176,.111,kind==='pheasant'?0xe9ad39:0xc0bd62,GRASS,.063)
-     }
+ case 'cache':return foodCache(fenSigns(b,x,z,r,post));
+ case 'herb': {
+   for(let i=0;i<17;i++){
+     at((r()-.5)*.981,(r()-.5)*.811,r()*6);
+     const h=.16+r()*.456;
+     box(0,-.061,0,.041,h+.071,.043,0x5d7232,GRASS,.03);
+     box(.072,h*.672,0,.184,.091,.062,0x8d9f43,GRASS,.051);
+     box(0,h,0,.116,.176,.111,kind==='pheasant'?0xe9ad39:0xc0bd62,GRASS,.063)
    }
    break
  }
  case 'pack':return packTrail(b,x,z,r);
  case 'drift':return snowTrack(b,x,z,r);
- case 'drink':
-   for(let i=0;i<5;i++){
-     at((i-2)*.689,.378*sin(i*4.773),-.348);
-     const c=0x633a25;
-     box(0,.021,0,.291,.045,.351,c);
-     const n=i%2?4:3;
-     for(let j=0;j<n;j++)box(.212+.027*sin(j),.021,(j-(n-1)*.5)*.129,.144,.053,.102,c)
-   }
-   break
+ case 'drink':return drinkingPool(fenSigns(b,x,z,r,post),touchWater);
  }
 }

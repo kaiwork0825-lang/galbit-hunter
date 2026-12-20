@@ -5,7 +5,7 @@ import {bed,earth,impression} from './earth-signs.mjs';
 
 // Local +Z is inland. Probe the actual bend picked by Tale.locate instead
 // of assuming that the two banks are parallel, or even face each other.
-function shoreline(x,z){
+export function shoreline(x,z){
  let a=0,len=0,best=Infinity;
  for(let j=0;j<48;j++){
    const angle=j*PI/24,u=sin(angle),v=cos(angle);

@@ -210,6 +210,7 @@ export function breeze(view,game){
  function touchWater(x,z,time){
    wakes[nextWake].set(x,z,time);nextWake=(nextWake+1)%wakes.length
  }
+ view.touchWater=touchWater;
  function surface(t){
    if(s.splash&&s.splash!==foot){
      foot=s.splash;touchWater(foot.x,foot.z,foot.time);

@@ -1,3 +1,4 @@
+import {habitatText,habitatStamp,siteHour,fenAtlas} from './fen-stamps.mjs';
 import {bearing} from './bearings.mjs';
 import {comparePages} from './watercolours.mjs';
 import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
@@ -13,7 +14,8 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const x=570,w=365,l=x+19,r=x+w-19,mid=x+w/2;
  const rows=asking?m.test[1].length:0;
  const story=asking?[]:MenuArt.wrap(g,m.answer||m.lines[m.at],w-43,18,'journal');
- const h=asking?207+rows*86:259+max(2,story.length)*26;
+ const reading=n.id==='lair',reveal=reading&&m.at>0;
+ const h=asking?207+rows*86:259+max(2,story.length)*26+(reading?51:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -61,7 +63,8 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    cut(l,y+65,94,89,'#e2bf86',4);
    g.save();g.beginPath();g.rect(l,y+65,94,89);g.clip();
    g.translate(l+46,y+111);g.scale(2.5,2.5);
-   if(n.id==='charcoal'){
+   if(reading)habitatStamp(g,m.site.id);
+   else if(n.id==='charcoal'){
      const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
      b(1,-14,7,9,'#553427');b(0,-15,9,2,'#40251b');
      for(let j=0;j<6;j++){
@@ -101,9 +104,24 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    g.restore();
    label(n.name,l+113,y+95,20,gold,'left',w-155);
    const wInfo=n.id==='post'?Moontrail.wind(c):null;
-   const result=wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
+   const result=reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
    label(result,l+113,y+130,15,mint,'left',w-161);
    story.forEach((v,i)=>label(v,l+1,y+188+i*26,18,paper,'left',w-42,'journal'));
+   if(reading){
+     if(reveal)siteHour(m.site.id,l,y+h-119,w-38,{cut,rect,label});
+     else{
+       cut(l,y+h-119,w-38,39,'#191514',3);
+       label('활동지 조사',l+11,y+h-99,15,'#dabf94','left');
+       for(let j=0;j<3;j++){
+         const cx=r-94+j*31,cy=y+h-100;
+         cut(cx-9,cy-9,19,19,j===t.q.visits.length?gold:'#735842',3);
+         if(j>=t.q.visits.length)cut(cx-7,cy-7,15,15,'#241711',2);
+         if(j<=t.q.visits.length){
+           g.save();g.translate(cx,cy);g.scale(.572,.572);StoryArt.paw(g,'moon',j<t.q.visits.length?ink:gold);g.restore()
+         }
+       }
+     }
+   }
    rect(l,y+h-67,w-38,1,'#715234');
    label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
    const next=m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
@@ -113,7 +131,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
 }
 
 export function investigation(view,c){
- c.fieldNotes=notes;
+ c.fieldNotes=notes;c.fenAtlas=fenAtlas(c);
  let previous,shot,age=0;
  return dt=>{
    const m=c.tale.modal;
@@ -121,7 +139,7 @@ export function investigation(view,c){
    if(!m?.node||m.person||m.film||m.summary){previous=null;return false}
    if(previous!==m){
      previous=m;shot=-1;
-     const root=view.scene.getObjectByName(m.node.name);
+     const root=view.scene.getObjectByName(m.node.id==='lair'?m.site.name:m.node.name);
      m.closeView=root?.userData.inspect
    }
    const plans=m.closeView;

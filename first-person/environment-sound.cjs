@@ -606,6 +606,36 @@ module.exports=function environmentSound(s,patch,edit){
         }
         break
       }
+      case 'oldWillow':{
+        rustle(out,t,.742,433,286,.039,.209);
+        for(let i=0;i<8;i++){
+          const at=t+.054*i+.0024*i*i;
+          const f=138+27*Math.sin(i*.709);
+          tone(out,at,.074,f,f-17,.011,'triangle',.012);
+          rustle(out,at,.09,726,329,.016,.014)
+        }
+        for(let j=0;j<10;j++){
+          const at=t+random(.433,.747),f=random(716,951);
+          rustle(out,at,.057,2689,974,.026,.004);
+          tone(out,at,.039,f,f*.766,.008,'sine',.003)
+        }
+        break
+      }
+      case 'clearLeaves':{
+        rustle(out,t,.386,1173,514,.036,.078);
+        for(let j=0;j<18;j++)rustle(out,t+random(.027,.431),random(.04,.148),random(1436,3789),731,random(.006,.019),.007);
+        break
+      }
+      case 'dryBone':{
+        rustle(out,t,.301,1114,277,.046,.079);
+        for(const dt of [.027,.116]){
+          const a=random(416,533);
+          rustle(out,t+dt,.074,1606,912,.037,.006);
+          tone(out,t+dt,.102,a,a*.851,.018,'triangle',.002);
+          tone(out,t+dt,.076,a*2.72,a*2.437,.009,'sine',.001)
+        }
+        break
+      }
       case 'flockRise':{
         for(let j=0;j<6;j++){
           const rate=random(.115,.168),start=t+j*.081;
