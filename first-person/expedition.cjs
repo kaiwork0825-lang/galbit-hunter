@@ -269,6 +269,26 @@ module.exports=(source,read)=>{
       rect(0,0,960,540,`);
   }
   if(file==='snowcabin.js'){
+    s=patch(s,"    MarshAudio.play('doorOpen');",`    m.unlocking=s.lodgeThreshold&&!m.replay&&!m.visited.length&&s.openedPorch!==t.q?s.lodgeThreshold:0;
+    if(!m.unlocking)MarshAudio.play('doorOpen');`);
+    s=patch(s,'  function tick(s,t,m,dt){',`  function cross(s,t,m){
+    if(m.time<2.99)MarshAudio.play('doorOpen');
+    m.unlocking=0;m.entered=true;s.openedPorch=t.q;
+  }
+  function tick(s,t,m,dt){
+    if(m.unlocking&&m.time>=m.unlocking)cross(s,t,m);`);
+    s=patch(s,"    if(m.walking)return;\n    if(['Enter'",`    if(m.unlocking){
+      const proceed=['Enter','KeyE','Space'].includes(code);
+      if(!proceed&&!/^Digit[1-5]$/.test(code))return;
+      cross(s,t,m);
+      if(proceed)return
+    }
+    if(m.walking)return;
+    if(['Enter'`);
+    s=patch(s,'    if(m.walking)return;\n    if(m.detail||m.memory||',`    if(m.unlocking){if(b?.i===7)cross(s,t,m);return}
+    if(b?.i===7||m.walking)return;
+    if(m.detail||m.memory||`);
+    s=patch(s,"leave(){MarshAudio.play('doorClose')}","leave(s,t,m){if(!m.unlocking||m.time>3.13)MarshAudio.play('doorClose')}");
     s=patch(s,'  function render(g,s,t,m,d){',`  function render(g,s,t,m,d){
     if(s.lodgePanel?.(g,s,t,m,d))return;`);
     s=patch(s,"if(F(h.stride/PI)!==F((h.stride-step*.12)/PI))MarshAudio.play('step',(h.x-240)/260);",

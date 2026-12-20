@@ -426,6 +426,16 @@ function fieldSound(layer){
    if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
    if(land.deck(x,z))return;
+   if(land.onLodgeWood?.(x,z)){
+     const side=Math.floor(scene.hero.stride/PI+.5)%2?1:-1;
+     const tap=channel(side*.181,outdoors);
+     const amp=soft?.036:scene.hero.running?.114:.073;
+     rustle(tap,t,.112,random(1062,1375),475,amp,.009);
+     tone(tap,t,.138,random(126,156),78,amp*.42,'triangle',.006);
+     tone(tap,t+.011,.23,random(264,288),176,amp*.137,'sine',.008);
+     if(Math.abs(x-(scene.tale?.q.cabin?.x??0)/8)>.67)crunch(tap,t,.047);
+     return true
+   }
    if(land.snowy(Land.region(x*8,z*8),x,z)){
      const stamp=scene.hero.stride/PI+.5;
      const side=Math.floor(stamp)%2?1:-1;
@@ -594,6 +604,36 @@ module.exports=function environmentSound(s,patch,edit){
         tone(out,t+.011,.23,hz,hz*.66,.039,'sine',.004);
         rustle(out,t+.077,.18,889,273,.047,.023);
         tone(out,t+.029,.158,hz*2.32,hz*2.09,.017,'sine',.031);
+        break
+      }
+      case 'bitSlide':
+      case 'bitOut':{
+        const place=name==='bitSlide';
+        rustle(out,t,.217,place?2159:1475,place?782:2483,.043,.018);
+        for(const [i,at] of (place?[.026,.133,.186,.256]:[.01,.064,.173]).entries()){
+          rustle(out,t+at,.049,2953,935,.058,.003);
+          tone(out,t+at,.076,1120+i*61,1090+i*57,.008,'sine',.002)
+        }
+        if(place)tone(out,t+.243,.097,388,341,.021,'triangle',.004);
+        break
+      }
+      case 'barrelCatch':{
+        rustle(out,t,.119,862,432,.068,.011);
+        rustle(out,t+.079,.086,2447,622,.088,.002);
+        tone(out,t+.083,.161,256,167,.036,'triangle',.004);
+        for(const k of [1,1.69,2.734])tone(out,t+.084,.138,775*k,751*k,.013/k,'sine',.002);
+        break
+      }
+      case 'hingeWood':{
+        rustle(out,t,.093,1359,541,.065,.013);
+        tone(out,t,.174,164,112,.029,'triangle',.006);
+        rustle(out,t+.094,.686,411,239,.076,.136);
+        tone(out,t+.115,.47,308,393,.012,'triangle',.134);
+        for(let i=0;i<15;i++){
+          const off=.13+i*.017+.0021*i*i,vol=.018*Math.sin(i*.213);
+          tone(out,t+off,.085,428-i*2,454-i*4,vol,'triangle',.022);
+          rustle(out,t+off,.056,865,418,vol*2,.013)
+        }
         break
       }
       case 'ringGrip':{

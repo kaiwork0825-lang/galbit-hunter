@@ -8,7 +8,7 @@ import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './bloc
 import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
 import {riverWillow,lowerBank} from './riverbank.mjs';
 import {understory,sprig} from './understory.mjs';
-import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
+import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,boardwalkExit,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
 const biome={
  pine:palette('394231 424d33 4d5a36 56613d 626938 737940 828147 8e9150 999951'),
@@ -416,7 +416,14 @@ function crossings(view,marshRandom){
      b.brick(w*s,.758,k,.149,.026,.155,0xefca83,WOOD,true);
      b.brick(w*s,.783,k,.079,.008,.075,0xab6838,WOOD,true)
     }
-    if(i<posts)for(let a=0;a<16;a++){
+    if(i<posts&&boardwalkExit(span,s,k+gap*.5)){
+      for(const a of [k,k+gap]){
+        b.brick(w*s,.523,a,.225,.046,.243,0xf4bd5a,WOOD,true);
+        b.brick(w*s,.482,a,.225,.029,.243,0xa53325,WOOD,true)
+      }
+      b.brick((w+.181)*s,-.194,k+gap*.5,.389,.138,gap-.272,0x975335,WOOD,true);
+      b.brick((w+.313)*s,-.071,k+gap*.5,.081,.026,gap-.267,0xb98146,WOOD,true)
+    }else if(i<posts)for(let a=0;a<16;a++){
      const t=(a+.5)/16,drop=sin(t*PI)*.135;
      b.brick(w*s,.43-drop,k+t*gap,.048,.042,gap/16+.014,0xb78448,WOOD,true)
     }

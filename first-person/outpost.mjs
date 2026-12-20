@@ -100,7 +100,7 @@ function buildStation(view,{x,z,base,zone,node}){
  town.reset();town.flush();
 }
 
-function lodge(b,x,base,z,decor,block,snow=false,part){
+function lodge(b,x,base,z,decor,block,snow=false,part,shelter){
  const r=rng(311);
  const pick=a=>choose(a,r()),log=palette('774220 874822 884925 935328 9b572e a15f33'),
    roof=dyes[decor],
@@ -153,8 +153,17 @@ function lodge(b,x,base,z,decor,block,snow=false,part){
  }
  part?.('hinges');
  for(const y of [.44,1.84])box(0,y,2.42,1.07,.11,.08,0x432721);
- box(.348,1.08,2.457,.093,.16,.088,0xe4b054);
- box(0,1.51,2.432,.27,.27,.082,light,LAMP);
+ if(shelter){
+   for(const y of [.978,1.727])box(0,y,2.423,1.059,.106,.063,0x673927);
+   box(.364,1.318,2.427,.151,.245,.035,black);
+   box(.364,1.375,2.465,.093,.091,.042,0xefad4d);
+   box(.364,1.398,2.49,.026,.049,.015,black);
+   box(.507,1.482,2.454,.168,.039,.047,0x9c6939);
+   box(.513,1.523,2.455,.154,.018,.045,0xced9d9)
+ }else{
+   box(.348,1.08,2.457,.093,.16,.088,0xe4b054);
+   box(0,1.51,2.432,.27,.27,.082,light,LAMP)
+ }
  // Shingles, a broad broken ridge line and a stone flue.
  for(const s of [-1,1])for(let j=0;j<14;j++){
    const x=(j+.5)*.254*s,y=4.724-.146*j;
@@ -198,7 +207,7 @@ function lodge(b,x,base,z,decor,block,snow=false,part){
    block({x:x+1.96*s,z:z+3.53,w:.96,h:.092,top:base+1.08,floor:base});
  }
  part?.('step');
- box(0,-.05,3.892,2.04,.157,.32,0xb37843);
+ if(!shelter?.flight)box(0,-.05,3.892,2.04,.157,.32,0xb37843);
  for(const x of [-2.32,-1.65,2.41])for(let i=0;i<(x< -2?2:1);i++){
    part?.('crate',x,i);
    box(x,.212+i*.55,2.87,.601,.546,.56,0xa76131);

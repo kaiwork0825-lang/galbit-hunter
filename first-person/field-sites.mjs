@@ -15,7 +15,7 @@ import {reedHide} from './reed-hide.mjs';
 import {splashStones} from './splash-stones.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
-import {height,deck,bridgeY,obstacle,atan2,cos,sin,abs,max,rng,reserveSite} from './land.mjs';
+import {height,lodgeSeat,deck,bridgeY,obstacle,atan2,cos,sin,abs,max,rng,reserveSite} from './land.mjs';
 import {packTrail,scratchedPine} from './pine-signs.mjs';
 import {riverSigns} from './river-signs.mjs';
 import {stag,poseStag} from './stag.mjs';
@@ -123,8 +123,9 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
    return abandoned(b,x,z,r,post);
  case 'cabin': {
    // The original trigger remains at the foot of the steps.
-   const decor=lodgeSmoke(b,p,r);
-   lodge(b,x,ground(x,z-3.87),z-3.87,3,block,true);
+   const decor=lodgeSmoke(b,p,r),seat=lodgeSeat(p);
+   porchSteps(b,p,r);
+   lodge(b,x,seat.y,z-3.87,3,block,true,null,seat);
    at(1.72,-.79);
    box(0,-.191,0,1.03,.774,.572,bark);
    box(0,.57,0,1.113,.14,.625,ash);
@@ -239,4 +240,34 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
  case 'drift':return snowTrack(b,x,z,r);
  case 'drink':return drinkingPool(fenSigns(b,x,z,r,post),touchWater);
  }
+}
+
+// The line of the stairs is the same eased support used by the eye.
+// Each riser overlaps the snow bank so a cut through the slope is solid.
+function porchSteps(b,p,r){
+ const {x,y,z,flight:f}=lodgeSeat(p);
+ if(!f)return;
+ b.local(x,y,z);
+ const board=(x,y,z,w,h,d,c)=>b.brick(x,y,z,w,h,d,c,WOOD,true);
+ for(let j=0;j<f.n;j++){
+   const at=(j+.5)*f.step,h=.21-(j+1)*f.rise;
+   const oak=j%3?0x995631:0x87432a;
+   board(0,h-.449,at,2.029,.385,f.step+.021,0x56332a);
+   board(0,h-.087,at,2.104,.087,f.step+.023,oak);
+   board(0,h-.071,at+f.step*.5,2.102,.033,.047,0xca8446);
+   for(let i=0;i<7;i++)board(r()-.5,h-.002,at+(r()-.5)*f.step*.77,.051+.241*r(),.006,.017,i%2?0x783d21:0xb47042);
+   for(const d of [-1,1]){
+     const cap=.064+.11*r();
+     board(d*.751,h-.004,at,.038,.011,.038,0x3a2a28);
+     board(d*.977,h-.006,at,.224,cap,f.step+.017,0xe4ece5);
+     board(d*.812,h-.004,at,.104,.044+r()*.039,f.step*.73,0xc1d1d7);
+     if(j===f.n-1||j%5===1&&j<f.n-3){
+       board(d*.975,h-.436,at,.181,1.091,.176,0x5e3926);
+       board(d*.975,h+.565,at,.201,.072,.204,0x392b29);
+       board(d*.975,h+.637,at,.231,.042,.232,0xbc8346);
+       board(d*.975,h+.675,at,.242,.081,.246,0xf2f4ec)
+     }
+   }
+ }
+ b.reset()
 }

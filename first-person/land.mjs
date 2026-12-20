@@ -103,6 +103,14 @@ Terrain.trail=(x,y)=>{
 };
 export const deck=(x,z)=>!!Crossings.at(x*scale,z*scale);
 export const bridgeY=.54;
+// This boardwalk crosses dry, snowy ground below the lodge. The uphill
+// side alternates tied rope with open bays. Use one test for wood and feet.
+export function boardwalkExit(span,side,along,clearance=0){
+ if(span.x!==2858||span.y!==-2635||side<=0)return false;
+ const length=span.length/scale-.6;
+ const gap=length/round(length/2.8),at=along-.3,index=floor(at/gap);
+ return at>0&&at<length&&index%2===0&&abs(at-(index+.5)*gap)<gap*.5-.114-clearance
+}
 export const wet=(x,z)=>Marsh.wet(x*scale,z*scale);
 // Rock strata take precedence over the forest label in the source map.
 // Carry the snow line across the northern cliff and its plunge pool, too.
@@ -153,8 +161,34 @@ export function lodgeSeat(p){
  if(foundation?.site===p)return foundation;
  foundation=null;
  const x=p.x/scale,z=p.y/scale;
- const y=round((.46*ground(x,z)+.54*ground(x,z-3.67))/unit)*unit;
- return foundation={x,z,y:max(.18,y),site:p}
+ let y=max(.18,round((.46*ground(x,z)+.54*ground(x,z-3.67))/unit)*unit);
+ // Read the ungraded hillside once, *before* installing the footings.
+ // Stop short of either edge of the source footbridge or any open water.
+ let length=0;
+ for(let j=1;j<=15;j++){
+   const d=.314*j;
+   if([-1,0,1].some(dx=>bank(x+dx,z+d)<.9||Crossings.at((x+dx)*scale,(z+d)*scale,2)))break;
+   length=d
+ }
+ let landing=max(.18,round(ground(x,z+length)/unit)*unit);
+ if(length<.64)landing=y=min(y,landing);
+ // Set the front edge into the hill if the available run is short.
+ const limit=max(0,.571*length-.09);
+ y=round(clamp(y,landing-limit,landing+limit)/unit)*unit;
+ const rise=y+.21-landing;
+ let flight;
+ if(length>1.03&&rise>.48){
+   const n=min(15,ceil(rise/.184)),run=min(length,n*.49);
+   flight={n,length:run,step:run/n,rise:rise/n}
+ }
+ return foundation={x,z,y,site:p,length,landing,flight}
+}
+
+export function onLodgeWood(x,z){
+ if(!foundation)return false;
+ const {x:u,z:v,flight}=foundation,dx=abs(x-u),dz=z-v;
+ if(dz<-.124)return dz>-1.63&&dx<3.09;
+ return !!flight&&dx<.993&&dz<flight.length
 }
 // The camera can arrive in the prologue before the very first tile.
 export function rememberCamp(p){
@@ -192,7 +226,7 @@ export function refreshClues(){
   for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
  }
  if(actual&&actual!==cabin){
-  cabin=actual;lodgeSeat(actual);reserveSite(cabin,5.6,5.75,-2.8)
+  cabin=actual;lodgeSeat(actual);reserveSite(cabin,5.6,7.832,-1.08)
  }
  const dirty=changed;changed=null;
  return dirty
@@ -254,8 +288,21 @@ export function ground(x,z,b=bank(x,z)){
    if(d<1.631)h=mix(h,oldCamp.y,(1-smooth(0,1.628,d))*smooth(.21,1.52,b))
  }
  if(foundation&&x>312&&z< -290){
-   const p=foundation,d=max(abs(x-p.x)-3.33,abs(z-p.z+2.95)-3.53);
-   if(d<1.84)h=mix(h,p.y,(1-smooth(0,1.84,d))*smooth(.15,1.87,b))
+   const p=foundation,side=abs(x-p.x),dz=z-p.z;
+   const d=max(side-3.33,-dz-6.48,dz-.58);
+   if(d<1.84)h=mix(h,p.y,(1-smooth(0,1.84,d))*smooth(.15,1.87,b));
+   if(side<3.32&&dz>-.61&&dz<p.length+1.446&&p.length>.511){
+     const flight=p.flight,run=flight?.length??p.length;
+     const along=clamp((dz+.03)/(run+.03));
+     const grade=flight?along:smooth(0,1,along);
+     let slope=mix(p.y,p.landing,grade);
+     if(flight)slope-=.182*smooth(-.12,.52,dz)*(1-smooth(run-.114,run+.466,dz));
+     // Narrow the cut as it reaches the original track. Outside the
+     // apron these exact map cells retain their old trail and water tests.
+     const bySide=1-smooth(1.08,3.31,side),byEnd=1-smooth(run,p.length+1.43,dz);
+     const shoulder=smooth(-.61,-.118,dz)*smooth(.24,1.37,b);
+     h=mix(h,slope,bySide*byEnd*shoulder)
+   }
  }
  if(z>12&&z<68&&x>13&&x<62){
    const apron=max(abs(x-stallSite.x)-1.7,abs(z-stallSite.z-.54)-1.71);
@@ -270,6 +317,14 @@ export function floorY(x,z){
  if(foundation&&x>312&&z< -290){
    const {x:u,z:v,y}=foundation;
    const side=abs(x-u),along=z-v;
+   const f=foundation.flight;
+   if(f&&side<1.18&&along>=-.217&&along<f.length+.23){
+     // The player follows a continuous incline through the tread centres.
+     // Keep the view level between footfalls instead of snapping to each board.
+     const at=clamp((along+.12)/(f.length+.12));
+     const top=y+.21-at*f.rise*f.n;
+     return mix(ground(x,z),top,(1-smooth(.91,1.18,side))*(1-smooth(f.length,f.length+.23,along)))
+   }
    if(along>=-1.86&&along<.36&&side<3.13){
      const step=1-smooth(-.259,.266,along);
      return mix(ground(x,z),y+.21,side<1.09?step:step*(1-smooth(2.94,3.13,side)))
@@ -283,6 +338,7 @@ export function floorY(x,z){
  if(x>30&&x<35&&z>46&&z<56&&steps.some(p=>(x-p.x)**2+(z-p.z)**2<p.r**2))return .12;
  return max(-.38,ground(x,z))
 }
+if(__DEBUG__)scene.slopeProbe={bank,ground,height,floorY,lodgeSeat,onLodgeWood};
 export const obstacle=[];
 // Groves form the fixed prefix of the obstacle list. Props, residents
 // and camp upgrades follow it.
@@ -311,7 +367,8 @@ export function blocked(x,z,r=.29){
  if(span&&!span.approach){
   const u=x*scale-span.x,v=z*scale-span.y;
   const along=u*span.dx+v*span.dy,side=abs(v*span.dx-u*span.dy);
-  if(along>2&&along<span.length-2&&abs(side-span.r+1)<.65+r*scale)return true;
+  if(along>2&&along<span.length-2&&abs(side-span.r+1)<.65+r*scale&&
+     !boardwalkExit(span,u*span.dy-v*span.dx,along/scale,r))return true;
  }
  if(r<=.5){
    const near=trunks.get(tileId(x,z));

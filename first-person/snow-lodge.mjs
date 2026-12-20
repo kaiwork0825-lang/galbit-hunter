@@ -1,6 +1,7 @@
 import {V} from '../art/hunter/voxel.mjs';
 import {min,max,PI,mix,sin,cos,smooth,round} from './land.mjs';
 import {hearthLight} from './hearth-light.mjs';
+import {porch,thresholdTime} from './hearth-door.mjs';
 import {logRoom} from './hearth-room.mjs';
 import {keepsakes} from './keepsakes.mjs';
 
@@ -10,6 +11,21 @@ function panel(g,c,t,m,d){
  if(!m.roomView||m.memory)return false;
  const {rect,word,cut}=d,touch=c.pointer.touch;
  const btn=(x,y,w,h,title,i)=>StoryFilm.button(g,d,m,x,y,w,h,title,i);
+ if(m.unlocking){
+   const v=m.time;
+   if(v<3.51){
+     const w=225,x=710,y=448;
+     cut(x-2,y-2,w+4,63,'#1d1110d9',5);cut(x,y,w,59,'#2a1a15ef',4);
+     word('도윤의 산막',x+16,y+26,18,gold,'left',0,'journal');
+     btn(x+105,y+10,111,32,touch?'건너뛰기':'E  건너뛰기',7);
+     rect(x+13,y+48,w-26,3,'#6f4f3b');
+     rect(x+13,y+48,(w-26)*min(1,v/3.51),3,gold)
+   }
+   btn(803,18,138,34,(touch?'':'Esc   ')+'나가기',9);
+   const dim=1-smooth(.014,.291,v);
+   if(dim>0)rect(0,0,960,540,'rgba(20,14,16,'+dim+')');
+   return true
+ }
  if(m.detail){
    const i=m.index;
    const x=562,y=97,w=365,h=346;
@@ -57,7 +73,7 @@ function panel(g,c,t,m,d){
    word(info,480,503,17,m.lock?gold:paper,'center')
  }
  btn(803,18,138,34,(touch?'':'Esc   ')+(m.detail?'내려놓기':'나가기'),9);
- const dim=1-smooth(.02,.71,m.time);
+ const dim=m.entered?0:1-smooth(.02,.71,m.time);
  if(dim>0)rect(0,0,960,540,'rgba(20,14,16,'+dim+')');
  return true
 }
@@ -95,14 +111,14 @@ function lodgeSound(m){
 }
 
 export function snowLodge(v,c){
- c.lodgePanel=panel;
- let session,ctx,animate,items,audio,blend,selected=-1;
+ c.lodgePanel=panel;c.lodgeThreshold=thresholdTime;
+ let session,ctx,animate,items,audio,entryDoor,blend,selected=-1;
  function close(){
    if(!session)return;
    ctx.dispose();
    if(__DEBUG__)delete v.lodge;
    delete session.roomView;
-   session=ctx=items=animate=audio=undefined;
+   session=ctx=items=animate=audio=entryDoor=undefined;
    selected=-1;blend=0
  }
  function prepare(){
@@ -112,6 +128,7 @@ export function snowLodge(v,c){
    if(!session){
      session=m;
      ctx=hearthLight();animate=logRoom(ctx);audio=lodgeSound(m);items=keepsakes(ctx);
+     if(m.unlocking)entryDoor=porch(ctx);
      m.roomView={labels:items.points.map(()=>({}))};
      blend=0;
      if(__DEBUG__)v.lodge=ctx
@@ -122,7 +139,12 @@ export function snowLodge(v,c){
  function frame(dt){
    const m=session,{eye,uniforms,stage}=ctx,t=m.time;
    uniforms.clock.value=t;uniforms.night.value=v.uniforms.night.value;
-   animate(t);audio();
+   animate(t);
+   if(entryDoor?.(m)){
+     if(t>=3.629)audio();
+     items.update(m,0,t,0);v.interior(stage,eye);return
+   }
+   entryDoor=undefined;audio();
    const was=selected;
    if(m.walking||m.detail)selected=m.index;
    if(was!==selected)blend=0;
@@ -133,7 +155,7 @@ export function snowLodge(v,c){
    m.roomView.settled=blend<.13;
    const i=max(0,selected);
    items.update(m,i,t,blend);
-   const entry=1-smooth(0,1.216,t),follow=smooth(0,1,blend);
+   const entry=m.entered?0:1-smooth(0,1.216,t),follow=smooth(0,1,blend);
    const [radius,tilt,fov]=[[1.02,.094,42],[.91,.424,43],[1.64,.139,49],[1.032,.127,42],[.794,1.289,42]][i];
    const spot=items.points[i];
    const dx=radius*.406*eye.aspect*Math.tan(fov*PI/360);

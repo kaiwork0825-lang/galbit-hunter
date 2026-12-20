@@ -52,6 +52,11 @@ const fragmentShader=`
    vec3 light=lift*vec3(.633,.583,.599)+bounce*vec3(.98,.86,.69);
    light+=vec3(1.,.508,.153)*(fire*.92+.67*candle);
    light+=vec3(.49,.693,1.04)*frost;
+   if(p.z>1.16){
+     vec3 blue=vec3(.39,.619,.86)*(.64-.33*night);
+     vec3 amber=vec3(1.,.618,.234)*lightAt(vec3(.883,1.54,2.968),2.74);
+     light+=(blue*(.45+.46*n.y+.19*n.z)+.84*amber)*smoothstep(1.16,2.53,p.z);
+   }
    vec3 c=base*light;
    // Dim the wall-to-floor joints and cast narrow bands of cold light
    // across the floorboards between the wooden window bars.
