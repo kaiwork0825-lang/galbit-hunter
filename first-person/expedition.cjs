@@ -357,6 +357,8 @@ module.exports=(source,read)=>{
   }
   if(file==='roaming.js'){
     s=patch(s,'distance(a,b)/metre','distance(a,b)/8');
+    s=patch(s,'return Ecology.terrain(a.kind,x,y);',
+     'return Ecology.terrain(a.kind,x,y)&&!s.denBlocked?.(a,x,y);');
     // Nearby steps and wings now come from each posed rig. Preserve the
     // distant tracking cues without doubling up on the old blanket bursts.
     s=patch(s,"fx('alert',a.x)","MarshAudio.wild('stir',a.kind,a.x/8,a.y/8)");

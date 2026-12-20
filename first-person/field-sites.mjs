@@ -1,3 +1,4 @@
+import {restingPlace} from './den-sites.mjs';
 import {watchPost} from './guide-flag.mjs';
 import {firstPaw} from './first-paw.mjs';
 import {abandoned} from './marsh-ruin.mjs';
@@ -14,7 +15,7 @@ import {snowTrack,lodgeSmoke,winterView} from './snow-path.mjs';
 import {reedHide} from './reed-hide.mjs';
 import {splashStones} from './splash-stones.mjs';
 import {group} from '../art/hunter/voxel.mjs';
-import {Blocks,WOOD,GRASS} from './blocks.mjs';
+import {Blocks,WOOD} from './blocks.mjs';
 import {height,lodgeSeat,deck,bridgeY,obstacle,atan2,cos,sin,abs,max,rng,reserveSite} from './land.mjs';
 import {packTrail,scratchedPine} from './pine-signs.mjs';
 import {riverSigns} from './river-signs.mjs';
@@ -30,7 +31,33 @@ const stops=Storyline.chapters.flatMap(({steps},zone)=>
 // Only load a known clue or a landmark explicitly mentioned on its page.
 // Looking into a new region must never choose the snow cabin ahead of time.
 export function fieldSites(view,s,kit){
- const live=new Map();
+ const live=new Map(),dens=new Set();
+ // Only local, solid dens change the original walking paths. One
+ // broad-phase test per outcrop, then the same rock feet as the hunter.
+ // An animal already inside on load may walk out along increasing clearance.
+ s.denBlocked=(a,x,y)=>{
+   if(!dens.size)return false;
+   const u=x/8,v=y/8;
+   for(const site of dens){
+     const p=site.node.userData.den;
+     if(abs(u-p.x)>3.85||abs(v-p.z)>3.85)continue;
+     const margin=a.kind==='moose'||a.kind==='bear'||a.kind==='tiger'?.776:
+       a.kind==='rabbit'||a.kind==='badger'||a.kind==='fox'||a.meta?.bird?.284:.542;
+     let before=Infinity,after=Infinity;
+     for(const o of site.bodies){
+       const rad=(o.r+margin)**2;
+       const gap=((o.x-u)**2+(o.z-v)**2)/rad;
+       if(gap<after)after=gap;
+     }
+     if(after>=1)continue;
+     if(!Number.isFinite(a.x))return true;
+     for(const o of site.bodies){
+       before=Math.min(before,((o.x-a.x/8)**2+(o.z-a.y/8)**2)/(o.r+margin)**2)
+     }
+     if(after<=before)return true
+   }
+   return false
+ };
  let frame=0;
  function place(p,art,name,kind,remote=false){
    const d2=remote?0:(s.hero.x-p.x)**2+(s.hero.y-p.y)**2;
@@ -39,12 +66,14 @@ export function fieldSites(view,s,kit){
    let site=live.get(key);
    if(!site){
      if(d2>(87*8)**2)return;
-     if(art==='bed')reserveSite(p,2.6);
+     if(art==='bed')reserveSite(p,3,3,0);
      const node=group(view.scene,name),b=new Blocks(node,view.material,name,0),bodies=[];
      const block=body=>{obstacle.push(body);bodies.push(body)};
-     const update=build(b,p,art,kind,kit,block,view.touchWater);
+     const update=art==='bed'?restingPlace(b,p,kind,rng(Math.round(p.x*81+p.y*119)),block,s):
+       build(b,p,art,kind,kit,block,view.touchWater);
      b.flush();
-     live.set(key,site={node,bodies,update})
+     live.set(key,site={node,bodies,update});
+     if(art==='bed'&&bodies.length)dens.add(site)
    }
    site.frame=frame;
    site.update?.(s,view.uniforms.clock.value)
@@ -78,7 +107,7 @@ export function fieldSites(view,s,kit){
      }
    }
  }
- return ()=>{
+ function tick(){
    frame++;
    if(!s.tutorial)populate();
    for(const [key,site] of live){
@@ -89,9 +118,12 @@ export function fieldSites(view,s,kit){
      }
      view.scene.remove(site.node);
      kit.destroy(site.node);
-     live.delete(key)
+     live.delete(key);
+     dens.delete(site)
    }
  }
+ if(__DEBUG__)view.denReview={dens,live,tick,obstacle};
+ return tick
 }
 
 function fallen(node,x,z,wolf){
@@ -142,28 +174,8 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
  case 'flag':return kind==='watch'?watchPost(b,x,y,z,post):windPost(b,x,y,z,post);
  case 'blind':return reedHide(b,p,kind,r,block);
  case 'lair':return tigerDen(fenSigns(b,x,z,r,post));
- case 'wolfden': case 'bed': {
-   const nest=kind==='croc';
-   if(art==='bed'&&(nest||Dens.label(kind)===Dens.label('deer'))){
-     // The source distinguishes a grass bed from a den even on a legend hunt.
-     for(let i=0;i<(nest?71:43);i++){
-       const a=r()*6.283,d=.88+r()*(nest?.81:.48);
-       at(d*cos(a),d*.701*sin(a),-a);
-       box(0,-.14,0,.137,.19+r()*(nest?.239:.082),.457,i%3?0x967748:0xc7a453);
-       if(i%3===1){
-         const h=(nest?.87:.35)+r()*.37;
-         box(.231,-.127,0,.046,h+.135,.061,0x8e913d,GRASS,.05);
-         if(nest)box(.231,h,0,.088,.266,.099,0x754032,GRASS,.05)
-       }
-     }
-     if(nest)for(let i=0;i<3;i++){
-       at(.31*cos(i*2.4),.223*sin(i*2.4));
-       box(0,-.034,0,.173,.223,.192,0xe8d998)
-     }
-     break
-   }
-   const small=['fox','badger','raccoon','lynx'].includes(kind);
-   const scale=small?.55:kind==='wolf'||art==='wolfden'?.78:1;
+ case 'wolfden': {
+   const scale=.78;
    const snow=Districts.index(p.x,p.y)===5;
    const dz=-1.49*scale;
    at(0,dz);
@@ -197,16 +209,8 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
      at((r()-.5)*3.398*scale,(r()-.51)*1.112*scale);
      box(0,-.061,0,.144+r()*.222,.091+r()*.093,.119,i%2?0x957849:0x75583d)
    }
-   if(art==='wolfden'){
-     fallen(b.node,x-1.116,z+.75,true);
-     return scratchedPine(b,x,z,r,post)
-   }
-   if(Fauna.species[kind]?.predator){
-     at(.84,.562,-.487);
-     box(0,.043,0,.57,.081,.115,0xd3c4a2);
-     for(const s of [-1,1])box(.271*s,.016,0,.123,.166,.186,0xe5d5a9)
-   }
-   break
+   fallen(b.node,x-1.116,z+.75,true);
+   return scratchedPine(b,x,z,r,post)
  }
  case 'bank':
    return riverSigns(b,x,z,r,art,fallen(b.node,x,z,false));

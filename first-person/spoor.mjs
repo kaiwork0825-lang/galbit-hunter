@@ -1,3 +1,4 @@
+import {shelterArtists} from './den-signs.mjs';
 import {foodArtists} from './forage-spoor.mjs';
 import {windArtists} from './wind-spoor.mjs';
 import {bankArtists} from './bank-spoor.mjs';
@@ -147,7 +148,7 @@ function rushes(p){
  return liftReeds(p,stems)
 }
 
-const artists={print:pawline,grass:rushes,...bankArtists,...windArtists,...foodArtists};
+const artists={print:pawline,grass:rushes,...bankArtists,...windArtists,...foodArtists,...shelterArtists};
 export function trailGarden(view,s,c){
  const live=new Map(),near=new Set();
  let turn=0,closest,range;
@@ -209,7 +210,7 @@ export function trailGarden(view,s,c){
    }
    if(!closest||value.w>0)return;
    const {x,z,type}=closest;
-   const r=(type==='grass'?1.207:1.103)*smooth(6.41,4.716,range);
+   const r=(type==='grass'?1.207:type==='bed'?.473:1.103)*smooth(6.41,4.716,range);
    if(r>.03)value.set(x,bed(x,z)-.056,z,r*r)
  }
  if(__DEBUG__)view.signReview={live,draw,near};

@@ -71,7 +71,7 @@ module.exports=async function spoor({page,ev,key,step}){
        s.x=p.x/8;s.z=p.y/8;c.hero.x=p.x;c.hero.y=p.y;
        v.uniforms.pressed.value.w=0;g.draw(false);
        totals[p.type]=(totals[p.type]||0)+1;
-       if(['grass','print','branch','soil','fur','bark','feather','feed','scat'].includes(p.type)){
+       {
          const art=g.live.get(p);
          if(!art?.node.visible||!art.models.length){
            missing.push([job.id,i,p.type,p.x,p.y]);p.found=true;continue
@@ -102,7 +102,8 @@ module.exports=async function spoor({page,ev,key,step}){
  console.log('Otter inspection and all regional routes',JSON.stringify(tested));
  assert.deepEqual(tested.missing,[]);
  assert.equal(Object.values(tested.totals).reduce((a,b)=>a+b,0),208);
- assert.deepEqual(tested.shown,{print:74,grass:19,branch:9,soil:6,fur:19,bark:3,feather:8,feed:25,scat:6})
+ assert.deepEqual(tested.shown,{print:74,grass:19,branch:9,soil:6,fur:19,bark:3,feather:8,feed:25,scat:6,bed:21,kill:18});
+ assert.deepEqual(tested.shown,tested.totals);
 
  const observed=await ev(()=>{
    const {c,s,game,v,e,step,ui}=review;
