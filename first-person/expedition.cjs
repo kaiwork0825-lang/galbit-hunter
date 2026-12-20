@@ -117,6 +117,19 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
+  if(file==='trailguide.js'){
+    s=patch(s,'    listen(s,v,fx);','    if(!s.trailEar?.advance(v,dt))listen(s,v,fx);');
+    // Do not automatically crouch to reread a fleeing stride right in
+    // the middle of a 1.25 second listen. Distant trails stay intact.
+    s=patch(s,"if(!v.clue&&v.tier!=='quiet'&&!s.tutorial&&!v.stop&&now>=v.search){",
+      "if(!v.ear&&!v.clue&&v.tier!=='quiet'&&!s.tutorial&&!v.stop&&now>=v.search){");
+    s=patch(s,"else if(v.clue||v.tier==='quiet'||v.stop)v.flight=null;",
+      "else if(v.ear||v.clue||v.tier==='quiet'||v.stop)v.flight=null;")
+  }
+  if(file==='quests.js'){
+    s=patch(s,"return '이 일대에 산다. 멈춰서 주변 소리를 들어 보자.';",
+      "return s.trailEar?.view()?.line||'서식지에서 멈추면 자동으로 소리를 듣습니다.';")
+  }
   if(file==='requests.js'){
     s=patch(s,'window.Requests={ongoing,','window.Requests={watchSeconds,ongoing,');
     // The existing history keeps its ID, weather, day, first site and home.

@@ -1,3 +1,4 @@
+import {earLine} from './listen.mjs';
 import {slipState,slip} from './track-slip.mjs';
 import {glasses,scopeNotes} from './optics.mjs';
 import {windStrip} from './bearings.mjs';
@@ -79,7 +80,9 @@ export function overlay(p,v,game,ui){
  const guided=t.guided;
  const brief=ui.simple&&!c.tutorial&&!s.track;
  const seeking=!c.tutorial&&s.time<s.findUntil;
- const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:objective(c,guided,job,ticket);
+ const heard=!seeking&&c.trailEar?.view();
+ if(__DEBUG__)v.listenReview=heard;
+ const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:heard||objective(c,guided,job,ticket);
  const point=world(goal.point);
  if(!brief){
   compass(p,s,c,point,mobile);
@@ -115,7 +118,7 @@ export function overlay(p,v,game,ui){
    return
  }
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
- const note=slipState(c,s);
+ const note=heard?.ear?.heard?null:slipState(c,s);
  if(__DEBUG__)v.lastSlip=note;
  if(note&&c.meals.noticeTime<=0&&!c.saveError&&(c.hintTime<=0||note.progress!==undefined)){
    slip(p,c,note,mobile);return
@@ -128,6 +131,12 @@ export function overlay(p,v,game,ui){
   message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
  }else if(c.hintTime>0)message(c.alert,390);
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
+ else if(heard?.ear&&(heard.ear.ready||heard.ear.heard)){
+  earLine(p,heard.ear,s.yaw,s.near?376:mobile?391:467)
+ }
+ else if(heard?.sound){
+  if(brief)message(heard.line,390)
+ }
  else if(guided&&t.cat?.listen&&!c.threat&&!c.meals.action){
   listening(p,t.cat.listen,s.near?381:mobile?395:475)
  }

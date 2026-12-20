@@ -4,6 +4,8 @@ function groveSound(right,listener,quietUntil,occupy){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
+   fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
+   fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
@@ -76,7 +78,42 @@ function groveSound(right,listener,quietUntil,occupy){
        a[k+i]+=gain*shape*(.87*y+(far?1.36:1.51)*z+.11*breath)
      }
    }
-   if(name==='wolfCall'||name==='wolfReply'||name==='wolfWarn'){
+   if(name.startsWith('field')){
+     const hoof=name==='fieldHooves',water=name==='fieldWater',wing=name==='fieldWings';
+     const leaf=name==='fieldGrass',f=.942+variant*.054;
+     // The second print lands a fraction behind the forefoot. Let its
+     // trailing stalks scrape the ground as the weight rolls away.
+     const steps=wing?[.01,.22,.491,.718,.962]:leaf?[.008,.41,.621]:[.012,.219+.027*variant,.73,.936];
+     steps.forEach((at,i)=>{
+       const k=([1,.76,.828,.53,.36][i])*random(.874,1.042);
+       if(water){
+         grain(at,.502,814*f,413,.671*k,.035);
+         grain(at+.03,.393,241*f,176,1.03*k,.048);
+         for(let j=0;j<13;j++){
+           const begin=at+.016+.237*random(0,1);
+           grain(begin,.127,random(732,2831),j%2?0:439,.239*k,.005,.357)
+         }
+       }else if(wing){
+         grain(at,.371,197*f,133,1.36*k,.049);
+         grain(at+.031,.337,715,541,.829*k,.037);
+         grain(at+.022,.34,2741*f,1441,.296*k,.078)
+       }else{
+         if(!leaf){
+           grain(at,.302,(hoof?138:96)*f,76,1.235*k,.013);
+           grain(at+.018,.21,(hoof?486:312)*f,186,.892*k,.012);
+           if(hoof){
+             grain(at+.019,.146,814*f,329,.728*k,.006);
+             grain(at+.064,.152,1091*f,298,.417*k,.005)
+           }
+         }
+         grain(at,.45,936*f,661,leaf?.678*k:.325*k,leaf?.126:.054);
+         for(let j=0;j<(leaf?57:18);j++){
+           const u=random(0,1),d=at+(leaf?.566:.228)*u,hz=random(941,4391);
+           grain(d,random(.051,.177),hz,hz*.286,random(.28,.584)*k*(.41+.59*sin(u*PI)),.01)
+         }
+       }
+     })
+   }else if(name==='wolfCall'||name==='wolfReply'||name==='wolfWarn'){
      // Let the voice crest, settle into an unsteady vowel, then lose
      // its harmonics and breath. The distant answer has a different
      // contour, a higher register and a softer onset than the leader.

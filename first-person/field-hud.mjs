@@ -47,7 +47,7 @@ export function compass(p,s,c,goal,small){
  }
  for(let i=0;i<5;i++)rect(mid-i,y+15+i,i*2+1,1,ink);
  for(let i=0;i<4;i++)rect(mid-i,y+16+i,i*2+1,1,gold);
- const ear=c.tale.guided&&c.tale.cat?.listen;
+ const ear=c.tale.guided?c.tale.cat?.listen:c.trailEar?.view()?.ear;
  if(ear?.bearing&&ear.age<2.847){
    // Use only the eight compass directions in the written observation.
    // The marker fades where the sound came from, even during a turn.
@@ -86,7 +86,7 @@ export function assignment(p,c,s,goal,d,mode,mobile){
  const line2=m?goal.line.replace(/\s*\d+\s*m$/,'').trimEnd()||goal.line:goal.line;
  g.font='400 13px Galmuri,monospace';
  const w=g.measureText(line2).width>(mobile?159:178)?mobile?290:306:mobile?232:251;
- const type=c.tutorial?'':mode==='market'?'B':mode==='story'?'L':mode==='job'?'N':c.fieldDone?'B':'Q';
+ const type=goal.sound||c.tutorial?'':mode==='market'?'B':mode==='story'?'L':mode==='job'?'N':c.fieldDone?'B':'Q';
  strip(p,x,y,w,52);
  text(goal.title,x+11,y+15,15,gold,'left',false,1,w-(type?51:22));
  if(!mobile&&type)key(type,x+w-19,y+15,17);
