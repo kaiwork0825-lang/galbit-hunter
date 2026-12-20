@@ -1,12 +1,23 @@
 import {max,hypot} from './land.mjs';
-import {speed} from './book.mjs';
+import {speed} from './pause-book.mjs';
 import {waiting} from './camp-view.mjs';
 
 export function controls(field,v,game){
  const {c,core}=game,panels=document.querySelector('#panels');
  const audio=window.MarshAudio,keys=new Set(),heldWalk=new Set();
- const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,
+ const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,simple:false,guide:0,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
+ const preference='fp.view.v1';
+ try{
+   const saved=JSON.parse(localStorage.getItem(preference));
+   if(Number.isInteger(saved?.sens)&&speed[saved.sens])ui.sens=saved.sens;
+   if(Number.isInteger(saved?.quality)&&saved.quality>=0&&saved.quality<=2)v.qualityMode(saved.quality);
+   else if(ui.touch)v.qualityMode(0);
+   ui.simple=saved?.simple===true
+ }catch{if(ui.touch)v.qualityMode(0)}
+ function keep(){
+   try{localStorage.setItem(preference,JSON.stringify({sens:ui.sens,quality:v.quality,simple:ui.simple}))}catch{}
+ }
  game.photos.bind(ui);
  const active=()=>ui.mode==='play',locked=()=>document.pointerLockElement===field;
  // Capture on the start gesture, before the opening film can outlast
@@ -83,13 +94,19 @@ export function controls(field,v,game){
     case 'quality':v.qualityMode((v.quality+1)%3);break;
     case 'sens':ui.sens=(ui.sens+1)%speed.length;break;
     case 'sound':core.toggleSound();break;
-    case 'hide':ui.hide=!ui.hide;break;
+    case 'hide':
+     if(ui.hide){ui.hide=false;ui.simple=false}
+     else if(ui.simple)ui.hide=true;
+     else ui.simple=true;
+     break;
+    case 'guide0':case 'guide1':case 'guide2':ui.guide=+name.slice(-1);break;
     case 'size':
      if(document.fullscreenElement)document.exitFullscreen()?.catch(()=>{});
      else document.documentElement.requestFullscreen?.()?.catch(()=>{});break;
     default:
      if(name.startsWith('Key')){core.pause(false);command(name)}
    }
+   if(['sens','quality','hide'].includes(name))keep()
  }
  document.addEventListener('pointerlockchange',()=>{
    if(locked()){
@@ -116,6 +133,18 @@ export function controls(field,v,game){
    // The browser can release a newly acquired lock with the same Escape
    // that dismissed a panel. Wait for that physical key to come back up.
    if(k==='Escape'&&!ev.repeat&&['panel','menu','market','album'].includes(ui.mode))resumingWithEscape=true;
+   if(ui.mode==='menu'){
+     if(ui.confirm){
+       ev.preventDefault();
+       if(!ev.repeat&&(k==='Escape'||k==='Enter'))menuAction('cancel');
+       return
+     }
+     if(/^(ArrowLeft|ArrowRight|Digit[1-3])$/.test(k)){
+       ev.preventDefault();
+       if(!ev.repeat)menuAction('guide'+(k.startsWith('Digit')?+k.slice(-1)-1:(ui.guide+(k==='ArrowRight'?1:2))%3));
+       return
+     }
+   }
    if(ui.mode==='album'){
     ev.preventDefault();
     if(!ev.repeat){game.photos.action(k);sync()}

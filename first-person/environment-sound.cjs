@@ -26,6 +26,7 @@ function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
+ const zoneAudio=reserveSound(layer,right,bubble);
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
  let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,foot=1,lastSong=-1;
  const nearby=[],trees=[];
@@ -341,8 +342,9 @@ function fieldSound(layer){
      const bank=(hypot((x-cx)/a,(y-cy)/b)-1)*min(a,b);
      still=max(still,unit((88-bank)/60))
    }
-   fade(lake,still*water*(habitat==='marsh'?.46:.51+.26*w.wind),bankPan);
-   fade(current,(1-still)*water*.93,bankPan);
+   const delta=Districts.index(x,y)===1;
+   fade(lake,still*water*(delta?.33+.09*w.wind:habitat==='marsh'?.46:.51+.26*w.wind),bankPan);
+   fade(current,(1-still)*water*(delta?.36:.84),bankPan);
    fade(wash,water**1.61*(.75+.19*w.wind)*(1-.54*damp),bankPan);
 
    // Trunks from the terrain generator are stable even when WebGL chunks
@@ -361,6 +363,7 @@ function fieldSound(layer){
    // The same advected wind front bends the blades in sunlight.mjs.
    const phase=u*.63+v*.21-.94*w.cloud-time*1.33;
    const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
+   zoneAudio(s,u,v,water,still,bankPan,canopy,gust);
    fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
    fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
    fade(gale,(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
@@ -460,8 +463,10 @@ function fieldSound(layer){
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
- const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
+ // The moving hull now plays its own rope and timber contact sounds.
+ s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||!Districts.open(s,p.id))return;');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
  s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`

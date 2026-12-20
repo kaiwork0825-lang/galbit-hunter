@@ -1,36 +1,10 @@
 import {V} from '../art/hunter/voxel.mjs';
-import {PI,atan2,angle,abs,distance,clamp,round,height} from './land.mjs';
+import {abs,distance,round,height} from './land.mjs';
 import {gold,paper,muted,brass,ivory,red,ink,lens} from './paint.mjs';
+import {assignment,weatherPlate,compass,vitals,tracking} from './field-hud.mjs';
 import {world} from './hunt.mjs';
 
-const directions=['북','북동','동','남동','남','남서','서','북서'];
 const format=n=>round(n)+' m';
-function compass(p,s,goal){
- const {g,rect,text,diamond}=p,c=480,y=23;
- const fade=g.createLinearGradient(340,0,620,0);
- for(const [n,a] of [[0,0],[.19,.33],[.5,.55],[.81,.33],[1,0]])fade.addColorStop(n,'rgba(33,18,13,'+a+')');
- rect(340,5,280,37,fade);rect(342,31,276,1,'#ffdda071');
- const turn=s.yaw*180/PI,n=round(turn/7.5);
- for(let j=n-8;j<=n+8;j++){
-  const u=(j*7.5-turn)*2.02;
-  g.save();g.globalAlpha=clamp((126-abs(u))/29);
-  if(j%6===0)text(directions[((j/6)%8+8)%8],c+u,17,12,j%12===0?ivory:paper,'center',true,1);
-  const h=j%6===0?6:j%2===0?4:2;
-  rect(c+u,32-h,1,h,ink);rect(c+u-1,31-h,1,h,paper);
-  g.restore()
- }
- for(let i=0;i<5;i++)rect(c-i,32+i,i*2+1,1,ink);
- for(let i=0;i<4;i++)rect(c-i,32+i,i*2+1,1,gold);
- if(goal){
-   const a=angle(atan2(goal.x-s.x,s.z-goal.z)-s.yaw);
-   const u=clamp(a*115,-126,126);
-   if(abs(a)>1.1)for(let i=0;i<5;i++){
-    const x=c+Math.sign(a)*(141-i);
-    rect(x,26-i,2,2*i+1,gold)
-   }
-   diamond(c+u,26,5,ink);diamond(c+u,26,4,gold);diamond(c+u,26,1,'#9d5022')
- }
-}
 function antler(p,x,y){
  const {rect}=p;
  for(const d of [-1,1]){
@@ -61,10 +35,11 @@ function marker(p,v,s,goal,label,lift=.63){
  a.project(v.eye);
  if(abs(a.x)>.88||abs(a.y)>.79)return;
  const x=480+round(a.x*480),y=round(270-270*a.y);
+ if(y<104||y>442&&x<240)return;
  const {text,bevel,diamond}=p;
  diamond(x,y,7,ink);diamond(x,y,5,gold);diamond(x,y,2,ink);
  if(distance(s,goal)>3.17||lift>1){
-   const caption=label+(distance(s,goal)>3.17?'  '+format(distance(s,goal)):''),w=caption.length*9+18;
+   const caption=(label||'목표')+(distance(s,goal)>3.17?'  '+format(distance(s,goal)):''),w=caption.length*10+18;
    bevel(x-w/2,y-32,w,19,'#251711bf');
    text(caption,x,y-22,12,ivory,'center',true)
  }
@@ -121,10 +96,11 @@ export function overlay(p,v,game,ui){
  }
  if(no)return;
  const guided=t.guided;
+ const brief=ui.simple&&!c.tutorial&&!s.track;
  const seeking=!c.tutorial&&s.time<s.findUntil;
  const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:objective(c,guided,job,ticket);
  const point=world(goal.point);
- compass(p,s,point);
+ if(!brief)compass(p,s,c,point,mobile);
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
  if(!c.tutorial)for(const a of Villagers.folks){
   if(Districts.allowed(c,a.x,a.y)&&Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
@@ -133,36 +109,14 @@ export function overlay(p,v,game,ui){
  if(!c.tutorial&&(seeking||distance(s,merchant)<14))marker(p,v,s,merchant,'상인 태수',2.17);
  if(!seeking&&point&&!c.hover&&(!goal.point.village||distance(s,point)>=11.125)&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,goal.point.village?2:.56);
- const left=16,top=16;
- plaque(left,top,273,61);
- antler(p,36,36);
- text(goal.title,54,36,15,gold,'left',true,0,point?162:217);
- if(point)text(format(distance(s,point)),274,36,13,muted,'right');
- text(goal.line,30,59,goal.line.length>22?11:13,paper,'left',false,0,245);
- if(!c.tutorial&&(job||guided||c.fieldDone)&&!c.frontier.settled){
-  const sub=c.fieldDone?'B  상인 찾기     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':guided&&!mobile?'Y  안내 전환':'Q  흔적 추적');
-  bevel(20,80,265,25,'#221411c7');text(sub,152,93,13,ivory,'center',false,1,250)
- }
- const hp=c.frontier.health;
+ const section=seeking?'market':guided?'story':job?'job':c.fieldDone?'finish':'';
+ if(!brief||seeking||c.fieldDone)assignment(p,c,s,goal,point?distance(s,point):null,section,mobile);
  if(!mobile){
-  const period={dawn:'새벽',day:'낮',night:'밤',dusk:'해질녘'}[Fauna.period(c)];
-  bevel(743,16,201,48,'#211615d6');
-  text(c.region,756,31,13,gold,'left',true);
-  text(period+' · '+c.weather.name,930,31,12,paper,'right');
-  text(c.tutorial?'K  연습 건너뛰기':'M 지도   N 의뢰   L 이야기   K 사진',843,51,12,paper,'center',false,0,189);
-  if(!s.stowed&&s.down<.9)rounds(p,s,832,489);
-  if(s.stamina<.99||s.run>.1)bar(24,515,151,s.stamina,s.tired?red:gold);
-  if(s.track||s.crouch||c.returning){
-   const m=c.returning?'본부 복귀 중':s.track?(s.crouch?'은신  ·  추적':'흔적 추적'):'은신 중';
-   bevel(18,470,117,28,'#251610cf');diamond(32,484,3,s.track?red:gold);
-   text(m,84,485,13,paper,'center',true)
-  }
+  if(!brief)weatherPlate(p,c);
+  if(!s.stowed&&s.down<.9&&(!brief||s.ammo<5||s.reload))rounds(p,s,832,489)
  }
- const danger=c.threat?.alive,need=c.meals.hungry||c.meals.thirsty;
- if(hp<100||c.warmth<.96||need||danger){
-  const info=(danger?'위험   ':'')+'체력 '+round(hp)+'   체온 '+round(c.warmth*100)+'   포만 '+round(c.meals.fullness)+'   수분 '+round(c.meals.hydration);
-  message(info,125,hp<40||danger?red:paper)
- }
+ vitals(p,c,s,mobile,brief);
+ if(c.threat?.alive)message('위험  ·  '+(c.threat.meta?.name||'맹수')+' 접근 중',113,red);
  if(s.meal)return;
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
  const prog=c.reading?.progress||t.search?.progress;
@@ -175,8 +129,8 @@ export function overlay(p,v,game,ui){
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
  else if(c.tracking||c.reading||q.readTime>0){
   const [a,b]=guided&&s.track&&(t.cat?.message()||StoryField.sense(c,t))||Trails.message(c);
-  message(b,390);
-  if(c.tracking||c.reading)message(a,359,gold)
+  if(c.tracking||c.reading)tracking(p,a,b,s.near?375:mobile?392:469);
+  else message(b,390)
  }else if(c.meals.action)message('준비 중…',390);
  else if(c.meals.source&&!mobile)message('F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
@@ -184,7 +138,7 @@ export function overlay(p,v,game,ui){
    plaque(480-w/2,446,w,36);
    if(!mobile)key('E',480-w/2+23,464);
    text(s.near+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
- }else if(!mobile&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
+ }else if(!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 
 function objective(c,story,job,ticket){

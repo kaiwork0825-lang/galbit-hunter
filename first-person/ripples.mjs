@@ -131,6 +131,21 @@ export const waterSurface=`
    r=mix(.16*sin(a.y*1.57+a.x*.91+flow*1.6)+.12*gust,r,detail);
    w=mix(.46+.12*gust,w,detail);
    w2=mix(.5,w2,detail);
+   // The current travels east round the two bends of the lower river.
+   // Long streaks here follow the water even when a gust runs across it.
+   float delta=(1.-smoothstep(-191.,-177.,a.x))*smoothstep(-72.,-58.,a.y);
+   float curl=0.;
+   if(delta>.001){
+     float run=a.x-.89*clock;
+     float lane=a.y-.29*a.x+5.8*cos(a.x*.081+3.)+2.35*cos(a.x*.136+.3);
+     float wavering=.087*sin(run*1.81+lane*.98)+.052*sin(2.8*lane+.83*clock);
+     vec2 stripe=vec2(run*.81,(lane+wavering)*8.);
+     float silk=rand(floor(stripe));
+     float tip=smoothstep(.34,.49,abs(fract(stripe.y)-.5));
+     float band=.5+.5*sin(3.15*lane+.71*run);
+     curl=delta*detail*(1.-tip)*smoothstep(.81,.96,silk)*(.16+.84*band);
+     r+=delta*mix(.18*sin(run*1.3+lane*1.2),.31*(silk-.5),detail)+.21*curl;
+   }
    vec3 swell=vec3(0.);
    if(range<17.){
      // The front of a wake breaks up against the fine waves already there.
@@ -185,6 +200,7 @@ export const waterSurface=`
      }
    }
 
+   pond*=mix(vec3(1.),vec3(.77,1.01,.971),delta);
    float light=dot(ray.xz/max(.001,length(ray.xz)),normalize(sun.xz));
    vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53);
    float path=beam*openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
@@ -192,6 +208,7 @@ export const waterSurface=`
    float shine=detail*openSky*smoothstep(.86,1.05,w+.13*r+path*.34)*smoothstep(.32,.59,w2+.45*r);
    vec3 sparkle=mix(vec3(1.,.93,.61),vec3(.77,.83,1.),night);
    color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.31+.35*path)*(1.-night*.46));
+   color+=skyColor*vec3(.23,.27,.24)*curl*(.45+.55*openSky);
    color+=skyColor*vec3(.42,.45,.4)*clamp(swell.z,-.42,1.)*(.59+.31*openSky);
    gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;

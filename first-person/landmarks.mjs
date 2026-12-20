@@ -21,12 +21,12 @@ export function landmarks(view,s,lantern,pennant){
      node.visible=Districts.open(s,p.id)&&
        (s.hero.x-p.x)**2+(s.hero.y-p.y)**2<(114*8)**2;
      if(!node.visible)continue;
-     if(!o.tick)o.tick=build(view,node,p,lantern,pennant);
+     if(!o.tick)o.tick=build(view,node,p,lantern,pennant,s);
      o.tick(t)
    }
  }
 }
-function build(view,node,p,lantern,pennant){
+function build(view,node,p,lantern,pennant,s){
  const {x,y,z}=node.position,blocks=name=>new Blocks(name,view.material,p.name,0);
  const b=blocks(node),box=bricks(b),sides=[-1,1],motion=[];
  const solid=(dx,dz,w,h,top)=>obstacle.push({x:x+dx,z:z+dz,w,h,top:y+top,floor:y-.7});
@@ -42,29 +42,83 @@ function build(view,node,p,lantern,pennant){
  };
  switch(p.id){
  case 1: {
+   // The chart marks the mooring. The keel sits 2.8 m offshore, clear
+   // of the sandbar. Keep the post and the survey trigger on firm ground.
+   const hull=group(node,'복만의 쪽배',0,.057-y,-2.83),planks=blocks(hull);
+   const hullBox=bricks(planks);
    // A broad stave in the middle, narrower bow and stern, with two seats.
    for(let j=-10;j<=10;j++){
      const t=abs(j)/10,w=1.52-1.15*t*t,v=.24*j,h=.25*t*t;
-     box(v,h-.29,0,.245,.37,w,ink);
-     box(v,h+.076,0,.237,.066,w-.05,bark);
+     hullBox(v,h-.29,0,.245,.37,w,ink);
+     hullBox(v,h+.076,0,.237,.066,w-.05,bark);
      for(const s of sides){
-       for(let k=0;k<3;k++)box(v,h+.116*k,w*.491*s,.242,.114,.124,k===1?oak:bark);
-       box(v,h+.345,w*.491*s,.242,.071,.154,ash);
-       if(j%4===0)box(v,h+.247,(w*.49+.071)*s,.057,.041,.036,ink)
+       for(let k=0;k<3;k++)hullBox(v,h+.116*k,w*.491*s,.242,.114,.124,k===1?oak:bark);
+       hullBox(v,h+.345,w*.491*s,.242,.071,.154,ash);
+       if(j%4===0)hullBox(v,h+.247,(w*.49+.071)*s,.057,.041,.036,ink)
      }
    }
-   for(const i of [-.91,.75])box(i,.297,0,.433,.09,1.343,oak);
-   b.local(.12,.47,.052,.44);
-   box(0,0,0,3.53,.085,.085,ash);
-   box(1.582,-.027,0,.673,.102,.289,oak);
-   box(1.56,.041,0,.741,.05,.072,ash);
-   b.reset();
+   for(const i of [-.91,.75])hullBox(i,.297,0,.433,.09,1.343,oak);
+   planks.local(.12,.47,.052,.44);
+   hullBox(0,0,0,3.53,.085,.085,ash);
+   hullBox(1.582,-.027,0,.673,.102,.289,oak);
+   hullBox(1.56,.041,0,.741,.05,.072,ash);
+   planks.reset();
+   // Split bamboo basket, float line, tightly wound spare rope.
+   for(let j=0;j<6;j++){
+     const w=.45+.031*j;
+     hullBox(-1.51,.237+j*.053,0,w,.046,w*.82,j%2?0x995729:0xc18842)
+   }
+   hullBox(-1.51,.545,0,.49,.014,.41,ink);
+   for(let i=0;i<19;i++){
+     const th=tau*i/19;
+     hullBox(.79+cos(th)*.152,.399,sin(th)*.276,.056,.054,.096,0xdebd80);
+     hullBox(.79+cos(th)*.129,.444,sin(th)*.247,.056,.049,.082,0xb1844f)
+   }
+   planks.flush();
    post(-2.32,1,1.79);
+
    box(-2,1.59,1,.824,.107,.115,oak);
    lantern(b,-1.747,1.148,1);
-   for(let j=0;j<13;j++)box(-2.32+.053*j,.972-.046*j,1-.057*j,.086,.081,.085,ivory);
    for(let j=0;j<3;j++)box(-2.32,.771+j*.09,1,.319,.065,.32,ash);
-   solid(0,0,2.24,.66,.5);solid(-2.32,1,.145,.145,1.8);
+   const strands=[];
+   for(let j=0;j<7;j++){
+     const k=j/7;
+     const line=group(node,'닻줄',-2.32+.296*k,0,1-3.57*k),wrap=blocks(line);
+     for(let l=0;l<5;l++)bricks(wrap)(0,0,-l*.103,.051,.051,.118,l%2?0xdbb775:0xc99658);
+     wrap.flush();strands.push(line)
+   }
+   // A low landing leads to the boat. The timber follows the shore and
+   // leaves the open side free to approach on foot.
+   for(let i=0;i<8;i++)box(-1.59,.073,.61-i*.283,1.61,.114,.266,i%3===0?oak:0x864829);
+   for(const x of [-2.245,-.94]){
+     post(x,-1.27,.42);
+     box(x,-.03,-.38,.144,.136,2.45,bark)
+   }
+   solid(0,-2.83,2.39,.733,.43);solid(-2.32,1,.145,.145,1.8);
+   let previous=0,knock=0;
+   motion.push(t=>{
+     const wind=s.weather?.wind||0,rock=sin(1.94*t+.6*sin(.73*t)),k=.71+wind;
+     hull.rotation.x=.042*k*sin(t*1.62+.7);
+     hull.rotation.z=.014*k*sin(t*1.87);
+     hull.rotation.y=.016*sin(.862*t);
+     hull.position.y=.057-y+.029*k*rock;
+     hull.position.z=-2.83+.048*sin(.875*t);
+     const tie=hull.position.y+.56-2.03*hull.rotation.z;
+     const level=f=>.924+(tie-.924)*f-.203*sin(Math.PI*f);
+     const d=1.27-hull.position.z+2.03*hull.rotation.y;
+     for(let j=0;j<7;j++){
+       const k=j/7,l=strands[j],v=level(k);
+       l.position.y=v;l.position.z=1-d*k;
+       l.rotation.y=-.296/d;l.rotation.x=Math.atan((level(k+1/7)-v)*7/d);
+       l.scale.z=d/3.57
+     }
+     if(previous<.88&&rock>=.88&&t>=knock){
+       MarshAudio.grove('mooring',x-1.51,z-1.92,.62+wind*.47);
+       knock=t+4.4+3.8*abs(sin(t*.36))
+     }
+     if(t<knock-10)knock=0;
+     previous=rock
+   });
    break
  }
  case 2: {

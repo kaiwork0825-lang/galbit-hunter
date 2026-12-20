@@ -24,7 +24,6 @@ function run(){
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  let stove;
- if(ui.touch)v.qualityMode(0);
  let last=0;
  function draw(refresh=false,dt=0){
   sync();

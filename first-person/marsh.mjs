@@ -1,4 +1,5 @@
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD} from './blocks.mjs';
+import {riverWillow,lowerBank} from './riverbank.mjs';
 import {understory,sprig} from './understory.mjs';
 import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
@@ -47,6 +48,7 @@ function terrain(view,left,north){
    const soil=region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;
    let pal=way?road:moss+.35*cl>.64?soil:shade;
    if(b<.75+.64*(stain-.5))pal=b<.3?silt:edge;
+   if(x<-180&&z>=-67.5&&!way&&b>.26&&b<1.61&&noise(x*.24,z*.24)>.47)pal=edge;
    if(snowy(region,x,z))pal=b<.43?ice:way?snowTrack:powder;
    const col=pick(pal,value*.91+.04);
    land.face(x,y,z,grid,0,grid,2,col,SOIL);
@@ -102,11 +104,14 @@ function groveIndex(view){
    const type=place==='snow'?'fir':d<27&&place!=='pine'&&next()<.69?'willow':
      place==='pine'||place==='falls'&&next()<.77?(next()<.88?'fir':'birch'):
      place==='maple'?(next()<.88?'maple':'birch'):next()<.72?'birch':'maple';
+   if(x<-1440&&y>=-540&&((x+2438)**2+(y+40)**2<620||(x+2352)**2+(y+24)**2<550))continue;
    const id=floor(next()*12),a=rng(code(id,type.charCodeAt(0),11))();
    const h=type==='fir'?59+floor(34*a):type==='willow'?39+floor(16*a):41+floor(32*a);
    const pal=type==='willow'?3:type==='maple'?2:id%2;
    add(x/8,y/8,h/8,pal,type==='fir'?2:type==='birch'?1:0,place)
  }
+ // The sketched mooring has two old willows framing the inlet.
+ for(const [x,z,h] of [[-2438,-40,6.63],[-2352,-24,5.81]])add(x/8,z/8,h,3,0,'river');
  return plots
 }
 function trees(view,plot){
@@ -170,6 +175,7 @@ function trees(view,plot){
     trunk.brick(x+cos(a)*rad,y-.09,z+sin(a)*rad,rad*1.28,rad*1.09+.07,rad*1.2,pale?0x93846d:0x493126);
   }
   const zone=Districts.index(x*8,z*8);
+  if(zone===1&&type===3)return riverWillow(trunk,tx,y,tz,h,rad,r);
   if(conifer&&zone)return fir(tx,y,tz,h,frost);
   if(conifer){
     for(let j=0;j<7;j++){
@@ -287,6 +293,7 @@ function grasses(view,left,north,plot,cover){
      range(-.26,.26),range(-.17,.18),pick(green),.074,GRASS,.13)
    }
  }
+ const shoreRand=rng(seed(left,north)^0x521caa);
  const id=tileId(left,north);
  if(left>=-size&&left<=120&&north>=-size&&north<=68){
   for(const p of Marsh.herbs||[]){
@@ -311,6 +318,7 @@ function grasses(view,left,north,plot,cover){
     }
     continue
    }
+   if(x<-180&&z>=-67.5&&lowerBank(grass,x,z,b,shoreRand))continue;
    if(b<.31&&b>-1.95&&r()<.51)reeds(x,z);
    else if(b>-1.22&&b<-.41){
     for(let j=0;j<4;j++){
@@ -334,7 +342,7 @@ function grasses(view,left,north,plot,cover){
    if(winter&&(open||r()>.135))continue;
    const zone=Districts.index(x*8,z*8);
    const tall=winter?.11+n*n*.28:open?.13:.13+n*n*.57;
-   const amber=noise(.16*x,.16*z)<(region==='pine'?.18:zone===7?.26:.58);
+   const amber=noise(.16*x,.16*z)<(zone===1?.31:region==='pine'?.18:zone===7?.26:.58);
    const hue=winter?stalks:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
    const offset=range(-.18,.18);
    for(let j=0;j<4;j++){

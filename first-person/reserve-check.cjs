@@ -1,0 +1,92 @@
+// Offline regional walks. Only the survey seed, the chapter permit and the
+// observer's starting position are chosen here. Wildlife, clocks, collisions
+// and resident interaction use the running first-person build.
+const assert=require('node:assert/strict');
+module.exports=async function reserves({ev,key,page,step}){
+ for(const k of ['Enter','Enter','k'])await key(k);
+ await step(.14);
+ const press=async k=>{await key(k);await step(.07)};
+ const click=async id=>{
+   const point=await ev(id=>{
+     const hit=review.ui.buttons.find(b=>b.id===id);
+     const b=document.getElementById('field').getBoundingClientRect();
+     return hit&&[b.x+b.width*(hit.x+hit.w*.5)/960,b.y+b.height*(hit.y+hit.h*.5)/540]
+   },id);
+   assert(point,'missing '+id);
+   await page.mouse.click(...point);await step(.07)
+ };
+ await ev(()=>{
+   const {c}=review;
+   if(!review.ui.playing||Districts.open(c,1))throw Error('starting permit');
+   if(!Districts.boundary(c,-2398,-49))throw Error('delta opened prematurely')
+ });
+ await press('Escape');await press('2');
+ assert.equal(await ev(()=>review.ui.guide),1);
+ await press('ArrowRight');assert.equal(await ev(()=>review.ui.guide),2);
+ await click('guide0');await click('reset');
+ assert(await ev(()=>review.ui.confirm&&review.ui.buttons.length===2));
+ await press('Escape');
+ assert(await ev(()=>!review.ui.confirm&&review.ui.mode==='menu'));
+ await click('hide');await click('sens');await click('resume');
+ assert(await ev(()=>review.ui.playing&&review.ui.simple&&review.ui.sens===3&&
+     JSON.parse(localStorage.getItem('fp.view.v1')).simple));
+ await press('h');await press('h');await press('q');
+ assert(await ev(()=>!review.ui.hide&&review.s.track));
+ await press('q');
+ const result=await ev(()=>{
+   const {s,c,e,v,draw,game,step}=review;
+   const check=(ok,why)=>{if(!ok)throw Error('reserve: '+why)};
+   const find=name=>v.scene.getObjectByName(name);
+   const emit=MarshAudio.grove,events=[];
+   MarshAudio.grove=(name,...args)=>{events.push(name);emit(name,...args)};
+   const paint=v.paint;
+   function visit(x,y,yaw=0,pitch=-.12,time=.21){
+     v.paint=paint;
+     Object.assign(c.hero,{x,y,moving:false});
+     Object.assign(s,{yaw,pitch,crouch:true,creep:1,down:1,stowed:true});
+     step(.065);
+     c.sun=Daylight.path(time);
+     Object.assign(c.weather,{cover:.09,rain:0,wind:.18,wet:0,fog:.08,snow:0,pulse:0});
+     draw(true);
+     check(v.gpu.getContext().getError()===0,'invalid frame at '+x+','+y);
+     v.scene.traverseVisible(o=>{
+       if(o.geometry?.boundingSphere)check(isFinite(o.geometry.boundingSphere.radius),'geometry '+o.name)
+     });
+     v.paint=t=>{v.uniforms.clock.value=t}
+   }
+   function frame(dt){
+     c.now+=dt;s.time+=dt;draw(false,dt)
+   }
+   c.runSeed=917;c.frontier.permit=1;c.roaming.settle();
+   visit(-2392,-29);
+   check(Discoveries.near(c)?.id===1,'original survey point');
+   const hull=find('복만의 쪽배'),rope=find('닻줄');
+   check(hull?.parent.visible&&rope,'mooring');
+   hull.updateWorldMatrix(true,false);
+   const pos=hull.getWorldPosition(e.position.clone());
+   check(pos.y>.001&&pos.y<.113&&Marsh.wet(pos.x*8,pos.z*8),'keel above water');
+   const start=hull.rotation.x,slack=rope.rotation.x;
+   for(let i=0;i<280;i++)frame(.05);
+   check(events.includes('mooring')&&Math.abs(start-hull.rotation.x)>.0001&&Math.abs(slack-rope.rotation.x)>.00001,'animated line');
+   check(!Marsh.wet(-2411,-57)&&Crossings.at(-2411,-57)?.approach,'walkable landing');
+   // Leave the streaming range so the first idle cycle starts when seen.
+   visit(-1831,-261);
+   const a=c.marks.find(a=>a.kind==='otter'&&a.id===1809);
+   check(a&&a.alive,'original otter');
+   visit(a.x-51,a.y-42);
+   const otter=v.scene.children.find(o=>o.name==='otter'&&Math.abs(o.position.x-a.x/8)<.01);
+   const fry=otter?.getObjectByName('Silver fry');
+   check(fry,'fish in real otter rig');
+   let count=0,size=0;
+   for(let i=0;i<150;i++){
+     frame(1/30);
+     if(fry.visible){count++;size=Math.max(size,fry.scale.x)}
+   }
+   check(count>25&&count<75&&size>.95&&!fry.visible,'catch and swallow '+[count,size,fry.visible,a.x,a.y,a.state]);
+   check(v.uniforms.impulses.value.slice(4).some(r=>Math.abs(r.x-a.x/8)<.72&&r.w>=.34),'fishing ripple');
+   v.paint=paint;MarshAudio.grove=emit;
+   check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
+   return {otter:count,events:events.filter(n=>n==='mooring').length}
+ });
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달',result)
+};

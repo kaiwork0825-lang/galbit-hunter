@@ -117,6 +117,9 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
+  // The field overlay uses the original sprite and ink tables. The 2D
+  // menus keep their own context, hit regions and event handling.
+  if(file==='hud.js')s=patch(s,'  window.MarshUI=','  window.FieldInk={icons,ink};\n  window.MarshUI=');
   if(file==='atlas.js')s=patch(s,'s.lens.glass?2:1','s.lens.glass&&!s.lens.photo?2:1');
   // p reaches 1 before nightfall. Keep the full clock for the 3D sky,
   // including saved runs and the interpolated hour during a camp stay.

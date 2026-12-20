@@ -42,8 +42,15 @@ export const approaches=[
  return span
 });
 // Footsteps, water and crossing clearance share one continuous deck.
+const mooring=Discoveries.list[1];
+const landing={x:mooring.x-12.72,y:mooring.y+6,u:mooring.x-12.72,v:mooring.y-12,r:6.36,
+ length:18,dx:0,dy:-1,approach:true};
+function onLanding(x,y,pad=0){
+ return x>landing.x-landing.r-pad&&x<landing.x+landing.r+pad&&y>landing.v-pad&&y<landing.y+pad
+}
 const onBridge=Crossings.at;
 Crossings.at=(x,y,pad=0)=>{
+ if(onLanding(x,y,pad))return landing;
  const b=onBridge(x,y,pad);
  if(b)return b;
  const local=landings.get(tileId(x/scale,y/scale));
@@ -196,6 +203,7 @@ export function ground(x,z,b=bank(x,z)){
 export const cell=x=>(floor(x/grid)+.5)*grid;
 export const height=(x,z)=>round(ground(cell(x),cell(z))/unit)*unit;
 export function floorY(x,z){
+ if(onLanding(x*scale,z*scale))return max(.025,height(mooring.x/scale,mooring.y/scale))+.187;
  if(deck(x,z))return bridgeY;
  if(x>30&&x<35&&z>46&&z<56&&steps.some(p=>(x-p.x)**2+(z-p.z)**2<p.r**2))return .12;
  return max(-.38,ground(x,z))

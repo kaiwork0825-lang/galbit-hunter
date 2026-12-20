@@ -4,6 +4,7 @@ function groveSound(right,listener,quietUntil,occupy){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
+   mooring:[18,2.9,.135,1.21],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
    geese:[160,2.8,.045,1.81],shutter:[0,.23,.103,.34]
@@ -76,6 +77,29 @@ function groveSound(right,listener,quietUntil,occupy){
      for(let i=0;i<10;i++){
        const f=random(615,2440);
        grain(.01+random(0,.57)**2,29/f,f,0,random(.11,.41),.0017,.31)
+     }
+   }else if(name==='mooring'){
+     // Rope tightens against the cleat, then the gunwale taps the pier.
+     let phase=0,rasp=0,trem=0;
+     const len=.43+variant*.077;
+     for(let j=0;j<len*rate;j++){
+       const t=j/rate,u=t/len;
+       rasp+=.34*(random(-1,1)-rasp);
+       trem+=.043*(random(-1,1)-trem);
+       const f=154+variant*17+76*sin(u*2.86)+19*sin(38*t)+41*trem;
+       phase+=tau*f/rate;
+       const rub=.16+.52*abs(sin(51*t+1.4*sin(t*23)))+.18*trem;
+       a[j]+=rub*sin(PI*u)**1.67*(.34*sin(phase)+.2*sin(2*phase)+.17*sin(3*phase)+.56*rasp)
+     }
+     const t=len*.89;
+     for(const [f,g] of [[108,1],[221,.77],[371,.31],[671,.17],[981,.09]]){
+       grain(t,.31,f,27,g,.003);
+       grain(t+.093,.24,f*1.18,26,.36*g,.004)
+     }
+     grain(t+.03,.54,1090,1180,.21,.071);
+     for(let i=0;i<5;i++){
+       const hz=random(410,1070);
+       grain(t+random(.044,.38),33/hz,hz,0,.12,.003,.27)
      }
    }else if(name==='shutter'){
      // Release, curtain and a quieter spring returning into the body.

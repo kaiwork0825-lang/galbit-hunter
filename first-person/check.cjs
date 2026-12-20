@@ -9,9 +9,10 @@ async function main(){
  build('--check');
  const files=fs.mkdtempSync(path.join(os.tmpdir(),'galbit-first-'));
  const file=path.join(files,'check.html');
+ const reserves=process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
-    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field?
+    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
       ['--use-angle=swiftshader','--disable-gpu-compositing','--renderer-process-limit=1']:[])]});
  const errors=[];
  async function open(options={}){
@@ -36,7 +37,7 @@ async function main(){
     for(const k of ['expedition.v1','survey.v1','leather.1','tutorial.v1','mute','lastRun']){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }
-  },nature||field);
+  },nature||field||reserves);
   await page.goto(pathToFileURL(file).href);
   const ev=(f,a)=>page.evaluate(f,a);
   assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup '+errors.join());
@@ -47,6 +48,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(reserves){
+    await require('./reserve-check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(field){
     await require('./scope-check.cjs')({page,ev,key,step});
     await page.close();

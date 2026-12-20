@@ -98,6 +98,26 @@ function muzzle(head,kind,id,c){
    .b(-4,-5,12,4,-2,15,dark).b(-3,-5,14,-1,-4,15,black).b(1,-5,14,3,-4,15,black)
    .b(-3,-1,6,3,4,9,light,1);
  if(wolf)f.b(-2,3,4,2,6,8,dark).b(-1,2,5,1,4,8,fur);
+ if(otter){
+   // A pale throat, low round ears and two fans of short whiskers.
+   f.b(-5,-4,4,5,-1,9,cream,1).b(-4,-5,0,4,-3,7,cream,1)
+    .b(-2,-2,9,2,0,11,black).b(-1,-1,10,1,0,11,'64504b');
+   for(const s of sides){
+     const fan=vox(head,'Whiskers',s*3,-2,9,.24);
+     for(let i=0;i<3;i++)for(let j=0;j<5;j++){
+       const a=s*(j*4),y=i*3-4+round((i-1)*j*.57);
+       fan.b(a-2,y,-j,a+3,y+1,1-j,i===0?'b99572':'ebd5ac')
+     }
+     fan.build()
+   }
+   const catchNode=group(head,'Silver fry',0,-4,9.6);
+   const fry=vox(catchNode,'Minnow',0,0,0,.51);
+   fry.b(-11,-2,-2,10,3,2,'88aaa4',1).b(-9,2,-1,8,4,2,'426d72',1)
+     .b(-9,-3,-1,10,-1,2,'f2eacc',1).b(8,-1,-1,13,3,2,'b7c5b9')
+     .b(-14,-1,-1,-9,2,2,'628a8c').b(-17,-3,0,-13,4,2,'849e90',1)
+     .b(9,0,1,11,2,3,black).b(9,0,-2,11,2,0,black).build();
+   catchNode.visible=false
+ }
  if(rodent(kind))f.b(-1,-6,end-1,1,-3,end,kind==='beaver'?'eda94c':white);
  for(const s of sides){
    const band=(x,y,z,X,Y,Z,col,b=0)=>f.b(s<0?-X:x,y,z,s<0?-x:X,Y,Z,col,b);
@@ -264,7 +284,9 @@ export function poseBeast(rig){
  }));
  let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
  let lapping=0,prowl=0;
- let mouth=-Infinity,startle=-Infinity,submerge=-Infinity;
+ const fry=otter&&get('Silver fry');
+ let mouth=-Infinity,startle=-Infinity,submerge=-Infinity,catchAt=-Infinity,wait=1.75;
+
  return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state)=>{
    const dt=t-last;last=t;
    const drinking=state==='drink',dining=state==='graze'||drinking;
@@ -305,6 +327,32 @@ export function poseBeast(rig){
        if(swim)cue='slap'
      }
    }
+   // Let calm otters probe for fish between strokes. Use the actual animal
+   // from the census, so the field camera, sight and watch request follow it.
+   if(otter){
+     if(reset||!swim||alert>.29||w>.42){
+       catchAt=-Infinity;wait=1.69+.67*sin(.68*t)
+     }else if(dt){
+       wait-=dt;
+       if(wait<=0){
+         catchAt=t;wait=8.7+2.8*sin(1.337*t);cue='dip'
+       }
+       if(t-catchAt>=.83&&t-catchAt-dt<.83)cue='surface';
+       if(t-catchAt>=1.42&&t-catchAt-dt<1.42)cue='nibble'
+     }
+   }
+   const fish=t-catchAt;
+   const noseDown=otter?pulse(fish,.5,.5):0;
+   const liftCatch=otter?pulse(fish,1.36,.65)+.63*pulse(fish,2,.51):0;
+   const chewFish=otter&&fish>1&&fish<2.33?liftCatch*(.56+.44*sin(18*fish)):0;
+   if(otter){
+     fry.visible=fish>.53&&fish<2.25;
+     if(fry.visible){
+       fry.rotation.set(.11*sin(7*t),.075, .19*sin(17*t)+.085*sin(29*t));
+       fry.scale.set(max(.01,min(1,(2.25-fish)*1.63)),.93,.97);
+       fry.position.z=9.6-4.52*min(1,max(0,fish-1.38))
+     }
+   }
    const eat=t-mouth,alarm=t-startle;
    const step=TAU*cycle,land=1-water,live=1-fold,still=(1-w)*(1-alert)*(1-snarl)*live;
    const breath=sin(t*(squirrel?4.2:heavy?1.92:croc?1.25:2.7)+.13*sin(t*1.29));
@@ -321,25 +369,25 @@ export function poseBeast(rig){
    const paddle=w*water,onFoot=w*land;
    // Float the snout above the surface while the hind feet drive the body.
    // The crocodile brings the eyes, but not the entire head, above water.
-   const dive=otter?water*bite:croc?pulse(t-submerge,.31,.31):0;
+   const dive=otter?water*(.74*bite+3.71*noseDown):croc?pulse(t-submerge,.31,.31):0;
    const scan=still*(.16*sin(t*.81)+.08*sin(t*1.47))*(1-.8*sleepy);
    const stalk=prowl*w;
    const pitch=(squirrel?.065:croc?.052:.146)*g*land+.017*onFoot*pad+
-      (otter?.031:beaver?.012:.005)*paddle*sin(step)+.041*dive-.041*watch*land+
+      (otter?.031:beaver?.012:.005)*paddle*sin(step)+.041*dive-.041*watch*land-.135*liftCatch+
       (squirrel?.168:.195)*stoop;
    body.rotation.set(pitch,(croc?.113:.033)*onFoot*roll+
      (croc?.12:otter?.074:.023)*paddle*roll,.009*breath+.025*onFoot*roll+.029*root*sin(t*6));
    body.position.y=h+.14*breath+.25*onFoot*pad-crouch*h-.091*h*stalk+.21*bob-.46*dive-.138*h*stoop;
    const nod=(croc?.13:small?.46:.63)*g*land+.058*root*sin(9*t)+.082*bite-.076*sniff;
    head.position.y=y+watch*(small?1.16:1.87)-(small?1.65:2.72)*g*land-
-      1.9*snarl-1.42*sleepy*land-.87*stalk+.34*sniff+1.38*water*(croc?0:1)-
+      1.9*snarl-1.42*sleepy*land-.87*stalk+.34*sniff+1.38*liftCatch+1.38*water*(croc?0:1)-
       (kind==='lynx'?3.1:bear||cat||wolf||kind==='raccoon'?1.65:0)*drink;
    head.rotation.set(.037+nod-.124*watch+.018*breath+.032*onFoot*pad+.1*sleepy*land+
-      (croc?.037:-.087)*water+.13*dive,
+      (croc?.037:-.087)*water+.13*dive-.153*liftCatch+.093*chewFish,
       (croc?.35:.62)*look+scan+.18*root*sin(4.7*t)-body.rotation.y*.63,
       .024*breath+.06*scan+.058*chew+.056*watch*sin(2.53*t),'YXZ');
    const voice=(wolf?.34:heavy?.18:0)*pulse(alarm,.111,.111);
-   jaw.rotation.set(.018+.014*breath+voice+snarl*(.58+.083*sin(9*t))+
+   jaw.rotation.set(.018+.014*breath+voice+.225*chewFish+.098*liftCatch+snarl*(.58+.083*sin(9*t))+
       (croc?.025:bull?.19:.155)*chew+(wolf?.092:0)*w,.056*chew,0);
    const clock=t+sin(.42*t)*.36;
    const blink=max(pulse(clock%5.87,1.54,.124),pulse(clock%9.39,3.04,.087));
@@ -367,7 +415,8 @@ export function poseBeast(rig){
        yaw*=1.47
      }else if(croc||otter||beaver){
        pitch=(croc?0:i?.06:-.37)*land+slap+(otter?.092:.022)*paddle*sin(stroke+.8);
-       yaw+=water*(croc?.245:otter?.186:.091)*w*sin(stroke)
+       yaw+=water*(croc?.245:otter?.186:.091)*w*sin(stroke);
+       if(otter)pitch+=.115*pulse(fish,.43+.065*i,.46)-.08*liftCatch
      }else if(cat){
        yaw+=.206*flick*sin(6*t-.44*i)+.08*snarl*sin(7*t-.39*i);
        if(kind==='lynx')pitch+=i?.24:.47

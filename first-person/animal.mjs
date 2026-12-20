@@ -89,7 +89,7 @@ export function wildlife(view,scene){
    rig.traverse(o=>{
      if(!o.isMesh)return;
      if(o.name.startsWith('Antler'))o.visible=!(a.bare??Wildlife.bare(a));
-     else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw|Horn/.test(o.name))body.push(o);
+     else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw|Horn|Minnow|Whiskers/.test(o.name))body.push(o);
      // Follow toes after posing, including any scale applied to juveniles.
      // The rigs build the right foot first, then the left.
      if(o.name==='Webbing'||o.name.startsWith('Split_hoof_Fore')||
@@ -154,12 +154,12 @@ export function wildlife(view,scene){
      if(range<(cue==='sniff'?17**2:100))animals.onForage?.(cue,x,y,z,yaw,kind);
      return
    }
-   if(cue==='dip'||cue==='slap'){
+   if(cue==='dip'||cue==='slap'||cue==='surface'){
      if(wet(x,z)&&height(x,z)<=0&&floorY(x,z)<=0){
-       splash(x,z,cue==='slap'?.98:kind==='croc'?.55:.23,kind);
+       splash(x,z,cue==='slap'?.98:kind==='croc'?.55:cue==='surface'?.51:kind==='otter'?.34:.23,kind);
        return
      }
-     if(cue==='slap')return;
+     if(cue==='slap'||cue==='surface')return;
      cue='peck'
    }
    animals.onWild?.(cue,kind,x,z,d.length,y,yaw,d.alert>.45)
