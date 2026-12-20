@@ -28,7 +28,42 @@ module.exports=async function shelter({page,ev,key,step}){
    review.cues=[];
    MarshAudio.play=(name,...args)=>{review.cues.push(name);return play(name,...args)}
  });
- await near('hut');for(let j=0;j<3;j++)await press('e');
+ await near('hut');await press('e');
+ const assess=interval=>ev(interval=>{
+   const {v,step,c}=review;
+   const paint=v.paint;v.paint=t=>v.uniforms.clock.value=t;
+   let clouds=0;
+   try{
+     for(let n=0;n<interval;n++){
+       step(.05);clouds=Math.max(clouds,v.scene.getObjectByName('대피소에서 나눈 입김').count)
+     }
+   }finally{v.paint=paint}
+   review.draw(true);
+   const model=v.scene.getObjectByName('산막 열쇠를 건네다');
+   const mill=v.scene.getObjectByName('백준의 커피 분쇄기');
+   const hand=model.getObjectByName('오른손 장갑');
+   const shank=model.getObjectByName('손가락 사이 황동 열쇠');
+   return {clouds,crank:mill.getObjectByName('분쇄기 손잡이').rotation.y,belt:mill.parent.getObjectByName('분쇄기를 매단 가죽끈').visible,
+     giving:model.visible,hand:hand.visible,held:model.userData.holding,received:model.userData.given,
+     y:shank.position.y,z:shank.position.z,obtained:c.tale.q.relics.includes('황동 열쇠'),at:c.tale.modal?.at}
+ },interval);
+ const grinder=await assess(22),coffee=await assess(23);
+ assert(!coffee.obtained&&!coffee.giving&&!grinder.belt&&coffee.crank>grinder.crank+3.379&&coffee.clouds+grinder.clouds>0);
+ await press('e');
+ const before=await assess(25);
+ assert(before.giving&&before.belt&&!before.hand&&!before.obtained);
+ const transfer=await assess(19);
+ assert(transfer.hand&&transfer.held===1&&transfer.received<.13);
+ const given=await assess(17);
+ assert(given.received===1&&Math.abs(given.y-14.61)<.02&&given.z>transfer.z+1.5&&!given.obtained,JSON.stringify({transfer,given}));
+ await press('Escape');
+ assert(await ev(()=>!review.c.tale.q.relics.includes('황동 열쇠')&&!review.c.tale.q.cabin&&
+   review.c.tale.current.id==='hut'&&!review.v.scene.getObjectByName('산막 열쇠를 건네다').visible));
+ await assess(19);
+ await press('e');await press('e');await press('e');
+ assert(await ev(()=>review.c.tale.modal?.at===1&&review.c.tale.current.id==='hut'));
+ await press('e');
+ assert(await ev(()=>review.cues.includes('lodgeKey')&&review.cues.includes('ringGrip')));
  assert(await ev(()=>review.c.tale.q.relics.includes('황동 열쇠')&&!review.c.tale.q.cabin),'key before revealing the house');
  await near('drift');for(let i=0;i<27;i++)await step(.094);
  const trail=await ev(()=>{

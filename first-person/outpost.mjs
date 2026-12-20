@@ -30,12 +30,14 @@ function actors(view,s){
      if(!person.rig){
        Object.assign(person,villager(a,s,view.material));
        person.rig.position.set(body.x,body.floor,body.z);
+       if(a.zone===5)person.lips=person.rig.getObjectByName('Mouth');
        view.scene.add(person.rig)
      }
      person.rig.visible=true;
      const talking=s.book?.contact===a||s.tale.modal?.person===a&&!s.tale.modal.asking;
      const face=s.storyFacing;
-     person.animate(now,dt,face?.person===a?-face.yaw:atan2(dx,dz),d,talking,talking?speaking(s,a):null,s.weather.wind)
+     person.animate(now,dt,face?.person===a?-face.yaw:atan2(dx,dz),d,talking,talking?speaking(s,a):null,s.weather.wind);
+     if(person.lips&&d<81)view.whisper?.(person.lips,person.rig.rotation.y,talking,a.look)
    }
    const b=s.tutorial?.buddy;
    if(!b){if(friend)friend.rig.visible=false;return}

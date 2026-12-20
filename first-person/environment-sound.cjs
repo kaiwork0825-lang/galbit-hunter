@@ -596,6 +596,12 @@ module.exports=function environmentSound(s,patch,edit){
         tone(out,t+.029,.158,hz*2.32,hz*2.09,.017,'sine',.031);
         break
       }
+      case 'ringGrip':{
+        rustle(out,t,.271,626,221,.049,.028);
+        rustle(out,t+.081,.14,2128,711,.043,.007);
+        for(const k of [1,1.536,2.884])tone(out,t+.096,.149,1156*k,1152*k,.006/k,'sine',.003);
+        break
+      }
       case 'lodgeKey':{
         rustle(out,t,.205,636,354,.039,.038);
         for(const [at,f,a] of [[.042,1164,1],[.151,1276,.57],[.216,1152,.321]]){

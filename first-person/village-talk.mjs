@@ -1,10 +1,11 @@
+import {passKey} from './snow-host.mjs';
 import {surveyLesson} from './lake-researcher.mjs';
 import {charcoalPass} from './logger-sketch.mjs';
 import {ferryChoice} from './boatman.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,cos,angle,atan2,abs,hypot,floorY,clamp,smooth,mix,obstacleBetween} from './land.mjs';
 
-const handwork=c=>ferryChoice(c)||charcoalPass(c)||surveyLesson(c);
+const handwork=c=>ferryChoice(c)||charcoalPass(c)||surveyLesson(c)||passKey(c);
 const ink='#251a16',gold='#ffd17e',paper='#ffedc7',dull='#d8ba93',mint='#b9e3bf';
 const ribbons=['#a25b29','#366b6c','#57643a','#555c83','#386573','#596885','#913925','#605932'];
 function voice(s,person,line){
@@ -70,7 +71,8 @@ function workSlip(g,s,cut,word,rect,hit,{food,t,end,name,verb},alpha){
  const hot=hit?.(x+w-38,y+4,34,34,-1);
  cut(x+w-38,y+4,34,34,hot?'#7e5737':'#49352b',4);
  word('×',x+w-21,y+20,20,paper,'center',0);
- word(verb,x+17,y+51,18,paper,'left',0);
+ const room=s.pointer.touch?151:133;
+ word(verb,x+17,y+51,MenuArt.fit(g,verb,room,18,15),paper,'left',0);
  const k=smooth(.32,end-.76,t);
  for(let j=0;j<4;j++){
    const a=x+17+j*54;

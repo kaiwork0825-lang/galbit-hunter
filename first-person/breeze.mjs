@@ -89,6 +89,40 @@ export function breeze(view,game){
  const litter=forestFloor(view,game,{scatter:(x,z,k)=>MarshAudio.habitat('litter',x,z,k)});
  // Cool, damp air briefly catches the breath leaving the muzzle. Keep the
  // cloud at the place the animal exhaled as it turns its head.
+ const clouds=[],mouths=new WeakMap(),at=new T.Vector3();
+ const vapour=swarm(36,.081);vapour.name='대피소에서 나눈 입김';swarms.push(vapour);
+ view.whisper=(mouth,yaw,talking,id)=>{
+   const t=s.time;
+   let last=mouths.get(mouth);
+   if(!last||t<last.time||t-last.time>.711){
+     mouths.set(mouth,last={time:t,next:t+.578+(id*.725)%2,stir:false})
+   }
+   if(talking&&!last.stir)last.next=Math.min(last.next,t+.327);
+   last.stir=talking;last.time=t;
+   if(t<last.next||clouds.length>=4)return;
+   if(talking&&mouth.scale.y<.48&&t-last.next<.434)return;
+   mouth.getWorldPosition(at);
+   const w=Moontrail.wind(game.c),p=.054+.176*w.strength;
+   clouds.push({born:t,x:at.x,y:at.y,z:at.z,yaw,dx:w.x*p,dz:w.y*p,id,voice:talking});
+   last.next=t+(talking?2.46:3.617)+.439*sin(t+id)
+ };
+ function frostVoices(t,night){
+   for(let j=clouds.length-1;j>=0;j--){
+     const a=clouds[j],time=t-a.born;
+     if(time<0||time>1.43){clouds.splice(j,1);continue}
+     for(let i=0;i<9;i++){
+       const u=(time-.034*i)/1.129;
+       if(u<=0||u>=1)continue;
+       const drift=.04+.218*(1-(1-u)**3);
+       const k=sin(Math.PI*u)**.827;
+       const size=(a.voice?.095:.119)*k*(.85+u*.58);
+       const angle=a.yaw+.172*sin(4.32*i+a.id);
+       cube(vapour,a.x+drift*sin(angle)+a.dx*u,a.y+.147*u*u+.017*sin(2.93*i)-k*.055,
+         a.z+drift*cos(angle)+a.dz*u,size,size*.607,size*.78,
+         night?0xb5cae5:0xf5f4ea,i*.43,u,i*.91)
+     }
+   }
+ }
  const breath=swarm(24,.104);
  breath.name='동물 입김';swarms.push(breath);
  const air=Array.from({length:4},()=>({born:-10}));
@@ -260,7 +294,7 @@ export function breeze(view,game){
   if(weather){
     duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
-    riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night)
+    riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night)
   }
   surface(t);airborne(t,darkness);
   for(const a of flakes){
