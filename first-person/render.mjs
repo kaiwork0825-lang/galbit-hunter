@@ -2,6 +2,7 @@ import {T,V} from '../art/hunter/voxel.mjs';
 import {abs,PI,cos,sin,house,height,smooth,limit} from './land.mjs';
 import {panorama,skies,sky,clouds,skyView} from './sky.mjs';
 import {skyState} from './ephemeris.mjs';
+import {starMap,orientSky} from './stars.mjs';
 import {ripples,waterSurface} from './ripples.mjs';
 import {sunlight,bend,shadowing} from './sunlight.mjs';
 
@@ -175,6 +176,7 @@ export function renderer(canvas){
   transition:{value:0},dew:{value:0},drift:{value:0},amber:{value:0},
   solarDir:{value:V()},lunarDir:{value:V()},moonRight:{value:V()},moonUp:{value:V()},
   phase:{value:0},beam:{value:0},
+  stars:{value:starMap()},toGalaxy:{value:new T.Matrix3()},visibility:{value:V()},
   reflection:{value:texture.texture},shade:{value:maskTex},viewport:{value:new T.Vector2(640,360)}
  };
  const sunPass=sunlight(gpu,scene,eye,uniforms);
@@ -200,7 +202,10 @@ export function renderer(canvas){
  scene.fog=new T.FogExp2(skies[0].haze,.015);
  lamp.position.set(-2.3,4.5,2);
  function daylight(field,w){
-   const {hour,night,amber:dusk,sunYaw,sunHeight,moonYaw,moonHeight,phase,lunar,beam}=skyState(field);
+   const {ms,hour,night,amber:dusk,sunYaw,sunHeight,moonYaw,moonHeight,phase,lunar,beam,
+     starlight,moonlight,milkyWay}=skyState(field);
+   if(starlight>0)orientSky(uniforms.toGalaxy.value,ms);
+   uniforms.visibility.value.set(starlight,moonlight,milkyWay);
    const i=night>.001?1:0,j=i+1,f=i?night:dusk;
    const a=tones[i],b=tones[j];
    uniforms.horizon.value=images[i]??=panorama(i);

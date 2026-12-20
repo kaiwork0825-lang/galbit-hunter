@@ -1,7 +1,7 @@
 import {group} from '../art/hunter/voxel.mjs';
 import {villager,guide} from './resident-poses.mjs';
 import {Blocks,choose,palette,tint,WOOD,LAMP,BARK} from './blocks.mjs';
-import {round,rng,height,floorY,obstacle,atan2,hypot,sin,cos} from './land.mjs';
+import {round,rng,height,floorY,obstacle,atan2,hypot,jeep} from './land.mjs';
 import {sites,dyes,lantern} from './sites.mjs';
 import {workshop} from './hamlets.mjs';
 
@@ -52,7 +52,8 @@ export function outpost(view,s){
    view.shadow(x+.6,z+.4,3.6,4,.62);
    return {x,z,base,zone,node}
  });
- const animate=actors(view,s),car=vehicle(view,s),camp=sites(view,s,lodge);
+ parkedJeep(view);
+ const animate=actors(view,s),camp=sites(view,s,lodge);
  view.maskTex.needsUpdate=true;
  return (dt=0)=>{
    let nearest=Infinity;
@@ -66,7 +67,7 @@ export function outpost(view,s){
        view.uniforms.lodge.value.set(x,base+1.56,z+.75)
      }
    }
-   car();animate(dt);camp()
+   animate(dt);camp()
  }
 }
 
@@ -179,11 +180,17 @@ function lodge(b,x,base,z,decor,block,snow=false){
  b.reset()
 }
 
-function vehicle(view,s){
- const node=group(view.scene,'지프'),hood=group(view.scene,'운전석');
+function parkedJeep(view){
+ const node=group(view.scene,'지프');
+ const {x,z}=jeep,y=floorY(x,z);
+ node.position.set(x,y,z);
+ view.shadow(x,z,2.31,1.2,.84);
+ // Leave the line of sight open over the low bonnet.
+ obstacle.push({x,z,w:2.16,h:1.09,floor:y+.2,top:y+1.2},
+   {x:x-.585,z,w:1.45,h:.95,floor:y+1.2,top:y+2.1});
  const b=new Blocks(node,view.material,'지프');
  const ink=0x201c22,black=0x31282a,rubber=0x393235,
- sage=0x777a43,olive=0x55582e,bright=0x9b9b5a,shade=0x353f24,brass=0xe4b060,tan=0xae6027;
+ sage=0x777a43,olive=0x55582e,bright=0x9b9b5a,shade=0x353f24,tan=0xae6027;
  const box=(x,y,z,w,h,d,c,k=BARK)=>b.brick(x,y,z,w,h,d,c,k,true);
  b.local(0,0,0);
  box(0,.316,0,3.98,.27,1.66,ink);
@@ -223,7 +230,7 @@ function vehicle(view,s){
     box(x,.345,z*1.312,.206,.23,.077,bright);
     box(x,.398,z*1.375,.115,.115,.039,black);
    }
-   box(2.05,.687,s*.602,.114,.364,.37,shade);box(2.123,.728,s*.602,.071,.255,.265,0xffe498,LAMP);
+   box(2.05,.687,s*.602,.114,.364,.37,shade);box(2.123,.728,s*.602,.071,.255,.265,0xcac3a0);
    box(-2.021,.718,s*.712,.074,.246,.158,0xb33822);
    box(-1.041,1.999,s*.781,1.998,.072,.063,ink);
    box(-1.536,1.955,s*.417,.791,.387,.637,tan);
@@ -239,33 +246,4 @@ function vehicle(view,s){
    box(-.47+s*.31,2.035,0,.083,.27,1.224,0x39241d)
  }
  b.flush();
- const driver=new Blocks(hood,view.material,'보닛').local(0,0,0);
- driver.brick(1.35,.84,0,1.37,.32,1.69,olive);
- driver.brick(1.35,1.15,0,1.42,.06,1.73,sage);
- for(const sign of [-1,1]){
-   driver.brick(1.43,1.201,sign*.724,1.19,.025,.042,bright);
-   driver.brick(.82,1.2,sign*.58,.22,.052,.098,black);
-   driver.brick(.85,1.2,sign*.8,.07,.71,.07,shade);
- }
- driver.brick(.79,1.13,0,.21,.15,1.66,black);
- for(let j=-4;j<=4;j++)driver.brick(1.43+.05*j,1.21,0,.024,.018,.57,shade);
- driver.flush();
- // Three small linked circles keep the door clear at diagonal parking angles.
- const hull=[-1.24,0,1.24].map(dx=>{
-   const part={x:0,z:0,r:.95,dx};obstacle.push(part);return part
- });
- return ()=>{
-   const car=s.journey.car,x=car.x/8,z=car.y/8,y=floorY(x,z),yaw=atan2(-car.hy,car.hx);
-   // The original dismount can place the player by either door or at the
-   // back. Keep a clear view when a diagonal parking angle overlaps a boot.
-   const dx=s.hero.x/8-x,dz=s.hero.y/8-z;
-   const inside=Math.abs(dx*cos(yaw)-dz*sin(yaw))<2.1&&Math.abs(dx*sin(yaw)+dz*cos(yaw))<1;
-   node.visible=!car.driving&&!inside;hood.visible=!!car.driving;
-   const model=car.driving?hood:node;
-   model.position.set(x,y,z);model.rotation.y=yaw;
-   for(const part of hull){
-     part.x=node.visible?x+part.dx*cos(yaw):-1e4;part.z=z-part.dx*sin(yaw);
-     part.floor=y+.23;part.top=y+2.04
-   }
- }
 }

@@ -23,10 +23,6 @@ export function panorama(index){
  const ramp=g.createLinearGradient(0,H-335,0,H);
  p.sky.forEach((col,i)=>ramp.addColorStop([0,.32,.64,.94,1][i],col));
  g.globalAlpha=.65;line(0,0,w,h,ramp);g.globalAlpha=1;
- if(night){
-   const stars=rng(528731);
-   for(let i=0;i<1900;i++)line(stars()*w,stars()*591,stars()>.96?2:1,1,stars()>.75?'#fffadaab':'#eadac862')
- }
  const pine=(x,y,hue,s)=>{
    line(x,y-s,1,s+1,hue);
    for(let j=0;j<6;j++){
@@ -87,6 +83,27 @@ export const skyView=`
  uniform float transition,drift,amber;
  uniform vec3 solarDir,lunarDir,moonRight,moonUp;
  uniform float phase;
+ uniform sampler2D stars;
+ uniform mat3 toGalaxy;
+ uniform vec3 visibility;
+ vec3 starfield(vec3 dir,float moon,float cloud){
+   vec3 v=toGalaxy*dir;
+   vec2 st=vec2(atan(v.y,v.x)*.15915494,asin(clamp(v.z,-1.,1.))*.31830989)+.5;
+   vec4 light=texture2D(stars,st);
+   float dusk=visibility.x,moonlight=visibility.y;
+   float clear=(1.-smoothstep(.06,.83,weather.x))*(1.-smoothstep(.02,.78,weather.y));
+   float sky=clear*(1.-smoothstep(.03,.85,cloud))*smoothstep(.066,.38,dir.y);
+   // Even the unlit portion of the Moon occults background stars.
+   sky*=1.-smoothstep(.99925,.99941,moon);
+   float scattered=smoothstep(.25,.999,moon);
+   float contrast=1.-moonlight*(.40+.58*scattered);
+   float warm=light.b/max(.001,light.r+light.g);
+   vec3 tint=mix(vec3(.77,.87,1.),vec3(1.,.80,.52),warm);
+   float points=dusk*contrast*(light.r*1.32+light.g*dusk*dusk*(1.-.96*moonlight));
+   float haze=light.a*visibility.z;
+   vec3 arm=mix(vec3(.13,.19,.39),vec3(.53,.42,.53),smoothstep(.20,.89,haze));
+   return sky*(tint*points+arm*haze);
+ }
  vec3 skyline(vec3 dir){
    vec2 p=vec2(atan(dir.x,-dir.z),asin(clamp(dir.y,-1.,1.)));
    vec2 uv=vec2(.5+p.x*.15915494,1.-649./800.+p.y*.509296);
@@ -118,6 +135,12 @@ export const skyView=`
      vec3 vapour=mix(low,cap,cloud.r);
      vapour=mix(vapour,vapour*vec3(.79,.9,1.)+vec3(0.,.04,.17),east);
      float veil=cloud.a*(.95-.57*night)*smoothstep(.04,.16,skyY);
+     if(visibility.x>0.){
+       // A moonless sky has a deeper blue background. Keep the light
+       // on paths and camp objects readable while the eye adapts.
+       c*=1.-vec3(.33,.33,.19)*visibility.z*smoothstep(.10,.56,dir.y);
+       c+=starfield(dir,m,cloud.a);
+     }
      c=mix(c,gold,.81*solar*smoothstep(.966,.999,s));
      c=mix(c,silver,.32*glow*smoothstep(.971,.999,m));
      if(s>.998){

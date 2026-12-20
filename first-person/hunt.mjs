@@ -31,7 +31,7 @@ export function hunt(view,core){
  }
  function pressAim(glass=false){
   if(c.lens){lower();sound('rustle');return}
-  if(c.journey.mounted||c.approach||s.reload||c.meals.action||c.work)return;
+  if(c.approach||s.reload||c.meals.action||c.work)return;
   if(glass&&!Gear.rank(c,'glass')){notice('첫 관찰 의뢰를 마치거나 수첩에서 쌍안경을 마련하세요.',3);return}
   if(c.tutorial&&(!c.marks.length||!Tutorial.canView(c,c.marks[0]))){notice('두 단서를 조사하고 사슴이 있는 풀밭으로 가세요.');return}
   if(c.returning)core.clearInput();
@@ -47,7 +47,7 @@ export function hunt(view,core){
   lower();s.reload=1.68;sound('bolt');s.stowed=false
  }
  function shoot(){
-  if(c.work||s.reload||s.bolt>0||c.hero.cool>0||c.journey.mounted)return;
+  if(c.work||s.reload||s.bolt>0||c.hero.cool>0)return;
   if(!c.lens||s.aim<.94){if(!c.lens)notice('먼저 우클릭으로 조준하세요.',1.8);return}
   if(c.lens.glass){notice('쌍안경으로 관찰 중입니다. Z로 내려놓으세요.');return}
   if(!s.ammo){reload();return}
@@ -96,7 +96,6 @@ export function hunt(view,core){
  function prompt(){
   const h=c.hero,j=c.journey;
   if(c.work||c.approach||c.lens||c.meals.action||j.busy||c.returning)return '';
-  if(j.mounted)return '지프에서 내리기';
   if(c.near)return c.species[c.near.kind].name+' 무두질';
   if(c.tale.near())return c.tale.current.name;
   if(c.fieldDone)return '오늘의 사냥 마치기';
@@ -108,7 +107,7 @@ export function hunt(view,core){
   const b=Requests.near(c,h.x,h.y,26)||Quests.near(c,h.x,h.y,26);
   if(b)return '단서 조사';
   const near=j.near();
-  if(near&&!c.tracking)return near===j.car?'지프 관리':near.name||'야영지';
+  if(near&&!c.tracking)return near.name||'야영지';
   return c.trace||c.compared?'흔적 살피기':''
  }
  function camera(dt){
@@ -121,7 +120,7 @@ export function hunt(view,core){
   s.zoom=damp(s.zoom,s.lens,11,dt);
   const aMeal=s.meal;
   const scoop=aMeal?.type==='drink'?smooth(0,.23,aMeal.time)*smooth(.82,.26,aMeal.time):0;
-  eye.position.set(s.x,s.y+mix((c.journey.mounted?1.68:1.61)-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
+  eye.position.set(s.x,s.y+mix(1.61-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
   const a=s.aim*sway;
   const pitch=s.pitch+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
   const turn=s.yaw+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
@@ -177,19 +176,15 @@ export function hunt(view,core){
   c.wind=s.exhausted;
   c.lowering=!c.lens&&s.aim-dt*3.26>.3;
   c.axis=[(x*cos(s.yaw)+z*sin(s.yaw))*f,(x*sin(s.yaw)-z*cos(s.yaw))*f];
-  for(const [k,on] of [['ShiftLeft',input.shift&&!c.tracking],['KeyC',s.crouch&&!c.journey.mounted]]){
+  for(const [k,on] of [['ShiftLeft',input.shift&&!c.tracking],['KeyC',s.crouch]]){
    if(on)c.keys.add(k);else c.keys.delete(k)
   }
-  const driving=c.journey.car.driving,rest=c.journey.rest,previous=c.weather;
+  const rest=c.journey.rest,previous=c.weather;
   core.update(dt);
   if(rest?.sleep)drift(c,previous,dt,rest);
   if(!c.tutorial&&c.frontier.permit>s.permit&&c.hintTime<=0){
    s.permit=c.frontier.permit;
    notice(Districts.areas[s.permit].name+' 통행 허가를 얻었습니다.',5)
-  }
-  if(!driving&&c.journey.car.driving){
-   const car=c.journey.car;
-   s.yaw=atan2(car.hx,-car.hy);s.pitch=-.07
   }
   const h=c.hero,prev=s.x,old=s.z;
   const travelTime=dt*(1-.68*c.focus);
@@ -198,7 +193,7 @@ export function hunt(view,core){
   if(dist>6){s.y=floorY(s.x,s.z);s.walk=s.run=0}
   else{
    s.travel+=dist;s.stride=h.stride;
-   const walk=h.moving&&!c.journey.mounted?clamp(dist/(travelTime*1.72||1)):0;
+   const walk=h.moving?clamp(dist/(travelTime*1.72||1)):0;
    s.walk=damp(s.walk,walk,9,travelTime);
    if(h.moving&&wet(s.x,s.z)&&(!s.splash||s.time-s.splash.time>.4))s.splash={x:s.x,z:s.z,time:s.time}
   }
@@ -222,7 +217,7 @@ export function hunt(view,core){
   s.aim=clamp(s.aim+dt*(s.aiming?2.73:-3.26));
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
-  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.journey.mounted||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin?24:10,dt);
+  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}

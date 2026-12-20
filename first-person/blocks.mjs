@@ -74,7 +74,7 @@ export class Blocks{
    geo.setAttribute('wind',new T.Float32BufferAttribute(m.w,1));
    geo.setIndex(m.i);geo.computeBoundingSphere();
    const mesh=new T.Mesh(geo,this.material);mesh.name=this.name;
-   mesh.castShadow=!['field','meadow','보닛'].includes(this.name);
+   mesh.castShadow=!['field','meadow'].includes(this.name);
    this.meshes.push(mesh);this.node.add(mesh)
   }
   this.cells.clear();return this.meshes

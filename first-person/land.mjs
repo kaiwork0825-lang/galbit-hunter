@@ -39,9 +39,7 @@ export const approaches=[
  indexBox(landings,{x:(x+u)/16,z:(y+v)/16,span},(abs(u-x)/2+r+36)/scale,(abs(v-y)/2+r+36)/scale);
  return span
 });
-// The isolated 3D simulation consults this same function for footsteps,
-// water, vehicle guidance and crossing clearance. Overlap the posts so
-// the jeep's one-pixel safety inset does not leave a gap at either seam.
+// Footsteps, water and crossing clearance share one continuous deck.
 const onBridge=Crossings.at;
 Crossings.at=(x,y,pad=0)=>{
  const b=onBridge(x,y,pad);
@@ -52,9 +50,8 @@ Crossings.at=(x,y,pad=0)=>{
   if(t>=-4-pad&&t<=s.length+pad&&abs((y-s.y)*s.dx-(x-s.x)*s.dy)<s.r+pad)return s
  }
 };
-// Beyond the marsh, eight bridge ends sit off the drivable forest
-// tracks. Join them to the nearest dry bend without bypassing the
-// simulation's water, cliff, fuel or district checks.
+// Connect eight isolated bridge ends to the nearest dry bend in the
+// forest tracks, preserving water, cliff and district checks.
 const spurs=new Map(),trail=Terrain.trail;
 for(const path of [
  [[-2226,-913],[-2228,-932],[-2200,-951],[-2148,-966],[-2076,-956]],
@@ -200,8 +197,8 @@ export function floorY(x,z){
  return max(-.38,ground(x,z))
 }
 export const obstacle=[];
-// Groves form the fixed prefix of the obstacle list. Camp upgrades and the
-// moving jeep follow it and retain their existing mutable collision bodies.
+// Groves form the fixed prefix of the obstacle list. Props, residents
+// and camp upgrades follow it.
 const trunks=new Map();
 let treeCount=0;
 export function registerTree(body){

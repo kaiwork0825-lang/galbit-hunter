@@ -122,7 +122,7 @@ export function overlay(p,v,game,ui){
  const goal=objective(c,guided,job,ticket);
  const point=world(goal.point);
  compass(p,s,point);
- if(s.down<.5&&!s.stowed&&!c.journey.mounted){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
+ if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
  if(!c.tutorial)for(const a of Villagers.folks){
   if(Districts.allowed(c,a.x,a.y)&&Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)
  }
@@ -138,18 +138,14 @@ export function overlay(p,v,game,ui){
   const sub=c.fieldDone?'B  거래     ·     Enter  사냥 정산':q.name+'   '+Quests.status(q)+'    ·    '+(q.done?'X  본부 복귀':guided&&!mobile?'Y  안내 전환':'Q  흔적 추적');
   bevel(20,80,265,25,'#221411c7');text(sub,152,93,13,ivory,'center',false,1,250)
  }
- const hp=c.frontier.health,car=c.journey.car;
+ const hp=c.frontier.health;
  if(!mobile){
   const period={dawn:'새벽',day:'낮',night:'밤',dusk:'해질녘'}[Fauna.period(c)];
   bevel(743,16,201,48,'#211615d6');
   text(c.region,756,31,13,gold,'left',true);
   text(period+' · '+c.weather.name,930,31,12,paper,'right');
   text(c.tutorial?'K  연습 건너뛰기':'M 지도    N 의뢰    L 이야기',843,51,12,paper,'center');
-  if(car.driving){
-   bevel(766,479,176,43,'#211615db');
-   text('지프     연료 '+round(car.fuel*100)+'%',855,494,14,gold,'center',true);
-   bar(779,509,149,car.fuel,gold,5)
-  }else if(!s.stowed&&s.down<.9)rounds(p,s,832,489);
+  if(!s.stowed&&s.down<.9)rounds(p,s,832,489);
   if(s.stamina<.99||s.run>.1)bar(24,515,151,s.stamina,s.tired?red:gold);
   if(s.track||s.crouch||c.returning){
    const m=c.returning?'본부 복귀 중':s.track?(s.crouch?'은신  ·  추적':'흔적 추적'):'은신 중';

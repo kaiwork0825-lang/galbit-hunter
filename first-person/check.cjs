@@ -278,14 +278,20 @@ async function main(){
   await page.keyboard.down('w');await step(.4);await page.keyboard.up('w');
   assert(await ev(()=>review.c.mode==='play'&&review.c.hero.y<454),'walking out of lesson');
   await page.keyboard.down('s');await step(.4);await page.keyboard.up('s');
-  assert(await ev(()=>review.c.journey.near()===review.c.journey.car),'walk back to jeep');
+  assert(await ev(()=>!review.c.journey.near()),'no vehicle action at the trailhead');
   console.log('연습 9단계 · 걷기 · 3D 조준과 무두질 · 요리와 물');
-  await key('j');await step(.1);await key('1');await step(1);
-  assert(await ev(()=>review.c.journey.car.driving),'mount');
-  await ev(()=>{review.s.yaw=0;review.step(1.25,{x:0,z:1,shift:false})});
-  assert(await ev(()=>review.c.journey.car.y<380&&review.c.journey.car.fuel<1),'drive across south bridge');
-  await key('j');await step(1);
-  assert(await ev(()=>!review.c.journey.mounted),'leave');
+  await ev(()=>{
+   walkToTestPoint(178,455);
+   review.s.yaw=Math.PI;review.step(1.4,{x:0,z:1,shift:false})
+  });
+  await key('j');await step(.1);
+  assert(await ev(()=>{
+    const {c,v}=review,j=c.journey;
+    return c.hero.y>455&&c.hero.y<468&&!j.near()&&!j.panel&&!j.mounted&&
+     j.car.x===178&&j.car.y===478&&!!v.scene.getObjectByName('지프')&&!v.scene.getObjectByName('운전석')
+  }),'parked jeep is scenery only');
+  await ev(()=>{review.s.yaw=0;review.step(4.8,{x:0,z:1,shift:false})});
+  assert(await ev(()=>review.c.hero.y<375&&!review.c.journey.mounted),'walk across south bridge');
   await ev(()=>walkToTestPoint(102,-57));await key('j');await step(.1);await key('1');await step(3.1);
   assert(await ev(()=>review.c.journey.camps[0].fire>0),'make fire');
   await ev(()=>{
@@ -402,7 +408,30 @@ async function main(){
    step(.4,{x:0,z:1,shift:false});
    if(c.hero.x>=-1440)throw Error('unlocked crossing')
   });
-  console.log('지프 · 다리 · 쉼터 · 시간대 · 의뢰와 이야기 수첩 · 저장 격리 · 경계');
+  // A previous release could save a player mid-drive, with pelts in the
+  // vehicle. Resume on foot without moving their quest back to the start.
+  // Return to the title first, so pagehide does not overwrite the fixture.
+  await page.reload();
+  await ev(()=>{
+   const key='fp.goldmarsh.expedition.v1',p=JSON.parse(localStorage.getItem(key));
+   if(p.car)throw Error('new save retained vehicle state');
+   Object.assign(p.hero,{x:430,y:238});
+   p.car={x:430,y:238,driving:true,hx:1,hy:0,fuel:.2,reserve:0,spin:5};
+   localStorage.setItem(key,JSON.stringify(p));
+   localStorage.setItem('fp.goldmarsh.leather.1',JSON.stringify({gold:42,items:[],
+     stores:{jeep:[{kind:'fox',damage:17}],brook:[{kind:'deer',damage:20}]}}))
+  });
+  for(let i=0;i<2;i++){
+   await page.reload();await key('Enter');await step(.12);
+   assert(await ev(n=>{
+    const {c}=review,j=c.journey,b=c.wallet;
+    Expedition.save(c);
+    return c.runSeed===n&&Requests.job(c)?.name==='첫 물살'&&!j.mounted&&j.car.x===178&&
+      Math.hypot(c.hero.x-430,c.hero.y-238)<2&&b.gold===42&&b.items.length===1&&
+      b.items[0].kind==='fox'&&b.items[0].damage===17&&!b.stores.jeep?.length&&b.stores.brook.length===1
+   },seed),'legacy expedition resumes on foot with cargo exactly once')
+  }
+  console.log('지프 소품과 이전 저장 · 도보 통행 · 쉼터 · 의뢰와 이야기 수첩 · 저장 격리 · 경계');
   await page.close();
   const pc=await open();
   const mouseLock=on=>pc.page.waitForFunction(expected=>
@@ -436,11 +465,12 @@ async function main(){
    assert(await pc.ev(()=>document.pointerLockElement===document.querySelector('#field')),label+' restores mouse capture')
   };
   for(const k of ['i','n','m','l','j']){
+   if(k==='j')await pc.ev(()=>{Object.assign(review.c.hero,{x:268,y:250});review.step(.15)});
    await pc.key(k);await pc.step(.08);await mouseLock(false);
    assert(await pc.ev(k=>{
     const {c,ui}=review;
     return ui.mode==='panel'&&!!({i:c.meals.pack,n:c.book.opened&&c.book.tab===0,m:c.atlas.opened,
-      l:c.book.opened&&c.book.tab===4,j:c.journey.panel===c.journey.car})[k]
+      l:c.book.opened&&c.book.tab===4,j:c.journey.panel===c.camp})[k]
    },k),k+' opens its own panel');
    await escapeToField(k)
   }

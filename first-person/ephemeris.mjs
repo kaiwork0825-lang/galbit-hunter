@@ -1,4 +1,4 @@
-import {Body,Observer,Equator,Horizon,Refraction,Illumination,SearchRiseSet} from 'astronomy-engine';
+import {Body,Observer,Equator,Horizon,Refraction,Illumination,SearchRiseSet,Rotation_HOR_EQJ} from 'astronomy-engine';
 import {PI,mix,smooth,angle} from './land.mjs';
 
 // Suncheon Bay, sea level. The expedition starts on the October full moon.
@@ -7,6 +7,11 @@ const site=new Observer(34.88,127.51,0);
 const epoch=Date.parse('2025-10-07T00:00:00+09:00');
 const minute=60000,rad=PI/180;
 const dates=new Map(),samples=new Map();
+// Local north, west, zenith -> J2000. Use the same clock as the Moon,
+// so a held camera, a saved night and fast travel all agree.
+export function equatorial(ms){
+ return Rotation_HOR_EQJ(new Date(ms),site).rot
+}
 function daylight(day){
  if(!dates.has(day)){
    const start=new Date(epoch+day*1440*minute);
@@ -62,7 +67,12 @@ export function skyAt(ms){
  const amber=smooth(sunYaw<PI?12:29,1,sun);
  const lunar=sun<0;
  const beam=lunar?smooth(-3,-12,sun)*smooth(1,12,moon)*phase**1.6:smooth(0,10,sun);
- return {ms,sunYaw,moonYaw,sunAltitude:sun*rad,moonAltitude:moon*rad,
+ // Moonlight raises the background even outside the Moon's halo. It
+ // cannot wash out stars while the Moon is still below the horizon.
+ const moonlight=smooth(-.6,17,moon)*phase**2.35;
+ const starlight=smooth(-3,-14,sun);
+ const milkyWay=smooth(-10,-18,sun)*(1-smooth(.015,.46,moonlight));
+ return {ms,sunYaw,moonYaw,starlight,moonlight,milkyWay,sunAltitude:sun*rad,moonAltitude:moon*rad,
    sunHeight:apparent(sun),moonHeight:apparent(moon),phase,night,amber,lunar,beam}
 }
 

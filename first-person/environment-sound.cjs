@@ -105,7 +105,7 @@ function fieldSound(layer){
    locate(u,v)
  }
  function brush(t,soft){
-   if(menu||!scene||!land||scene.journey.mounted||!scene.hero.moving)return;
+   if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
    if(land.deck(x,z)||land.protectedSite(x,z))return;
    // Use the same path edge and seeded grass patches as the rendered blades.
@@ -133,7 +133,7 @@ function fieldSound(layer){
    }
  }
  function call(){
-   if(!scene||ctx.currentTime<quietUntil||scene.threat||scene.journey.mounted||scene.meals.cook||scene.work||scene.focus>.25)return 2300;
+   if(!scene||ctx.currentTime<quietUntil||scene.threat||scene.meals.cook||scene.work||scene.focus>.25)return 2300;
    if(!nearby.length)return random(3200,5900);
    perch=nearby[Math.floor(random(0,nearby.length))];
    locate(scene.hero.x/8,scene.hero.y/8);

@@ -2,6 +2,7 @@
 // IDs, transactions, time windows, save migration and modal controls in one place.
 // Fail the build if a source hook moves instead of silently shipping stale rules.
 const mealRules=require('./meal-rules.cjs');
+const onFoot=require('./on-foot.cjs');
 function edit(source,begin,end,replacement=''){
  const a=source.indexOf(begin),b=end?source.indexOf(end,a+begin.length):source.length;
  if(a<0||b<0)throw Error('Missing simulation hook '+begin+' .. '+end);
@@ -54,7 +55,7 @@ function simulation(s){
  s=patch(s,'&&Districts.allowed(scene,nx,p.y)','&&allowed(nx,p.y)');
  s=patch(s,'&&Districts.allowed(scene,p.x,ny)','&&allowed(p.x,ny)');
  // The field uses eight source pixels per metre. Apply the demo's pace once,
- // before the original collision and injury checks. Driving has its own clock.
+ // before the original collision and injury checks.
  s=edit(s,"    const run=(held('Shift')", '    if(scene.frontier.injury>0)speed',`
     const careful=p.sneak||scene.tracking||scene.meals.consuming;
     const aiming=!scene.meals.consuming&&(scene.lens||scene.lowering);
@@ -116,6 +117,7 @@ module.exports=(source,read)=>{
   if(file==='moontrail.js')s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer}');
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js')s=require('./environment-sound.cjs')(s,patch,edit);
+  s=onFoot(file,s,patch,edit);
   if(file==='leatherui.js'){
     // Keep the hands visible between the timing dial and the status bar.
     s=patch(s,'const x=480+183*w.side, y=240;','const x=143, y=225;');

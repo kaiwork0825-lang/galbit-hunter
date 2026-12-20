@@ -42,7 +42,7 @@ function run(){
    const weather=vista.sky(c.weather);
    air(weather);trail(vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
-   if(!vista.wide&&!c.conversation.active&&!c.journey.mounted)weapon(s);
+   if(!vista.wide&&!c.conversation.active)weapon(s);
   }
   if(ui.mode==='panel'){
    p.g.clearRect(0,0,960,540);
