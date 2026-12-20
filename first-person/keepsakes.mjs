@@ -22,7 +22,7 @@ function print(i,x,y,w,h){
  b.drawImage(a.canvas,x,y,w,h,0,0,w,h);
  return b
 }
-function photograph(ctx){
+export function photograph(ctx){
  const {brush,paper:photo,stage}=ctx;
  const {node,box,finish}=brush(stage,'눈 덮인 사진');
  box(0,-.277,-.031,.586,.565,.051,walnut);
@@ -104,7 +104,7 @@ function pair(ctx){
  }
 }
 
-function trailMap(ctx){
+export function trailMap(ctx){
  const {brush,stage,paper:paste}=ctx;
  const node=group(stage,'접힌 지도');
  const {box,finish}=brush(stage,'지도 뒤판',1.181,1.679,-2.062);

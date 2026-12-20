@@ -1,0 +1,168 @@
+import {articleRenderer} from './articles.mjs';
+import {clamp,smooth,damp} from './land.mjs';
+
+const gold='#ffcd7c',paper='#ffedcc',ink='#291d18',red='#85351f';
+function notes(){
+ const log=[
+  [0,'pages','기름종이에 싼 수첩의 속표지. 오른쪽 앞발에서 바깥쪽 발가락 하나가 비어 있다.'],
+  [1,'burr','물길 너머 가시덤불에 걸려 있었다. 밝은 뿌리에서 황갈색으로 이어지다 끝에 검은 띠가 돈다.'],
+  [2,'name','한솔이 기억하는 범. 앞발에 발가락이 셋뿐이고 왼쪽 귀는 반달 모양으로 찢겼다.'],
+  [3,'watch','폭포 앞 깃대에서 본 범. 물안개가 걷힐 때 왼쪽 귀와 어깨의 흰 흉터가 보였다.'],
+  [4,'compare','두 물자리에 남은 그림. 유림과 나란히 놓고 보니 한쪽의 귀와 오른발이 한솔의 그림과 같았다.'],
+  [5,'hut','백준이 맡아 두었던 황동 열쇠. 눈 덮인 산막으로 가는 길이 이 작은 열쇠에 달렸다.'],
+  [6,'echo','장화 뒤꿈치의 무늬를 끊고 범의 발자국이 찍혔다. 내가 지나간 길을 따라오고 있었다.'],
+  [7,'farewell','도윤이 남긴 그림 옆에 내가 본 반달귀를 그렸다. 내일은 내가 커피를 살 차례다.']
+ ];
+ const entries=new Map();
+ for(const [zone,id,text] of log){
+   const n=Storyline.chapters[zone].steps.find(v=>v.id===id);
+   entries.set(n.relic,{zone,place:n.name,text})
+ }
+ Storyline.keepsakes.forEach((name,i)=>{
+   entries.set(name,{zone:5,place:'도윤의 산막',text:SnowCabin.pages[i].join(' ')})
+ });
+ return entries
+}
+function cue(name){
+ if(name==='황동 열쇠')MarshAudio.play('lodgeKey');
+ else if(name==='찌그러진 양철잔')MarshAudio.play('tinLift');
+ else if(name==='도윤의 엽총')MarshAudio.play('oilWipe');
+ else if(name==='접힌 지도')MarshAudio.play('mapFold');
+ else MarshAudio.play('page')
+}
+
+export function collection(view,c){
+ const log=notes(),items=()=>c.tale.q.relics.filter(k=>log.has(k));
+ let open=false,selected='',requested='',pending='',close=0,enlarged=false;
+ let age=0,rise=0,shift=0,rotate=0,turn=0,last=null,renderer=null;
+ const active=()=>open&&c.book.opened&&c.book.tab===4&&c.book.page===1;
+ function hide(){
+   if(!open)return;
+   open=false;pending='';rotate=turn=0;close=0;enlarged=false;
+   if(selected==='찌그러진 양철잔')MarshAudio.play('tinSet');
+   else MarshAudio.play('page');
+   c.pointer.inside=false
+ }
+ function show(k){
+   const list=items();
+   if(!list.length)return;
+   if(!list.includes(k))k=list.includes(last)?last:list.at(-1);
+   selected=requested=last=k;open=true;age=rise=shift=rotate=turn=close=0;
+   pending='';enlarged=false;cue(k)
+ }
+ function change(direction){
+   const list=items();
+   if(list.length<2)return;
+   const i=list.indexOf(requested);
+   requested=list[(i+direction+list.length)%list.length];
+   if(requested===selected){pending='';return}
+   if(!pending)shift=0;pending=requested
+ }
+ function zoom(){
+   enlarged=!enlarged;turn=0
+ }
+ function key(code){
+   if(!active()){
+     if(c.book.opened&&!c.book.contact&&c.book.tab===4&&c.book.page===1&&code==='KeyF'&&items().length){show();return true}
+     return false
+   }
+   if(['Escape','KeyN','KeyL','KeyF','Backspace'].includes(code)){
+     if(enlarged&&code==='Escape')zoom();else hide()
+   }else if(['ArrowRight','KeyD'].includes(code))change(1);
+   else if(['ArrowLeft','KeyA'].includes(code))change(-1);
+   else if(['KeyE','Enter','Space'].includes(code))zoom();
+   else if(['ArrowUp','KeyW'].includes(code))turn=clamp(turn+.53,-1,1);
+   else if(['ArrowDown','KeyS'].includes(code))turn=clamp(turn-.53,-1,1);
+   return true
+ }
+ function update(dt){
+   if(!active()){open=false;return}
+   if(!items().includes(selected)){hide();return}
+   age+=dt;
+   if(pending){
+     shift+=dt;
+     if(shift>.183||rise<.02){
+       selected=last=pending;pending='';shift=age=0;rotate=turn=0;cue(selected)
+     }
+   }
+   rise=smooth(.012,.524,age)*smooth(.182,0,shift);
+   close=damp(close,+enlarged,10.18,dt);
+   rotate=damp(rotate,turn,7.7,dt)
+ }
+ function paint(){
+   if(!active())return;
+   renderer??=articleRenderer(view,c);
+   renderer.paint(selected,age,rise,close,rotate)
+ }
+ function shelf(b,{text,hit,cut,button,ink,dull,green}){
+   const list=items();
+   if(!list.length)return false;
+   button(669,51,144,31,(c.pointer.touch?'':'F  ')+'꺼내 보기',()=>show());
+   for(let i=0;i<list.length;i++){
+     const k=list[i],x=516+i%2*175,y=132+Math.floor(i/2)*26;
+     const on=hit(x,y,172,26,()=>show(k));
+     const seen=last===k;
+     cut(x,y,172,25,on?'#ca9657':seen?'#7795615c':'#81591b12',3);
+     text(String(log.get(k).zone+1),x+11,y+12,13,on?ink:seen?green:red,'center',19,'ui');
+     text(k,x+23,y+12,15,ink,'left',128);
+     text('›',x+160,y+12,17,on?ink:dull,'center',15,'ui')
+   }
+   return true
+ }
+
+ function render(g,{word,hit,rect,cut}){
+   if(!active())return false;
+   const list=items(),k=selected,i=list.indexOf(k),note=log.get(k);
+   if(!note)return false;
+   const {zone,place,text}=note,touch=c.pointer.touch;
+   const write=(v,x,y,size=16,col=paper,align='left',w=275,font)=>{
+     word(v,x,y,MenuArt.fit(g,v,w,size,13,font),col,align,0,font)
+   };
+   function button(x,y,w,label,fn,on=false){
+     const hot=hit(x,y,w,42,fn);
+     cut(x,y+2,w,42,'#160e0cbd',4);
+     cut(x,y,w,42,hot||on?gold:'#855934',4);
+     cut(x+1,y+1,w-2,40,hot||on?'#e8af63':'#30201bf7',4);
+     write(label,x+w*.5,y+20,16,hot||on?ink:paper,'center',w-12)
+   }
+   button(779,26,155,(touch?'':'Esc  ')+(enlarged?'작게 보기':'수첩으로'),()=>enlarged?zoom():hide());
+   if(!enlarged){
+     const x=608,y=104,w=326,h=304;
+     cut(x-3,y+3,w+6,h+4,'#110d0c87',6);cut(x,y,w,h,'#6c4728',6);
+     cut(x+2,y+2,w-4,h-4,'#d69854',5);cut(x+3,y+3,w-6,h-6,'#2f211afc',4);
+     cut(x+5,y+6,w-10,h-12,'#261a17da',3);
+     write('간직한 것들',x+22,y+33,16,gold);
+     write((i+1)+'  /  '+list.length,x+w-23,y+33,15,'#dfbf91','right');
+     rect(x+20,y+54,w-40,1,'#815336');
+     write(k,x+22,y+88,23,paper,'left',w-41,'journal');
+     write((zone+1)+'장  ·  '+Districts.areas[zone].name,x+22,y+124,16,'#bce6c6');
+     write(place,x+w-23,y+124,15,'#d9bb8a','right',132);
+     const rows=MenuArt.wrap(g,text,w-50,17,'journal');
+     const font=rows.length>5?16:17,step=rows.length>5?21:24;
+     const lines=font===17?rows:MenuArt.wrap(g,text,w-50,font,'journal');
+     lines.forEach((line,j)=>write(line,x+23,y+166+j*step,font,paper,'left',w-44,'journal'));
+     for(const j of [y+24,y+h-32]){cut(x-7,j,16,9,'#7b502d',2);rect(x-4,j+2,11,3,'#d79859')}
+     if(!touch){
+       cut(26,26,226,38,'#241812e5',4);
+       write('↑  ↓   손목 기울이기',139,45,15,paper,'center',203)
+     }
+   }else{
+     cut(26,26,286,42,'#241812ea',4);
+     write(k,44,47,18,paper,'left',212,'journal');
+     write((i+1)+' / '+list.length,294,47,15,gold,'right',61)
+   }
+   if(list.length>1){
+     button(268,472,114,touch?'‹  이전':'←  이전',()=>change(-1));
+     button(578,472,114,touch?'다음  ›':'다음  →',()=>change(1))
+   }
+   button(390,472,180,(touch?'':'E   ')+(enlarged?'작게 보기':'가까이 보기'),zoom,true);
+   if(touch){
+     button(26,401,103,'기울이기',()=>turn=turn<-.5?0:turn>.5?-1:1)
+   }
+   hit(47,82,enlarged?866:520,314,zoom);
+   return true
+ }
+ const api={get active(){return active()},get item(){return active()?selected:null},get zoomed(){return enlarged},
+   key,shelf,render,update,paint,hide};
+ c.collection=api;return api
+}

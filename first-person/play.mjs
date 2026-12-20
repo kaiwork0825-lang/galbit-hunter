@@ -1,3 +1,4 @@
+import {collection} from './collection.mjs';
 import {homecoming} from './afterword.mjs';
 import {fireside} from './fireside.mjs';
 import {snowLodge} from './snow-lodge.mjs';
@@ -34,6 +35,7 @@ function run(){
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
+ const archive=collection(v,c);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
@@ -51,7 +53,9 @@ function run(){
   s.cook=c.meals.cook;
   const watching=watch.prepare(),sheltered=lodge.prepare();
   if(watching)s.time+=dt;
-  const speaking=ui.mode==='panel'&&c.conversation.active;
+  archive.update(dt);
+  const keeping=archive.active;
+  const speaking=ui.mode==='panel'&&(c.conversation.active||keeping);
   // Field clocks pause while reading. Continue only the positions of
   // drops, snow and clouds so the sky doesn't rewind on dismissal.
   if(speaking||c.tale.modal?.closeView){
@@ -80,7 +84,8 @@ function run(){
    const weather=vista.sky(c.weather);
    air(weather);trail(inspecting&&!c.tale.modal.showTracks||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
-   if(c.lens?.photo)game.photos.expose();
+   if(keeping)archive.paint();
+   else if(c.lens?.photo)game.photos.expose();
    else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
    else if(!inspecting&&!vista.wide&&!c.conversation.active&&c.conversation.weight<.44)weapon(s);
   }

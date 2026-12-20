@@ -27,7 +27,7 @@ function mark(t){
 }
 // The small woodcut is the very one used in the lake's two comparison
 // cards. The hunter's three-toed print is visible before the first stroke.
-function sketch(){
+export function sketch(){
  const source=canvas(),mask=canvas(),sheet=canvas(),page=canvas();
  source.save();source.translate(154,82);source.scale(6.675,5.91);
  StoryArt.comparison(source,{q:{lake:0}},'pair',0,0);

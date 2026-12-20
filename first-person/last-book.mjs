@@ -13,7 +13,7 @@ function stroke(k){
  const a=7*PI*k;
  return [51-43*cos(a)+1.67*sin(8*a),10+66*k+2.1*sin(2*a)+1.313*sin(7*a)]
 }
-function pages(){
+export function pages(){
  const source=leaf(480,270),image=leaf(102,84),paper=leaf(756,340);
  const sheet=leaf(756,340),mask=leaf(102,84);
  Afterword.notebook(source,5.1);

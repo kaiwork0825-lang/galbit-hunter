@@ -248,9 +248,16 @@ module.exports=(source,read)=>{
     s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
   }
   if(file==='fieldbook.js'){
+    s=patch(s,'    function keyDown(code,reverse=false){',`    function keyDown(code,reverse=false){
+      if(s.collection?.key(code)){hits=[];mouse={};trigger=null;return}`);
+    s=patch(s,'      parchment(g,rect,cut);',`      if(s.collection?.render(g,brush))return;
+      parchment(g,rect,cut);`);
+    s=patch(s,'      b.opened=false;b.contact=null;',`      if(s.collection?.active)s.collection.hide();
+      b.opened=false;b.contact=null;`);
     s=patch(s,"['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;", "['KeyW','KeyS','ArrowUp','ArrowDown','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;");
   }
   if(file==='storyui.js'){
+    s=patch(s,'      for(let j=0;j<q.relics.length;j++){','      if(!s.collection?.shelf(b,d))for(let j=0;j<q.relics.length;j++){');
     s=patch(s,'vignette(g,i,518,134,b.time);',`if(!s.fenAtlas?.book(g,i,d)){
       if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);`);
     s=patch(s,'lines(ch.lead,518,231,342,16,21,dull);','lines(ch.lead,518,231,342,16,21,dull);}');

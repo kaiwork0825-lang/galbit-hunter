@@ -11,7 +11,7 @@ export function pawStudy(box,x,y,z,pitch){
    box(x+pitch*(u+w*.5),y-pitch*(v+h),z,pitch*w,pitch*h,.0017,0x714127)
  }},'moon')
 }
-function cover(ctx,root){
+export function cover(ctx,root){
  const {node,box,finish}=ctx.brush(root,'진흙 위에 맞춰 든 속표지');
  box(0,-.182,-.026,.301,.372,.033,0x632e1c);
  box(-.146,-.181,-.021,.023,.37,.049,0x401e16);

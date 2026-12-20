@@ -567,9 +567,9 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
  // A field observation is played on the story layer. Keep the outdoor
  // listener alive while the sighting is on screen, including in a replay.
- s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.conversation?.active||s.tale?.modal?.observation||s.tale?.modal?.closeView||s.tale?.modal?.clearing;
+ s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.collection?.active||s.conversation?.active||s.tale?.modal?.observation||s.tale?.modal?.closeView||s.tale?.modal?.clearing;
     menu = (s.tale?.modal&&!watching) || s.paused`);
- s=patch(s,'s.book?.opened || s.journey.panel','(s.book?.opened&&!s.book.contact) || s.journey.panel');
+ s=patch(s,'s.book?.opened || s.journey.panel','(s.book?.opened&&!s.book.contact&&!s.collection?.active) || s.journey.panel');
  s=patch(s,'ease(outdoors.gain, menu ? .32 :','ease(outdoors.gain, menu ? .32 : watching ? .73 :');
  s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
    "    ease(air.frequency,s.tale?.modal?.film==='cabin'&&!s.tale.modal.memory?1540:Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
@@ -594,6 +594,16 @@ module.exports=function environmentSound(s,patch,edit){
         tone(out,t+.011,.23,hz,hz*.66,.039,'sine',.004);
         rustle(out,t+.077,.18,889,273,.047,.023);
         tone(out,t+.029,.158,hz*2.32,hz*2.09,.017,'sine',.031);
+        break
+      }
+      case 'lodgeKey':{
+        rustle(out,t,.205,636,354,.039,.038);
+        for(const [at,f,a] of [[.042,1164,1],[.151,1276,.57],[.216,1152,.321]]){
+          rustle(out,t+at,.05,2377,1104,.053*a,.003);
+          for(const [k,v,d] of [[1,.014,.286],[1.536,.012,.234],[2.884,.008,.137]]){
+            tone(out,t+at,d,f*k*1.006,f*k,v*a,'sine',.002)
+          }
+        }
         break
       }
       case 'tinLift':case 'tinSet':{
