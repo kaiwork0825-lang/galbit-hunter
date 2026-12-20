@@ -41,7 +41,9 @@ function mist(view,texture){
       vec3 toMist=base-cameraPosition;
       float range=length(toMist);
       vec3 right=vec3(viewMatrix[0][0],0.,viewMatrix[2][0]);
-      float h=.91+.69*k+.18*sin(phase);
+      vec2 delta=smoothstep(vec2(297.,-58.),vec2(316.,-39.),pool.xy);
+      float bog=delta.x*delta.y;
+      float h=(.91+.69*k+.18*sin(phase))*(1.+bog*(.07+.48*k));
       vec3 world=base+right*(position.x*pool.w)+vec3(0.,uv.y*h,0.);
       p=uv;
       offset=vec2(k*17.-.017*drift-.009*clock,k*5.1-.014*clock);
@@ -49,10 +51,11 @@ function mist(view,texture){
       float fade=nearEdge*(1.-smoothstep(27.,36.,range));
       float shine=pow(max(0.,dot(normalize(toMist),sun)),5.)*beam;
       float calm=(1.-.78*weather.z)*(1.-.42*weather.x);
-      float cool=clamp(dew+.22*amber+.44*weather.y,0.,1.);
+      float cool=clamp(dew+.22*amber+.44*weather.y+bog*(.23+.41*night+.28*amber),0.,1.);
       vec3 shade=mix(vec3(.77,.87,.89)*skyColor,vec3(1.,.86,.61),shine*(1.-night));
       shade+=vec3(.13,.16,.22)*night;
-      pigment=vec4(shade,fade*calm*cool*(.64+.37*shine)*(1.-mirror*.44));
+      shade=mix(shade,shade*vec3(.73,.96,.91),bog*(1.-.82*shine));
+      pigment=vec4(shade,fade*calm*cool*(1.+.43*bog)*(.64+.37*shine)*(1.-mirror*.44));
       gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
     }`,
   fragmentShader:`
@@ -74,7 +77,7 @@ function mist(view,texture){
  view.scene.add(veils);
  let cx,cz;
  return ({x,z})=>{
-   veils.visible=(u.dew.value+.22*u.amber.value+.44*u.weather.value.y)>.025;
+   veils.visible=x>261&&z> -95||(u.dew.value+.22*u.amber.value+.44*u.weather.value.y)>.025;
    if(!veils.visible)return;
    const i=round(x/6),j=round(z/6);
    if(i===cx&&j===cz)return;

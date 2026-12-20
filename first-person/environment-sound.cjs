@@ -354,10 +354,10 @@ function fieldSound(layer){
      const bank=(hypot((x-cx)/a,(y-cy)/b)-1)*min(a,b);
      still=max(still,unit((88-bank)/60))
    }
-   const delta=Districts.index(x,y)===1,moon=Districts.index(x,y)===4;
-   fade(lake,still*water*(delta?.33+.09*w.wind:habitat==='marsh'?.46:moon?.23+.18*w.wind:.51+.26*w.wind),bankPan);
-   fade(current,(1-still)*water*(delta?.36:.84),bankPan);
-   fade(wash,water**1.61*(.75+.19*w.wind)*(1-.54*damp),bankPan);
+   const zone=Districts.index(x,y),delta=zone===1,moon=zone===4,fen=zone===7;
+   fade(lake,still*water*(delta?.33+.09*w.wind:fen?.23+.089*w.wind:habitat==='marsh'?.46:moon?.23+.18*w.wind:.51+.26*w.wind),bankPan);
+   fade(current,(1-still)*water*(delta?.36:fen?.31:.84),bankPan);
+   fade(wash,water**1.61*((fen?.36:zone===6?.59:.75)+.19*w.wind)*(1-.54*damp),bankPan);
 
    // Trunks from the terrain generator are stable even when WebGL chunks
    // are unloaded. Weight the nearest canopy more heavily on the windward side.
@@ -525,7 +525,7 @@ module.exports=function environmentSound(s,patch,edit){
  const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
- s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=6||!Districts.open(s,p.id))return;');
+ s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=7||!Districts.open(s,p.id))return;');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
  s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`

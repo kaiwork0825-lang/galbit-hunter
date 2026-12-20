@@ -1,3 +1,5 @@
+import {ferryWreck,wreckPerch} from './ferry-wreck.mjs';
+import {swampCrown,fenMargin,peat,fenGrass,silt as wetSilt,darkWood,isAlder} from './swamp-wood.mjs';
 import {mapleTop,mapleLitter} from './maple.mjs';
 import {lakeEdge} from './lake-flora.mjs';
 import {cataract} from './cataract.mjs';
@@ -5,7 +7,7 @@ import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './bloc
 import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
 import {riverWillow,lowerBank} from './riverbank.mjs';
 import {understory,sprig} from './understory.mjs';
-import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy} from './land.mjs';
+import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,bridges,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
 const biome={
  pine:palette('394231 424d33 4d5a36 56613d 626938 737940 828147 8e9150 999951'),
@@ -53,6 +55,7 @@ function terrain(view,left,north){
    const soil=pine&&moss+.47*cl<.68?pineDuff:region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;
    let pal=way?road:pine?soil:moss+.35*cl>.64?soil:shade;
    if(b<.75+.64*(stain-.5))pal=b<.3?silt:edge;
+   if(x>=300&&z>=-55&&!way)pal=b<1.22+.56*stain?wetSilt:peat;
    if(x<-180&&z>=-67.5&&!way&&b>.26&&b<1.61&&noise(x*.24,z*.24)>.47)pal=edge;
    if(snowy(region,x,z))pal=b<.43?ice:way?snowTrack:powder;
    const col=pick(pal,value*.91+.04);
@@ -169,7 +172,8 @@ function trees(view,plot){
   const {x,z,h,type,wood,rad,y,frost,region}=entry;
   r=rng(seed(x,z));
   const zone=Districts.index(x*8,z*8);
-  const pale=wood===1,conifer=wood===2,base=pale?birch:zone===2?pineBark:bark;
+  const fen=zone===7&&isAlder(entry);
+  const pale=wood===1&&!fen,conifer=wood===2,base=fen?darkWood:pale?birch:zone===2?pineBark:bark;
   const s=4;
   let tx=x,tz=z;
   for(let j=0;j<s;j++){
@@ -189,6 +193,7 @@ function trees(view,plot){
     const a=i*PI/2+r()*.6;
     trunk.brick(x+cos(a)*rad,y-.09,z+sin(a)*rad,rad*1.28,rad*1.09+.07,rad*1.2,pale?0x93846d:0x493126);
   }
+  if(fen)return swampCrown(trunk,tx,y,tz,h,rad,r,entry);
   if(zone===6&&type===2&&!pale)return mapleTop(trunk,tx,y,tz,h,rad,r,entry);
   if(zone===2&&conifer)return pineTop(trunk,tx,y,tz,h,rad,r);
   if(zone===1&&type===3)return riverWillow(trunk,tx,y,tz,h,rad,r);
@@ -335,6 +340,7 @@ function grasses(view,left,north,plot,cover){
     continue
    }
    if(z< -202.5&&x>= -90&&x<97.5&&lakeEdge(grass,x,z,b,shoreRand))continue;
+   if(x>=300&&z>=-55&&fenMargin(grass,x,z,b,shoreRand))continue;
    if(x<-180&&z>=-67.5&&lowerBank(grass,x,z,b,shoreRand))continue;
    if(b<.31&&b>-1.95&&r()<.51)reeds(x,z);
    else if(b>-1.22&&b<-.41){
@@ -360,7 +366,7 @@ function grasses(view,left,north,plot,cover){
    const zone=Districts.index(x*8,z*8);
    const tall=winter?.11+n*n*.28:open?.13:.13+n*n*.57;
    const amber=noise(.16*x,.16*z)<(zone===1?.31:region==='pine'?.18:zone===7?.26:.58);
-   const hue=winter?stalks:zone===2&&!amber?pineGrass:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
+   const hue=winter?stalks:zone===7&&!amber?fenGrass:zone===2&&!amber?pineGrass:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
    const offset=range(-.18,.18);
    for(let j=0;j<4;j++){
      const u=x+range(-.2,.2),v=z+range(-.19,.19),h=range(.32,1.28)*tall;
@@ -605,10 +611,12 @@ export function marsh(view){
    if(!tile){
     const land=terrain(view,left,north);
     land.push(...trees(view,plots.get(id)));
+    if(id===tileId(wreck.x,wreck.z))land.push(...ferryWreck(view));
     tile={left,north,land};tiles.set(id,tile)
    }
    if(d<38&&!tile.grass){
     tile.cover=[];
+    if(id===tileId(wreck.x,wreck.z))wreckPerch(tile.cover);
     tile.grass=grasses(view,left,north,plots.get(id),tile.cover);
     view.skipReflection.push(...tile.grass)
    }

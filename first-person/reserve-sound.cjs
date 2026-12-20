@@ -22,6 +22,23 @@ module.exports=function reserveSound(layer,right,bubble){
    }
    return pick(.17,.72)
  }
+ // A slow seep inside the reed bed and an occasional hollow gulp. Leave
+ // space for the existing frogs and the wing tips of foraging bats.
+ function backwater(a,t){
+   const n=floor(rate*pick(.32,.81)),k=floor(t*rate),gain=pick(.009,.025);
+   let rush=0,low=0,deep=0;
+   const breath=pick(1.3,2.87),drag=pick(.081,.153);
+   for(let j=0;j<n;j++){
+     const u=j/n;
+     rush+=drag*(pick(-1,1)-rush);low+=.042*(rush-low);deep+=.016*(low-deep);
+     a[k+j]+=(low-deep+.27*(rush-low))*gain*sin(PI*u)**breath
+   }
+   if(rand()<.47){
+     const count=1+floor(4*rand()),hz=pick(169,469);
+     for(let j=0;j<count;j++)bubble(a,rate,t+.24+.124*j+pick(.006,.076),hz*pick(.86,1.78),gain*pick(.54,1.46))
+   }
+   return pick(.38,1.58)
+ }
  function pine(a,t){
    // A gust moving through needles. Alternate a soft, wide crown with
    // closer sprays of short bright rustles, each on its own envelope.
@@ -136,6 +153,8 @@ module.exports=function reserveSound(layer,right,bubble){
    const w=s.weather,zone=Districts.index(x*8,z*8);
    const current=zone===1?water*(1-.74*still)*(1-.64*w.rain):0;
    mix('river',current*.94,bankPan,11.56,river);
+   const marsh=zone===7?water*(.64+.27*still)*(1-.68*w.rain):0;
+   mix('seep',marsh,bankPan,18.54,backwater);
    const limbs=zone===2?canopy*(.19+.63*w.wind)*(.62+gust)*(1-.4*w.rain):0;
    mix('pine',limbs,-.42*right(1,.24),13.17,pine);
    const winterGust=zone===5?(.13+.81*w.wind+.27*w.snow)*(.47+.71*gust)*(1-.67*canopy):0;

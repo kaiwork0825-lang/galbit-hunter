@@ -1,3 +1,4 @@
+import {marshBats} from './marsh-bats.mjs';
 import {mapleFall} from './leaf-fall.mjs';
 import {powder} from './powder.mjs';
 import {droplets as airborneSpray} from './spray.mjs';
@@ -83,6 +84,7 @@ export function breeze(view,game){
    wing:(x,z)=>MarshAudio.habitat('rush',x,z),
    dive:(x,z,k)=>impact(x,z,k,k>.5?'plunge':'rise')
  });
+ const duskBats=marshBats(view,game);
  const silver=risingFish(view,game,impact);
  const litter=forestFloor(view,game,{scatter:(x,z,k)=>MarshAudio.habitat('litter',x,z,k)});
  // Cool, damp air briefly catches the breath leaving the muzzle. Keep the
@@ -250,7 +252,7 @@ export function breeze(view,game){
   for(const m of swarms)m.count=0;
   const darkness=skyState(game.c).night;
   if(weather){
-    maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
+    duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night)
   }

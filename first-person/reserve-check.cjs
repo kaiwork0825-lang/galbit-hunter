@@ -206,9 +206,49 @@ module.exports=async function reserves({ev,key,page,step}){
      frame(.05);departures=Math.max(departures,bees.userData.state.away)
    }
    check(bees.visible&&departures>2,'bees leave at daybreak '+JSON.stringify([departures,bees.count,bees.userData.state]));
+   c.frontier.permit=7;c.roaming.settle();
+   visit(3599,186,-1.79,.043,1.11);
+   check(Discoveries.near(c,64)?.id===7,'guardian survey target');
+   const temple=find('범바위 수호목'),moth=find('등불의 밤나방'),tags=temple.children.filter(o=>o.name==='나루의 나무패');
+   check(tags.length===3&&light.x>445&&light.w>.51&&moth.visible&&moth.count===15,'lamp and moths at night');
+   c.weather.wind=.39;
+   let knocks=0;
+   for(let i=0;i<380;i++){
+     const log=events.length;frame(.025);
+     if(!events.slice(log).includes('charm'))continue;
+     const [l,m,r]=tags.map(o=>Math.sin(o.rotation.x));
+     const gap=Math.min(.149+.375*(m-l),.149+.299*(r-m));
+     check(gap<.14&&gap>.116,'tags must touch '+gap);knocks++
+   }
+   check(knocks>0,'no wooden chime');
+   c.weather.rain=1;frame(.2);check(!moth.visible,'moths in the rain');
+   c.sun=Daylight.path(.24);c.weather.rain=0;frame(.2);
+   check(light.w===0&&!moth.visible,'shrine daylight');
+   visit(3920,-109,-2.79,-.168,.941);
+   const bat=find('물 위를 스치는 박쥐'),startCalls=events.length;
+   check(Math.hypot(light.x-s.x,light.z-s.z)>48,'lamp remains at the shrine');
+   s.time=26.39;
+   let drifts=0,lowest=99;
+   for(let i=0;i<152;i++){
+     frame(1/24);
+     const pass=bat.userData.state;
+     if(!pass)continue;
+     check(bat.count<=bat.instanceMatrix.count&&pass.y>=.045,'bat span and altitude');
+     if(pass.y<.31){
+       check(Marsh.wet(pass.x*8,pass.z*8)&&!Crossings.at(pass.x*8,pass.z*8),'bat dipped over a path');
+       drifts++;lowest=Math.min(lowest,pass.y)
+     }
+   }
+   check(drifts>4&&events.slice(startCalls).includes('bat'),'bat glide over real water '+drifts);
+   s.shots++;frame(.06);check(!bat.visible,'bats startled by a shot');
+   c.sun=Daylight.path(.435);frame(.06);check(!bat.visible,'bats in daytime');
+   visit(2996,119,.34,-.21,.335);
+   check(light.w===0,'lamp leaks beyond the shrine');
+   check(find('가라앉은 나무배')&&Marsh.wet(3008,100)&&!Crossings.at(3008,100)&&
+      !c.collider(3008/8,100/8),'wreck must not change the ferry channel');
    v.paint=paint;MarshAudio.grove=emit;
    check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
-   return {leaves,feeding,prints,flakes,spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
+   return {drifts,lowest,knocks,leaves,feeding,prints,flakes,spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
  });
- console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니 · 별빛 설산 눈길과 종탑 · 단풍령 단풍비와 벌통',result)
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니 · 별빛 설산 눈길과 종탑 · 단풍령 단풍비와 벌통 · 범바위 수호목과 박쥐, 나무배',result)
 };

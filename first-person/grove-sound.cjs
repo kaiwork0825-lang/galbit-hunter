@@ -8,7 +8,7 @@ function groveSound(right,listener,quietUntil,occupy){
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.151,.63],flush:[51,1.07,.139,1.32],
    prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
-   bell:[52,4.72,.142,7.71],
+   bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    float:[11,.26,.034,.41],
    paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
@@ -157,6 +157,24 @@ function groveSound(right,listener,quietUntil,occupy){
        const bend=11*sin(PI*t)+8*hover-29*t+64*flutter;
        ph+=tau*(219+variant*11+bend)/rate;
        a[i]=sin(PI*t)**(1.93+variant*.57)*(.58+.144*hover)*(.64*sin(ph)+.41*sin(2*ph)+.25*sin(3*ph)+.16*sin(5*ph)+1.21*flutter)
+     }
+   }else if(name==='bat'){
+     // A handful of close wing strokes. The soft, papery pass is audible.
+     for(let j=0;j<4;j++){
+       const t=j*(.106+variant*.0072),g=[.47,.97,.82,.48][j];
+       grain(t,.136,617,370,.47*g,.023);
+       grain(t+.012,.117,1720,1148,.64*g,.031);
+       grain(t+.026,.124,3764,1733,.234*g,.039)
+     }
+   }else if(name==='charm'){
+     // Three lengths of carved wood, in the order of the survey motif.
+     for(const [i,hz] of [533,437,361].entries()){
+       const t=i===0?0:i===1?.093+variant*.024:.339+.037*variant;
+       const level=1-.17*i;
+       grain(t,.125,1171,780,.79*level);
+       grain(t,.359,hz,0,1.17*level,.003,-.041);
+       grain(t,.273,2.11*hz,0,.49*level,.002,-.019);
+       grain(t+.062,.421,hz*.61,73,.24*level,.038)
      }
    }else if(name==='bell'){
      // Same five prominent partials as the original rescue bell, with

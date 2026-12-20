@@ -1,3 +1,4 @@
+import {guardian} from './guardian.mjs';
 import {apiary} from './apiary.mjs';
 import {rescueBell} from './wind-bell.mjs';
 import {moonLanding} from './moon-landing.mjs';
@@ -20,6 +21,8 @@ export function landmarks(view,s,lantern,pennant){
    return {p,node}
  });
  return t=>{
+   // The far-apart survey lamps share one lighting uniform.
+   view.uniforms.jetty.value.w=0;
    for(const o of places){
      const {p,node}=o;
      node.visible=Districts.open(s,p.id)&&
@@ -170,36 +173,7 @@ function build(view,node,p,lantern,pennant,s){
    break
  }
  case 7: {
-   post(0,0,4.092,.761);
-   solid(0,0,.417,.417,4.41);
-   box(0,2.19,0,1.409,1.793,.913,bark);
-   box(0,2.346,0,1.495,1.572,.96,ivory);
-   for(const s of sides){
-     box(.564*s,3.894,0,.34,.458,.493,ink);
-     box(.564*s,3.899,0,.172,.299,.516,red);
-     for(const d of sides){
-       const v=.508*d;
-       for(let i=0;i<3;i++)box(.642*s,2.627+.348*i,v,.369-.059*i,.127,.131,ink);
-       box(.341*s,2.988,v,.351,.191,.126,ink);
-       box(.341*s,3.057,v+.069*d,.153,.124,.063,sun);
-       box(.451*s,3.195,v,.227,.097,.134,ink);
-       box(.197*s,2.541,v,.416,.313,.259,snow)
-     }
-   }
-   for(const d of sides){
-     box(0,2.762,.647*d,.311,.179,.147,ink);
-     box(0,3.367,.488*d,.137,.54,.103,ink);
-     for(let i=0;i<3;i++)box(0,3.439+.157*i,.507*d,.272+.14*i,.071,.101,ink)
-   }
-   box(0,1.816,0,.979,.369,.961,red);
-   box(0,2.097,0,1,.077,.98,brass);
-   pennant(b,.443,2.013,0,18,red,sun);
-   for(let i=0;i<19;i++){
-     const a=tau*i/19,u=cos(a)*1.04,v=sin(a)*.779,h=.35+.184*sin(4*a);
-     box(u,-.25,v,.045,h+.241,.044,0x638343);
-     box(u,h,v,.167,.082,.162,i%2?ivory:0xe89d22);
-     box(u,h+.08,v,.091,.057,.09,brass)
-   }
+   motion.push(guardian(view,node,s,b,solid));
    break
  }
  }

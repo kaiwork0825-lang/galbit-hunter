@@ -179,9 +179,19 @@ export function refreshClues(){
 }
 const inside=(sites,x,z)=>sites?.some(p=>abs(x-p.x)<p.w&&abs(z-p.z)<p.h);
 export const clueSite=(x,z)=>!!inside(clues.get(tileId(x,z)),x,z);
+// A low, flooded hull off the final ferry path. Its open stern remains
+// wadeable and does not change a single source navigation or water cell.
+export const wreck={x:3008/8,z:100/8,yaw:-.417};
+const hullCos=cos(wreck.yaw),hullSin=sin(wreck.yaw);
+export function wreckAt(x,z,pad=0){
+ const dx=x-wreck.x,dz=z-wreck.z;
+ if(abs(dx)>3.4+pad||abs(dz)>2.41+pad)return false;
+ const u=dx*hullCos-dz*hullSin,v=dz*hullCos+dx*hullSin;
+ return abs(u)<2.52+pad&&abs(v)<.94-.087*u*u+pad
+}
 export function protectedSite(x,z,story=true){
  const X=x*scale,Y=z*scale,k=tileId(x,z);
- return inside(clearings.get(k),x,z)||story&&inside(clues.get(k),x,z)||
+ return wreckAt(x,z,.33)||inside(clearings.get(k),x,z)||story&&inside(clues.get(k),x,z)||
    Terrain.reserve(X,Y)||Crossings.at(X,Y,5)||
    (X-265)**2+(Y-221)**2<36**2||
    (x-jeep.x)**2+(z-jeep.z)**2<10||(x-home.x)**2+(z-home.z)**2<3;
@@ -231,6 +241,7 @@ export const height=(x,z)=>round(ground(cell(x),cell(z))/unit)*unit;
 export function floorY(x,z){
  if(onLanding(x*scale,z*scale))return max(.025,height(mooring.x/scale,mooring.y/scale))+.187;
  if(deck(x,z))return bridgeY;
+ if(wreckAt(x,z))return -.014;
  if(x>30&&x<35&&z>46&&z<56&&steps.some(p=>(x-p.x)**2+(z-p.z)**2<p.r**2))return .12;
  return max(-.38,ground(x,z))
 }

@@ -186,7 +186,9 @@ export const waterSurface=`
    vec2 zone=smoothstep(vec2(-90.,-472.5),vec2(-78.,-454.),a)*
              (1.-smoothstep(vec2(85.,-216.),vec2(97.5,-202.5),a));
    float lake=zone.x*zone.y;
-   float glass=lake*(1.-.72*rainfall)*(1.-.63*weather.z);
+   vec2 lowland=smoothstep(vec2(298.,-57.),vec2(313.,-42.),a);
+   float swamp=lowland.x*lowland.y;
+   float glass=max(lake,.86*swamp)*(1.-.72*rainfall)*(1.-.63*weather.z);
    r=mix(r,r*.54+.069*sin(.74*a.y+.62*a.x-.92*clock),glass);
    vec3 swell=vec3(0.);
    if(range<17.){
@@ -221,6 +223,7 @@ export const waterSurface=`
    float fresnel=pow(1.-abs(ray.y),2.3);
    float openSky=1.-shadowAt(world);
    vec3 pond=mix(vec3(.22,.43,.46),vec3(.46,.65,.62),.6+w*.18+r*.13)*skyColor;
+   pond=mix(pond,vec3(.126,.263,.232)*skyColor*(.91+.18*w),swamp);
    if(range<16.){
      float depth=texture2D(bedDepth,.5+(a-bedCenter)/48.).r;
      float shallow=(1.-smoothstep(.02,.84,depth))*(1.-smoothstep(8.,16.,range));
@@ -228,6 +231,7 @@ export const waterSurface=`
      float sand=rand(floor(bottom*13.));
      float cobble=rand(floor(bottom*vec2(5.,6.)));
      vec3 bed=mix(vec3(.48,.69,.61),vec3(.29,.62,.61),smoothstep(.0,.66,depth));
+     bed=mix(bed,mix(vec3(.37,.42,.27),vec3(.19,.36,.3),smoothstep(.0,.7,depth)),swamp);
      bed*=.91+floor(sand*4.)*.032+step(.86,cobble)*.15-step(.94,sand)*.12;
      float daylight=beam*openSky*(1.-night)*(1.-weather.x)*(1.-rainfall);
      if(range<8.&&daylight>.02&&shallow>.01){
@@ -246,11 +250,12 @@ export const waterSurface=`
    pond*=mix(vec3(1.),vec3(.69,.917,1.109),lake);
    float light=dot(ray.xz/max(.001,length(ray.xz)),normalize(sun.xz));
    vec3 color=mix(pond*(.79+.21*openSky),refl,.26+fresnel*.53+glass*.096);
+   color=mix(color,color*vec3(.83,.921,.865),swamp);
    float path=beam*openSky*pow(max(0.,light),97.)*(.32+.58*fresnel)*(1.-weather.x);
    color+=mix(vec3(1.,.75,.39),vec3(.56,.63,.88),night)*(1.-night*.44)*path*(.31+smoothstep(.46,.73,w+r*.26)*.14);
    float shine=detail*openSky*smoothstep(.86,1.05,w+.13*r+path*.34)*smoothstep(.32,.59,w2+.45*r);
    vec3 sparkle=mix(vec3(1.,.93,.61),vec3(.77,.83,1.),night);
-   color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(.31+.35*path)*(1.-night*.46));
+   color=mix(color,mix(vec3(.88,.96,.85),sparkle,path),shine*(1.-.41*swamp)*(.31+.35*path)*(1.-night*.46));
    if(lake>.001&&visibility.y>.001&&night>.02){
      // The moon's path follows the actual lunar direction. On calm
      // nights it narrows into a ladder of broken horizontal highlights.
@@ -268,7 +273,7 @@ export const waterSurface=`
      float clear=night*visibility.y*openSky*(1.-.94*weather.x)*(1.-.79*weather.y);
      color+=vec3(.74,.82,1.)*lake*clear*glitter*sheen*(1.-color*.86);
    }
-   if(jetty.w>.001&&lake>.001){
+   if(jetty.w>.001&&max(lake,swamp)>.001){
      vec2 offset=jetty.xz-cameraPosition.xz;
      float len=length(offset);
      if(len<48.){
