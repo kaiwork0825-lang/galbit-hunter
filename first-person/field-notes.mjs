@@ -20,7 +20,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
  cut(x-4,y+18,8,24,'#a77848',2);cut(x-4,y+h-42,8,24,'#a77848',2);
- label('도윤의 수첩',l,y+26,15,gold,'left',177,'journal');
+ label(n.id==='pages'?'남겨진 흔적':'도윤의 수첩',l,y+26,15,gold,'left',177,'journal');
  label((t.q.chapter+1)+'장  ·  '+Districts.areas[t.q.chapter].name,r-42,y+26,14,'#d6b78f','right',168);
  btn(r-25,y+12,30,28,'×',-1);
  rect(l,y+47,w-38,1,'#89623a');
@@ -104,7 +104,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    g.restore();
    label(n.name,l+113,y+95,20,gold,'left',w-155);
    const wInfo=n.id==='post'?Moontrail.wind(c):null;
-   const result=reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
+   const result=n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
    label(result,l+113,y+130,15,mint,'left',w-161);
    story.forEach((v,i)=>label(v,l+1,y+188+i*26,18,paper,'left',w-42,'journal'));
    if(reading){
@@ -124,7 +124,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    }
    rect(l,y+h-67,w-38,1,'#715234');
    label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
-   const next=m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
+   const next=n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
    btn(r-174,y+h-52,174,36,(touch?'':'E   ')+next+'  ›',0)
  }
  return true

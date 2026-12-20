@@ -163,37 +163,11 @@ function display(b,x,z,key){
      data[k]<<16|data[k+1]<<8|data[k+2])
  }
 }
-function evidence(b,p,old){
- const x=p.x/8,z=p.y/8;
- if(old){
-   canvas(b,x-1.39,z-1.82,3,true);
-   hearth(b,x+2,z-.32,ground(x+2,z-.32),true);
-   at(b,x+.19,z);
-   b.brick(0,-.23,0,.85,.59,.62,wood);
-   b.brick(0,.36,0,.51,.15,.39,log);
-   b.brick(0,.385,0,.49,.089,.41,0xffdea1);
-   b.brick(.089,.5,0,.068,.04,.41,0xf0b44c);
-   for(const side of [-1,1]){
-     at(b,x+1.89+.32*side,z+.74);
-     b.brick(0,-.076,0,.26,.33,.26,0xa8977a);
-     b.brick(0,.213,0,.29,.063,.29,0xe1c79a);
-     b.brick(0,.265,0,.22,.031,.22,iron);
-     b.brick(side*.161,.104,0,.115,.13,.048,0xbfa884)
-   }
- }else{
-   for(const [dx,dz] of [[0,0],[.92,-.42],[1.72,.13],[-.67,-.51]]){
-     at(b,x+dx,z+dz);
-     b.brick(0,.024,0,.32,.041,.39,0x7c2719);
-     b.brick(.03,.065,0,.27,.015,.31,0xd44824);
-     for(let j=-1;j<=1;j++)b.brick(-.26+.061*abs(j),.031,j*.19,.154,.048,.124,0xc43722)
-   }
- }
-}
 export function sites(view,s,lodge){
  const turn=vane(view),burn=campfires(view);
  view.storyFlame=burn;
  const visit=landmarks(view,s,lantern,pennant);
- const field=fieldSites(view,s,{lodge,evidence,destroy,lantern});
+ const field=fieldSites(view,s,{lodge,canvas,hearth,destroy,lantern});
  const groupSite=(p,name)=>({p,node:group(view.scene,name),solids:[]});
  const camps=[s.camp,...s.journey.camps].map(o=>{
    const x=o.x/8,z=o.y/8;

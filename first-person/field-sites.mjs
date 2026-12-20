@@ -1,3 +1,5 @@
+import {firstPaw} from './first-paw.mjs';
+import {abandoned} from './marsh-ruin.mjs';
 import {boundaryTree} from './fen-tree.mjs';
 import {foodCache} from './fen-cache.mjs';
 import {drinkingPool} from './fen-water.mjs';
@@ -104,16 +106,20 @@ function fallen(node,x,z,wolf){
  node.add(rig);return rig
 }
 
-function build(b,p,art,kind,{lodge,evidence,lantern},block,touchWater){
+function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
  const x=p.x/8,z=p.y/8,y=ground(x,z),r=rng(Math.round(p.x*81+p.y*119));
  const box=(x,y,z,w,h,d,c,k=WOOD,wind=0)=>b.brick(x,y,z,w,h,d,c,k,true,wind);
  const at=(u=0,v=0,a=0)=>b.local(x+u,ground(x+u,z+v),z+v,a);
  const post=(dx,dz,w,h,top)=>block({x:x+dx,z:z+dz,w,h,top:y+top,floor:y-.38});
  at();
  switch(art){
- case 'ruin': case 'first':
-   evidence(b,p,art==='ruin');
-   break;
+ case 'first':return firstPaw(b,x,z,r);
+ case 'ruin':
+   canvas(b,x-1.39,z-1.82,3,true);
+   hearth(b,x+2,z-.32,ground(x+2,z-.32),true);
+   post(-1.39,-1.82,1.58,1.33,1.879);
+   post(1.657,-1.484,.23,.23,.599);
+   return abandoned(b,x,z,r,post);
  case 'cabin': {
    // The original trigger remains at the foot of the steps.
    const decor=lodgeSmoke(b,p,r);
