@@ -70,6 +70,7 @@ async function main(){
   }),'shadow map, world and postprocessing at all resolutions');
   if(nature){
     await require('./nature-check.cjs')({ev,key,step});
+    await require('./fauna-check.cjs')(ev);
     assert.deepEqual(errors,[]);
     return
   }

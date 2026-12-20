@@ -40,10 +40,14 @@ export function breeze(view,game){
    const event=splashes[splashSlot++%splashes.length];
    Object.assign(event,{time:s.time,x,z,k,seed:floor(s.time*79+x*12-z*3)})
  }
- game.animals.onSplash=(x,z,k)=>{splash(x,z,k);MarshAudio.wade(x,z,k)};
- game.animals.onHoof=(x,z,speed,size)=>{
-   const ground=deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
-   MarshAudio.hoof(x,z,speed,size,ground)
+ game.animals.onSplash=(x,z,k,kind)=>{if(k>.2)splash(x,z,k);MarshAudio.wade(x,z,k,kind)};
+ const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
+ game.animals.onHoof=(x,z,speed,size)=>MarshAudio.hoof(x,z,speed,size,underfoot(x,z));
+ game.animals.onPaw=(kind,x,z,speed,size)=>MarshAudio.paw(kind,x,z,speed,size,underfoot(x,z));
+ game.animals.onWild=(cue,kind,x,z,size,y,yaw,alert)=>{
+   MarshAudio.wild(cue,kind,x,z,alert);
+   if((cue==='snuffle'||cue==='grunt'||cue==='bark')&&size>.38&&y>.09)
+     puff(x,y,z,yaw,size)
  };
  const riverFrogs=frogs(view,game,{
    call:(x,z,variant)=>MarshAudio.frog(x,z,variant),
@@ -56,18 +60,21 @@ export function breeze(view,game){
    }
  });
  // Cool, damp air briefly catches the breath leaving the muzzle. Keep the
- // cloud at the place the deer exhaled as it turns its head.
+ // cloud at the place the animal exhaled as it turns its head.
  const breath=swarm(24,.104);
- breath.name='사슴 입김';swarms.push(breath);
+ breath.name='동물 입김';swarms.push(breath);
  const air=Array.from({length:4},()=>({born:-10}));
  let exhale=0;
- game.animals.onForage=(cue,x,y,z,yaw)=>{
-   MarshAudio.forage(cue,x,z);
-   if(cue!=='sniff')return;
-   const w=view.uniforms;
-   const cold=smooth(.56,.97,w.dew.value+w.dampness.value.y);
-   if(cold>.04)Object.assign(air[exhale++%4],{born:s.time+.15,x,y,z,yaw,cold})
+ game.animals.onForage=(cue,x,y,z,yaw,kind)=>{
+   MarshAudio.forage(cue,x,z,kind);
+   if(cue==='sniff')puff(x,y,z,yaw,kind==='waterdeer'?.71:1)
  };
+ function puff(x,y,z,yaw,size){
+   if(hypot(x-s.x,z-s.z)>12)return;
+   const w=view.uniforms;
+   const cold=(snowy(Land.region(x*8,z*8),x,z)?1:smooth(.56,.97,w.dew.value+w.dampness.value.y))*size;
+   if(cold>.04)Object.assign(air[exhale++%4],{born:s.time+.15,x,y,z,yaw,cold})
+ }
  function snort(t,night){
    for(const a of air){
      if(t<a.born-.16)a.born=-10;

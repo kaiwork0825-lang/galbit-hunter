@@ -1,4 +1,4 @@
-import {vox,group,sin,cos,TAU} from '../art/hunter/voxel.mjs';
+import {vox,group,sin,cos,TAU,mix,min,max} from '../art/hunter/voxel.mjs';
 
 // Bodies and flight feathers share the same axis as the ground mammals.
 // The live census now supplies the pair on the southern reed beds.
@@ -14,14 +14,18 @@ function crane(body,[black,ink,ash,ice,white]){
  }
  wing.build();
  const neck=group(body,'Neck',0,5,7);
- vox(neck,'Throat').b(-2,0,0,2,13,4,white,1).b(-1,8,-1,2,22,2,white)
- .b(-1,1,3,2,13,5,ink).b(-1,12,1,2,22,3,black).b(-1,13,-1,0,22,1,ash).build();
- const head=group(neck,'Head',0,21,1);
+ vox(neck,'Throat').b(-2,0,0,2,13,4,white,1).b(-1,8,-1,2,12,2,white)
+ .b(-1,1,3,2,13,5,ink).build();
+ const nape=group(neck,'Nape',0,11,0);
+ vox(nape,'Collar').b(-1,0,-1,2,11,2,white).b(-1,1,1,2,11,3,black).b(-1,2,-1,0,11,1,ash).build();
+ const head=group(nape,'Head',0,10,1);
  const bill=vox(head,'Red cap');
  bill.b(-2,0,-2,3,5,4,white,1).b(-2,4,-2,3,6,2,'cc3322',1)
-  .b(-1,0,1,2,3,6,black).b(-1,1,5,2,3,13,'ba9959')
+  .b(-1,0,1,2,3,6,black).b(-1,2,5,2,3,13,'ba9959')
   .b(0,2,12,1,3,16,'e8b851').b(-2,1,1,3,4,4,ink)
   .at(2,3,2,'ffe27b').at(-2,3,2,'ffe27b').build();
+ vox(head,'Mandible',0,2,5).b(-1,-1,0,2,0,8,'ba9959').b(0,-1,8,1,0,10,'98672f').build();
+ group(head,'BillTip',.5,2,16);
 }
 
 function mallard(body,[black,ink,ash,ice,white],rare){
@@ -48,7 +52,7 @@ function mallard(body,[black,ink,ash,ice,white],rare){
  const bill=vox(head,'Emerald hood');
  bill.b(-4,-1,-4,4,6,4,bottle,2).b(-3,3,-3,3,7,4,green,1)
   .b(-3,0,2,3,5,5,green,1).b(-3,0,4,3,2,11,gold,1)
-  .b(-2,0,10,2,1,11,black).b(-2,-1,5,2,0,10,'cc7b23')
+  .b(-2,0,10,2,1,11,black)
   .b(-2,5,-3,2,7,4,rare?ice:'378b69',1).b(-2,2,4,2,3,7,'ffda65')
   .at(1,2,5,'733c24').at(-2,2,5,'733c24');
  for(const x of [-4,2]){
@@ -56,6 +60,8 @@ function mallard(body,[black,ink,ash,ice,white],rare){
      .b(x,4,-2,x+2,5,3,green);
  }
  bill.build();
+ vox(head,'Mandible',0,0,5).b(-2,-1,0,2,0,5,'cc7b23').build();
+ group(head,'BillTip',0,0,11);
 }
 
 function swan(body,[black,ink,ash,ice,white]){
@@ -69,17 +75,20 @@ function swan(body,[black,ink,ash,ice,white]){
  }
  feathers.build();
  const neck=group(body,'Neck',0,2,9);
- const throat=vox(neck,'Throat');
+ const nape=group(neck,'Nape',0,11,0);
+ const throat=vox(neck,'Throat'),upper=vox(nape,'Collar',0,-11,0);
  for(let i=0;i<23;i++){
    const z=Math.round(2+3*sin(i*.3)),r=i<6?3:2;
-   throat.b(-r,i,z-r,r,i+1,z+r,white).b(-1,i,z-r,1,i+1,z-r+1,ice);
+   (i<11?throat:upper).b(-r,i,z-r,r,i+1,z+r,white).b(-1,i,z-r,1,i+1,z-r+1,ice);
  }
- throat.build();
- const head=group(neck,'Head',0,22,3);
+ throat.build();upper.b(-1,10,0,1,11,3,white).build();
+ const head=group(nape,'Head',0,11,3);
  vox(head,'Mask').b(-3,-2,-3,3,5,5,white,2).b(-3,-1,3,3,3,6,black,1)
-   .b(-2,0,4,2,3,7,'251d21').b(-2,-2,5,2,1,12,'e56822',1)
-   .b(-1,-3,10,1,-1,12,black).b(-1,1,6,1,2,9,'ff9337')
+   .b(-2,0,4,2,3,7,'251d21').b(-2,-1,5,2,1,12,'e56822',1)
+   .b(-1,1,6,1,2,9,'ff9337')
    .at(-3,1,4,'f1d48a').at(2,1,4,'f1d48a').build();
+ vox(head,'Mandible',0,-1,5).b(-2,-1,0,2,0,7,'cb531d',1).b(-1,-2,5,1,0,7,black).build();
+ group(head,'BillTip',0,-1,12);
 }
 
 function pheasant(body,[black,ink,ash,ice,white],rare){
@@ -103,12 +112,14 @@ function pheasant(body,[black,ink,ash,ice,white],rare){
  vox(neck,'Collar').b(-3,-1,-3,3,7,4,ash,1).b(-3,5,-2,3,7,4,white,1)
    .b(-3,7,-3,3,12,4,green,1).build();
  const head=group(neck,'Head',0,11,1),hood=vox(head,'Hood');
- hood.b(-3,-2,-4,3,5,5,green,2).b(-1,0,4,1,2,9,white)
+ hood.b(-3,-2,-4,3,5,5,green,2).b(-1,1,4,1,2,9,white)
    .b(-2,1,4,2,3,7,ice,1);
  for(const x of [-4,2])hood.b(x,-1,0,x+2,4,4,rare?ink:'bb3322',1)
    .b(x,2,2,x+2,3,4,black).at(x<0?x:x+1,2,3,'ffd349')
    .b(x,3,-6,x+2,5,-2,green).b(x,4,-8,x+2,6,-5,black);
  hood.build();
+ vox(head,'Mandible',0,1,4).b(-1,-1,0,1,0,5,ice).build();
+ group(head,'BillTip',0,1,9);
 }
 export function bird(kind,coat){
  const long=kind==='crane';
@@ -125,30 +136,122 @@ export function bird(kind,coat){
    else leg.b(-1,-h,-1,1,0,1,'e28923').b(-2,-h,0,2,-h+1,5,'ffa931',1);
    leg.build();
    const arm=group(body,'Wing'+s,5*s,3,0),v=vox(arm,'Flight');
-   const count=long||kind==='swan'?9:5;
+   const count=long||kind==='swan'?9:5,joint=count===9?5:3;
+   const primaries=group(arm,'Wrist'+s,s*joint*5,0,0),fan=vox(primaries,'Flight primaries');
    for(let j=0;j<count;j++){
-    const u=s>0?j*5:-j*5-5;
-    v.b(u,0,-9-j*.5|0,u+5,2,8-(j>count-4?j-count+4:0),long?j>6?ash:white:ice)
-      .b(u,-1,-12-j*.5|0,u+4,1,-6,j>=count*.45?black:ice)
+    const outer=j>=joint,k=outer?j-joint:j,u=s>0?k*5:-k*5-5;
+    const edge=outer?1+k:0,tip=outer&&j===count-1;
+    const trailing=kind==='swan'?ice:j>=count*.45?black:ice;
+    (outer?fan:v).b(u,0,-8+edge,u+5,2,8-edge-(tip?3:0),long?j>6?ash:white:ice)
+      .b(u+(s<0?1:0),-1,-12-(j>>1)+edge,u+4+(s<0?1:0),1,-5+edge,trailing)
    }
-   v.build();arm.visible=false
+   v.build();fan.build();arm.visible=false
  }
  return rig
 }
+const smooth=u=>{u=min(1,max(0,u));return u*u*(3-2*u)};
+const pulse=(t,start,end,rise,fall)=>smooth((t-start)/rise)*smooth((end-t)/fall);
+// Wing beats per second, call length, feeding period, time to first contact.
+const rhythms={crane:[1.55,.67,2.83,.91],swan:[2.38,.52,3.38,1.06],
+ duck:[4.45,.19,1.64,.63],pheasant:[4.95,.31,1.17,.44]};
+// Bend back over the shoulder until the bill rests on the folded coverts.
+const grooming={crane:[-.56,.44,.1,-.22,1.11],swan:[-.69,.46,.14,-.43,.77],
+ duck:[-.17,.53,.44,0,.5],pheasant:[-.52,.48,.3,0,.71]};
 export function poseBird(rig){
  const get=n=>rig.getObjectByName(n);
- const body=get('Plumage'),neck=get('Neck'),head=get('Head'),feet=[get('Foot-1'),get('Foot1')];
- const wings=[get('Wing-1'),get('Wing1')],long=rig.name==='crane'||rig.name==='swan';
- return (t,w,g,alert,look,cycle,lift,fold,flight)=>{
-   const peck=(.71+.29*cos(t*2.5))*g+.3*fold;
-   body.rotation.x=.05+.19*peck;
-   neck.rotation.set(.04+.07*sin(t)+peck+flight*1.3,-.13+.13*cos(t*2),.038*sin(t*.52));
-   head.rotation.set(.04+.68*peck-1.26*flight,.39*sin(t*1.28)+.42*look,0);
-   for(let i=0;i<2;i++){
-     const s=i?1:-1;
-     wings[i].visible=flight>.02;
-     wings[i].rotation.z=s*(.18+.84*sin(t*(long?8.8:19))+.84*(1-flight));
-     feet[i].rotation.x=flight*1.48+fold*1.21+.38*w*s*sin(cycle*TAU);
+ const body=get('Plumage'),neck=get('Neck'),nape=get('Nape'),head=get('Head');
+ const jaw=get('Mandible'),tail=get('Tail'),feet=[get('Foot-1'),get('Foot1')];
+ const wings=[get('Wing-1'),get('Wing1')],wrists=[get('Wrist-1'),get('Wrist1')];
+ const crane=rig.name==='crane',duck=rig.name==='duck',swan=rig.name==='swan';
+ const [hz,duration,period,reach]=rhythms[rig.name];
+ const [tuck,twist,roll,curl,pitch]=grooming[rig.name];
+ const paddler=duck||swan;
+ let last,feedAt,preenAt,callAt,voiceAt,flightAt,called,contact,down,side=1,dip=0,tidy=0;
+ return (t,w,g,alert,look,cycle,lift,fold,flight=0,snarl,afloat=0,rest,state)=>{
+   const dt=t-last,cut=!(dt>=0&&dt<=.3)||state==='dead'||fold>0;
+   last=t;
+   const eating=(state==='graze'||state==='drink')&&alert<.28&&w<.28;
+   const quiet=(state==='idle'||state==='rest')&&alert<.2&&!flight;
+   let cue;
+   if(cut){
+     feedAt=preenAt=null;callAt=t+16+6*sin(t);voiceAt=t-10;flightAt=t;
+     dip=tidy=0;called=alert>.4;contact=down=false
    }
+   if(!eating)feedAt=null;
+   else if(feedAt===null){feedAt=t;contact=false}
+   if(!quiet)preenAt=null;
+   else if(preenAt===null&&tidy<.01)preenAt=t+1.6+.71*sin(1.9*t);
+   const age=feedAt===null?-1:(t-feedAt)%period;
+   const groom=preenAt===null?-1:t-preenAt;
+   const tap=age<0?0:pulse(age,0,reach*2.18,reach,reach*.97);
+   const comb=pulse(groom,0,1.63,.48,.41);
+   // Let an interrupted probe unwind instead of teleporting the bill up.
+   if(dt>0&&!cut){
+     dip=eating?tap:dip*Math.exp(-dt*6.3);
+     tidy=preenAt!==null?comb:tidy*Math.exp(-dt*7);
+     if(groom>=0)side=sin(preenAt*4)>0?1:-1;
+   }
+   if(!flight)flightAt=t;
+   const phase=(t-flightAt)*TAU*hz,beat=cos(phase),sweep=sin(phase);
+   const stroke=flight>.13&&sweep>0;
+   if(alert<.19)called=false;
+   if(age<reach*.8)contact=false;
+   if(!cut&&dt>0){
+     if(!called&&alert>=.48||quiet&&t>=callAt&&!tidy){
+       called=true;voiceAt=t;callAt=t+23+4.6*sin(t);
+       cue='call'
+     }else if(stroke&&!down)cue='wing';
+     else if(!contact&&age>=reach*.95&&age<reach*1.27){
+       contact=true;cue=afloat?'dip':'peck'
+     }else if(groom>=.38&&groom-dt<.38)cue='preen';
+     if(groom>1.7)preenAt=t+9+3*sin(t*.42)
+   }
+   down=stroke;
+   const live=1-fold,ground=(1-flight)*live;
+   const voice=pulse(t-voiceAt,0,duration,.065,duration*.38)*ground;
+   const breath=sin(t*(duck?3.91:2.54)),stride=sin(cycle*TAU),water=paddler*afloat;
+   const scan=sin(t*.84+.5*sin(t*1.72));
+   const combing=tidy*ground,touch=dip*ground;
+   const walk=w*ground*(1-water),resting=state==='rest'?.57:1;
+   const bounce=walk*(.5-.5*cos(cycle*TAU*2));
+   const rock=water*sin(t*2.86)*.033*(1-touch);
+   const home=.038+.018*breath+.04*bounce+rock-.045*alert;
+   const lean=mix(mix(home,.20,touch),-.11,flight)+.22*fold;
+   body.rotation.set(lean,.024*stride*walk,rock+.035*stride*walk+.064*combing*side,'YXZ');
+   // Absolute angles compensate the pitch of the body. The two halves
+   // of a long neck bend in sequence while the bill tracks the water.
+   const dive=crane?afloat?1.886:2.13:swan?afloat?.77:1.15:duck?afloat?1.06:1.57:1.82;
+   const angle=crane?1.52:swan?1.22:duck&&afloat?.87:1.49;
+   const tilt=crane?.21:swan?.50:0;
+   const idle=.15+.063*scan+.04*breath+(duck?.19:.105)*bounce+.23*g*(1-touch)-.21*alert;
+   let arch=mix(idle,dive,touch);
+   arch=mix(arch,tuck+lean,combing);
+   arch=mix(arch,1.51,flight)+.31*fold;
+   const crook=(swan?.23+.13*scan:crane?-.065+.05*breath:0);
+   const curve=mix(mix(crook,tilt,touch),curl,combing)*ground;
+   const focus=1-max(touch,flight,combing);
+   const nose=mix(mix(.12+.04*sin(2*t)-.18*alert,angle,touch),.014,flight);
+   const rake=side*combing;
+   neck.rotation.set(arch-lean,focus*.17*scan+twist*rake,focus*.025*scan+roll*rake,'YXZ');
+   if(nape)nape.rotation.set(curve,0,0);
+   const turn=(.46*scan*resting+.17*sin(2.04*t)+.27*look)*(1-alert)+.84*look*alert;
+   const pick=sin(18*groom)*combing;
+   head.rotation.set(mix(nose-arch-curve,pitch+.08*pick,combing)-voice*.32,
+     focus*turn+2.89*rake,.051*scan*focus,'YXZ');
+   jaw.rotation.x=voice*(crane?.16:.27)+touch*(.048+.048*sin(t*23))+.069*(combing+pick);
+   if(tail)tail.rotation.set(.028*breath-.1*touch-.13*flight,.064*stride*walk+.077*scan,0);
+   for(let i=0;i<2;i++){
+     const s=i?1:-1,arm=wings[i];
+     // The wrist trails the elbow on the downstroke. Sweep the tips
+     // back and tuck the feet under the tail near takeoff and landing.
+     arm.visible=flight>.015;
+     arm.scale.x=.15+.85*flight;
+     arm.rotation.set(-.14*sweep,s*(.86*(1-flight)+.11-.083*sweep),
+       s*(.21+.82*beat+.43*(1-flight)),'YZX');
+     wrists[i].rotation.set(.13*sweep,s*(.19+.31*(1-flight)),s*(.26*sweep-.18*beat));
+     const paddle=water*(.67+.29*sin(t*3+s));
+     feet[i].rotation.x=flight*1.48+fold*1.21+ground*(paddle+.38*w*s*stride);
+   }
+   return cue
  }
 }

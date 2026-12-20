@@ -316,7 +316,9 @@ export function poseStag(rig){
  const chest=get('Chest'),neck=get('Neck'),skull=get('Poll'),jaw=get('Jaw'),tail=get('Flag');
  const pair=n=>[get(n+'_R'),get(n+'_L')];
  const eyes=pair('Eye'),ears=pair('Ear');
- const water=rig.name==='waterdeer',deer=water||rig.name==='deer';
+ const water=rig.name==='waterdeer',heavy=rig.name==='moose',ram=rig.name==='mouflon';
+ const mountain=ram||rig.name==='ibex',caribou=rig.name==='reindeer';
+ const pace=heavy?.72:caribou?.89:mountain?1.14:1;
  const nose=get('Velvet_nose'),bib=get('Bib');
  const legs=[false,true].flatMap(rear=>S.map(s=>{
    const id=(rear?'Rear':'Fore')+(s>0?'L':'R');
@@ -349,73 +351,57 @@ export function poseStag(rig){
  }
  function pose(t=0,w=0,g=0,a=0,look=0,cycle=t/1.5,lift=0,fold=0,_flight,_snarl,_afloat,_rest,state){
   const c=(cycle%1+1)%1,step=c*TAU,clock=TAU*t/6;
-  const breath=sin(clock*2);
+  const breath=sin(clock*2*pace);
   const bob=.55+.45*cos(clock*6),slow=sin(clock);
   const lean=.045*g+.018*w*sin(step*2)+.003*breath;
   chest.rotation.set(lean,w*.025*sin(step),w*.016*cos(step),'YXZ');
   chest.position.copy(V(0,29,0).sub(V(0,29,0).applyQuaternion(chest.quaternion)));
   chest.position.add(V(.5*w*sin(step),.22*breath-.82*g+.49*w*cos(2*step)+.38*a,0));
   const bend=.54+w*(.11+.045*sin(2*step))-.21*a+.02*breath;
-  let sound;
-  if(deer){
-   sound=cue(t,g,a,w,state,fold);
-   const live=1-fold,focus=a*(1-w*.78);
-   const since=t-pluck,alarm=t-sniff;
-   const pull=ease(since/.09)*pulse(since,.16,.128)*(1-a)*live;
-   const inhale=ease(alarm/.09)*(pulse(alarm,.16,.12)+.64*pulse(alarm,.47,.093))*focus;
-   const breathIn=sin(clock*2+.28*sin(.93*t)-.22);
-   const scan=sin(t*.92+.71*sin(t*1.37));
-   // The ears lock on before the head catches up. Keep the idle glance
-   // while feeding, but centre the muzzle on the listener during an alert.
-   neck.rotation.set(mix(bend,2.28+.041*bob,g)-.054*pull-.029*inhale,
-     mix(-.092+.06*slow+.17*look+.062*g*scan,.27*look,focus),.022*slow,'YXZ');
-   skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a,.94+.081*bob,g)-.06*pull-.064*inhale,
-     mix(-.28+.12*scan+.55*look+.05*w*cos(step)+g*.09*slow,.96*look,focus),
-     .028*slow+.049*focus*look+.035*pull,'YXZ');
-   // The lower incisors crop once, then a sideways grinding stroke
-   // continues as the deer lifts its head. Drinking keeps the chin still.
-   const chew=8.41*t+.68*sin(2.76*t);
-   const grinding=max(.9*g,1-ease((since-.54)/1.25))*(1-w)*(1-a)*live;
-   const strength=grinding*(state==='drink' ? .16 : 1-.88*pull);
-   jaw.rotation.set(.021+strength*(.094-.084*cos(chew)),.056*strength*sin(chew),0,'YXZ');
-   nose.position.set(0,.15*inhale+.043*breathIn*live,.22*inhale+.08*pull);
-   nose.scale.x=1+.056*inhale+.011*live*breathIn;
-   bib.scale.x=1+.016*live*breathIn+.019*inhale;
-   // Separate clocks keep a tail sweep independent of a fly at one ear.
-   const q=t%7.31;
-   const blink=max(pulse(q,1.79,.077),pulse(q,5.93,.085),.64*pulse(q,6.23,.049));
-   for(let i=0;i<2;i++){
-     const s=S[i],ear=ears[i],eye=eyes[i];
-     const flick=i?pulse(q,2.94,.123)+.53*pulse(q,3.22,.084):
-       pulse(q,.92,.1)+.68*pulse(q,5.37,.112);
-     const swivel=flick*(1-.74*focus)+.12*sin(2.17*t+i*2.48);
-     const point=focus*(1+.24*s*look);
-     ear.rotation.set(-.28-.12*w-.07*g+.23*point-.41*swivel,
-       s*(.34+.13*slow-.32*point+.83*swivel)+.21*focus*look,
-       -s*((water ? .58 : .98)+.08*slow-.24*point+.26*swivel),'YXZ');
-     const shut=max(blink*(1-.66*focus),fold);
-     eye.scale.y=1-.95*shut;
-     eye.position.y=.76-.49*shut
-   }
-   const sweep=(pulse(t%5.67,1.98,.154)-.61*pulse(t%5.67,2.21,.132))*(1-.68*a);
-   tail.rotation.set(-.68+.061*breath+.21*w*sin(2*step)+1.29*a+.48*abs(sweep),.14*slow+.7*sweep,0,'YXZ');
-  }else{
-   const q=(t%6+6)%6;
-   const twitch=pulse(q,1.29,.12)+.55*pulse(q,1.55,.07)+pulse(q,4.71,.11);
-   neck.rotation.set(mix(bend,2.28+.041*bob,g),-.092+.06*slow+.17*look,.022*slow,'YXZ');
-   skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a,.94+.081*bob,g),
-     -.28+.11*slow-.22*a+.55*look+.05*w*cos(step),.028*slow+.042*a,'YXZ');
-   const bite=.5-.5*cos(clock*12);
-   jaw.rotation.x=.035+(.025+g*.18)*bite;
-   for(let i=0;i<2;i++){
-     const s=S[i],swivel=twitch*(i?.36:1)+pulse(q,3.18,.11)*(i?1:.12);
-     const ear=ears[i];
-     ear.rotation.set(-.28-.12*w-.07*g+.19*a-.48*swivel,
-       s*(.34+.14*slow-.26*a+.80*swivel),-s*(.98+.09*slow-.25*a+.27*swivel),'YXZ');
-     eyes[i].scale.y=(1-.95*max(pulse(q,2.41,.065),pulse(q,5.38,.076)))*(1-.94*fold);
-   }
-   tail.rotation.set(-.68+.06*breath+.21*w*sin(2*step)+1.29*a+.61*twitch,.14*slow+.36*twitch,0,'YXZ');
+  const sound=cue(t,g,a,w,state,fold);
+  const live=1-fold,focus=a*(1-w*.78);
+  const since=t-pluck,alarm=t-sniff;
+  const pull=ease(since/.09)*pulse(since,.16,.128)*(1-a)*live;
+  const inhale=ease(alarm/.09)*(pulse(alarm,.16,.12)+.64*pulse(alarm,.47,.093))*focus;
+  const breathIn=sin(clock*2*pace+.28*sin(.93*t)-.22);
+  const scan=sin(t*.92*pace+.71*sin(t*1.37));
+  // Heavier antlers damp side-to-side motion. A short mountain neck
+  // reaches the grass with a little extra nod at the poll.
+  const turn=heavy?.61:caribou?.81:ram?.89:1;
+  // The ears lock on before the head catches up. Keep the idle glance
+  // while feeding, but centre the muzzle on the listener during an alert.
+  neck.rotation.set(mix(bend,2.28+.041*bob,g)-.054*pull-.029*inhale,
+    turn*mix(-.092+.06*slow+.17*look+.062*g*scan,.27*look,focus),.022*slow,'YXZ');
+  skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a,.94+.081*bob+(mountain?.18:heavy?.085:0),g)-.06*pull-.064*inhale,
+    turn*mix(-.28+.12*scan+.55*look+.05*w*cos(step)+g*.09*slow,.96*look,focus),
+    .028*slow+.049*focus*look+.035*pull,'YXZ');
+  // The lower incisors crop once, then a sideways grinding stroke
+  // continues as the deer lifts its head. Drinking keeps the chin still.
+  const chew=8.41*pace*t+.68*sin(2.76*t);
+  const grinding=max(.9*g,1-ease((since-.54)/1.25))*(1-w)*(1-a)*live;
+  const strength=grinding*(state==='drink' ? .16 : 1-.88*pull);
+  jaw.rotation.set(.021+strength*(.094-.084*cos(chew)),.056*strength*sin(chew),0,'YXZ');
+  nose.position.set(0,.15*inhale+.043*breathIn*live,.22*inhale+.08*pull);
+  nose.scale.x=1+.056*inhale+.011*live*breathIn;
+  bib.scale.x=1+.016*live*breathIn+.019*inhale;
+  // Separate clocks keep a tail sweep independent of a fly at one ear.
+  const q=t*pace%7.31;
+  const blink=max(pulse(q,1.79,.077),pulse(q,5.93,.085),.64*pulse(q,6.23,.049));
+  for(let i=0;i<2;i++){
+    const s=S[i],ear=ears[i],eye=eyes[i];
+    const flick=i?pulse(q,2.94,.123)+.53*pulse(q,3.22,.084):
+      pulse(q,.92,.1)+.68*pulse(q,5.37,.112);
+    const swivel=flick*(1-.74*focus)+.12*sin(2.17*t+i*2.48);
+    const point=focus*(1+.24*s*look);
+    ear.rotation.set(-.28-.12*w-.07*g+.23*point-.41*swivel,
+      s*(.34+.13*slow-.32*point+.83*swivel)+.21*focus*look,
+      -s*((water?.58:mountain?.76:heavy?1.14:.98)+.08*slow-.24*point+.26*swivel),'YXZ');
+    const shut=max(blink*(1-.66*focus),fold);
+    eye.scale.y=1-.95*shut;
+    eye.position.y=.76-.49*shut
   }
+  const sweep=(pulse(t%5.67,1.98,.154)-.61*pulse(t%5.67,2.21,.132))*(1-.68*a);
+  tail.rotation.set(-.68+.061*breath+.21*w*sin(2*step)+(heavy?.41:1.29)*a+.48*abs(sweep),.14*slow+turn*.7*sweep,0,'YXZ');
   skull.position.copy(V(0,20.1*neck.scale.y,0).applyQuaternion(neck.quaternion).add(neck.position));
   for(const b of legs)stride(b,chest,c,w,g,lift,fold);
   return sound

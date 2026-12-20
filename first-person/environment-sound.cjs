@@ -82,13 +82,13 @@ function fieldSound(layer){
  lapping(-.48,16.41);lapping(.51,19.73);
  const splashes=[];
  let lastMeal=-1,lastSnort=-1;
- function forage(cue,x,z){
+ function forage(cue,x,z,kind){
    if(!active||menu||!scene||ctx.currentTime<quietUntil)return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
    const sniff=cue==='sniff',t=ctx.currentTime+.012,reach=sniff?15:7.6;
    if(d>=reach||t<(sniff?lastSnort:lastMeal)+.72)return;
    const out=channel(.86*right(dx,dz)/hypot(d,1.3),outdoors);
-   const k=unit((reach-d)/(reach-2))*(1-.53*damp);
+   const k=unit((reach-d)/(reach-2))*(1-.53*damp)*(kind==='moose'?1.25:kind==='ibex'?.84:1);
    if(sniff){
      lastSnort=t;
      for(const offset of [0,.319]){
@@ -129,13 +129,20 @@ function fieldSound(layer){
      rustle(out,t+.066,.163,909,grass?2370:390,amp*.041,.038)
    }else if(!wood)rustle(out,t+.033,.089,1878,606,.058*amp,.007)
  }
- function wade(x,z,strength){
-   if(!active||menu||!scene||!land||ctx.currentTime<nextSplash)return;
+ function wade(x,z,strength,kind){
+   const slap=kind==='beaver'&&strength>.9,paddle=strength<=.2;
+   if(!active||menu||!scene||!land||(!slap&&ctx.currentTime<nextSplash))return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
    if(d>13||!strength)return;
    nextSplash=ctx.currentTime+random(.19,.34);
-   const t=ctx.currentTime+.01,amp=(.41+.79*strength)*(1-d/14)**1.5;
+   const t=ctx.currentTime+.01,amp=(paddle?.265:.41+.79*strength)*(1-d/14)**1.5;
    const out=channel(.84*right(dx,dz)/hypot(d,1.4),outdoors);
+   if(slap){
+     rustle(out,t,.155,782,126,.217*amp,.003);
+     rustle(out,t+.01,.213,2968,913,.107*amp,.007);
+     tone(out,t+.002,.117,178,61,.051*amp,'sine',.005);
+     rustle(out,t+.11,.47,1436,574,.061*amp,.081)
+   }
    const k=Math.floor(random(0,4)),rate=16000;
    if(!splashes[k]){
      const clip=splashes[k]=ctx.createBuffer(1,Math.ceil(.36*rate),rate);
@@ -328,9 +335,14 @@ function fieldSound(layer){
    const dy=Marsh.shore(x,y-21)-Marsh.shore(x,y+21);
    bankPan=.76*Math.tanh(right(dx,dy)/34);
    water=unit(1-max(0,d)/88)**1.4*(1-.77*falls);
-   const still=habitat==='lake'||habitat==='marsh';
-   fade(lake,still?water*(habitat==='marsh'?.46:.83):0,bankPan);
-   fade(current,still?0:water*.93,bankPan);
+   let still=habitat==='lake'||habitat==='marsh'?1:0;
+   if(water&&!still)for(const [cx,cy,a,b] of Terrain.basins){
+     if(Math.abs(x-cx)>a+96||Math.abs(y-cy)>b+96)continue;
+     const bank=(hypot((x-cx)/a,(y-cy)/b)-1)*min(a,b);
+     still=max(still,unit((88-bank)/60))
+   }
+   fade(lake,still*water*(habitat==='marsh'?.46:.51+.26*w.wind),bankPan);
+   fade(current,(1-still)*water*.93,bankPan);
    fade(wash,water**1.61*(.75+.19*w.wind)*(1-.54*damp),bankPan);
 
    // Trunks from the terrain generator are stable even when WebGL chunks
@@ -441,12 +453,14 @@ function fieldSound(layer){
    for(const bus of [...voices,perched]){bus.until=0;ease(bus.bus.gain,0,.056)}
    ease(song.bus.gain,0,.085);ease(owl.bus.gain,0,.085);perch=null
  }
- return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof}
+ const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil);
+ return {update,brush,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw}
 }
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
- s=patch(s,'  function landscape() {','  let surroundings;\n'+fieldSound.toString().replaceAll('\r\n','\n')+'\n  function landscape() {');
+ const sounds=[require('./animal-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
  s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`
@@ -459,9 +473,10 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(-.48, 430, .054, .205, lake.bus, .94);','breeze(-.48,370,.028,.151,lake.bus,.68);');
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
  s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
-   forage:(cue,x,z)=>surroundings?.forage(cue,x,z),frog:(x,z,k)=>surroundings?.frog(x,z,k),
+   forage:(cue,x,z,kind)=>surroundings?.forage(cue,x,z,kind),frog:(x,z,k)=>surroundings?.frog(x,z,k),
+   wild:(...args)=>surroundings?.wild(...args),paw:(...args)=>surroundings?.paw(...args),
    hoof:(x,z,speed,size,ground)=>surroundings?.hoof(x,z,speed,size,ground),
-   wade:(x,z,k)=>surroundings?.wade(x,z,k),drip:(x,z,w)=>surroundings?.drip(x,z,w),
+   wade:(x,z,k,kind)=>surroundings?.wade(x,z,k,kind),drip:(x,z,w)=>surroundings?.drip(x,z,w),
    crackle:k=>surroundings?.crackle(k),unlock,`);
  s=patch(s,'function setNight(darkness, warmth = 0) {',`function setNight(darkness,scene,yaw=0) {
     const warmth=active && scene?.hero ? surroundings.campfire(scene,yaw) : 0;`);

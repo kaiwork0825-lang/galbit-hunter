@@ -34,6 +34,7 @@ for(const [kind,voxel,length,stride] of [
  shape[kind]=[beast,poseBeast,voxel,h,r,length,stride];
 }
 const draft={crane:4.4,duck:7.25,swan:8.2,otter:10.5,beaver:13,croc:8.6};
+const muzzleLength={croc:24,wolf:15,buffalo:15,bear:13,lynx:10,leopard:10,tiger:10,otter:10};
 function depth(a){return a.state==='submerged'&&a.kind==='croc'?12.25:draft[a.kind]||0}
 
 // In chapter six the hidden animal is heard well before it can be hunted.
@@ -72,11 +73,12 @@ export function wildlife(view,scene){
  const circle=new T.CircleGeometry(1,14);
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
- const animals={update,sight,center,onSplash:null,onForage:null,onHoof:null};
+ const swimmers=view.uniforms.swimmers.value;
+ const animals={update,sight,center,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
- let frame=0,clock=0,near,far;
+ let frame=0,clock=0,near,far,firstSwim,lastSwim;
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
    const variant=kind+'/'+(coat||'');
@@ -101,35 +103,66 @@ export function wildlife(view,scene){
    shade.rotation.set(-PI/2,0,0,'YXZ');
    view.scene.add(rig,shade);
    const yaw=(a.face||1)*1.32;
-   return {kind,coat,rig,shade,feet,body,pose:pose(rig),h,r,k,length:length*size,stride,
+   const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
+   const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
+   return {kind,coat,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
    view.scene.remove(d.rig,d.shade);
  }
- function footfall(d,ds,dt,previous){
+ function splash(x,z,strength,kind){
+   const now=view.uniforms.clock.value;
+   let first=wakes[0];
+   for(const wave of wakes)if(wave.z<first.z)first=wave;
+   if(now-first.z<.53)return;
+   first.set(x,z,now,strength);
+   animals.onSplash?.(x,z,strength,kind)
+ }
+ function footfall(d,ds,dt,previous,jump){
    if(!dt||dt>.25||ds<.0001||ds>1.35)return;
    // Waders sweep their feet backwards after the first quarter-turn.
    // Swimmers trail the same rings from alternating paddles.
    const bird=d.feet[0]?.mesh.name==='Webbing',offset=bird?.32:0;
-   const beat=Math.floor(d.cycle*2+offset);
-   if(beat===Math.floor(previous*2+offset))return;
+   const frequency=jump?1:2;
+   const beat=Math.floor(d.cycle*frequency+offset);
+   if(beat===Math.floor(previous*frequency+offset))return;
    const foot=d.feet[(beat+(bird?1:0))%2];
    if(!foot)return;
    toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
    const {x,z}=toe;
    if(!wet(x,z)||height(x,z)>0||floorY(x,z)>0){
-     if(shape[d.kind][0]===stag)animals.onHoof?.(x,z,min(5,ds/dt),d.length);
+     if(shape[d.kind][0]===stag||d.kind==='buffalo')animals.onHoof?.(x,z,min(5,ds/dt),d.length);
+     else animals.onPaw?.(d.kind,x,z,min(5,ds/dt),d.length);
      return
    }
-   const now=view.uniforms.clock.value;
-   const strength=d.a.state==='submerged'?.27:min(1,.36+d.length*.32+.11*min(ds/dt,2));
-   let first=wakes[0];
-   for(const wave of wakes)if(wave.z<first.z)first=wave;
-   if(now-first.z<.53)return;
-   first.set(x,z,now,strength);
-   animals.onSplash?.(x,z,strength,d.kind)
+   const paddling=draft[d.kind]&&d.kind!=='crane';
+   const strength=paddling?.13+.055*min(ds/dt,1):min(1,.36+d.length*.32+.11*min(ds/dt,2));
+   splash(x,z,strength,d.kind)
+ }
+ function action(d,cue,range){
+   const {kind,mouth,tail}=d;
+   if(cue==='wing'||cue==='preen')muzzle.copy(d.at);
+   else if(cue==='slap'&&tail)muzzle.set(0,0,-17).applyMatrix4(tail.matrixWorld);
+   else if(mouth.name==='Skull')muzzle.set(0,-2,muzzleLength[kind]||11).applyMatrix4(mouth.matrixWorld);
+   else if(mouth.name==='Poll')muzzle.set(0,-2.5,14).applyMatrix4(mouth.matrixWorld);
+   else muzzle.setFromMatrixPosition(mouth.matrixWorld);
+   const {x,y,z}=muzzle,head=mouth.matrixWorld.elements;
+   const yaw=atan2(head[8],head[10]);
+   if(cue==='sniff'||cue==='pluck'){
+     if(range<(cue==='sniff'?17**2:100))animals.onForage?.(cue,x,y,z,yaw,kind);
+     return
+   }
+   if(cue==='dip'||cue==='slap'){
+     if(wet(x,z)&&height(x,z)<=0&&floorY(x,z)<=0){
+       splash(x,z,cue==='slap'?.98:kind==='croc'?.55:.23,kind);
+       return
+     }
+     if(cue==='slap')return;
+     cue='peck'
+   }
+   animals.onWild?.(cue,kind,x,z,d.length,y,yaw,d.alert>.45)
  }
  function show(a,dt,dead){
    const x=a.x/scale,z=a.y/scale,eye=view.eye.position;
@@ -156,7 +189,9 @@ export function wildlife(view,scene){
    const moving=charging||['walk','run','fly','stalk','flee'].includes(a.state)||
      a.state==='submerged'&&!!(a.vx||a.vy);
    const ds=hypot(x-d.x,z-d.z);
-   const behavior=a.state==='graze'&&a.activity==='drink'?'drink':a.state;
+   const stalking=a.activity==='stalk'&&(a.state==='walk'||a.state==='run');
+   const behavior=stalking?'stalk':a.state==='graze'&&a.activity==='drink'?'drink':
+     a.state==='idle'&&a.activity==='rest'?'rest':a.state;
    if(!dead){
      const growl=a.state==='snarl';
      if(growl||moving&&(a.vx||a.vy)){
@@ -166,7 +201,7 @@ export function wildlife(view,scene){
      }
      const listening=a.warning>0||a.state==='alert'||growl||charging;
      const turn=angle(atan2(eye.x-x,eye.z-z)-d.yaw);
-     d.turn=damp(d.turn,listening?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
+     d.turn=damp(d.turn,listening||stalking?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
      d.alert=damp(d.alert,listening||a.state==='run'?1:0,7,dt);
      const nibble=behavior==='drink'?.88+.12*sin(t*2.1):behavior==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
      d.graze=damp(d.graze,moving||listening?0:nibble,4,dt);
@@ -183,7 +218,8 @@ export function wildlife(view,scene){
    const dip=-d.depth*k+(afloat?.008*sin(3.8*t):0);
    const jump=a.kind==='rabbit'||a.kind==='snowhare'||a.kind==='squirrel';
    const bounce=abs(sin(d.cycle*PI*(jump?1:2)));
-   const hop=afloat?0:(jump?.122:.049)*bounce*d.walk*(1-fold);
+   // Reserve animals keep their feet planted and lift the spine instead.
+   const hop=afloat||anatomy[a.kind]&&!jump?0:(a.kind==='squirrel'?.064:jump?.122:.049)*bounce*d.walk*(1-fold);
    const y=ground+.013+hop+altitude/scale+dip*(1-drop)-h*k*.19*fold*(1-drop)+r*k*.94*drop;
    // Compensate for the rotation around the feet so the fallen chest
    // comes to rest at the original dressing location, including on banks.
@@ -203,12 +239,21 @@ export function wildlife(view,scene){
    shade.rotation.y=d.yaw;
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
    shade.visible=!inWater&&altitude<7;
-   if(dead||flight)return;
-   if((cue==='pluck'&&range<100)||(cue==='sniff'&&range<17**2)){
-     muzzle.set(0,-2.5,14).applyMatrix4(rig.getObjectByName('Poll').matrixWorld);
-     animals.onForage?.(cue,muzzle.x,muzzle.y,muzzle.z,d.yaw)
-   }
-   if(moving&&range<17**2&&(inWater||shape[a.kind][0]===stag))footfall(d,ds,dt,cycle);
+   if(dead)return;
+   if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
+   if(afloat&&a.kind!=='crane'&&ground<=0&&range<17**2){
+     if(d.trailX==null||ds>1.35||dt>.25){d.trailX=x;d.trailZ=z}
+     d.trailX=damp(d.trailX,x,1.45,dt);d.trailZ=damp(d.trailZ,z,1.45,dt);
+     const dx=d.trailX-x,dz=d.trailZ-z;
+     if(range<lastSwim&&dx*dx+dz*dz>.0016){
+       const first=range<firstSwim;
+       if(first){swimmers[1].copy(swimmers[0]);lastSwim=firstSwim;firstSwim=range}
+       else lastSwim=range;
+       swimmers[first?0:1].set(x,z,dx,dz)
+     }
+   }else d.trailX=null;
+   if(flight||a.state==='fly')return;
+   if(moving&&range<17**2)footfall(d,ds,dt,cycle,jump);
    // Only the two nearest moving animals bend the grass, even in a herd.
    if(range<far&&d.walk>.035){
      const closest=range<near;
@@ -220,6 +265,8 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
+   firstSwim=lastSwim=17**2;
+   for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;
    for(const a of scene.marks)if(a.alive)show(a,dt,false);
    for(const b of scene.bodies)show(b,dt,true);

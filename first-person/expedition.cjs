@@ -117,6 +117,14 @@ module.exports=(source,read)=>{
   if(file==='moontrail.js')s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer}');
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js')s=require('./environment-sound.cjs')(s,patch,edit);
+  if(file==='terrain.js'){
+    // Keep the two lists of lake basins from the map generator. Vegetation
+    // above the bank alone cannot tell a woodland pond from a fast stream.
+    s=patch(s,'  function ellipse(','  const basins=[];\n  function ellipse(');
+    for(const key of ['p','e'])s=patch(s,'])ellipse(bed,...'+key+');',
+      ']){basins.push('+key+');ellipse(bed,...'+key+')}');
+    s=patch(s,'window.Terrain={shore,','window.Terrain={basins,shore,')
+  }
   s=onFoot(file,s,patch,edit);
   if(file==='leatherui.js'){
     // Keep the hands visible between the timing dial and the status bar.
@@ -130,7 +138,13 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');
     s=patch(s,'herbSlot(x,y,s);','herbSlot(x,y,s);herbs.at(-1).flower=f;');
   }
-  if(file==='roaming.js')s=patch(s,'distance(a,b)/metre','distance(a,b)/8');
+  if(file==='roaming.js'){
+    s=patch(s,'distance(a,b)/metre','distance(a,b)/8');
+    // Nearby steps and wings now come from each posed rig. Preserve the
+    // distant tracking cues without doubling up on the old blanket bursts.
+    s=patch(s,"fx('alert',a.x)","MarshAudio.wild('stir',a.kind,a.x/8,a.y/8)");
+    s=patch(s,"fx(flying?'wings':'scatter',a.x)","MarshAudio.wild('flee',a.kind,a.x/8,a.y/8)");
+  }
   if(file==='journey.js'){
     // Keep fast travel and pitching a tent on the original schedule.
     s=patch(s,'if(t>=(r.sleep?5.36:2.6)){','if(t>=(r.sleep?5.36+(r.trip.destination?0:3):2.6)){');

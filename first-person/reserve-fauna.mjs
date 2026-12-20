@@ -229,13 +229,13 @@ export function beast(kind,id){
      thigh.b(-w,-j,-w-1,w,1-j,w,c[0],1);
    thigh.build();
    const t=max(2,w-1),paws=feline(kind)||kind==='wolf';
-   shin.b(-t,-a,-t,t,1,t,c[paws?2:1],1);
-   const paw=vox(foot,'Paw');
-   paw.b(-t,-a,-t,t,2-a,t+2,paws?c[4]:c[0],1);
+   shin.b(-t,1-a,-t,t,1,t,c[paws?2:1],1);
+   const paw=vox(foot,'Paw',0,1-a,0);
+   paw.b(-t,-1,-t,t,1,t+2,paws?c[4]:c[0],1);
    if(paws||kind==='bear'){
      // The right forepaw's missing outer toe matches the print in the notebook.
      for(let j=-t;j<t;j++)if(!(id==='halfear'&&s<0&&e>0&&j===-t))
-       paw.b(j,-a,t+1,j+1,1-a,t+3+(j===0||j===-1?1:0),c[0]);
+       paw.b(j,-1,t+1,j+1,0,t+3+(j===0||j===-1?1:0),c[0]);
    }
    if(croc)hip.scale.x=1.42;
    shin.build();paw.build();
@@ -243,40 +243,162 @@ export function beast(kind,id){
  return rig;
 }
 
+// Pulse shapes are in seconds rather than frames. Half a step before
+// touchdown the toes lift and come forward, then travel back on level ground.
+function pulse(t,at,r){
+ const x=max(0,1-abs(t-at)/r);
+ return x*x*(3-2*x)
+}
 export function poseBeast(rig){
  const kind=rig.name,get=n=>rig.getObjectByName(n),body=get('Spine'),head=get('Skull'),jaw=get('Jaw');
  const [h,,,,,y]=build[kind],croc=kind==='croc',cat=feline(kind),squirrel=kind==='squirrel';
+ const wolf=kind==='wolf',bear=kind==='bear',bull=kind==='buffalo',otter=kind==='otter',beaver=kind==='beaver';
+ const small=rodent(kind)||otter||kind==='raccoon',heavy=bear||bull;
+ const chewRate=squirrel?18:beaver?12:bull?6.6:8.7;
+ const meal=kind==='raccoon'||bear?'root':small||bull?'nibble':'snuffle';
  const ears=sides.map(s=>get('Ear'+s)),eyes=sides.map(s=>get('Eye'+s)),tail=[];
  for(let i=0;get('Switch'+i);i++)tail.push(get('Switch'+i));
  const limbs=sides.flatMap(s=>sides.map(e=>{
-   const hip=get('Hip'+s+'/'+e);
-   return {s,e,hip,foot:hip.getObjectByName('Foot')};
+   const hip=get('Hip'+s+'/'+e),foot=hip.getObjectByName('Foot');
+   return {s,e,hip,foot,paw:foot.getObjectByName('Paw'),knee:-foot.position.y};
  }));
- return (t,w,g,alert,look,cycle,lift,fold,flight,snarl,swim,rest)=>{
-   const step=TAU*cycle,breath=sin(t*2.62),twitch=max(0,sin(t*4.42))**22;
-   const crouch=.46*rest+.17*snarl,low=croc?.6:1;
-   body.rotation.set(.11*g+.024*w*cos(2*step),.036*w*sin(step),.012*breath);
-   body.position.y=h+.13*breath+.39*w*cos(2*step)-crouch*h;
-   head.position.y=y+2*alert-3*g-snarl*2;
-   head.rotation.set(.04+.52*g-.15*alert+.04*breath+.046*w*cos(2*step),.64*look,.024*breath,'YXZ');
-   jaw.rotation.x=.025+.023*breath+snarl*(.58+.083*sin(9*t))+.12*g*abs(sin(5.4*t));
+ let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
+ let lapping=0,prowl=0;
+ let mouth=-Infinity,startle=-Infinity,submerge=-Infinity;
+ return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state)=>{
+   const dt=t-last;last=t;
+   const drinking=state==='drink',dining=state==='graze'||drinking;
+   const calm=state==='rest'&&alert<.2,below=state==='submerged',stalking=cat&&state==='stalk';
+   const feedingNow=dining&&g>.77&&w<.16&&alert<.22;
+   const reset=!(dt>=0&&dt<=.3)||state==='dead'||fold;
+   let cue;
+   if(reset){
+     feeding=feedingNow;listening=alert>.5;pending=false;
+     mouth=startle=submerge=-Infinity;
+     water=swim;resting=calm?1:0;immersed=below;
+     lapping=drinking?1:0;prowl=stalking?1:0;
+   }else if(dt){
+     const follow=1-Math.exp(-9*dt);
+     water+=(swim-water)*follow;
+     lapping+=((drinking?1:0)-lapping)*follow;
+     prowl+=((stalking?1:0)-prowl)*follow;
+     resting+=((calm?1:0)-resting)*(1-Math.exp(-2.6*dt));
+     if(!dining||g<.52)feeding=false;
+     if(alert<.23)listening=false;
+     // Snarls, rushes and attacks already have cues in the pursuit system.
+     if(snarl>.07||state==='snarl'||state==='rush'||state==='attack'||state==='stalk'){
+       listening=true;pending=false
+     }else if(!listening&&alert>.52&&state!=='run'&&state!=='flee'){
+       startle=t;listening=true;
+       if(beaver&&swim)pending=true;
+       else if(!croc)cue=wolf?'bark':heavy?'grunt':'snuffle'
+     }else if(!feeding&&feedingNow){
+       feeding=true;mouth=t;
+       if(drinking||otter&&swim)cue='dip';
+       else if(!croc)cue=meal
+     }else if(croc&&swim&&below&&!immersed){
+       submerge=t;cue='dip'
+     }
+     immersed=below;
+     if(pending&&t-startle>=.208){
+       pending=false;
+       if(swim)cue='slap'
+     }
+   }
+   const eat=t-mouth,alarm=t-startle;
+   const step=TAU*cycle,land=1-water,live=1-fold,still=(1-w)*(1-alert)*(1-snarl)*live;
+   const breath=sin(t*(squirrel?4.2:heavy?1.92:croc?1.25:2.7)+.13*sin(t*1.29));
+   const sleepy=resting*still,watch=alert*(1-snarl),crouch=.46*rest+.17*snarl;
+   const bite=pulse(eat,.125,.125)*still,drink=lapping*g*land;
+   const stoop=(cat||wolf||squirrel)?drink:0;
+   const inhale=(pulse(alarm,.135,.135)+.57*pulse(alarm,.39,.12))*watch;
+   const pull=(meal==='snuffle'?pulse(eat,.27,.27):0)*still;
+   const sniff=inhale+pull;
+   const chewing=(1-.87*drink)*max(g*still,min(1,max(0,1.41-eat)*1.63)*still);
+   const chew=chewing*(.5-.5*cos(chewRate*(mouth===-Infinity?t:eat)+sin(3.6*t)*.38));
+   const root=meal==='root'&&!drinking?g*still:0;
+   const bob=sin(t*3.44)*water,roll=sin(step),pad=cos(2*step);
+   const paddle=w*water,onFoot=w*land;
+   // Float the snout above the surface while the hind feet drive the body.
+   // The crocodile brings the eyes, but not the entire head, above water.
+   const dive=otter?water*bite:croc?pulse(t-submerge,.31,.31):0;
+   const scan=still*(.16*sin(t*.81)+.08*sin(t*1.47))*(1-.8*sleepy);
+   const stalk=prowl*w;
+   const pitch=(squirrel?.065:croc?.052:.146)*g*land+.017*onFoot*pad+
+      (otter?.031:beaver?.012:.005)*paddle*sin(step)+.041*dive-.041*watch*land+
+      (squirrel?.168:.195)*stoop;
+   body.rotation.set(pitch,(croc?.113:.033)*onFoot*roll+
+     (croc?.12:otter?.074:.023)*paddle*roll,.009*breath+.025*onFoot*roll+.029*root*sin(t*6));
+   body.position.y=h+.14*breath+.25*onFoot*pad-crouch*h-.091*h*stalk+.21*bob-.46*dive-.138*h*stoop;
+   const nod=(croc?.13:small?.46:.63)*g*land+.058*root*sin(9*t)+.082*bite-.076*sniff;
+   head.position.y=y+watch*(small?1.16:1.87)-(small?1.65:2.72)*g*land-
+      1.9*snarl-1.42*sleepy*land-.87*stalk+.34*sniff+1.38*water*(croc?0:1)-
+      (kind==='lynx'?3.1:bear||cat||wolf||kind==='raccoon'?1.65:0)*drink;
+   head.rotation.set(.037+nod-.124*watch+.018*breath+.032*onFoot*pad+.1*sleepy*land+
+      (croc?.037:-.087)*water+.13*dive,
+      (croc?.35:.62)*look+scan+.18*root*sin(4.7*t)-body.rotation.y*.63,
+      .024*breath+.06*scan+.058*chew+.056*watch*sin(2.53*t),'YXZ');
+   const voice=(wolf?.34:heavy?.18:0)*pulse(alarm,.111,.111);
+   jaw.rotation.set(.018+.014*breath+voice+snarl*(.58+.083*sin(9*t))+
+      (croc?.025:bull?.19:.155)*chew+(wolf?.092:0)*w,.056*chew,0);
+   const clock=t+sin(.42*t)*.36;
+   const blink=max(pulse(clock%5.87,1.54,.124),pulse(clock%9.39,3.04,.087));
    for(let i=0;i<2;i++){
-     if(ears[i])ears[i].rotation.set(-.22-.42*twitch-.42*snarl,.14*sides[i],
-       -sides[i]*(kind==='buffalo'?1.66:.39-.25*alert+.07*breath));
-     eyes[i].scale.y=(1-.98*max(0,sin(t*1.66))**230)*(1-.97*fold)*(1-.53*rest);
+     const side=sides[i],flick=pulse(clock%(i?4.73:5.72),i?1.42:2.72,.16);
+     if(ears[i])ears[i].rotation.set(-.2-.47*flick-.57*snarl+.164*watch-.18*sleepy,
+       side*(.14+.21*flick)+look*.42+.12*sin(t*2.66+side),
+       -side*(bull?1.66:.39-.24*watch+.07*breath+.21*sleepy));
+     eyes[i].scale.y=(1-.98*blink)*(1-.97*fold)*(1-.53*rest)*
+       (1-sleepy*(.09+.71*pulse(clock%7.4,4.59,1.04)));
    }
+   // The beaver lifts the paddle, strikes once, and lets it trail again.
+   // In swimmers the bend travels down the tail as a delayed lateral wave.
+   const slap=beaver?water*(.63*pulse(alarm,.117,.117)-.35*pulse(alarm,.234,.091)):0;
+   const flick=pulse(clock%5.43,2.13,.48);
    for(let i=0;i<tail.length;i++){
-     const pitch=kind==='buffalo'?(i?0:-1.39):squirrel?.071*breath:
-       croc?0:i===0?-.52+.34*alert:cat&&i>=3?.36:.072;
-     tail[i].rotation.set(pitch+.042*sin(2.4*t-i*.53),.15*sin(t*1.7-i*.72)+
-       (croc?.28:.14)*w*sin(step-i*.71)+.12*look,.026*breath);
+     const delayed=t-i*.143,stroke=step-i*.72;
+     let pitch=i?cat&&i>=3?.31:.089:-.49+.27*watch;
+     let yaw=.102*sin(1.73*delayed)+.133*w*sin(stroke)+.084*look;
+     if(bull){
+       pitch=i?0:-1.41+.21*flick;
+       yaw+=flick*sin(9*t-.61*i)*.39
+     }else if(squirrel){
+       pitch=.127*breath+.14*flick-.23*watch+.16*w*sin(step);
+       yaw*=1.47
+     }else if(croc||otter||beaver){
+       pitch=(croc?0:i?.06:-.37)*land+slap+(otter?.092:.022)*paddle*sin(stroke+.8);
+       yaw+=water*(croc?.245:otter?.186:.091)*w*sin(stroke)
+     }else if(cat){
+       yaw+=.206*flick*sin(6*t-.44*i)+.08*snarl*sin(7*t-.39*i);
+       if(kind==='lynx')pitch+=i?.24:.47
+     }
+     tail[i].rotation.set(pitch+.026*sin(delayed*2.4),yaw,.022*breath);
    }
-   for(const {s,e,hip,foot} of limbs){
-     const phase=step+(squirrel?1.54*e+s*.11:e*s*PI*.5);
-     const swing=sin(phase)*w,knee=max(0,cos(phase))*w;
-     hip.position.y=body.position.y;
-     hip.rotation.set(low*.49*swing+e*(.12+.72*fold+crouch*1.52),0,s*(croc?.72:.09*swim+.056));
-     foot.rotation.x=-e*(.22+.54*knee+1.15*fold+crouch*2.46);
+   // Opposite paws lead half a stride apart. Advance the hind foot before
+   // its forefoot leaves the ground. Squirrels instead land in pairs.
+   for(const {s,e,hip,foot,paw,knee} of limbs){
+     const rear=e<0;
+     const q=(cycle+(squirrel?(rear?.75:0):(s>0?.5:0)+(rear?.19:0)))%1;
+     const u=max(0,(q-.58)/.42),rise=sin(PI*u)*onFoot;
+     const drive=(q<.58?q/.58-.5:.5-u*u*(3-2*u))*onFoot;
+     // Squirrels tuck food between the forepaws. Drinking instead puts
+     // their weight on the wrists, as it does for the long-legged cats.
+     const hold=squirrel&&!rear?(1-lapping)*g*still:0;
+     const bow=rear?0:.67*stoop;
+     const bend=(.12+.33*rise+.72*fold+crouch*1.52+.23*stalk+bow)*e;
+     const kick=sin(q*TAU)*paddle;
+     const roll=s*(croc?.6:water*.26+.056-.24*hold);
+     const a=(croc?.54:small?1.11:.92)*drive+bend+kick*(rear?.77:.49)+water*(croc?.83:.25)-1.04*hold;
+     const b=-e*(.22+.76*rise+1.15*fold+crouch*2.46+.45*stalk+2*bow)-kick*.5-.96*hold;
+     hip.rotation.set(a,0,roll,'ZXY');
+     foot.rotation.x=b;
+     const anchor=land*(1-fold)*(1-rest)*(1-hold);
+     // Rotate at the ankle, not the knee. Keep the pad level during
+     // support, then curl the toes briefly as the paw clears the ground.
+     paw.rotation.x=anchor*(-a-b+.27*rise*sin(TAU*u));
+     const reach=(cos(a)*knee+cos(a+b)*(h-knee-1)+1)*cos(roll);
+     hip.position.y=anchor*(reach+rise*h*.213)+(1-anchor)*body.position.y;
    }
+   return cue
  };
 }

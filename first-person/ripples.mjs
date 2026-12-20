@@ -8,6 +8,7 @@ export function ripples(uniforms){
  // shallows must never interrupt a scoop or a boot's spreading wave.
  const impulses=Array.from({length:8},()=>new T.Vector4(0,0,-100,1));
  uniforms.impulses={value:impulses};
+ uniforms.swimmers={value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]};
  uniforms.rainfall={value:0};
  const swim=shoals(uniforms);
  // Match the centres of the half-metre terrain cells. Reuse the overlapping
@@ -45,6 +46,7 @@ export const waterSurface=`
  uniform vec2 bedCenter;
  uniform mat4 toMirror;
  uniform vec4 impulses[8];
+ uniform vec4 swimmers[2];
  uniform float rainfall;
  ${streamBed}
 
@@ -86,6 +88,25 @@ export const waterSurface=`
    return rings(p-hit,age,1.27,1.)*smoothstep(.2,.53,clear);
  }
 
+ // Bow waves spread sideways along the path the animal took through
+ // the water. Their length fades smoothly when the paddling stops.
+ vec3 bowWave(vec2 p,vec4 path,float detail){
+   float speed=length(path.zw);
+   if(speed<.04)return vec3(0.);
+   vec2 behind=path.zw/speed,across=vec2(behind.y,-behind.x);
+   vec2 q=p-path.xy;
+   float aft=dot(q,behind)+.247,side=dot(q,across);
+   float run=.49+min(2.1,1.95*speed);
+   if(aft<=0.||aft>=run||abs(side)>.93)return vec3(0.);
+   float widen=.315*aft+.115*smoothstep(0.,.24,aft);
+   float width=.047+.023*aft+.04*(1.-detail);
+   float x=(abs(side)-widen)/width;
+   float crest=1.-smoothstep(0.,1.,abs(x));
+   crest-=.53*(1.-smoothstep(0.,1.15,abs(x+1.25)));
+   crest+=.35*(1.-smoothstep(0.,1.2,abs(x+3.)));
+   crest*=smoothstep(.04,.43,speed)*smoothstep(.0,.21,aft)*(1.-smoothstep(.22,1.,aft/run));
+   return vec3(across*sign(side)-behind*.31,1.)*crest*.89;
+ }
  void main(){
    vec3 d=world-cameraPosition;float range=length(d);
    vec3 ray=d/range;vec2 a=world.xz;
@@ -127,6 +148,7 @@ export const waterSurface=`
        vec3 rim=rings(delta,age,1.61*reach,width);
        swell+=rim*wave.w/width;
      }
+     for(int i=0;i<2;i++)swell+=bowWave(p,swimmers[i],detail);
      swell+=fish(p)*.78*(1.-rainfall);
      swell.z*=.31+.24*w2+.23*abs(r);
      if(rainfall>.015){
