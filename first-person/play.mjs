@@ -1,3 +1,4 @@
+import {reports} from './reports.mjs';
 import {collection} from './collection.mjs';
 import {homecoming} from './afterword.mjs';
 import {fireside} from './fireside.mjs';
@@ -32,6 +33,7 @@ function run(){
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
+ c.reports=reports(c);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);

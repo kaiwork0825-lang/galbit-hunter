@@ -117,7 +117,12 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js')s=simulation(s);
-  if(file==='requests.js')s=patch(s,'window.Requests={ongoing,','window.Requests={watchSeconds,ongoing,');
+  if(file==='requests.js'){
+    s=patch(s,'window.Requests={ongoing,','window.Requests={watchSeconds,ongoing,');
+    // The existing history keeps its ID, weather, day, first site and home.
+    // Compact evidence belongs to this report only, never to a live target.
+    s=patch(s,'c.log.unshift({id:q.id,day:', 'c.log.unshift({id:q.id,survey:s.reports?.remember(q,a),day:')
+  }
   // The field overlay uses the original sprite and ink tables. The 2D
   // menus keep their own context, hit regions and event handling.
   if(file==='hud.js')s=patch(s,'  window.MarshUI=','  window.FieldInk={icons,ink};\n  window.MarshUI=');
@@ -251,6 +256,14 @@ module.exports=(source,read)=>{
     s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
   }
   if(file==='fieldbook.js'){
+    s=patch(s,"if(Requests.complete(s,q)){b.notice='이미 보상을 받은 의뢰입니다.';return}","if(Requests.complete(s,q)){s.reports.show(q);return}");
+    s=patch(s,"const label=done?'보상 수령 완료':", "const label=done?'현장 기록 펼치기':");
+    s=patch(s,"()=>go(q),true,done||!Requests.available(s,q)&&!locked);","()=>go(q),true,!done&&!Requests.available(s,q)&&!locked);");
+    s=patch(s,'        button(520,425,338,42,q.legend',`        button(520,425,146,42,(s.pointer.touch?'':'F  ')+'현장 기록',()=>s.reports.show(q));
+        button(673,425,185,42,q.legend`);
+    s=patch(s,'      parchment(g,rect,cut);','      parchment(g,rect,cut);\n      if(s.reports?.render(g,brush))return;');
+    s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.reports?.key(code)){hits=[];mouse={};trigger=null;return}\n      if(code==="KeyF"&&b.receipt&&!b.tab){s.reports.show(b.receipt);return}');
+    s=patch(s,'      b.opened=false;b.contact=null;', '      if(s.reports?.active)s.reports.hide();\n      b.opened=false;b.contact=null;');
     s=patch(s,'    function keyDown(code,reverse=false){',`    function keyDown(code,reverse=false){
       if(s.collection?.key(code)){hits=[];mouse={};trigger=null;return}`);
     s=patch(s,'      parchment(g,rect,cut);',`      if(s.collection?.render(g,brush))return;

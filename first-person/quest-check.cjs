@@ -156,6 +156,12 @@ module.exports=async function(page){
    if(!q.key)assert(Gear.rank(s,'glass')===1,'binoculars');
    if(q.type==='pelt'||q.legend)assert(c.vouchers===vouchers+1,'voucher '+q.id);
    key('KeyN');
+   const row=c.log[0];
+   assert(row.id===q.id&&row.survey.signs.length===ticket.sites.length&&
+     row.survey.signs.every((p,i)=>p.type===ticket.sites[i].type&&p.x===ticket.sites[i].x&&p.y===ticket.sites[i].y),
+     'original field positions '+q.id);
+   assert(/^\d\d:\d\d$/.test(row.survey.clock),'delivery time');
+   if(q.type==='pelt')assert(row.survey.grade===Pelts.grade(ticket.hide.damage),'saved grade');
    if(q.legend){
     assert(c.permit===Math.min(7,q.zone+1)&&(!next||Requests.available(s,next))&&
       c.cleared.length===q.key+1&&c.log.length===q.key+1,'legend unlock '+q.id);
@@ -167,6 +173,26 @@ module.exports=async function(page){
   }
   const totalGold=s.wallet.gold-base,totalClues=clues;
   assert(totalGold===13608&&totalClues===208,'all contract totals');
+  // Draw every handed-in run from the history. Reading a report must
+  // not regenerate a trail, change story time or issue a second payment.
+  const recorded=JSON.stringify(c.log),openedAt=s.now;
+  s.book.open();s.book.zone=7;s.book.row=9;use();
+  for(let i=0;i<80;i++){
+    const q=jobs[79-i];
+    assert(s.reports.active&&s.reports.card===q,'report for '+q.id);
+    const signs=c.log[i].survey.signs;
+    core.render();
+    for(let j=1;j<signs.length;j++){
+      key('ArrowDown');core.render();
+      assert(s.reports.selection===j,'clue selected '+q.name)
+    }
+    key('ArrowRight')
+  }
+  assert(s.reports.card===jobs[79],'wrap through reports');
+  key('Escape');
+  assert(!s.reports.active&&s.book.opened&&!s.paused,'back to book');
+  key('Escape');
+  assert(!s.book.opened&&!s.paused&&JSON.stringify(c.log)===recorded&&s.now===openedAt&&s.wallet.gold-base===totalGold,'review is read only');
   const daily=[];
   for(const [i,name] of ['별등이','은갈기','달꼬리'].entries()){
    const q=s.quest,a=s.roaming.animal(q.targetId),gold=s.wallet.gold;
@@ -188,7 +214,7 @@ module.exports=async function(page){
   }
   const saved=Expedition.read();
   assert(saved?.frontier.settled&&saved.frontier.cleared.length===jobs.length&&saved.frontier.permit===7&&saved.done,'final save');
-  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,totalClues,totalGold,daily,dailyClues:clues-totalClues};
+  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
  });
  console.log('황금 습지 1장 · 전 지역 의뢰',report);
  return report;
