@@ -180,10 +180,20 @@ function reptile(head,id,[deep,dark,fur,light,cream]){
  const jaw=group(head,'Jaw',0,-2,2),mouth=vox(jaw,'Chin');
  mouth.b(-6,-3,-2,6,1,13,cream,2).b(-5,-3,10,5,1,23,cream,2)
    .b(-4,0,-2,4,1,21,'854840',1);
+ // Show a tapered tongue and a shadowed upper palate only in a gape.
+ f.b(-4,-2,5,4,-1,19,'583533',1).b(-3,-2,18,3,-1,23,'704239');
+ mouth.b(-3,0,3,3,2,15,'aa6860',1).b(-3,0,14,3,1,19,'93504a');
  for(const s of sides){
+   const tooth=s>0?2:-3;
+   f.b(tooth,-3,23,tooth+1,0,24,'f5e4b1');
+   mouth.b(tooth,0,21,tooth+1,2,22,'f5e4b1');
    const x=s*4;
    f.b(x-2,3,2,x+2,7,8,dark,1).b(x-2,6,3,x+2,8,7,light,1)
     .b(x-1,4,6,x+1,7,9,deep).at(s>0?2:-3,3,22,deep);
+   // A pair of raised nostrils at the end of the muzzle. These and
+   // the brow ridges can clear the water with the jaws still submerged.
+   const u=s>0?1:-4;
+   f.b(u,3,20,u+3,5,24,fur,1).b(u+1,4,21,u+2,6,23,deep);
    const eye=group(head,'Eye'+s,x,5.61,8.7);
    eye.rotation.y=s*.47;
    vox(eye,'Iris',0,0,0,.5).b(-3,-2,-1,3,2,2,id==='legend1'?'ffd521':'eeb347')
@@ -283,11 +293,11 @@ export function poseBeast(rig){
    return {s,e,hip,foot,paw:foot.getObjectByName('Paw'),knee:-foot.position.y};
  }));
  let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
- let lapping=0,prowl=0;
+ let lapping=0,prowl=0,low=0;
  const fry=otter&&get('Silver fry');
  let mouth=-Infinity,startle=-Infinity,submerge=-Infinity,catchAt=-Infinity,wait=1.75;
 
- return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state)=>{
+ return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state,pursuit)=>{
    const dt=t-last;last=t;
    const drinking=state==='drink',dining=state==='graze'||drinking;
    const calm=state==='rest'&&alert<.2,below=state==='submerged',stalking=cat&&state==='stalk';
@@ -297,11 +307,12 @@ export function poseBeast(rig){
    if(reset){
      feeding=feedingNow;listening=alert>.5;pending=false;
      mouth=startle=submerge=-Infinity;
-     water=swim;resting=calm?1:0;immersed=below;
+     water=swim;resting=calm?1:0;immersed=below;low=below&&swim?1:0;
      lapping=drinking?1:0;prowl=stalking?1:0;
    }else if(dt){
      const follow=1-Math.exp(-9*dt);
      water+=(swim-water)*follow;
+     low+=((below&&swim?1:0)-low)*follow;
      lapping+=((drinking?1:0)-lapping)*follow;
      prowl+=((stalking?1:0)-prowl)*follow;
      resting+=((calm?1:0)-resting)*(1-Math.exp(-2.6*dt));
@@ -387,8 +398,30 @@ export function poseBeast(rig){
       (croc?.35:.62)*look+scan+.18*root*sin(4.7*t)-body.rotation.y*.63,
       .024*breath+.06*scan+.058*chew+.056*watch*sin(2.53*t),'YXZ');
    const voice=(wolf?.34:heavy?.18:0)*pulse(alarm,.111,.111);
+   if(croc){
+     // Lift the nose on a nearly horizontal neck. The submerged back
+     // stays level while tail strokes pass through the shallow wake.
+     body.rotation.x-=(.053+.004*breath)*low;
+     head.rotation.x-=.084*low;
+     head.position.y+=(1.04+.1*breath)*low;
+     head.rotation.y-=body.rotation.y*.32*low;
+     if(snarl>.01){
+       const ready=pursuit?.stage==='warn';
+       const brace=ready?pulse(pursuit.t,.51,.68):0;
+       // The upper jaw rises in a slow arc during the warning. Let the
+       // body surge underneath it, then bring both jaws down at contact.
+       head.rotation.x-=(.334+.113*brace)*snarl;
+       body.rotation.x-=(.039+.029*brace)*snarl;
+       head.position.y+=(3.47+1.13*brace)*snarl;
+       head.rotation.y*=1-.76*snarl;
+     }
+   }
    jaw.rotation.set(.018+.014*breath+voice+.225*chewFish+.098*liftCatch+snarl*(.58+.083*sin(9*t))+
       (croc?.025:bull?.19:.155)*chew+(wolf?.092:0)*w,.056*chew,0);
+   if(croc){
+     jaw.rotation.x+=.141*snarl;
+     if(pursuit?.stage==='recover')head.rotation.x+=pulse(1.76-pursuit.t,.11,.11)*.19
+   }
    const clock=t+sin(.42*t)*.36;
    const blink=max(pulse(clock%5.87,1.54,.124),pulse(clock%9.39,3.04,.087));
    for(let i=0;i<2;i++){

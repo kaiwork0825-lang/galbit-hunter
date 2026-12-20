@@ -1,3 +1,4 @@
+import {danger} from './safety.mjs';
 import {survey} from './bearings.mjs';
 import {frontPage} from './title-screen.mjs';
 import {renderer} from './render.mjs';
@@ -62,7 +63,7 @@ function run(){
   }else if(vista.wide&&ui.playing){
    vista.overlay(p,ui)
   }else{
-   overlay(p,v,game,ui);panels(p,v,game,ui)
+   overlay(p,v,game,ui);danger(p,c,s,ui);panels(p,v,game,ui)
   }
   ui.dirty=false
  }

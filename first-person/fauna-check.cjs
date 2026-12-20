@@ -95,9 +95,13 @@ module.exports=async function faunaCheck(ev){
          const wake=v.uniforms.swimmers.value[0];
          act('walk',24,{},.26);
          if(kind==='crane')check(!wake.z&&!wake.w,'wader leaves a swimming wake');
-         else check(wake.z<-.15&&Math.abs(wake.w)<.001,'wake must trail the swimmer');
+         else if(kind==='croc'){
+           const bow=v.uniforms.riverLanes.value[0];
+           check(bow.w>.12&&Math.sin(bow.z)>.91&&bow.x>a.x/8,'wake must follow the advancing snout');
+           check(!wake.z&&!wake.w,'no second wake from the tail');
+         }else check(wake.z<-.15&&Math.abs(wake.w)<.001,'wake must trail the swimmer');
          act('idle',54);
-         check(!wake.z&&!wake.w,'wake remains after stopping')
+         check(!wake.z&&!wake.w&&v.uniforms.riverLanes.value.every(p=>p.w===0),'wake remains after stopping')
        }
        c.marks.length=0;c.bodies[0]=a;a.alive=false;
        act('walk',12,{fall:1,vx:1});

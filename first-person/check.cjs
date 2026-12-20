@@ -10,7 +10,8 @@ async function main(){
  const files=fs.mkdtempSync(path.join(os.tmpdir(),'galbit-first-'));
  const file=path.join(files,'check.html');
  const optics=process.argv.includes('--optics');
- const reserves=optics||process.argv.includes('--reserves');
+ const river=process.argv.includes('--river');
+ const reserves=river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
@@ -49,6 +50,14 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(river){
+    for(const mode of ['avoid','aid']){
+      if(mode==='avoid')await require('./river-check.cjs')({page,ev,key,step},mode);
+      else await require('./river-check.cjs')(await open(),mode);
+      if(mode==='avoid')await page.close()
+    }
+    assert.deepEqual(errors,[]);return
+  }
   if(optics){
     await require('./optics-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return

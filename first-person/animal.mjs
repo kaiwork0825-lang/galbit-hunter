@@ -1,3 +1,4 @@
+import {riverHunt} from './river-hunt.mjs';
 import {T,V,vox,group} from '../art/hunter/voxel.mjs';
 import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,height,floorY,wet,obstacleBetween} from './land.mjs';
 import {stag,poseStag} from './stag.mjs';
@@ -35,7 +36,7 @@ for(const [kind,voxel,length,stride] of [
 }
 const draft={crane:4.4,duck:7.25,swan:8.2,otter:10.5,beaver:13,croc:8.6};
 const muzzleLength={croc:24,wolf:15,buffalo:15,bear:13,lynx:10,leopard:10,tiger:10,otter:10};
-function depth(a){return a.state==='submerged'&&a.kind==='croc'?12.25:draft[a.kind]||0}
+function depth(a){return a.state==='submerged'&&a.kind==='croc'?14.95:draft[a.kind]||0}
 
 // In chapter six the hidden animal is heard well before it can be hunted.
 // This brief reflection in the undergrowth never participates in ray tests.
@@ -74,6 +75,7 @@ export function wildlife(view,scene){
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
+ const river=riverHunt(view,splash);
  const animals={update,sight,center,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
@@ -205,7 +207,10 @@ export function wildlife(view,scene){
    if(!dead){
      const growl=a.state==='snarl';
      if(growl||moving&&(a.vx||a.vy)){
-       const dir=growl?atan2(scene.hero.x-a.x,scene.hero.y-a.y):atan2(a.vx,a.vy);
+       // The source attack has a fixed bearing after its warning starts.
+       // Keep the shoulders committed to that line if the hunter sidesteps.
+       const fixed=a.kind==='croc'&&a.pursuit&&['warn','rush','recover'].includes(a.pursuit.stage);
+       const dir=fixed?atan2(a.pursuit.dx,a.pursuit.dy):growl?atan2(scene.hero.x-a.x,scene.hero.y-a.y):atan2(a.vx,a.vy);
        const rate=dt*(growl||charging?9:6.5);
        d.yaw+=clamp(angle(dir-d.yaw),-rate,rate);
      }
@@ -216,7 +221,8 @@ export function wildlife(view,scene){
      const nibble=behavior==='drink'?.88+.12*sin(t*2.1):behavior==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
      d.graze=damp(d.graze,moving||listening?0:nibble,4,dt);
      d.walk=damp(d.walk,moving?1:0,11,dt);
-     d.snarl=damp(d.snarl,growl||charging?1:0,9,dt);
+     const snap=a.kind==='croc'&&a.pursuit?.stage==='recover';
+     d.snarl=damp(d.snarl,snap?0:growl||charging?1:0,snap?28:9,dt);
      d.rest=damp(d.rest,a.state==='rest'?1:0,3,dt);
      d.cycle+=min(ds/d.stride,dt*(a.state==='run'||charging?3.8:2.5));
    }
@@ -243,7 +249,7 @@ export function wildlife(view,scene){
    }
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior);
+     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior,a.pursuit);
    rig.updateMatrixWorld(true);
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
    if(!dead){
@@ -256,15 +262,26 @@ export function wildlife(view,scene){
    shade.visible=!inWater&&altitude<7;
    if(dead)return;
    if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
+   if(a.kind==='croc'){
+     const stage=a.pursuit?.stage;
+     if(dt>0&&dt<.26&&range<22**2&&d.strike==='rush'&&stage==='recover'){
+       muzzle.set(0,0,20).applyMatrix4(d.mouth.matrixWorld);
+       MarshAudio.grove?.('jawClap',muzzle.x,muzzle.z,.9)
+     }
+     d.strike=stage
+   }
    if(afloat&&a.kind!=='crane'&&ground<=0&&range<17**2){
-     if(d.trailX==null||ds>1.35||dt>.25){d.trailX=x;d.trailZ=z}
-     d.trailX=damp(d.trailX,x,1.45,dt);d.trailZ=damp(d.trailZ,z,1.45,dt);
-     const dx=d.trailX-x,dz=d.trailZ-z;
-     if(range<lastSwim&&dx*dx+dz*dz>.0016){
-       const first=range<firstSwim;
-       if(first){swimmers[1].copy(swimmers[0]);lastSwim=firstSwim;firstSwim=range}
-       else lastSwim=range;
-       swimmers[first?0:1].set(x,z,dx,dz)
+     if(a.kind==='croc')river.trace(d,range,ds,dt);
+     else{
+       if(d.trailX==null||ds>1.35||dt>.25){d.trailX=x;d.trailZ=z}
+       d.trailX=damp(d.trailX,x,1.45,dt);d.trailZ=damp(d.trailZ,z,1.45,dt);
+       const dx=d.trailX-x,dz=d.trailZ-z;
+       if(range<lastSwim&&dx*dx+dz*dz>.0016){
+         const first=range<firstSwim;
+         if(first){swimmers[1].copy(swimmers[0]);lastSwim=firstSwim;firstSwim=range}
+         else lastSwim=range;
+         swimmers[first?0:1].set(x,z,dx,dz)
+       }
      }
    }else d.trailX=null;
    if(flight||a.state==='fly')return;
@@ -280,6 +297,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
+   river.begin();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

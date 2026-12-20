@@ -1,3 +1,4 @@
+import {wounded,aid} from './safety.mjs';
 import {horizon} from './sky-ribbon.mjs';
 import {PI,min,max,round,floor,clamp,atan2,angle,abs} from './land.mjs';
 import {skyState} from './ephemeris.mjs';
@@ -60,14 +61,17 @@ export function compass(p,s,c,goal,small){
 }
 
 export function assignment(p,c,s,goal,d,mode,mobile){
- const {text,rect,key}=p,x=16,y=16,w=mobile?232:251;
+ const {g,text,rect,key}=p,x=16,y=16;
+ const m=d==null?'':round(d)+' m';
+ const line2=m?goal.line.replace(/\s*\d+\s*m$/,'').trimEnd()||goal.line:goal.line;
+ g.font='400 13px Galmuri,monospace';
+ const w=g.measureText(line2).width>(mobile?159:178)?mobile?290:306:mobile?232:251;
  const type=c.tutorial?'':mode==='market'?'B':mode==='story'?'L':mode==='job'?'N':c.fieldDone?'B':'Q';
  strip(p,x,y,w,52);
  text(goal.title,x+11,y+15,15,gold,'left',false,1,w-(type?51:22));
  if(!mobile&&type)key(type,x+w-19,y+15,17);
- const m=d==null?'':round(d)+' m';
  if(m)text(m,x+w-11,y+37,13,ivory,'right',false,1);
- text(goal.line,x+11,y+37,13,pale,'left',false,1,w-23-(m?m.length*7+9:0));
+ text(line2,x+11,y+37,13,pale,'left',false,1,w-23-(m?m.length*7+9:0));
  if(c.tutorial||c.frontier.settled||!mode)return;
  const q=c.quest,done=c.fieldDone;
  const line=done?'사냥 정산':q.name+'  '+Quests.status(q);
@@ -98,11 +102,11 @@ function gauge(p,x,y,w,f,tint){
 // camp provisions in the opposite corner. Leave open ground around the sight.
 export function vitals(p,c,s,mobile,brief){
  const {text,rect,bevel,g}=p,m=c.meals,hp=c.frontier.health;
- const hurt=hp<100||c.warmth<.955||c.threat?.alive;
+ const wound=wounded(c),hurt=wound||hp<100||c.warmth<.955||c.threat?.alive;
  const x=16,w=mobile?195:222;
  const available=m.available&&!c.tutorial?.result&&(!brief||s.meal||m.fullness<=25||m.hydration<=25);
  const full=!brief&&!mobile&&available&&!s.track&&!s.crouch&&!s.meal;
- const height=(available?38:0)+(full?28:0)+(hurt?31:0);
+ const height=(available?38:0)+(full?28:0)+(hurt?31:0)+(wound?30:0);
  const y=mobile?98:524-height;
  if(height){
    strip(p,x,y,w,height,hurt&&hp<40);
@@ -129,7 +133,8 @@ export function vitals(p,c,s,mobile,brief){
      }
    }
    if(hurt){
-     const yy=y+height-29;
+     const yy=y+height-29-(wound?30:0);
+     if(wound)aid(p,c,x,y+height-30,w,mobile);
      sprite(p,'heart',x+17,yy+13,1);
      text('체력 '+round(hp),x+31,yy+12,12,hp<42?red:pale);
      sprite(p,'flame',x+half+17,yy+13,1);

@@ -1,3 +1,4 @@
+import {wounded} from './safety.mjs';
 import {tau} from './land.mjs';
 import {gold,paper,red} from './paint.mjs';
 import {menu} from './pause-book.mjs';
@@ -20,6 +21,10 @@ function fingers(p,v,game,ui){
    zone('KeyN',769,47,'의뢰',false,26);zone('KeyL',697,47,'이야기',false,29);
    zone('KeyJ',905,344,'야영',false,28);
    const lesson=game.c.tutorial,meals=game.c.meals;
+   if(wounded(game.c)&&!meals.action&&meals.available&&!ui.hide){
+     const food=!ui.simple||s.track||s.meal||meals.fullness<=25||meals.hydration<=25;
+     ui.buttons.push({id:'KeyV',x:12,y:126+(food?38:0),w:205,h:39})
+   }
    if(lesson?.pelt&&!meals.action){
      if(!lesson.roasted)zone('KeyG',812,221,'굽기');
      else if(!lesson.ate)zone('KeyI',812,221,'배낭');

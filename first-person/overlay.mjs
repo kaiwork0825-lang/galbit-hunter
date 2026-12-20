@@ -100,8 +100,7 @@ export function overlay(p,v,game,ui){
   if(!s.stowed&&s.down<.9&&(!brief||s.ammo<5||s.reload))rounds(p,s,832,489)
  }
  vitals(p,c,s,mobile,brief);
- if(c.threat?.alive)message('위험  ·  '+(c.threat.meta?.name||'맹수')+' 접근 중',113,red);
- if(s.meal)return;
+ if(s.meal||c.meals.action?.type==='bandage')return;
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
  const prog=c.reading?.progress||t.search?.progress;
  if(prog>0&&prog<1)bar(425,322,110,prog,gold);
@@ -125,6 +124,25 @@ export function overlay(p,v,game,ui){
  }else if(!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 
+// Compact field directions. The full original instructions and dialogue
+// remain on the map and in the story notebook.
+const errand={
+ reed:'갈대 나루에서 수진 만나기',meal:'보리에게 고기 전달 또는 노 손질',
+ pages:'묵은 불자리와 찢어진 천막 찾기',first:'붉은 발자국과 수첩 대조하기',
+ boat:'어촌의 복만에게 길 묻기',bank:'강기슭의 사슴 조사하기',
+ reedbed:'건너편에 꺾인 갈대 찾기',burr:'북서쪽 가시덤불에서 털 채취',
+ mill:'재인에게 주운 털 보여 주기',pack:'늑대 발자국과 발톱 살피기',
+ den:'늑대 굴 주변의 흔적 조사',name:'한솔에게 발자국 그림 보여 주기',
+ ledge:'은경에게 망볼 곳 묻기',water:'폭포 아래의 젖은 깃털 조사',
+ watch:'폭포 앞 깃대에서 망보기',lake:'유림에게 목격담 듣기',
+ north:'북서쪽 관찰막에서 귀와 어깨 보기',south:'동쪽 관찰막에서 오른발 보기',
+ compare:'유림과 반달귀 가려내기',hut:'백준에게 산막 열쇠 받기',
+ drift:'북쪽 눈밭에서 우회한 자국 찾기',cabin:'산막에 남은 물건 다섯 가지 조사',
+ ridge:'가을에게 산막 지도 보여 주기',post:'경계목에 손수건 묶기',
+ charcoal:'발소리를 들으며 숯가마로 걷기',echo:'되돌아가 장화 위 발자국 찾기',
+ marsh:'미루에게 반달귀의 길 묻기',lair:'활동지 세 곳 조사하기',
+ hunt:'바람과 발자국 읽기',farewell:'반달귀 곁에서 수첩 펼치기'
+};
 function objective(c,story,job,ticket){
  const t=c.tale,q=c.quest;
  if(c.tutorial){
@@ -135,7 +153,7 @@ function objective(c,story,job,ticket){
  if(story){
   const n=t.current,point=t.lead();
   return {title:(t.q.chapter+1)+'장  ·  '+n.name,point,label:point?.name||n.name,
-   line:t.cat?.detail()||({reed:'갈대 나루에서 수진 만나기',meal:'보리에게 고기 전달 또는 노 손질',pages:'묵은 불자리와 찢어진 천막 찾기',first:'붉은 발자국과 수첩 대조하기'})[n.id]||n.hint}
+   line:t.cat?.detail()||errand[n.id]||n.hint}
  }
  if(job){
   const point=Requests.next(c);

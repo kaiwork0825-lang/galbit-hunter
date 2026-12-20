@@ -31,7 +31,7 @@ export function hunt(view,core){
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
-   skin:null,meal:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,
+   skin:null,meal:null,wrap:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
   s.y=floorY(s.x,s.z);loadout();camera(0)
  }
@@ -265,13 +265,14 @@ export function hunt(view,core){
    s.skinYaw=range<.12?s.yaw:atan2(dx,-dz)
   }else s.skin=null;
   const action=c.meals.action;
+  s.wrap=action?.type==='bandage'?action:null;
   s.meal=action&&['eat','sip','drink'].includes(action.type)?action:null;
   s.aiming=!!c.lens;s.focus=c.focus;s.time+=travelTime;
   s.aim=clamp(s.aim+dt*(s.aiming?2.73:-3.26));
   if(c.lens||!s.aim){s.wasPhoto=!!c.lens?.photo;s.wasGlass=!!c.lens?.glass}
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
-  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin?24:10,dt);
+  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}

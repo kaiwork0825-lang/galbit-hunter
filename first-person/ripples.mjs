@@ -1,3 +1,4 @@
+import {riverWave} from './river-hunt.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {bank,abs,round,clamp,falls} from './land.mjs';
 import {shoals,streamBed} from './shoals.mjs';
@@ -60,6 +61,7 @@ export const waterSurface=`
  uniform mat4 toMirror;
  uniform vec4 impulses[8];
  uniform vec4 swimmers[2];
+ ${riverWave}
  uniform float rainfall;
  ${streamBed}
 
@@ -210,6 +212,7 @@ export const waterSurface=`
      for(int i=0;i<2;i++)swell+=bowWave(p,swimmers[i],detail);
      swell+=fish(p)*.78*(1.-rainfall);
      swell.z*=.31+.24*w2+.23*abs(r);
+     for(int i=0;i<2;i++)swell+=riverWake(p,riverLanes[i],detail);
      if(rainfall>.015){
        swell+=drops(a*1.17)*(.69*rainfall);
        if(rainfall>.51)swell+=drops(a.yx*1.42+12.5)*((rainfall-.51)*1.33);

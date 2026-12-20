@@ -10,7 +10,7 @@ function groveSound(right,listener,quietUntil,occupy){
    prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
-   float:[11,.26,.034,.41],
+   float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
    paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    mooring:[18,2.9,.135,1.21],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
@@ -208,6 +208,21 @@ function groveSound(right,listener,quietUntil,occupy){
      for(let j=0;j<48;j++){
        const dt=random(.0,.73),f=random(1217,4981);
        grain(dt,.019+random(0,.073),f,.62*f,(1-dt)*random(.14,.63),.0027)
+     }
+   }else if(name==='jawClap'){
+     grain(.0,.185,138+variant*11,116,.93,.003);
+     grain(.002,.094,519,261,.93,.002);
+     grain(.007,.146,1387,1045,.63,.007);
+     grain(.057,.439,277,193,.25,.042);
+     grain(.028,.47,1443,1123,.42,.062)
+   }else if(name==='surfaceBreath'){
+     // A low air release with a few bubbles reaching the surface.
+     grain(.006,.69,237+variant*24,131,.71,.09);
+     grain(.04,.78,738,635,.53,.117);
+     grain(.071,.49,1880,1187,.32,.052);
+     for(let i=0;i<14;i++){
+       const at=.045+random(0,.72)**1.6,hz=random(316,1431);
+       grain(at,31/hz,hz,0,.11+random(.02,.18),.003,.36);
      }
    }else if(name==='float'){
      const p=583+variant*76;
