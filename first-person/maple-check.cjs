@@ -150,7 +150,18 @@ module.exports=async function maple({page,ev,key,step}){
  await tap(1);await press('e',.334);
  const eyes=()=>ev(()=>review.find('단풍 사이로 낮아지는 두 눈')?.visible);
  assert(await eyes());
- await step(2.611);assert(!await eyes());
+ const watch=()=>ev(()=>{
+   const {find}=review,node=find('단풍 사이로 낮아지는 두 눈'),skull=node.getObjectByName('Skull');
+   const stem=find('살짝 들리는 개암나무 가지');
+   return [node.position.x,node.position.z,skull.rotation.y,stem.rotation.z,
+     !!node.getObjectByName('Ear1')&&!!node.getObjectByName('Switch0')&&!!node.getObjectByName('낙엽 사이로 비치는 눈빛')&&stem.visible]
+ });
+ const facing=await watch();await step(1.417);
+ const fleeing=await watch();
+ assert(facing[4]&&fleeing[4]&&Math.hypot(facing[0]-fleeing[0],facing[1]-fleeing[1])>1.31&&
+     Math.abs(facing[2]-fleeing[2])>.38&&Math.abs(facing[3]-fleeing[3])>.001,
+     'the head turns, the animal moves off and the hazel reacts '+[facing,fleeing]);
+ await step(1.194);assert(!await eyes());
  await press('e');await press('e');
  assert(await ev(()=>{
    const {c,v,find}=review,q=c.tale.q;

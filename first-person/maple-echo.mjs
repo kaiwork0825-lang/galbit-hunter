@@ -1,3 +1,4 @@
+import {beast,poseBeast} from './reserve-fauna.mjs';
 import {bed,impression} from './earth-signs.mjs';
 import {fieldBrush} from './field-hands.mjs';
 import {glove} from './wool-glove.mjs';
@@ -64,19 +65,24 @@ export function crossingPrint(b,p,r){
  chip.rotation.y=-yaw+.76;
  const first={x,z,y:y+.019,yaw:-yaw,h:.928,radius:.697,fov:49.9,press:.763};
  const reveal={...first,h:.798,radius:.62,fov:47.1};
- // The shadow's actual departure along Moontrail's south-west vector.
- // Render the final glance locally so reading cannot age the pursuit.
- const glint=ctx.brush(root,'단풍 사이로 낮아지는 두 눈');
+ // Use the same notched left ear, whiskers and missing toe the player
+ // has been following. This is a close view of the last sighting only.
+ const cat=beast('tiger','halfear'),prowl=poseBeast(cat);
+ const skull=cat.getObjectByName('Skull'),ear=cat.getObjectByName('Ear1');
+ const eyes=ctx.brush(root,'단풍 사이로 낮아지는 두 눈').finish();
+ cat.scale.setScalar(.039);
+ eyes.add(cat);eyes.visible=false;
  for(const a of [-1,1]){
-   glint.box(.094*a,0,0,.073,.041,.038,0xd68213,LAMP);
-   glint.box(.094*a,.01,.011,.043,.033,.035,0xffea83,LAMP);
-   glint.box(.094*a,.011,.029,.009,.032,.016,0x4a351a)
+   const iris=cat.getObjectByName('Eye'+a);
+   const shine=ctx.brush(iris,'낙엽 사이로 비치는 눈빛');
+   shine.box(.581*a,.12,1.302,.36,.89,.08,0xffb536,LAMP);
+   shine.box(-.37*a,.363,1.33,.37,.331,.09,0xffefaa,LAMP);
+   shine.finish()
  }
- const eyes=glint.finish();
  const u=behind.x/8,v=behind.y/8,top=max(.049,bed(u,v));
  const toward=atan2(x-u,z-v);
  const side=cos(toward),depth=-sin(toward);
- const last={x:u,z:v,y:top+.894,yaw:toward,h:.326,radius:3.011,fov:39.9,bias:.353};
+ const last={x:u,z:v,y:top+.894,yaw:toward,h:.416,radius:4.27,fov:41.8,bias:.353};
  for(let j=0;j<164;j++){
    const d=(r()-.51)*4.21,a=(r()-.798)*1.91;
    const px=u+d*side-a*depth,pz=v+d*depth+a*side;
@@ -90,6 +96,31 @@ export function crossingPrint(b,p,r){
      b.brick(px,py+.63*k,pz,.191,.139,.22,j%2?0x6e521a:0x60451f,GRASS,true,.093);
      b.brick(px+.037,py+.63*k+.103,pz,.12,.1,.115,j%3?0x984c17:0xc57a21,GRASS,true,.103)
    }
+ }
+ // A strip of low hazel sits between the reader and the animal.
+ // The outer shoots spring back in sequence after its flank goes by.
+ const hazel=[];
+ for(let i=0;i<22;i++){
+    const d=(i-11)*.196+.069*r(),a=.896+.37*r();
+    const px=u+d*side-a*depth,pz=v+d*depth+a*side;
+    const py=max(.021,bed(px,pz)),k=max(.31,top-py+.771+.162*r()+.437*smooth(.077,.755,abs(d+.05)));
+    const sprig=ctx.brush(root,'살짝 들리는 개암나무 가지',px,py,pz);
+    const ochre=[0x985c1c,0x75421c,0xb96021,0x777127,0x8d6a1f,0x655126];
+    const box=sprig.box;
+    box(0,k*.395,0,.031,k*.79,.026,0x674426);
+    for(let j=0;j<6;j++){
+       const side=j%2?1:-1,tip=.389+j*.107;
+       const reach=(.061+.029*r())*(1.22-.09*j);
+       const green=ochre[Math.floor(r()*ochre.length)];
+       box(side*reach,k*tip,0,reach*2.021,.097,.146,green,GRASS,.067);
+       box(side*reach*1.447,k*tip+.055,0,reach*.987,.058,.096,green,GRASS,.081)
+    }
+    const stem=sprig.finish();
+    stem.rotation.order='YXZ';
+    stem.rotation.y=toward+.768*(r()-.5);
+    const lean=.232*(r()-.5);
+    stem.rotation.z=lean;stem.visible=false;
+    hazel.push({stem,d,lean})
  }
  b.reset();
  root.userData.inspect=[first,reveal,last];
@@ -109,12 +140,27 @@ export function crossingPrint(b,p,r){
    }
    const depart=m.solved&&m.at===1;
    eyes.visible=depart&&time<2.68;
+   for(const {stem,d,lean} of hazel){
+     stem.visible=depart;
+     if(!depart)continue;
+     const start=.945-.402*d,dt=max(0,time-start);
+     stem.rotation.z=lean+.034*sin(time*2.23+d*3.718)+(d<.49?.281:.039)*sin(dt*8.884)*Math.exp(-dt*2.644)
+   }
    if(!depart)return;
-   const out=smooth(.818,2.68,time);
-   const crouch=smooth(.497,1.5,time);
-   eyes.position.set(u-1.461*out,top+.878-.328*crouch+.029*sin(time*3.42),v+.905*out);
-   eyes.rotation.y=toward;
-   eyes.scale.setScalar((1-smooth(.246,1,out))*(.103+.897*smooth(.013,.083,abs(time-.735))));
+   if(!eyes.visible)return;
+   const tuck=smooth(.335,1.01,time),turn=smooth(.695,1.64,time);
+   const gait=smooth(.82,1.598,time),distance=.292*turn+max(0,time-1.154)*2.649*gait;
+   const lateral=.632-.12*tuck-distance,away=-.287+.096*tuck-.257*distance;
+   const px=u+side*lateral-depth*away,pz=v+depth*lateral+side*away;
+   const ground=max(.028,bed(px,pz));
+   eyes.position.set(px,ground,pz);
+   eyes.rotation.y=toward-.709-1.186*turn;
+   prowl(4.88+time,.056*tuck+.911*gait,0,.674-.302*tuck,0,distance/1.48+.142,0,0,0,0,0,0,'stalk');
+   skull.rotation.y+=.638*(1-smooth(.526,1.255,time));
+   skull.rotation.x+=.13*tuck-.067;
+   skull.position.y-=2.1*tuck;
+   ear.rotation.z+=.408*sin(PI*smooth(.077,.524,time));
+   eyes.updateMatrixWorld(true);
    if(time>.911&&!m.leaving){
      m.leaving=true;MarshAudio.play('reedGust',-.282)
    }
