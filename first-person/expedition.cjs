@@ -218,6 +218,15 @@ module.exports=(source,read)=>{
     if(s.fieldNotes?.(g,s,t,m,{cut,rect,label,panel,btn}))return;
     if(m.summary){
       rect(0,0,960,540,`);
+  if(file==='storywatch.js'){
+    s=patch(s,'  function target(m){',`  function target(m){
+    if(m.observation?.step===m.step)return m.observation;`);
+    s=patch(s,'  function render(g,s,t,m,d){',`  function render(g,s,t,m,d){
+    if(s.watchOverlay?.(g,s,t,m,d))return;`);
+    s=patch(s,"MarshAudio.play(lake(m)?'leaves':'wake');","MarshAudio.play('glassUp');");
+    s=patch(s,"else m.follow=true;","else if(!m.follow){m.follow=true;MarshAudio.play('glassRing')}");
+    s=patch(s,"m.follow=false;MarshAudio.play('identify');","m.follow=false;if(m.step===1)MarshAudio.play('sketchMatch');");
+  }
   if(file==='storyfilm.js')s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
   if(file==='marsh.js'){
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');

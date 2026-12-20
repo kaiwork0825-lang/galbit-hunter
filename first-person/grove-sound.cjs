@@ -5,7 +5,7 @@ function groveSound(right,listener,quietUntil,occupy){
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
-   peelBark:[11,.77,.078,.665],
+   lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.151,.63],flush:[51,1.07,.139,1.32],
@@ -207,6 +207,51 @@ function groveSound(right,listener,quietUntil,occupy){
        const t=random(.048,.35),f=random(410,2250);
        grain(t,.12,f,0,random(.06,.23),.007,random(.16,.73));
        grain(t,.15,f,618,.25,.014)
+     }
+   }else if(name==='lapping'){
+     // A tongue pulls up a small column. Very short pitch curves as
+     // the droplets break away, followed by fine high-frequency spray.
+     grain(0,.102,1630,746,.61,.008);
+     grain(.014,.114,3180,1727,.48,.013);
+     grain(.023,.071,781-variant*52,0,.21,.003,.34);
+     grain(.029,.058,943,159,.28,.002);
+     grain(.065,.089,1130+variant*72,0,.114,.003,.47);
+     for(let j=0;j<16;j++){
+       const t=.017+random(0,.121),f=random(1050,4120);
+       grain(t,random(.028,.09),f,0,random(.061,.21),.002,random(.09,.52));
+       grain(t,.072,f,random(120,430),.23,.004)
+     }
+     grain(.078,.171,870,471,.441,.025);
+     grain(.159,.116,2200,1394,.111,.014)
+   }else if(name==='wetPad'){
+     grain(0,.22,145,77,.8,.013);
+     grain(.025,.18,511,396,.61,.013);
+     grain(.057,.211,1570,868,.75,.015);
+     for(let i=0;i<6;i++)
+       grain(random(.043,.16),.061,random(1800,4400),699,.154,.004)
+   }else if(name==='shallows'){
+     grain(0,.312,218,151,.8,.041);
+     grain(.023,.338,1174,811,.92,.021);
+     grain(.042,.282,3437,1839,.66,.032);
+     for(let j=0;j<20;j++){
+       const t=random(.016,.313),f=random(473,2477);
+       grain(t,.124,f,0,.197,.006,random(.125,.79));
+       grain(t,.173,f,773,.386,.021)
+     }
+   }else if(name==='tailCall'){
+     // A double contact note over the broadband noise of falling water.
+     for(const [j,at] of [0,.142,.514].entries()){
+       const n=floor(rate*[.114,.15,.219][j]);
+       const base=[2720,3175,2540][j]*(.965+variant*.029);
+       let phase=0,hiss=0;
+       for(let i=0;i<n;i++){
+         const u=i/n,k=i+floor(at*rate);
+         const f=base*(.91+.211*sin(PI*(u+.014))-.17*u+.016*sin(39*u));
+         phase+=tau*f/rate;hiss+=.41*(random(-1,1)-hiss);
+         const volume=sin(PI*u)**1.56*(j===2?.43:.94);
+         a[k]+=volume*(sin(phase)+.193*sin(2*phase)+.185*hiss);
+         a[k+1167]+=.158*volume*sin(.997*phase)
+       }
      }
    }else if(name==='flush'){
      for(let i=0;i<4;i++)for(let j=0;j<6;j++){

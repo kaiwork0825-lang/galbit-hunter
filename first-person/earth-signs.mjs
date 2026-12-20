@@ -23,7 +23,7 @@ const palette={
 let stencil;
 // Stamp the original 2D cut at its actual bearing. The same missing toe,
 // split hoof or pair of claw tips is legible here and in the journal.
-export function impression(b,x,z,yaw,kind='moon',side=.463,soil='mud'){
+export function impression(b,x,z,yaw,kind='moon',side=.463,soil='mud',level){
  if(!stencil){
    const c=document.createElement('canvas');c.width=c.height=40;
    stencil=c.getContext('2d',{willReadFrequently:true});stencil.imageSmoothingEnabled=false
@@ -38,6 +38,8 @@ export function impression(b,x,z,yaw,kind='moon',side=.463,soil='mud'){
    while(i<40&&pixels[j*40+i]===v)i++;
    if(!v)continue;
    const col=(v&255)<<16|v&65280|(v>>16)&255;
-   earth(b,x+((start+i)*.5-20)*step,z+(j-19.5)*step,(i-start)*step,step,col,col===edge?.025:.018)
+   const u=x+((start+i)*.5-20)*step,row=z+(j-19.5)*step,w=(i-start)*step;
+   if(level===undefined)earth(b,u,row,w,step,col,col===edge?.025:.018);
+   else b.cap(u,level+(col===edge?.003:.001),row,w,step,col,WOOD)
  }
 }

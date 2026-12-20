@@ -46,6 +46,12 @@ function observe(v,c,s){
  sightings.set(s,{when:s.time,info,yaw:s.yaw,pitch:s.pitch,zoom:s.zoom});
  return info
 }
+export function binocularRim(g){
+ g.fillStyle='#0c1010';g.fill(Lens.binocularMask,'evenodd');
+ for(const [width,color] of [[15,'#181813'],[10,'#594934'],[7,'#2e2920'],[2,'#c6a469']]){
+   g.strokeStyle=color;g.lineWidth=width;g.stroke(Lens.rim)
+ }
+}
 export function glasses(p,v,c,s,ui,hidden){
  const {g,rect,text,bar}=p;
  const opacity=clamp((s.aim-.702)/.156);
@@ -53,10 +59,7 @@ export function glasses(p,v,c,s,ui,hidden){
  g.save();g.globalAlpha*=opacity;
  // Use both original optical paths at 960 x 540. Both barrels see the
  // same uninterrupted world and there is no rifle reticle in this view.
- g.fillStyle='#0c1010';g.fill(Lens.binocularMask,'evenodd');
- for(const [width,color] of [[15,'#181813'],[10,'#594934'],[7,'#2e2920'],[2,'#c6a469']]){
-   g.strokeStyle=color;g.lineWidth=width;g.stroke(Lens.rim)
- }
+ binocularRim(g);
  if(hidden){g.restore();return}
  const mobile=ui.touch,animal=c.hover,found=animal?null:observe(v,c,s);
  const label=animal?s.label:found?.label;

@@ -1,0 +1,151 @@
+const assert=require('node:assert/strict');
+module.exports=async function watch({page,ev,key,step}){
+ const press=async(k,d=.093)=>{await key(k);await step(d)};
+ const tap=async i=>{
+   const [x,y]=await ev(i=>{
+     const r=document.querySelector('#field').getBoundingClientRect();
+     const b=review.c.tale.modal.buttons.find(b=>b.i===i);
+     if(!b||b.x+b.w>960||b.y+b.h>540)throw Error('observation hit target');
+     return [r.x+(b.x+.5*b.w)*r.width/960,r.y+(b.y+.5*b.h)*r.height/540]
+   },i);
+   await page.touchscreen.tap(x,y);await step(.093)
+ };
+ const go=async(id,dist=2)=>ev(([id,d])=>{
+   const {c,step,s}=review,t=c.tale;
+   if(t.current.id!==id)throw Error('expected '+id+', got '+t.current.id);
+   const p=t.mark();
+   Object.assign(c.hero,{x:p.x+3,y:p.y+d*8});
+   step(.13);
+   if(d<3&&!t.near())throw Error('cannot interact '+id);
+   return [c.hero.x,c.hero.y,s.pitch,s.yaw]
+ },[id,dist]);
+ for(const k of ['Enter','Enter','k'])await key(k);
+ await ev(()=>{
+   const {v,c,s}=review,t=c.tale;
+   c.runSeed=917;c.frontier.permit=3;c.roaming.settle();c.peril.grace=120;
+   Object.assign(s,{time:19,stowed:true,down:1,yaw:.197,pitch:-.169});
+   Object.assign(t.q,{chapter:3,index:0,read:['den','name'],guide:true,lake:1});
+   for(const k in t.places)delete t.places[k];
+   // Track actual buffer starts, so muting story panels cannot silently
+   // swallow a field sound even when the game requested it correctly.
+   const start=AudioBufferSourceNode.prototype.start,grove=MarshAudio.grove;
+   const emitted=review.heard=[];
+   let cue;
+   AudioBufferSourceNode.prototype.start=function(...args){
+     if(cue)emitted.push(cue);
+     return start.apply(this,args)
+   };
+   MarshAudio.grove=(name,...args)=>{
+     cue=name;
+     try{return grove(name,...args)}finally{cue=null}
+   };
+   review.fast=(duration,interval=.05)=>{
+     const paint=v.paint;
+     try{
+       v.paint=t=>{v.uniforms.clock.value=t};
+       for(let i=0;i<duration-.0001;i+=interval)review.step(Math.min(interval,duration-i))
+     }finally{v.paint=paint}
+     review.draw(true)
+   }
+ });
+ const fast=n=>ev(n=>review.fast(n),n);
+ await go('ledge');for(let i=0;i<3;i++)await press('e');
+ await go('water',6);
+ const state=()=>ev(()=>{
+   const r=review.v.scene.getObjectByName('폭포 아래의 바위');
+   return [r.userData.pool,r.children.filter(x=>x.name==='물가 할미새'&&x.visible).length]
+ });
+ assert.equal((await state())[1],5);
+ await go('water');await fast(.831);
+ const flock=await state();
+ assert.equal(flock[0].airborne,5);assert.equal(flock[0].departure,1);
+ await fast(2.46);
+ assert.equal((await state())[0].landed,2);
+ assert(await ev(()=>review.heard.filter(k=>k==='tailCall').length===1),'one audible launch');
+ await press('e');await press('e',.6);
+ assert(await ev(()=>{
+   const {c,v,e}=review,m=c.tale.modal,p=m.closeView[1],a=c.tale.places.watch;
+   const pc=e.position.clone().set(p.x,p.y,p.z).project(e);
+   return Math.abs(pc.x+.396)<.015&&a.x===p.x*8&&a.y===p.z*8&&v.scene.getObjectByName('바람을 읽는 붉은 천')
+      &&m.at===1
+ }),'the second page looks at the real flag');
+ await press('e');
+ const perch=await go('watch');
+ await press('e');await press('e');await fast(2.6);
+ const locked=()=>ev(()=>{
+   const {c,v}=review,m=c.tale.modal,p=m.observation;
+   return [m.step,m.focus,m.follow,Math.hypot(m.x-p.x,m.y-p.y),p.x,p.y,v.gpu.getContext().getError()]
+ });
+ const target=await locked();assert(target[0]===0&&target[1]>0&&target[2]&&target[3]<22&&!target[6],'live ear target '+target);
+ await press('a');
+ assert(!(await locked())[2],'manual control releases follow');
+ await press('Escape');
+ assert(await ev(()=>!review.c.paused&&!review.c.tale.modal&&!review.v.scene.getObjectByName('오른쪽 앞발 탁본')
+    &&!review.c.tale.q.memories.includes('falls')),'cancel cleans up exactly one panel');
+ assert.deepEqual(await ev(()=>[review.c.hero.x,review.c.hero.y,review.s.pitch,review.s.yaw]),perch);
+ const ledger=()=>ev(()=>{
+   const {c}=review,q=c.tale.q,f=c.frontier;
+   return [f.permit,f.supply.wood,f.supply.bandage,Gear.rank(c,'scope'),Gear.rank(c,'coat'),
+           q.chapter,q.index,q.relics,q.memories,q.read]
+ });
+ async function sighting(id,moon,touch=false){
+   if(id)await press('e');else await step(.097);
+   const start=await ev(()=>[review.c.phase,review.c.now,review.c.marks.length,review.c.hero.x,review.c.hero.y]);
+   const built=await ev(()=>{
+     const {c,v}=review,m=c.tale.modal,p=m.observation;
+     const cat=v.scene.getObjectByName(p.place+' · 물가').getObjectByName('tiger');
+     const paw=j=>cat.getObjectByName('Hip'+j+'/1').getObjectByName('Paw').geometry.attributes.position.count;
+     return [m.moon,p.toes,paw(-1),paw(1),m.replay]
+   });
+   assert.equal(built[0],moon);
+   assert.equal(built[1],moon?3:4);
+   assert.equal(built[2]<built[3],moon,'the actual right paw matches the trace '+built);
+   assert.equal(!!built[4],!id);
+   if(touch)await tap(0);else await press('e');
+   assert((await locked())[2]);
+   await fast(3.545);
+   assert(await ev(()=>{
+     const {c,v}=review,m=c.tale.modal,p=m.observation;
+     return p.lapping&&p.contact>-.01&&p.contact<.1&&m.step===0&&m.focus>.62&&
+       v.uniforms.impulses.value.some(w=>Math.abs(review.s.time-w.z)<.47)
+   }),'laps visibly touch the pond before step one ends');
+   await fast(.64);
+   assert.equal((await locked())[0],1);
+   if(touch)await tap(0);else await press('e');
+   await fast(2.84);
+   const mark=await locked();
+   assert(mark[0]===1&&mark[1]>0&&mark[1]<.5&&mark[3]<8&&Math.abs(mark[4]-240)<10&&Math.abs(mark[5]-135)<10,'focus foot '+mark);
+   assert(await ev(()=>review.v.scene.getObjectByName('오른쪽 앞발 탁본').visible));
+   await fast(2.12);
+   assert.equal((await locked())[0],2);
+   assert.deepEqual(await ev(()=>[review.c.phase,review.c.now,review.c.marks.length,review.c.hero.x,review.c.hero.y]),start);
+   if(touch)await tap(1);else await press('e');
+   assert(await ev(()=>!review.v.scene.getObjectByName('오른쪽 앞발 탁본')));
+ }
+ await sighting('watch',true,true);
+ assert(await ev(()=>review.c.tale.modal?.summary&&review.c.tale.q.relics.includes('물가의 초상')));
+ const four=await ledger();assert.equal(four[0],4);assert.equal(four[3],1);
+ await press('e');await go('lake');for(let i=0;i<3;i++)await press('e');
+ await go('north');await sighting('north',false);
+ await go('south');await sighting('south',true,true);
+ await go('compare');await press('e');await press('e');
+ await press('1');assert(await ev(()=>review.c.tale.modal.wrong));
+ await press('2');assert(await ev(()=>review.c.tale.modal.solved));
+ await press('e');await press('e');
+ assert(await ev(()=>review.c.tale.modal.summary&&review.c.tale.q.relics.includes('호숫가의 탁본 두 장')));
+ const five=await ledger();assert.equal(five[0],5);assert.equal(five[4],1);
+ await press('e');
+ const sounds=await ev(()=>[...new Set(review.heard)]);
+ for(const k of ['tailCall','lapping','wetPad','shallows'])assert(sounds.includes(k),'missing sound '+k);
+ await ev(()=>review.c.tale.preview('falls'));await sighting(null,true);
+ assert.deepEqual(await ledger(),five,'no duplicate permits, supplies or relics');
+ const save=await ev(()=>{
+   const {c}=review;Expedition.save(c);
+   const q=Expedition.read().frontier.story;
+   return [q.chapter,q.memories,q.lake,localStorage.getItem('goldmarsh.expedition.v1')]
+ });
+ assert.equal(save[0],5);assert.equal(save[2],1);
+ assert(['falls','lakeA','lakeB'].every(id=>save[1].includes(id)));
+ assert.equal(save[3],'2D preserved');
+ console.log('할미새 5마리 · 깃대 구도 · 망보기 세 곳 · 귀와 발 맞춤 · 취소와 터치 · 잘못 고른 뒤 재대조 · 설산 허가 · 회상과 저장',sounds);
+}

@@ -109,6 +109,18 @@ export const waterfallLight=`
     vec3 white=vec3(.91,1.,.976)*skyColor*(1.03+.06*beam);
     float froth=.12+.34*spread+(.48*near+.12)*smoothstep(.29,.79,streak);
     color=mix(water,white,clamp(froth+lip+.58*crash,0.,.94));
+  }else if(k>11.5&&k<12.5&&range<22.){
+    // Patches of reflected sky on the spray-darkened rock. The larger
+    // facets remain visible after tiny beads have fallen below a pixel.
+    vec2 p=world.xz+world.yy*vec2(.38,1.1);
+    float pool=rand(floor(p*9.1));
+    float glaze=1.-smoothstep(.31,.96,dot(nor,normalize(toEye)));
+    float bead=rand(floor(p*51.));
+    float fleck=smoothstep(.94,.996,bead)*smoothstep(.64,1.,pool);
+    float glint=.5+.5*sin(3.2*clock+55.*pool+71.*bead);
+    float film=(.028+.103*glaze+.042*pool)*(.29+.71*top);
+    film+=fleck*glint*.48*(1.-smoothstep(.005,.025,span));
+    color+=vec3(.69,.89,1.)*skyColor*film*(1.-.66*darkness)*(1.-smoothstep(12.,22.,range));
   }else if(k>8.5&&k<9.5){
     vec2 cell=floor(world.xz*7.);
     float surge=sin(world.z*4.11-clock*4.+1.7*sin(world.x*2.45+clock));

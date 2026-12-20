@@ -555,6 +555,11 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'embers ? 1 :','embers ? (Math.random()<.2?2:1) :');
  s=patch(s,'random(0.018, 0.065)','random(.024,.084)');
  s=patch(s,'function setEnvironment(s) {','function setEnvironment(s,heading=0,ground,time=s.phase||0) {');
+ // A field observation is played on the story layer. Keep the outdoor
+ // listener alive while the sighting is on screen, including in a replay.
+ s=patch(s,'    menu = s.tale?.modal || s.paused',`    const watching=s.tale?.modal?.observation;
+    menu = (s.tale?.modal&&!watching) || s.paused`);
+ s=patch(s,'ease(outdoors.gain, menu ? .32 :','ease(outdoors.gain, menu ? .32 : watching ? .73 :');
  s=patch(s,'    landmark(s);','');
  s=patch(s,'    fade(gale,weather.wind+.25*weather.snow);','');
  s=patch(s,'channel(.75*dx/Math.hypot(d,31),outdoors)','channel(.75*surroundings.right(dx,p.y-h.y)/Math.hypot(d,31),outdoors)');

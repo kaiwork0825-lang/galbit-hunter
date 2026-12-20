@@ -25,7 +25,11 @@ const rodent=kind=>kind==='beaver'||kind==='squirrel';
 function pelt(kind,id,[deep,dark,fur,light,cream],z,y,u,t,n){
  const v=t+n*.047;
  if(kind==='tiger'){
-  if(id==='halfear'&&z>5&&z<16&&y<6&&y>-4&&((z+round(y*.4))%4===1))return 'f6dcaa';
+  if(id==='halfear'&&y>=-2&&y<9){
+   const scar=z+round(y*.445);
+   if(scar===6||scar===11||scar===7&&y>0&&y<7||scar===12&&y>2&&y<8)return 'fffae3';
+   if((scar===8||scar===13)&&y>0)return '763c28'
+  }
   if(v<.14)return white;
   const stripe=(z+41+1.2*sin(.26*y+z*.7)+.35*sin(u))%5.9;
   if(stripe<.65+1.52*t&&t>.14+.27*abs(sin(.37*z)))return black;
@@ -141,18 +145,44 @@ function muzzle(head,kind,id,c){
    const iris=vox(eye,'Iris',0,0,0,.42),gold=kind==='leopard'?'a2eacc':'ffbf49';
    iris.b(-3,-3,-2,3,3,2,black,1).b(-2,-2,1,2,2,3,cat||wolf?gold:deep)
      .b(-1,-2,2,1,2,3,black).at(-1,1,3,white).build();
-   const ear=group(head,'Ear'+s,s*(bull?6:4),bull?2:4,0),e=vox(ear,'Pinna');
+   if(tiger){
+     // A white ruff and two broken lines of whiskers catch grazing light.
+     band(5,-5,-4,7,-2,1,white,1);
+     band(6,-4,-3,9,-1,1,cream,1);
+     band(5,-2,4,6,0,7,ink);
+     const w=vox(head,'Whiskers',s*3.14,-2.54,8.47,.193);
+     for(let j=0;j<2;j++)for(let i=0;i<7;i++){
+       const u=i*s*4,y=round(-.91*i+j*(i+.71)),z=-round(i*i*.39)+2;
+       w.b(u-2,y,z-2,u+3,y+1,z+1,j?'e5cbb2':'b5987e')
+     }
+     w.build()
+   }
+   const ear=group(head,'Ear'+s,s*(bull?6:4),bull?2:4,0),e=vox(ear,'Pinna',0,0,0,tiger?.536:1);
    const pointed=wolf||kind==='lynx'||kind==='squirrel',torn=id==='halfear'&&s>0;
    if(bull)e.b(-2,-1,-1,2,6,2,fur,1).b(-1,0,1,1,5,2,dark);
    else if(pointed){
      for(let j=0;j<3;j++)e.b(j-3,j*2,-2,3-j,j*2+3,1,j>1?deep:fur)
        .b(j-2,j*2,1,2-j,j*2+2,2,'b86f59');
      if(kind!=='wolf')e.b(-1,6,-1,1,9,1,deep).b(0,9,-1,1,11,0,deep);
+   }else if(tiger){
+     for(let i=0;i<=9;i++){
+       const w=i>8?3:i>7?5:i>1?6:5;
+       e.b(-w,i,-3,w,i+1,2,ink);
+       if(i>0&&i<8)e.b(2-w,i,2,w-2,i+1,3,i<3?'b16e54':'e39475');
+       if(i>1&&i<7)e.b(-3,i,-4,3,i+1,-3,white,1)
+     }
+     if(torn){
+       // A crescent through the rim; it stays a silhouette at dusk.
+       for(let i=3;i<10;i++){
+         const l=[5,3,1,0,-1,-1,-2][i-3];
+         e.b(l,i,-4,6,i+1,3,null);
+         e.b(l-1,i,-3,l,i+1,3,i===6?'ebbe86':ink)
+       }
+     }
    }else{
-     const high=otter?3:torn?3:5;
+     const high=otter?3:5;
      e.b(-3,0,-2,3,high,2,ink,1).b(-2,1,1,2,high-1,2,bear?dark:'ce8773');
-     if(torn)e.b(-3,2,-2,-1,4,1,ink);
-     if(cat&&!torn)e.b(-1,2,-2,1,4,-1,white);
+     if(cat)e.b(-1,2,-2,1,4,-1,white);
    }
    e.build();
  }
@@ -240,6 +270,44 @@ function brush(body,kind,id,c){
  }
 }
 
+// Keep upper-arm stripes on the moving shoulder. The darker elbow
+// blends into a golden wrist and the toes widen at ground contact.
+function tigerLeg(hip,foot,c,knee,a,s,e,half){
+ const upper=vox(hip,'Thigh'),lower=vox(foot,'Shin');
+ const front=e>0;
+ for(let j=-3;j<=knee;j++){
+   const high=j<4,elbow=j>8;
+   const w=j<0||elbow?2:3;
+   const r=(front?5:6)-(elbow?3:j>5?2:high&&j>=0?0:1);
+   const u=front?(j<4?1:j>8?-1:0):j<0?-1:j>7?2:1;
+   upper.b(-w,-j,u-r,w,1-j,u+r,c[j>6||j<1?3:2],1);
+   if(j>1)upper.b(-w,-j,u+r-2,w,1-j,u+r,c[3],1);
+   const stripe=(j===-1||j===3||j===7);
+   if(stripe){
+     upper.b(-w,-j,u-r,w,1-j,u+1,c[0],1);
+     upper.b(-w,-j-1,u-1,w,-j,u+2,c[1],1);
+   }
+   if(elbow)upper.b(-w,-j,u+r-1,w,1-j,u+r,c[4],1)
+ }
+ upper.build();
+ for(let j=0;j<a;j++){
+   const wide=j===1||j===2,toe=j>a-4?3:2;
+   lower.b(-2,-j,wide?-3:-2,2,1-j,toe,j>a-4?c[4]:c[3],1);
+   if(j===2)lower.b(-2,-j,-2,2,1-j,1,c[1],1);
+   if(j>a-5&&j<a-2)lower.b(-2,-j,-2,2,1-j,0,white,1)
+ }
+ lower.build();
+ const pad=vox(foot,'Paw',0,1-a,0,.5);
+ pad.b(-5,-2,-4,5,2,5,c[4],2).b(-4,0,-3,4,4,5,c[3],2);
+ for(let j=0;j<4;j++){
+   if(half&&s<0&&front&&!j)continue;
+   const x=j*3-6,h=j===0||j===3?8:10;
+   pad.b(x,-2,2,x+3,1,h,c[4],1).b(x,-2,h-2,x+3,-1,h,c[1]);
+   pad.b(x,0,5,x+3,2,h-1,white,1)
+ }
+ pad.build()
+}
+
 export function beast(kind,id){
  const c=Fauna.ramp(kind,id),[h,l,r,,,y,k]=build[kind];
  const rig=group(null,kind),body=group(rig,'Spine',0,h,0),croc=kind==='croc';
@@ -252,6 +320,7 @@ export function beast(kind,id){
  for(const s of sides)for(const e of sides){
    const w=thick?4:r>=7?3:2,hip=group(rig,'Hip'+s+'/'+e,s*(croc?r:r-w*.83),h,e*round(l*.56));
    const knee=round(h*.57),foot=group(hip,'Foot',0,-knee,0),a=h-knee;
+   if(kind==='tiger'){tigerLeg(hip,foot,c,knee,a,s,e,id==='halfear');continue}
    const thigh=vox(hip,'Thigh'),shin=vox(foot,'Shin');
    thigh.b(-w,-knee-1,-w-1,w,2,w+1,c[2],1).b(-w,-knee-1,-w,w,2-knee,w,c[1],1);
    if(e<0)thigh.b(-w,-knee+1,-w,w,3,w+2,c[2],2);
@@ -263,8 +332,7 @@ export function beast(kind,id){
    const paw=vox(foot,'Paw',0,1-a,0);
    paw.b(-t,-1,-t,t,1,t+2,paws?c[4]:c[0],1);
    if(paws||kind==='bear'){
-     // The right forepaw's missing outer toe matches the print in the notebook.
-     for(let j=-t;j<t;j++)if(!(id==='halfear'&&s<0&&e>0&&j===-t))
+     for(let j=-t;j<t;j++)
        paw.b(j,-1,t+1,j+1,0,t+3+(j===0||j===-1?1:0),c[0]);
    }
    if(croc)hip.scale.x=1.42;
@@ -437,7 +505,7 @@ export function poseBeast(rig){
    for(let i=0;i<2;i++){
      const side=sides[i],flick=pulse(clock%(i?4.73:5.72),i?1.42:2.72,.16);
      if(ears[i])ears[i].rotation.set(-.2-.47*flick-.57*snarl+.164*watch-.18*sleepy,
-       side*(.14+.21*flick)+look*.42+.12*sin(t*2.66+side),
+       side*((kind==='tiger'?.41:.14)+.21*flick)+look*.42+.12*sin(t*2.66+side),
        -side*(bull?1.66:.39-.24*watch+.07*breath+.21*sleepy));
      eyes[i].scale.y=(1-.98*blink)*(1-.97*fold)*(1-.53*rest)*
        (1-sleepy*(.09+.71*pulse(clock%7.4,4.59,1.04)));

@@ -1,3 +1,4 @@
+import {observation} from './observation.mjs';
 import {danger} from './safety.mjs';
 import {investigation} from './field-notes.mjs';
 import {survey} from './bearings.mjs';
@@ -26,7 +27,7 @@ function run(){
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
- const examine=investigation(v,c);
+ const examine=investigation(v,c),watch=observation(v,c);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
@@ -41,12 +42,17 @@ function run(){
   const sky=night>.56?2:amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
   s.cook=c.meals.cook;
+  const watching=watch.prepare();
+  if(watching)s.time+=dt;
   if(s.cook||c.tale.modal?.closeView){s.t+=dt;s.time+=dt}
   if(ui.mode==='panel'||vista.wide)game.camera(0);
   if(s.cook)stove??=grilling(v);
   stove?.(s.cook,s.meal);
   vista.prepare(c);
-  if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
+  if(watching){
+   watch.frame(s.time);
+   trail(true);v.paint(s.time,refresh,c.weather)
+  }else if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
    village(dt);game.animals.update(dt);
    const inspecting=examine(dt);
    if(!vista.wide&&!inspecting)game.target();
@@ -81,8 +87,8 @@ function run(){
   }
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
-  const ready=ui.mode==='ready',listener=ready?title.stage:c;
-  const heading=ready||vista.wide?-e.rotation.y:s.yaw;
+  const ready=ui.mode==='ready',listener=ready?title.stage:watch.listener||c;
+  const heading=ready||vista.wide||c.tale.modal?.observation?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
   MarshAudio.setEnvironment(listener,heading,ground,s.time)
  }

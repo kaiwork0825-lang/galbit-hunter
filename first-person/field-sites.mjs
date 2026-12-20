@@ -1,3 +1,4 @@
+import {splashStones} from './splash-stones.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
 import {height,deck,bridgeY,obstacle,atan2,cos,sin,abs,max,rng,reserveSite} from './land.mjs';
@@ -12,8 +13,8 @@ const moon=['lair','prey','drink','cache','scrape'];
 const stops=Storyline.chapters.flatMap(({steps},zone)=>
  steps.filter(step=>step.at).map(step=>({step,zone})));
 
-// Resolve t.mark only for the current clue or pages already in the journal.
-// Looking into a new region must never choose the snow cabin before its chapter.
+// Only load a known clue or a landmark explicitly mentioned on its page.
+// Looking into a new region must never choose the snow cabin ahead of time.
 export function fieldSites(view,s,kit){
  const live=new Map();
  let frame=0;
@@ -37,7 +38,8 @@ export function fieldSites(view,s,kit){
  function populate(){
    const t=s.tale,q=t.q;
    for(const {step,zone} of stops){
-     if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&step===t.current))continue;
+     const flag=step.id==='watch'&&t.current?.id==='water';
+     if(zone>q.chapter||!(q.read.includes(step.id)||t.guided&&(step===t.current||flag)))continue;
      place(t.mark(step,zone),step.art||step.id,step.name)
    }
    if(t.guided&&q.chapter===7&&!q.closed&&['lair','hunt'].includes(t.current.id)){
@@ -118,10 +120,10 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      cloth.brick(u,-.1-fall,v,.13,.106,.094,0xf77937,WOOD,true,.012*j)
    }
    cloth.flush();
-   return s=>{
+   return (s,t)=>{
      const w=Moontrail.wind(s);
-     flag.rotation.y=atan2(-w.y,w.x);
-     flag.rotation.z=-.26*(1-w.strength)+sin(s.now*3.6)*.044
+     flag.rotation.y=atan2(-w.y,w.x)+.089*sin(t*2.23)+.046*sin(t*3.86);
+     flag.rotation.z=-.26*(1-w.strength)+sin(t*3.6)*.044
    }
  }
  case 'blind':
@@ -244,15 +246,7 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      box(-.105+j*.183+.046*i+.188*sin((11+i/2)*.239),1.57+i*.105,s*.291,.075,.171,.049,linen)
    }
    break;
- case 'water':
-   for(let i=0;i<10;i++){
-     at((r()-.5)*3.03,(r()-.5)*1.844,r()*6);
-     const w=.417+r()*.326,h=.121+r()*.198;
-     box(0,-.181,0,w,h+.173,w,0x54473d);
-     box(0,h-.027,0,w*.833,.117,w*.835,0x748078);
-     for(let j=0;j<5;j++)box(.091*j-.184,h+.099+j*.024,0,.111,.063,j===0||j===4?.061:.18,j===4?0x334647:0xf7ecd1)
-   }
-   break;
+ case 'water':return splashStones(b,x,z,r);
  case 'herb': case 'cache': {
    const herb=art==='herb';
    for(let i=0;i<(herb?17:34);i++){
