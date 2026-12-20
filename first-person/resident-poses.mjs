@@ -1,3 +1,4 @@
+import {mapleGuide} from './maple-guide.mjs';
 import {snowHost} from './snow-host.mjs';
 import {lakeResearcher} from './lake-researcher.mjs';
 import {cliffGuide} from './guide-flag.mjs';
@@ -69,7 +70,8 @@ export function villager(a,c,material){
    a.zone===2&&a.person===2?woodcutter(a,waist,head,c):
    a.zone===3&&a.person===0?cliffGuide(a,waist,head,c,material):
    a.zone===4&&a.person===1?lakeResearcher(a,waist,head,c):
-   a.zone===5&&a.person===2?snowHost(a,waist,head,c,material):null;
+   a.zone===5&&a.person===2?snowHost(a,waist,head,c,material):
+   a.zone===6&&a.person===0?mapleGuide(a,waist,head,c,material):null;
  let speech=null;
  function animate(now,dt,yaw,d,talking,line,wind){
    if(!talking)speech=null;

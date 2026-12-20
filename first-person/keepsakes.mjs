@@ -104,12 +104,7 @@ function pair(ctx){
  }
 }
 
-export function trailMap(ctx){
- const {brush,stage,paper:paste}=ctx;
- const node=group(stage,'접힌 지도');
- const {box,finish}=brush(stage,'지도 뒤판',1.181,1.679,-2.062);
- box(0,-.312,-.013,.513,.623,.013,0x915d39);
- finish();
+export function trailPaper(){
  const g=print(3,95,59,118,137);
  const dot=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
  for(let i=0;i<14;i++){
@@ -124,11 +119,21 @@ export function trailMap(ctx){
    dot(x-j,y+j*s,2,2,'#943424');dot(x+j,y+j*s,2,2,'#943424')
  }
  dot(58,0,2,137,'#9f754a79');dot(0,66,118,2,'#a76a3b64');
+ return g.canvas
+}
+
+export function trailMap(ctx){
+ const {brush,stage,paper:paste}=ctx;
+ const node=group(stage,'접힌 지도');
+ const {box,finish}=brush(stage,'지도 뒤판',1.181,1.679,-2.062);
+ box(0,-.312,-.013,.513,.623,.013,0x915d39);
+ finish();
+ const drawing=trailPaper();
  const sides=[];
  for(const j of [-1,1]){
    const o=brush(node,'지도의 '+(j<0?'서쪽':'동쪽'));
    const a=leaf(59,137);
-   a.drawImage(g.canvas,j===1?59:0,0,59,137,0,0,59,137);
+   a.drawImage(drawing,j===1?59:0,0,59,137,0,0,59,137);
    o.box(.124*j,-.301,0,.25,.602,.009,paper);
    paste(o.node,a.canvas,'도윤이 남긴 방향',.124*j,0,.0051,.25,.602);
    for(const s of [-1,1])o.box(.228*j,.27*s,.004,.018,.021,.009,brass,TIN);

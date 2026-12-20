@@ -6,7 +6,7 @@ import {height,smooth,atan2,mix,sin,cos,PI,max} from './land.mjs';
 
 // The stitched hem hangs below the hand at first. Release folds from the
 // knot toward the free end, then let the real scent vector carry the tail.
-function silk(ctx,rig){
+export function silk(ctx,rig){
  const {node,box,finish}=ctx.brush(rig,'바람을 읽는 붉은 천');
  const rows=21;
  for(let j=0;j<rows;j++){

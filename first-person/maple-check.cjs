@@ -15,7 +15,7 @@ module.exports=async function maple({page,ev,key,step}){
    const {c,s,step,v}=review,t=c.tale;
    c.runSeed=917;c.frontier.permit=6;c.roaming.settle();c.peril.grace=300;
    Object.assign(s,{time:21,stowed:true,down:1,pitch:-.07,permit:6});
-   Object.assign(t.q,{chapter:6,index:1,guide:true,read:['ridge']});
+   Object.assign(t.q,{chapter:6,index:0,guide:true,read:['cabin'],relics:['접힌 지도']});
    for(const k in t.places)delete t.places[k];
    const p=t.mark();Object.assign(c.hero,{x:p.x+8,y:p.y+14});step(.08);
    review.find=name=>v.scene.getObjectByName(name);
@@ -24,6 +24,42 @@ module.exports=async function maple({page,ev,key,step}){
      const play=MarshAudio[k];
      MarshAudio[k]=(name,...a)=>{review.cues.push(name);return play(name,...a)}
    }
+ });
+ const guide=async()=>ev(()=>{
+   const {c,find}=review;
+   const m=c.tale.modal;
+   const map=find('가을에게 내민 접힌 지도'),branch=find('가을이 짚은 길'),tail=find('접어 둔 붉은 손수건');
+   return {id:c.tale.current.id,page:m?.at,map:!!map?.visible,pointer:branch?.visible,
+     open:map?.userData.open,angle:tail?.userData.downwind,cloth:tail?.visible,point:branch?.userData.trace,
+     kept:c.tale.q.relics.includes('접힌 지도'),sealed:c.tale.q.read.includes('ridge')}
+ });
+ const count=async n=>ev(n=>{
+   const {v,step,draw}=review,paint=v.paint;
+   try{
+     v.paint=t=>v.uniforms.clock.value=t;
+     for(let j=0;j<n;j++)step(.052)
+   }finally{v.paint=paint}
+   draw(true)
+ },n);
+ await press('e');await press('e');
+ await count(28);
+ const trace=await guide();
+ assert(trace.id==='ridge'&&trace.page===1&&trace.map&&trace.pointer&&trace.point>.96&&trace.kept&&trace.open===1&&!trace.sealed,JSON.stringify(trace));
+ await count(34);assert((await guide()).pointer);
+ await count(34);
+ const air=await guide();
+ assert(air.cloth&&air.angle>.998&&!air.pointer&&!air.map&&!air.sealed&&air.kept);
+ assert(await ev(()=>['mapTap','mapFold','silkWind'].every(k=>review.cues.includes(k))),JSON.stringify(await ev(()=>review.cues)));
+ await press('Escape',.44);
+ const canceled=await guide();
+ assert(!canceled.cloth&&!canceled.map&&!canceled.pointer&&!canceled.sealed&&canceled.kept);
+ await press('e');await press('e');
+ await tap(0);assert(!(await guide()).map);
+ await press('e');
+ assert(await ev(()=>review.c.tale.current.id==='post'&&review.c.tale.q.read.includes('ridge')&&review.c.tale.q.relics.includes('접힌 지도')));
+ await ev(()=>{
+   const {c,step}=review,p=c.tale.mark();
+   Object.assign(c.hero,{x:p.x+8,y:p.y+14});step(.18)
  });
  const tied=()=>ev(()=>review.find('경계목에 손수건 묶기').visible);
  assert(!await tied());
