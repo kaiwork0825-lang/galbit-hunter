@@ -1,9 +1,11 @@
+import {horizon} from './sky-ribbon.mjs';
 import {PI,min,max,round,floor,clamp,atan2,angle,abs} from './land.mjs';
 import {skyState} from './ephemeris.mjs';
 import {gold,paper,ivory,ink,muted,red} from './paint.mjs';
 
+import {points} from './bearings.mjs';
 const pale='#ffefcf',water='#9edfde';
-const points=['북','북동','동','남동','남','남서','서','북서'];
+
 const pad=n=>String(n).padStart(2,'0');
 export function localTime(c){
  const mins=floor(skyState(c).ms/60000)+540;
@@ -29,7 +31,7 @@ export function compass(p,s,c,goal,small){
  const {g,rect,text,diamond}=p;
  const mid=480,w=small?108:138,y=small?39:48;
  p.plaque(mid-w/2-4,10,w+8,y-10);
- Daylight.sky(g,c,mid-w/2,14,w,y-18);
+ horizon(g,c,mid-w/2,14,w,y-18);
  const turn=s.yaw*180/PI,n=round(turn/7.5),span=small?101:123;
  const fog=g.createLinearGradient(mid-span,0,mid+span,0);
  for(const [t,a] of [[0,0],[.21,.55],[.5,.77],[.79,.55],[1,0]])fog.addColorStop(t,'rgba(27,18,16,'+a+')');

@@ -1,0 +1,131 @@
+import {localTime} from './field-hud.mjs';
+import {round,min,clamp,abs,angle} from './land.mjs';
+import {gold,ivory,paper,red,muted,mint} from './paint.mjs';
+import {subject} from './camera.mjs';
+import {windStrip} from './bearings.mjs';
+
+const habits={eat:'도토리를 먹는 중',watch:'주위를 살피는 중',bolt:'숲으로 달리는 중',drum:'나무를 두드리는 중',
+ listen:'소리를 듣는 중',cling:'줄기에 앉아 쉬는 중',swim:'헤엄치는 중',feed:'물속을 살피는 중',flee:'날아오르는 중',
+ glide:'바람을 타는 중',fly:'날아가는 중',climb:'나무에 오르는 중',descend:'나무에서 내려오는 중'};
+function behavior(a){
+ if(a.storyAnimal){
+   const word={listen:'고개를 들었다',stalk:'기척을 눈치챘다',escape:'멀어지고 있다',snarl:'몸을 낮췄다',rush:'달려든다'};
+   return word[a.mode]||(a.injured?'상처를 입었다':'반달 모양의 왼쪽 귀')
+ }
+ if(a.warning>0||a.state==='alert')return '경계 중';
+ if(a.activity==='drink'&&a.state==='graze')return '물을 마시는 중';
+ if(a.activity==='rest'&&a.state==='idle')return '쉬는 중';
+ if(a.activity==='flee')return '달아나는 중';
+ return {walk:'이동 중',run:'달리는 중',idle:'주위를 살피는 중',graze:'먹이 활동',snarl:'위협하는 중'}[a.state]
+}
+function divider(p,x,y,w,color){
+ p.rect(x-w/2,y,w,1,'#86634387');
+ for(const d of [-1,1])p.diamond(x+d*w/2,y,2,color)
+}
+function magnification(p,c,s,x,y,glass){
+ const {rect,text}=p;
+ const end=glass?6+Gear.rank(c,'glass'):Armory.zoom(c);
+ text((glass?'쌍안경  ':'')+'×'+s.zoom.toFixed(1),x,y,glass?17:20,gold,'center',true);
+ rect(x-52,y+25,105,1,'#81644b');
+ for(let i=0;i<=10;i++)rect(x-52+round(i*10.4),y+25-(i%5?2:4),1,i%5?4:8,muted);
+ p.diamond(x-52+round(clamp((s.zoom-1.3)/(end-1.3))*104),y+25,4,ivory)
+}
+
+// Ordinary inhabitants outside the hunt roster never enter the census.
+// Retest only while the binoculars are actually up. Do not reveal an
+// animal behind a tree or keep an identification after turning away.
+const sightings=new WeakMap();
+function observe(v,c,s){
+ const last=sightings.get(s);
+ if(last&&s.time>=last.when&&s.time-last.when<.105&&
+   abs(angle(s.yaw-last.yaw))+abs(s.pitch-last.pitch)<.07/s.zoom&&abs(s.zoom-last.zoom)<.13)return last.info;
+ const info=subject(v,c,s,.19);
+ sightings.set(s,{when:s.time,info,yaw:s.yaw,pitch:s.pitch,zoom:s.zoom});
+ return info
+}
+export function glasses(p,v,c,s,ui,hidden){
+ const {g,rect,text,bar}=p;
+ const opacity=clamp((s.aim-.702)/.156);
+ if(!opacity)return;
+ g.save();g.globalAlpha*=opacity;
+ // Use both original optical paths at 960 x 540. Both barrels see the
+ // same uninterrupted world and there is no rifle reticle in this view.
+ g.fillStyle='#0c1010';g.fill(Lens.binocularMask,'evenodd');
+ for(const [width,color] of [[15,'#181813'],[10,'#594934'],[7,'#2e2920'],[2,'#c6a469']]){
+   g.strokeStyle=color;g.lineWidth=width;g.stroke(Lens.rim)
+ }
+ if(hidden){g.restore();return}
+ const mobile=ui.touch,animal=c.hover,found=animal?null:observe(v,c,s);
+ const label=animal?s.label:found?.label;
+ const range=animal?s.range:found?.range;
+ const job=animal&&Requests.owner(c,animal),watch=job&&Requests.job(c,job).type==='watch';
+ const tag=label?'#feffce':'#fff6d8c2';
+ for(let i=-8;i<=8;i++){
+   const h=i%4?5:10;
+   rect(479+i*15,399,2,h,'#2f302ec4');rect(480+i*15,399,1,h,'#f7fff396')
+ }
+ for(const i of [-1,1])for(const j of [-1,1]){
+   for(const [k,color] of [[2,'#231f1ab0'],[1,tag]]){
+     rect(480+i*19,270+j*14,i*9,k,color);rect(480+i*28,270+j*14,k,-j*8,color)
+   }
+ }
+ text('갈빛 관측소',480,29,19,gold,'center',true);
+ divider(p,350,28,92,muted);divider(p,610,28,92,muted);
+ magnification(p,c,s,87,mobile?145:217,true);
+ if(!mobile){
+   text('휠  배율 조절',87,267,13,ivory,'center');
+   text('Z  접기',87,291,13,muted,'center')
+ }
+ if(watch)bar(389,64,182,min(1,job.watch/2),mint,5);
+ if(label){
+   const x=mobile?480:874,y=mobile?109:212;
+   if(mobile)p.bevel(x-132,y-14,264,28,'#151512c9');
+   text(mobile?label+'   '+round(range)+' m':label,x,y,17,ivory,'center',true,1,mobile?249:145);
+   const act=animal?behavior(animal):habits[found.action];
+   if(!mobile){
+     text(round(range)+' m',x,242,17,gold,'center');
+     divider(p,x,263,89,muted);
+     if(act)text(act,x,287,14,animal?.warning?red:paper,'center',false,0,141);
+     if(animal?.journalled)text('일지에 기록됨',x,316,14,mint,'center')
+   }
+   const info=animal?Gear.facts(c,animal,true):'';
+   text([mobile?act:'',info].filter(Boolean).join('    '),480,501,15,ivory,'center',false,1,493)
+ }
+ const place=Districts.at(c.hero.x,c.hero.y).name+'    ·    '+localTime(c)+'    ·    '+c.weather.name;
+ const sub=watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place;
+ text(c.hintTime>0?c.alert:sub,480,525,13,c.hintTime>0?gold:muted,'center',false,1,640);
+ g.restore()
+}
+
+export function scopeNotes(p,c,s,ui,reason){
+ const {text,bar}=p,animal=c.hover;
+ if(ui.touch)return;
+ const left=131,right=829;
+ if(!ui.simple){
+   text(Armory.guns[s.rifleId].name,left,455,16,ivory,'center',true);
+   magnification(p,c,s,left,484,false);
+   text('휠  배율 조절',left,526,12,muted,'center')
+ }
+ const color=s.exhausted?red:s.focus>.18?mint:paper;
+ const label=s.exhausted?'호흡 회복 중':s.focus>.18?'숨 고르기':'Shift   숨 고르기';
+ text(label,right,248,15,color,'center',true);bar(right-55,269,110,s.breath,color,5);
+ if(!ui.simple)windStrip(p,c,s.yaw,771,165);
+ if(!animal)return;
+ const mission=Requests.owner(c,animal),special=animal.storyAnimal;
+ let kind;
+ if(mission)kind=Requests.status(c,mission);
+ else if(special)kind=behavior(animal);
+ else if(c.tutorial)kind='연습 대상';
+ else if(Quests.target(c,animal))kind=Quests.locked(c,animal)?'의뢰 · '+Quests.status(c.quest):'의뢰 대상 확인';
+ else if(Trails.matches(c,animal))kind='추적 중';
+ if(kind)text(kind,left,191,14,gold,'center',false,0,205);
+ divider(p,left,212,132,muted);
+ text(s.label,left,240,20,ivory,'center',true,0,207);
+ const far=c.band?.far,range=round(s.range)+' m';
+ text(range+(reason?'':far?'   ·   원거리':'   ·   유효 거리'),left,270,15,reason?red:far?gold:mint,'center');
+ const status=special?'':behavior(animal);
+ if(status)text(status,left,303,14,animal.warning>0?red:muted,'center');
+ const facts=c.tutorial?'':Gear.facts(c,animal);
+ if(facts)text(facts,right,314,14,paper,'center',false,0,206);
+ if(special&&c.tale.current?.id==='hunt'&&!c.threat)text('앞다리 바로 위를 노린다',left,327,14,paper,'center')
+}

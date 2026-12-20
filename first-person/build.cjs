@@ -8,7 +8,7 @@ const debug=process.argv.indexOf('--test-page');
 const read=(name,encoding='utf8')=>fs.readFileSync(path.resolve(__dirname,name),encoding);
 const source=read('../index.source.html');
 const thirdParty=fs.readFileSync(path.resolve(path.dirname(resolve('three')),'../LICENSE'),'utf8');
-const assets=s=>s.replace(/(?:art\/(?:hunter|portraits|residents|doyun)\.webp|fonts\/[\w-]+\.woff2)/g,name=>
+const assets=s=>s.replace(/(?:opening\/planes\.webp|art\/(?:hunter|portraits|residents|doyun)\.webp|fonts\/[\w-]+\.woff2)/g,name=>
  'data:'+(name.endsWith('webp')?'image/webp':'font/woff2')+';base64,'+read('../'+name,'base64'));
 const tags=s=>'<script>\n'+s.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>';
 const panels='<canvas id="game" width="1920" height="1080"></canvas>\n'+source.slice(source.indexOf('<textarea'),source.indexOf('</div>',source.indexOf('<textarea')));
@@ -30,7 +30,7 @@ async function build(){
  .replace('<!-- FONT -->',()=>'<style>'+fonts+'\n'+fonts.split('\n').slice(0,2).join('\n').replaceAll('Galmuri11','Galmuri')+'</style>')
  .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
  .replace('<!-- PANELS -->',()=>panels)
- .replace('<!-- ASSETS -->',()=>assets(sheets))
+ .replace('<!-- ASSETS -->',()=>assets('<img hidden id="fieldTitle" alt="" src="opening/planes.webp">'+sheets))
  .replace('<!-- GAME -->',()=>tags('Promise.resolve(marshReady).then(start=>{\nif(!start)return;\n'+shared+'\n'+code+'\n});')).replace(/[ \t]+$/gm,'');
  const version=createHash('sha256').update(template).digest('hex').slice(0,16);
  const html=template.replace('__GAME_VERSION__',version);

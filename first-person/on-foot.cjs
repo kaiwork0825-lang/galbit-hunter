@@ -71,10 +71,29 @@ module.exports=function onFoot(file,s,patch,edit){
   block('      const car=s.journey.car;', '      const obstacles=[...pins];',[
    '      const pins=shortcuts.map(a=>{',
    "        const self=a.id==='self',[x,y]=xy(self?s.hero:s.camp);",
-   '        return {...a,x,y,w:self?96:72};',
+   '        const dir=self&&Atlas.survey?.view(view.zoom);',
+   "        return {...a,x,y,w:self?113:72,text:dir?'나 · '+dir.dir:a.text};",
    '      }).filter(p=>inside(p.x,p.y,X-1,Y-1,WW+2,HH+2));'
   ].join('\n'));
   replace("const dir=(id==='jeep'?car.x<=s.hero.x:car.x>s.hero.x)?-1:1;",'const dir=x<X+WW/2?1:-1;');
+  replace('      const obstacles=[...pins];',[
+   '      const obstacles=[...pins];',
+   "      const here=pins.find(p=>p.id==='self');",
+   '      if(here&&Atlas.survey){',
+   '        const {dx,dy,reach}=Atlas.survey.view(view.zoom);',
+   '        for(const r of [17,reach*.72])obstacles.push({x:here.x+dx*r,y:here.y+dy*r});',
+   '      }'
+  ].join('\n'));
+  replace('      for(const p of pins)reserve(p.x,p.y,13,13);',[
+   '      for(const p of pins)reserve(p.x,p.y,13,13);',
+   "      const eye=pins.find(p=>p.id==='self');",
+   '      if(eye&&Atlas.survey){',
+   '        const {dx,dy}=Atlas.survey.view(view.zoom);',
+   '        reserve(eye.x+dx*15,eye.y+dy*15,14,14)',
+   '      }'
+  ].join('\n'));
+  replace('      for(const {x,y,a,b} of pins){',
+    '      if(eye)Atlas.survey?.sector(g,eye.x,eye.y,view.zoom);\n      for(const {x,y,a,b} of pins){');
   replace("locate(pin.ride?'jeep':pin.id)",'locate(pin.id)');
   block("        }else if(id==='jeep'){",'        }else{');
   replace('a,b,color,ride}=p','a,b,color}=p');

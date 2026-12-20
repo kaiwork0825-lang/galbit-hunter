@@ -1,3 +1,5 @@
+import {glasses,scopeNotes} from './optics.mjs';
+import {windStrip} from './bearings.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {abs,distance,round,height} from './land.mjs';
 import {gold,paper,muted,brass,ivory,red,ink,lens} from './paint.mjs';
@@ -5,14 +7,6 @@ import {assignment,weatherPlate,compass,vitals,tracking} from './field-hud.mjs';
 import {world} from './hunt.mjs';
 
 const format=n=>round(n)+' m';
-function antler(p,x,y){
- const {rect}=p;
- for(const d of [-1,1]){
-  for(let i=0;i<5;i++)rect(x+d*(i*2+1)-1,y+2-i,3,2,gold);
-  rect(x+8*d,y-6,2,5,gold);rect(x+4*d,y-4,2,4,brass);rect(x+2*d,y+2,2,3,brass)
- }
- rect(x-1,y+2,3,5,gold)
-}
 function rounds(p,s,x,y){
  const {rect,text,bevel,bar}=p;
  bevel(x,y,110,32,'#211615d6');
@@ -46,27 +40,12 @@ function marker(p,v,s,goal,label,lift=.63){
 }
 export function overlay(p,v,game,ui){
  const {g,rect,plaque,diamond,text,vignette,bar,key,bevel}=p,{s,c}=game;
- const ready=ui.mode==='ready',mobile=ui.touch;
+ const mobile=ui.touch;
  const no=ui.hide&&ui.mode==='play';s.noHud=no;
  g.clearRect(0,0,960,540);
  vignette(.17+s.focus*.38+s.tracking*.66,105,548,'#170f16');
  if(s.tracking>.01)rect(0,0,960,540,'rgba(24,15,24,'+.16*s.tracking+')');
  if(s.pop>.04)rect(0,0,960,540,'rgba(255,211,117,'+.72*s.pop+')');
- if(ready){
-  const cx=480;
-  const shade=g.createLinearGradient(0,389,0,540);
-  shade.addColorStop(0,'#10081000');shade.addColorStop(1,'#110c11ac');rect(0,389,960,151,shade);
-  const x=17,y=17;
-  plaque(x,y,178,54,false,true);antler(p,x+25,y+26);
-  text(c.region,x+45,y+19,16,ivory,'left',true);
-  text('갈빛 사냥꾼  ·  1인칭',x+44,y+38,11,gold);
-  plaque(cx-99,441,198,42,ui.hover==='start',true);
-  diamond(cx-76,462,3,gold);diamond(cx+76,462,3,gold);
-  text(c.resuming?'이어하기':mobile?'터치해서 시작':'클릭해서 시작',cx,463,17,ivory,'center',true,1);
-  text(mobile?'왼쪽은 이동   ·   오른쪽은 시점':'WASD  이동     ·     마우스  시점     ·     Esc  조작법',cx,505,13,paper,'center',false,1);
-  return
- }
-
  if(ui.mode!=='play')return;
  if(c.lens?.photo){game.photos.finder(p);return}
  if(s.wasPhoto&&s.aim>.05)return;
@@ -82,15 +61,17 @@ export function overlay(p,v,game,ui){
  }
  const job=Requests.job(c),ticket=Requests.ongoing(c),q=c.quest,t=c.tale;
  if(s.aim>.55){
+  if(c.lens?.glass||s.wasGlass){glasses(p,v,c,s,ui,no);return}
   const reason=c.hover&&(Districts.boundary(c,c.hover.x,c.hover.y)||c.tale.cat?.blocked(c.hover)||Requests.locked(c,c.hover)||(Quests.locked(c,c.hover)?'먼저 단서를 모두 조사하세요.':''));
   const color=c.lens?.glass?'#a6e7bb':reason?'#ffb071':c.band?.color||paper;
   lens(p,s,color,mobile,!reason&&!c.lens?.glass&&c.band?.far);
   if(!no&&s.aim>.86){
-   if(!mobile&&!c.lens?.glass)rounds(p,s,815,474);
+   if(!mobile)rounds(p,s,815,474);
+   scopeNotes(p,c,s,ui,reason);
    const a=Requests.owner(c,c.hover);
    const watch=a&&Requests.job(c,a).type==='watch';
-   if(watch&&a.watch)bar(405,144,150,a.watch/2,gold,5);
-   message(c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:watch?Requests.status(c,a):reason||c.lens?.glass&&'쌍안경으로 관찰 중',385);
+   if(watch&&a.watch)bar(mobile?405:56,mobile?144:340,150,a.watch/2,gold,5);
+   message(c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:mobile&&watch?Requests.status(c,a):reason,385);
   }
   return
  }
@@ -100,7 +81,10 @@ export function overlay(p,v,game,ui){
  const seeking=!c.tutorial&&s.time<s.findUntil;
  const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:objective(c,guided,job,ticket);
  const point=world(goal.point);
- if(!brief)compass(p,s,c,point,mobile);
+ if(!brief){
+  compass(p,s,c,point,mobile);
+  windStrip(p,c,s.yaw,mobile?546:827,mobile?10:70)
+ }
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
  if(!c.tutorial)for(const a of Villagers.folks){
   if(Districts.allowed(c,a.x,a.y)&&Ecology.dist(c.hero,a)<89)marker(p,v,s,world(a),a.name,2.12)

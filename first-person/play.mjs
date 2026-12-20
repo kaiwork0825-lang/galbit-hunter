@@ -1,3 +1,5 @@
+import {survey} from './bearings.mjs';
+import {frontPage} from './title-screen.mjs';
 import {renderer} from './render.mjs';
 import {marsh} from './marsh.mjs';
 import {rifle} from './rifle.mjs';
@@ -21,12 +23,17 @@ function run(){
  const v=renderer(canvas),vista=campView(v);
  marsh(v);
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
+ Atlas.survey=survey(e);
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
+ const title=frontPage(p,v,game,ui,air,village);
  let stove;
  let last=0;
  function draw(refresh=false,dt=0){
   sync();
+  if(ui.mode==='ready'){
+   title.draw(refresh,dt);ui.dirty=false;return
+  }
   const {night,amber}=skyState(c);
   const sky=night>.56?2:amber>.35?1:0;
   if(v.mode!==sky)v.light(sky);
@@ -69,9 +76,10 @@ function run(){
   }
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
-  const heading=vista.wide?-e.rotation.y:s.yaw;
-  MarshAudio.setNight(v.uniforms.night.value,c,heading);
-  MarshAudio.setEnvironment(c,heading,ground,s.time)
+  const ready=ui.mode==='ready',listener=ready?title.stage:c;
+  const heading=ready||vista.wide?-e.rotation.y:s.yaw;
+  MarshAudio.setNight(v.uniforms.night.value,listener,heading);
+  MarshAudio.setEnvironment(listener,heading,ground,s.time)
  }
  function frame(now){
   const dt=Math.min(.12,Math.max(0,(now-last)/1000));

@@ -11,19 +11,21 @@ export function flyway(game,mesh,cube,emit){
  mesh.material.fog=false;
  const info=mesh.userData;
  let route,previous=-1,call=-1;
- function flight(t){
+ function flight(t,stage){
+   const scene=stage||c,observer=stage?{x:stage.hero.x/8,z:stage.hero.y/8}:s;
+   if(stage)t+=3.51;
    const index=Math.floor((t+5)/93),age=t+5-index*93;
-   const {hour,night,day}=skyState(c);
-   if(!route||route.index!==index||t<previous||t-previous>32||day!==route.day){
+   const {hour,night,day}=skyState(scene);
+   if(!route||route.index!==index||t<previous||t-previous>32||day!==route.day||!!stage!==route.title){
      const morning=hour<.5,side=morning?1:-1;
      const seed=hash(index+5,day+21);
-     route={index,day,x:s.x+side*(30+seed*5),z:s.z,dx:side*.116,dz:side,
+     route={index,day,title:!!stage,x:observer.x+side*(30+seed*5),z:observer.z,dx:side*.116,dz:side,
        y:10.8+seed*2.7,n:7+Math.floor(seed*5),seed};
      call=-1
    }
    previous=t;
    const a=route;
-   const strength=smooth(.58,.24,night)*smooth(.8,.36,c.weather.rain+c.weather.snow);
+   const strength=smooth(.58,.24,night)*smooth(.8,.36,scene.weather.rain+scene.weather.snow);
    info.state='away';
    if(age>27||strength<.006)return;
    // Outstretched neck and feet, tapered outer primaries. Flex the
@@ -36,7 +38,7 @@ export function flyway(game,mesh,cube,emit){
      const tail=along-row*2.52+.37*sin(i+t*.74);
      const across=side*row*2.36+.33*sin(1.43*i+.67*t);
      const x=a.x+across+a.dx*tail+1.6*cos(tail*.041),z=a.z+a.dz*tail;
-     const distance=hypot(x-s.x,z-s.z);
+     const distance=hypot(x-observer.x,z-observer.z);
      const k=strength*smooth(82,49,distance)*(.92+.2*hash(i,77));
      if(k<.02)continue;
      const beat=t*(12.2+hash(i,9)*1.85)+i*5.5;

@@ -6,18 +6,19 @@ import {gold,ivory,paper,ink,muted} from './paint.mjs';
 
 const residents=[
  ['오색딱따구리','오색딱따구리'],['오리 가족','오리 가족'],['청설모','청설모'],['물가 물총새','물총새'],
- ['갈대숲 멧새','멧새'],['물가 청개구리','청개구리'],['기러기 떼','기러기 떼']
+ ['갈대숲 멧새','멧새'],['물가 청개구리','청개구리'],['기러기 떼','기러기 떼'],
+ ['물 위를 스치는 박쥐','박쥐'],['들꽃 나비','나비']
 ];
-// Only test a subject when the shutter is pressed. Small inhabitants use
+// Inspect the frame on exposure or during binocular observation. Animals use
 // instances for each moving part, not a separate target or a hunting hitbox.
-function subject(v,c,s){
+export function subject(v,c,s,limit=.68){
  if(c.hover?.alive&&s.label){
    const display=c.hover.kind==='swan'&&v.scene.children.some(o=>
      o.name==='swan'&&o.userData.subject===c.hover.uid&&o.userData.display>.76);
    return {label:s.label,kind:c.hover.kind,action:display?'stretch':undefined}
  }
  const p=new T.Vector3(),ndc=new T.Vector3(),m=new T.Matrix4();
- let best=.68,subject={};
+ let best=limit,subject={};
  for(const [name,label] of residents){
    const node=v.scene.getObjectByName(name);
    if(!node?.visible||!node.count)continue;
@@ -28,7 +29,7 @@ function subject(v,c,s){
      if(ndc.z<0||ndc.z>=1)continue;
      const r=Math.hypot(ndc.x,ndc.y*.82);
      if(r>=best||obstacleBetween(v.eye.position,p)!==Infinity)continue;
-     best=r;subject={label,kind:label,action:node.userData.state}
+     best=r;subject={label,kind:label,action:node.userData.state,range:p.distanceTo(v.eye.position)}
    }
  }
  return subject

@@ -120,10 +120,21 @@ module.exports=(source,read)=>{
   // The field overlay uses the original sprite and ink tables. The 2D
   // menus keep their own context, hit regions and event handling.
   if(file==='hud.js')s=patch(s,'  window.MarshUI=','  window.FieldInk={icons,ink};\n  window.MarshUI=');
+  if(file==='lens.js')s=patch(s,'window.Lens={vitals,','window.Lens={binocularMask,rim,vitals,');
   if(file==='atlas.js')s=patch(s,'s.lens.glass?2:1','s.lens.glass&&!s.lens.photo?2:1');
   // p reaches 1 before nightfall. Keep the full clock for the 3D sky,
   // including saved runs and the interpolated hour during a camp stay.
-  if(file==='daylight.js')s=patch(s,'return {height,side,p,amber:', 'return {hour:t,height,side,p,amber:');
+  if(file==='daylight.js'){
+    s=patch(s,'return {height,side,p,amber:', 'return {hour:t,height,side,p,amber:');
+    // Keep the original pixel canvas, trees, cloud and weather passes.
+    // The field compass supplies its ephemeris for the two sky layers.
+    s=patch(s,'width=168,height=36){','width=168,height=36,field){');
+    s=patch(s,'const {p,amber,night}=s.sun;', 'const {p}=s.sun,{amber,night}=field?.sky||s.sun;');
+    s=patch(s,'    if(night>.25){','    if(field)field.stars(h,box,field.sky);\n    else if(night>.25){');
+    s=patch(s,'    const x=6+p*84,y=19-sin(PI*p)*12.5;',
+      '    if(field)field.discs(h,box,disk,field.sky);\n    else {\n    const x=6+p*84,y=19-sin(PI*p)*12.5;');
+    s=patch(s,'    const far=rgb(tone([116,134,114]', '    }\n    const far=rgb(tone([116,134,114]');
+  }
   if(file==='weather.js')s=weather(s);
   if(file==='moontrail.js'){
     s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer},get scatter(){return scatter}');
@@ -141,6 +152,24 @@ module.exports=(source,read)=>{
   }
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js'){
+    // Let the title decide whether this gesture enables sound or starts
+    // play. A capturing autostart would turn the first click into mute.
+    s=patch(s,'function activate(e) {','function activate(e) {\n    if(window.expeditionView?.scene.awaitDeparture)return;');
+    s=patch(s,"      case 'bolt':",`      case 'glassUp':
+      case 'glassDown': {
+        const lift=name==='glassUp';
+        rustle(out,t,.27,lift?460:1010,lift?1240:410,.047,.061);
+        rustle(out,t+.092,.29,lift?1340:780,lift?910:350,.028,.092);
+        tone(out,t+.18,.081,182,112,.018,'sine',.006);
+        rustle(out,t+.203,.073,2010,1250,.027,.003);
+        break;
+      }
+      case 'glassRing':
+        rustle(out,t,.098,760,1510,.018,.024);
+        tone(out,t+.047,.039,843,396,.006,'triangle',.004);
+        rustle(out,t+.058,.044,2270,1660,.015,.003);
+        break;
+      case 'bolt':`);
     s=require('./environment-sound.cjs')(s,patch,edit);
     s=require('./grove-sound.cjs')(s,patch);
   }

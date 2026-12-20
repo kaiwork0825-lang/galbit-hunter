@@ -98,7 +98,7 @@ export function lens(p,s,hitColor,mobile,far){
    }
  }
  diamond(x,y,3,ink);diamond(x,y,2,hitColor);
- if(s.hit&&!s.noHud){
+ if(s.hit&&!s.noHud&&mobile){
    const w=far?98:49;
    rect(496,286,w,17,'#181311be');
    text(Math.round(s.range)+' m'+(far?' · 원거리':''),496+w/2,295,12,hitColor,'center',true)
@@ -107,14 +107,7 @@ export function lens(p,s,hitColor,mobile,far){
   for(const i of [-1,1])for(const j of [-1,1])for(let k=5;k<11;k++)rect(x+i*k,y+j*k,2,2,gold)
  }
  if(!s.noHud){
-   if(!mobile){
-     if(s.cone>0)text(Armory.guns[s.rifleId].name,41,480,15,ivory,'left',true,1);
-     text('× '+s.zoom.toFixed(1)+'   휠로 배율 조절',41,503,13,muted,'left',false,1)
-   }
-   if(s.hit){const w=40+s.label.length*14;bevelTag(p,s.label,x,y-168,w);diamond(x-w/2+11,y-168,2,gold)}
-   const c=s.exhausted?red:s.focus>.18?mint:paper;
-   const label=s.exhausted?'호흡 회복 중':s.focus>.18?'숨 고르기':mobile?'숨을 고르세요':'Shift   숨 고르기';
-   if(!mobile){text(label,x,y+182,13,c,'center',true,1);bar(x-50,y+195,100,s.breath,c,3)}
+   if(mobile&&s.hit){const w=40+s.label.length*14;bevelTag(p,s.label,x,y-168,w);diamond(x-w/2+11,y-168,2,gold)}
  }
  g.restore()
 }

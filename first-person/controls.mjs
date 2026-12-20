@@ -166,6 +166,7 @@ export function controls(field,v,game){
    ev.preventDefault();
    if(ev.repeat)return;
    if(ui.mode==='ready'){
+    if(k==='KeyV'){core.toggleSound();ui.dirty=true}
     if(k==='Enter'||k==='Space'||k==='KeyW')start();
     return
    }
@@ -191,8 +192,9 @@ export function controls(field,v,game){
   return {x:(ev.clientX-r.left)*960/r.width,y:(ev.clientY-r.top)*540/r.height,id:ev.pointerId}
  }
  function find(point){
-   if(ui.mode==='ready')return 'start';
-   return ui.buttons.find(({x,y,w,h})=>point.x>=x&&point.x<x+w&&point.y>=y&&point.y<y+h)?.id
+   const hit=ui.buttons.find(({x,y,w,h})=>point.x>=x&&point.x<x+w&&point.y>=y&&point.y<y+h);
+   if(hit)return hit.id;
+   if(ui.mode==='ready')return 'start'
  }
  function touchDown(ev){
    const a=at(ev),id=find(a);
@@ -202,7 +204,7 @@ export function controls(field,v,game){
       ui.shift=!ui.shift;
       if(ui.shift&&!game.s.aiming&&!c.meals.consuming){if(c.tracking)core.key('KeyQ');game.s.crouch=false}
      }
-     else {if(id==='aim'||id==='KeyC'||id==='KeyQ')ui.shift=false;command(id)}
+     else {if(id==='aim'||id==='KeyC'||id==='KeyQ'||id==='KeyZ')ui.shift=false;command(id)}
      return
    }
    field.setPointerCapture(ev.pointerId);
@@ -246,7 +248,11 @@ export function controls(field,v,game){
     if(ev.button===0){core.key('Enter');sync()}
     return
    }
-   if(ui.mode==='ready'){start();return}
+   if(ui.mode==='ready'){
+     if(find(at(ev))==='titleSound'){core.toggleSound();ui.dirty=true}
+     else start();
+     return
+   }
    if(ui.mode==='album'){
     if(ev.button===0){game.photos.action(find(at(ev)));sync()}
     return

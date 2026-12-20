@@ -1,5 +1,5 @@
 import {tau} from './land.mjs';
-import {gold,paper} from './paint.mjs';
+import {gold,paper,red} from './paint.mjs';
 import {menu} from './pause-book.mjs';
 
 function fingers(p,v,game,ui){
@@ -11,9 +11,9 @@ function fingers(p,v,game,ui){
    text(label,x,y,16,on?gold:paper,'center',true,1)
  }
  zone('menu',909,47,'메뉴',false,26);zone('map',841,47,'지도',false,26);
- const camera=game.c.lens?.photo;
- if(camera){
-   zone('Tab',769,47,'사진첩',false,29);
+ const camera=game.c.lens?.photo,glasses=game.c.lens?.glass&&!camera;
+ if(camera)zone('Tab',769,47,'사진첩',false,29);
+ if(s.aiming){
    zone('closer',898,194,'+',false,26);zone('wider',898,260,'−',false,26)
  }
  if(!s.aiming){
@@ -29,7 +29,8 @@ function fingers(p,v,game,ui){
    if(game.c.tutorial)zone('KeyK',888,117,'연습 끝',false,34);
    else{
      zone('KeyY',893,118,'안내',false,27);
-     zone('KeyK',814,118,'사진',false,27)
+     zone('KeyK',814,118,'사진',false,27);
+     if(Gear.rank(game.c,'glass'))zone('KeyZ',739,118,'쌍안경',false,32)
    }
    if(game.c.fieldDone)zone('KeyB',701,451,'상인',false,30)
  }
@@ -39,7 +40,7 @@ function fingers(p,v,game,ui){
  zone('shift',101,291,s.aiming?'호흡':'달리기',ui.shift,35);
  if(!s.aiming){zone('KeyC',209,468,'은신',s.crouch);zone('KeyQ',225,392,'추적',s.track)}
  zone('aim',877,442,s.aiming?'해제':'조준',s.aiming,46);
- if(s.aiming)zone('fire',786,358,camera?'촬영':'사격',true,44);
+ if(s.aiming&&!glasses)zone('fire',786,358,camera?'촬영':'사격',true,44);
  if(s.near&&!s.aiming){
    zone('KeyE',783,454,'조사',true,37);
    ui.buttons.push({id:'KeyE',x:322,y:420,w:316,h:89})

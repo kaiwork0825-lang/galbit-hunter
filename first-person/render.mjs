@@ -305,7 +305,7 @@ export function renderer(canvas){
  // observer still reuses the water reflection between disturbances.
  let movement=-10;
  function waterMotion(t){movement=t}
- function paint(t,refresh=false,weather){
+ function paint(t,refresh=false,weather,skySource){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
    if(field){
@@ -315,7 +315,7 @@ export function renderer(canvas){
        uniforms.weather.value.set(w.cover,w.fog,w.wind,w.pulse);
        uniforms.rainfall.value=w.rain;
        uniforms.dampness.value.set(w.wet,w.snow);
-       daylight(field,w)
+       daylight(skySource||field,w)
      }
    }
    for(const step of beforePaint)step(eye.position,t);

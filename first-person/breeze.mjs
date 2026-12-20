@@ -244,13 +244,13 @@ export function breeze(view,game){
    }
   }
  }
- function update(weather){
+ function update(weather,stage){
   const t=s.time;
   brushGrass(t);
   last=t;
   const night=view.mode===2;
   for(const m of swarms)m.count=0;
-  const darkness=skyState(game.c).night;
+  const darkness=skyState(stage||game.c).night;
   if(weather){
     duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
@@ -303,7 +303,7 @@ export function breeze(view,game){
    const x=house.x+1.92+q*(1.92+.46*sin(.78*t+3*q)),z=house.z-2.41+q*.66;
    cube(cinders,x,6.17+q*4.71,z,w,w*.89,w,night?0xb8afad:0xfde5bb,.02,q*1.3,0)
   }
-  skein(t);
+  skein(t,stage);
   if(weather){
     family(t,darkness,weather.rain);
     nuts(t,darkness,weather.rain);drummer(t,darkness,weather.rain)

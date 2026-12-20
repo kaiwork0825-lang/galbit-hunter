@@ -9,7 +9,8 @@ async function main(){
  build('--check');
  const files=fs.mkdtempSync(path.join(os.tmpdir(),'galbit-first-'));
  const file=path.join(files,'check.html');
- const reserves=process.argv.includes('--reserves');
+ const optics=process.argv.includes('--optics');
+ const reserves=optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
@@ -48,6 +49,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open();
+  if(optics){
+    await require('./optics-check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(reserves){
     await require('./reserve-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
