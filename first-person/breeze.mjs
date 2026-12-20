@@ -215,6 +215,11 @@ export function breeze(view,game){
      foot=s.splash;touchWater(foot.x,foot.z,foot.time);
      splash(foot.x,foot.z,s.crouch||s.track?.37:s.run>.2?.97:.61)
    }
+   if(s.fill?.spot){
+     const f=s.fill,{x,z}=f.spot;
+     if(!f.dip&&f.a.time>.438){f.dip=true;touchWater(x,z,t);splash(x,z,.276)}
+     if(!f.rise&&f.a.time>1.312){f.rise=true;touchWater(x,z,t);splash(x,z,.201)}
+   }
    // When drinking from the bank, find the closest actual water in the
    // forward half-circle. A scoop should leave a ring even at rest.
    if(s.meal?.type==='drink'&&hand!==s.meal&&s.meal.time>=.12){

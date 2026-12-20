@@ -1,3 +1,4 @@
+import {flask} from './refill.mjs';
 import {firstAid} from './bandage.mjs';
 import {T,V,group,vox} from '../art/hunter/voxel.mjs';
 import {clamp,smooth,sin,cos,mix,max} from './land.mjs';
@@ -66,7 +67,7 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
 export function hands(scene){
  const root=group(scene,'Field hands'),left=arm(root,-1),right=arm(root,1);
  const food=group(root,'Provisions'),items=provisions(food);
- let aid;
+ let aid,refill;
  const work=group(root,'Leatherwork'),dress=dressing(work,left,right);
  const pos=V(),q=new T.Quaternion(),euler=new T.Euler();
  const stream=group(root,'Drinking stream'),cube=new T.BoxGeometry();
@@ -204,12 +205,17 @@ export function hands(scene){
   const a=s.meal;
   work.visible=!!s.skin;
   stream.visible=false;
-  food.visible=!s.skin&&!!a;
+  food.visible=!s.skin&&!!(a||s.fill);
   if(!(root.visible=work.visible||food.visible||!!s.wrap))return false;
   left.rest();right.rest();
+  if(s.fill)refill??=flask(root,left,right);
+  refill?.draw(s.fill,food,items);
   if(s.wrap)aid??=firstAid(root,left,right);
   aid?.wrap(s.wrap,s.t);
-  if(s.wrap)return true;
+  if(s.fill||s.wrap){
+    for(const dot of droplets)dot.visible=false;
+    return true
+  }
   if(work.visible)dress(s.skin,s.t);
   else provision(s,a);
   return true

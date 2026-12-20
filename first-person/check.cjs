@@ -52,10 +52,11 @@ async function main(){
   const {page,ev,key,step}=await open();
   if(river){
     for(const mode of ['avoid','aid']){
-      if(mode==='avoid')await require('./river-check.cjs')({page,ev,key,step},mode);
-      else await require('./river-check.cjs')(await open(),mode);
-      if(mode==='avoid')await page.close()
+      const trial=mode==='avoid'?{page,ev,key,step}:await open();
+      await require('./river-check.cjs')(trial,mode);
+      await trial.page.close()
     }
+    await require('./refill-check.cjs')(await open({hasTouch:true}));
     assert.deepEqual(errors,[]);return
   }
   if(optics){

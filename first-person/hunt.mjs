@@ -1,3 +1,4 @@
+import {filling,refillView} from './refill.mjs';
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
 import {drift} from './camp-view.mjs';
@@ -31,7 +32,7 @@ export function hunt(view,core){
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
-   skin:null,meal:null,wrap:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,
+   skin:null,meal:null,wrap:null,fill:null,standUp:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
   s.y=floorY(s.x,s.z);loadout();camera(0)
  }
@@ -183,6 +184,18 @@ export function hunt(view,core){
    eye.position.y=mix(eye.position.y,site.y+.482+.002*breath,crouched);
    pitchView=mix(pitchView,-atan2(.482,site.reach)-.109,crouched);
    yawView+=angle(site.yaw-yawView)*crouched
+  }else if(s.fill){
+   const startY=eye.position.y,startPitch=pitchView;
+   pitchView=refillView(s.fill,eye,yawView,pitchView,s.y);
+   s.fill.dy=eye.position.y-startY;s.fill.tilt=pitchView-startPitch
+  }else if(s.standUp){
+   // A threat can interrupt collection mid-crouch. Release both inputs
+   // immediately and ease just the last camera offset out over 180 ms.
+   const pose=s.standUp;
+   const ease=smooth(.18,0,s.t-pose.start);
+   eye.position.y+=pose.dy*ease;
+   pitchView+=pose.tilt*ease;
+   if(!ease)s.standUp=null
   }else if(aMeal?.type==='eat'){
    const t=aMeal.time,remaining=aMeal.duration-t;
    pitchView-=.015*smooth(.04,.42,t)*smooth(.05,.48,remaining);
@@ -265,6 +278,12 @@ export function hunt(view,core){
    s.skinYaw=range<.12?s.yaw:atan2(dx,-dz)
   }else s.skin=null;
   const action=c.meals.action;
+  if(s.fill&&s.fill.a!==action&&s.fill.a.time<s.fill.a.duration&&s.fill.dy&&dist<2){
+   s.standUp={start:s.t,dy:s.fill.dy,tilt:s.fill.tilt}
+  }
+  s.fill=filling(s,action);
+  if(s.fill||dist>2)s.standUp=null;
+  if(s.fill)s.fill.night=view.uniforms.night.value;
   s.wrap=action?.type==='bandage'?action:null;
   s.meal=action&&['eat','sip','drink'].includes(action.type)?action:null;
   s.aiming=!!c.lens;s.focus=c.focus;s.time+=travelTime;
@@ -272,7 +291,7 @@ export function hunt(view,core){
   if(c.lens||!s.aim){s.wasPhoto=!!c.lens?.photo;s.wasGlass=!!c.lens?.glass}
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
-  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap?24:10,dt);
+  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}

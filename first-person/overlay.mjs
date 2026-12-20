@@ -100,6 +100,15 @@ export function overlay(p,v,game,ui){
   if(!s.stowed&&s.down<.9&&(!brief||s.ammo<5||s.reload))rounds(p,s,832,489)
  }
  vitals(p,c,s,mobile,brief);
+ if(s.fill){
+   const m=c.meals;
+   const x=372,y=mobile?406:457;
+   bevel(x,y,216,35,'#211515d6');
+   text('수통 채우기',x+13,y+14,13,paper,'left',false,1);
+   text(m.stock.water+' / '+m.capacity+' mL',x+203,y+14,12,'#b6e7eb','right',false,1,110);
+   bar(x+10,y+25,196,m.stock.water/m.capacity,'#92cecd',4);
+   return
+ }
  if(s.meal||c.meals.action?.type==='bandage')return;
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
  const prog=c.reading?.progress||t.search?.progress;

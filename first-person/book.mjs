@@ -35,7 +35,11 @@ function fingers(p,v,game,ui){
    else{
      zone('KeyY',893,118,'안내',false,27);
      zone('KeyK',814,118,'사진',false,27);
-     if(Gear.rank(game.c,'glass'))zone('KeyZ',739,118,'쌍안경',false,32)
+     if(Gear.rank(game.c,'glass'))zone('KeyZ',739,118,'쌍안경',false,32);
+     if(meals.source&&!meals.action&&meals.available&&!s.skin){
+       zone('KeyF',892,201,'마시기',false,32);
+       zone('KeyT',815,201,'채우기',false,32)
+     }
    }
    if(game.c.fieldDone)zone('KeyB',701,451,'상인',false,30)
  }

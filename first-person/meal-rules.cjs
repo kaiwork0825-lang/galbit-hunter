@@ -19,6 +19,8 @@ module.exports=function mealRules(file,s,patch,edit){
   s=patch(s,'function proceed(){','function proceed(){\n    if(scene.meals.action&&!scene.paused)return;');
  }
  if(file==='supplies.js'){
+  s=patch(s,"if(fill)fx('fill');","if(fill)fx('unstop');");
+  s=patch(s,"if(n%2===0)fx('fill');","if(n%2===0)fx('refill'+n);");
   s=patch(s,'      dismiss();stop();m.noticeTime=0;',`
       const site=s.pickFireSite();
       if(!site){say('물 밖의 평평한 땅에 화로를 펼쳐 주세요.');return}
@@ -105,6 +107,32 @@ module.exports=function mealRules(file,s,patch,edit){
         tone(out,t+.067,.061,337,128,.042,'triangle');
         rustle(out,t,.174,1880,390,.139,.006);
         break;`);
+  // The pitch rises as air leaves the flask. No cue is queued past the
+  // current measured increment, so a predator can interrupt the pour.
+  s=patch(s,"      case 'fill':",`      case 'unstop':
+        rustle(out,t,.25,980,490,.043,.05);
+        tone(out,t+.077,.075,620,305,.026,'triangle',.006);
+        tone(out,t+.081,.047,1512,1275,.007);
+        break;
+      case 'refill2':case 'refill4':case 'refill6':case 'refill8':case 'refill10': {
+        const n=Number(name.slice(6))/2;
+        if(n===5){
+          rustle(out,t,.263,620,1680,.026,.032);
+          tone(out,t+.112,.123,366,157,.033,'triangle',.006);
+          tone(out,t+.126,.056,1630,1360,.014);
+          break
+        }
+        const base=108+24*n+7*n*n;
+        rustle(out,t,.491,459,174,.069,.115);
+        rustle(out,t+.028,.428,1285,916,.052,.086);
+        for(let j=0;j<8;j++){
+          const f=base*random(.81,1.49),when=t+.016+(j+random(0,.89))*.039;
+          tone(out,when,random(.05,.153),f,f*random(1.34,1.91),j%3?.011:.032,'sine',.012);
+          rustle(out,when+.007,.076,f*2.9,f*5.1,.011,.009)
+        }
+        break;
+      }
+      case 'fill':`);
   // A single stream follows the simulation clock. Resume partway through
   // the same sound after a pause, with no future cues left in the queue.
   s=patch(s,'  function setEnvironment(s) {',`  let drinkingClip,flow;
