@@ -50,8 +50,24 @@ module.exports=async function signs({page,ev,key,step}){
    const a=v.scene.getObjectByName(c.tale.current.name).userData.line;
    return c.tale.modal.asking&&a.len>0&&!Marsh.wet(a.px*8,a.pz*8)
  }),'actual dry impression');
+ const drift=()=>ev(()=>{
+   const {v,e,c}=review;
+   const root=v.scene.getObjectByName(c.tale.current.name)?.getObjectByName('물살을 따라가는 꽃잎');
+   if(!root?.visible)throw Error('missing current');
+   return root.children.map(o=>{
+     const {x,z}=o.position,p=o.position.clone().project(e);
+     if(!Marsh.wet(x*8,z*8)||Crossings.at(x*8,z*8))throw Error('stranded petal');
+     return [x,z,o.visible&&p.x>-.99&&p.x<.14&&Math.abs(p.y)<.98]
+   })
+ });
+ // The first draw binds the field camera. Sample two running frames.
+ await step(.106);await step(.139);
+ const beforeFlow=await drift();
+ assert(beforeFlow.length===6&&beforeFlow.some(a=>a[2]),'petals visible during investigation');
  const clock=await ev(()=>[review.s.time,review.c.now]);
  await tap(1);
+ const laterFlow=await drift();
+ assert(laterFlow.filter(([x],i)=>x>beforeFlow[i][0]).length>=4,'current continues east '+JSON.stringify({beforeFlow,laterFlow}));
  assert(await ev(()=>review.c.tale.modal.wrong&&!review.c.tale.q.read.includes('reedbed')),'retry wrong sketch');
  await tap(0);await step(.57);await close();
  assert(await ev(([a,b])=>review.c.tale.modal.solved&&review.c.now===b&&review.s.time>a+.5,clock),'animate the river without moving the hunt');

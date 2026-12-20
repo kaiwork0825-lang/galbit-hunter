@@ -1,3 +1,4 @@
+import {sampleView} from './pine-vet.mjs';
 import {fenTour} from './fen-keeper.mjs';
 import {ridgeLesson} from './maple-guide.mjs';
 import {passKey} from './snow-host.mjs';
@@ -225,7 +226,7 @@ export function villageTalk(c){
      lean:smooth(.84,1.86,netAge)*smooth(4.86,3.23,netAge),
      distance:1.578,turn:-.039,tilt:.465
    };
-   const act=handwork(c)||knot,lean=act?.lean||0;
+   const act=handwork(c)||sampleView(c)||knot,lean=act?.lean||0;
    const gap=(a.r-(act?.distance??(act?.food?1.54:1.31)))*lean;
    eye.position.x=mix(eye.position.x,a.x+sin(a.yaw)*gap,w);
    eye.position.y=mix(eye.position.y,a.y+.008*sin(c.now*1.71)-lean*.119,w);

@@ -1,3 +1,4 @@
+import {petals} from './stream-petals.mjs';
 import {riverCollection} from './river-collection.mjs';
 import {V,group,vox} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
@@ -23,7 +24,8 @@ export function shoreline(x,z){
 }
 
 function drag(b,x,z,r,rig){
- const {a,at,len}=shoreline(x,z);
+ const shore=shoreline(x,z),{a,at,len}=shore;
+ const drift=petals(b,shore);
  b.reset();
  // A dark, damp centre with crumbs thrown to either side. It runs
  // right down to the waterline, including the last half-height ledge.
@@ -57,14 +59,16 @@ function drag(b,x,z,r,rig){
  b.node.userData.line={a,len};
  b.node.userData.inspect=[
    {x:neck.x,y:neck.y,z:neck.z,yaw:-1.096,radius:1.21,h:1.137,fov:39},
-   {x,y:bed(x,z)+.29,z,yaw:a-.62,radius:3.64,h:1.71,fov:52}
- ]
+   {x,y:bed(x,z)+.29,z,yaw:a-.62,radius:3.64,h:2.04,fov:52}
+ ];
+ return drift
 }
 
 // Bent stalks fan out from the river. Keep wet panicles, seed husks
 // and the drops they carry in the same moving group.
 function reeds(b,x,z,r){
- const {a,at,len}=shoreline(x,z);
+ const shore=shoreline(x,z),{a,at,len}=shore;
+ const drift=petals(b,shore);
  const plant=group(b.node,'강에서 기슭으로 꺾인 갈대',x,0,z);
  plant.rotation.y=a;
  const m=new Blocks(plant,b.material,'짓눌린 갈대와 씨방',0);
@@ -149,8 +153,9 @@ function reeds(b,x,z,r){
  impression(b,px,pz,PI-a,'moon',.404,'wet');
  b.node.userData.line={a,len,px,pz,slant};
  const [tx,tz]=at(slant*.73,.38);
+ const [qx,qz]=at(slant*.77,.38-min(1.203,.48*len));
  b.node.userData.inspect=[
-   {x:tx,y:bed(tx,tz)+.21,z:tz,yaw:a-.435,radius:2.915,h:1.377,fov:48},
+   {x:qx,y:bed(tx,tz)+.06,z:qz,yaw:a+.342,radius:3.069,h:2.562,fov:55.5},
    {x:mix(px,tx,.089),y:bed(px,pz)+.048,z:mix(pz,tz,.089),yaw:a-.322,radius:1.417,h:1.39,fov:41}
  ];
  const drops=[];
@@ -172,6 +177,7 @@ function reeds(b,x,z,r){
  gem.flush();drop.visible=false;
  let last=-1,start=-10,cycles=0,landed=false,crossed=false;
  return (c,t)=>{
+   drift(c,t);
    const dx=c.hero.x/8-x,dz=c.hero.y/8-z,d=hypot(dx,dz);
    if(last===t)return;
    const dt=t-last;last=t;

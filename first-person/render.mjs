@@ -338,7 +338,7 @@ export function renderer(canvas){
      gpu.setRenderTarget(texture);gpu.clear();gpu.render(scene,mirror);gpu.setRenderTarget(null);
      for(const m of hide)m.visible=true;water.visible=true;uniforms.mirror.value=0;
    }
-   prepare(eye);sunPass.present()
+   prepare(eye);sunPass.present(scene,eye,field?.tale?.modal?.readingLens)
  }
  light(0);qualityMode(1);
  return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,waterMotion,paint,interior:sunPass.present,get quality(){return quality},get mode(){return mode}}

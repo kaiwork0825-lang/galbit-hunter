@@ -162,6 +162,8 @@ const combine=depth+`
  uniform vec4 weather;
  uniform int samples;
  uniform bool interior;
+ uniform vec3 glass;
+ uniform vec4 glassAxes;
 
  // Integrate sunlight in the air only as far as the first visible surface.
  // The shadow map provides real gaps between moving branches, even when
@@ -231,6 +233,18 @@ const combine=depth+`
  }
  void main(){
    vec3 c=settle(texture2D(source,coord).rgb);
+   // Magnify what is already behind the veterinarian's lens. Coordinates
+   // follow both foreshortened axes so the brass rim never distorts.
+   if(glass.z>0.){
+     vec2 p=coord-glass.xy;
+     vec2 uv=vec2(dot(p,glassAxes.xy),dot(p,glassAxes.zw));
+     float d=dot(uv,uv);
+     if(d<1.){
+       float gain=glass.z*(1.-smoothstep(.73,1.,d));
+       vec2 spot=glass.xy+p*(.618+.056*d);
+       c=mix(c,texture2D(source,spot).rgb,gain);
+     }
+   }
    vec3 bloom=texture2D(blur,coord).rgb;
    vec3 warmth=vec3(1.,.76,.36);
    float rays=interior?0.:scatter();
@@ -268,6 +282,7 @@ export function sunlight(gpu,scene,eye,u){
  });
  caster.defaultAttributeValues.wind=[0];
  const composite={
+   glass:{value:V()},glassAxes:{value:new T.Vector4()},
    ...common,interior:{value:false},eye:u.eye,windowSize:u.windowSize,sun:u.sun,weather:u.weather,night:u.night,
    planes:{value:new T.Vector2(eye.near,eye.far)},samples:{value:16},texel:{value:new T.Vector2()},
    source:{value:screenColor.texture},blur:{value:glow.texture},terrain:{value:screenColor.depthTexture}
@@ -338,11 +353,28 @@ export function sunlight(gpu,scene,eye,u){
  function blit(material,to){
    quad.material=material;gpu.setRenderTarget(to);gpu.render(quad,camera)
  }
- function present(stage=scene,lens=eye){
+ const center=V(),uSide=V(),vSide=V();
+ function magnify(optic,lens){
+   const {glass,power}=optic;
+   // Measure in texture coordinates, not pixels. The affine inverse maps
+   // an on-screen ellipse onto the unit disk at every quality setting.
+   if(!glass?.parent||power<.01)return;
+   center.setFromMatrixPosition(glass.matrixWorld).project(lens);
+   if(center.z>1||center.z< -1)return;
+   uSide.set(2.169,0,0).applyMatrix4(glass.matrixWorld).project(lens).sub(center).multiplyScalar(.5);
+   vSide.set(0,2.169,0).applyMatrix4(glass.matrixWorld).project(lens).sub(center).multiplyScalar(.5);
+   const det=uSide.x*vSide.y-uSide.y*vSide.x;
+   if(Math.abs(det)<.000032)return;
+   composite.glassAxes.value.set(vSide.y,-vSide.x,-uSide.y,uSide.x).multiplyScalar(1/det);
+   composite.glass.value.set(.5+.5*center.x,.5+.5*center.y,power)
+ }
+ function present(stage=scene,lens=eye,optic){
    // Interiors use the same pixel coverage and glow pass. They supply
    // their own local lights, with no outdoor shadow map behind the walls.
    composite.interior.value=stage!==scene;
    gpu.setRenderTarget(screenColor);gpu.clear();gpu.render(stage,lens);inWorld.value=0;
+   composite.glass.value.z=0;
+   if(optic)magnify(optic,lens);
    blit(extract,glow);blit(across,temp);blit(down,glow);blit(finish,null)
  }
  return {resize,project,present}

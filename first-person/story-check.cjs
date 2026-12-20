@@ -89,12 +89,15 @@ module.exports=async function(page){
     sound?.(name,x,z,k,p)
   };
   let approach;
-  for(let i=0;i<72&&!approach;i++){
-    const angle=i*Math.PI/36,dx=Math.sin(angle),dy=Math.cos(angle);
+  // Probe a little wider than the avatar at intervals below one walking
+  // frame. A ray grazing a trunk can miss its edge between coarse samples
+  // (seed 727037822), and c.collider deliberately lets a trapped person out.
+  for(let i=0;i<144&&!approach;i++){
+    const angle=i*Math.PI/72,dx=Math.sin(angle),dy=Math.cos(angle);
     let clear=true;
-    for(let j=17;j<=227;j+=2){
+    for(let j=227;j>=17;j-=.25){
       const x=kiln.x+dx*j,y=kiln.y+dy*j;
-      if(Districts.index(x,y)!==6||Terrain.wall(x,y)||c.collider(x/8,y/8)){clear=false;break}
+      if(Districts.index(x,y)!==6||review.isBlocked(x/8,y/8,.366)){clear=false;break}
     }
     if(clear)approach={x:kiln.x+dx*227,y:kiln.y+dy*227};
   }

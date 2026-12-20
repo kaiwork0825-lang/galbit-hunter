@@ -145,7 +145,7 @@ function run(){
  draw(true);document.querySelector('#boot').hidden=true;
  document.fonts.ready.then(()=>{ui.dirty=true});
  canvas.addEventListener('webglcontextrestored',()=>{ui.dirty=true;draw(true)});
- if(__DEBUG__)globalThis.review={v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState};
+ if(__DEBUG__)globalThis.review={isBlocked:ground.blocked,v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState};
  if(!__DEBUG__||!globalThis.manualFrames)requestAnimationFrame(frame)
 }
 try{run()}catch(error){

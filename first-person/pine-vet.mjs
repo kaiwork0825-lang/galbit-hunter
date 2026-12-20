@@ -5,13 +5,15 @@ import {stripedTuft} from './river-signs.mjs';
 
 function loupe(palm){
  const stem=group(palm,'수의사의 황동 돋보기',.4,.71,1.89);
- const glass=group(stem,'유리',1.88,6.49,0);
+ const glass=group(stem,'유리',1.88,8.87,1.18);
  const x=vox(stem,'원목 손잡이',0,0,0,.246);
  for(let j=0;j<8;j++){
    const c=j<4?'6b3722':j===5?'e3b762':'ac733c';
    x.b(j-2,j*2-1,-2,j+3,j*2+3,2,c,1)
  }
- x.b(5,14,-2,10,18,2,'915525').build();
+ x.b(5,14,-2,10,18,2,'915525')
+  .b(6,17,-1,10,21,3,'583424').b(6,20,0,10,24,4,'955a2d')
+  .b(6,23,1,10,26,5,'b48748').b(6,25,2,10,29,6,'ecd576').build();
  const rim=vox(glass,'황동 테',0,0,0,.218);
  for(let u=-14;u<=14;u++)for(let v=-14;v<=14;v++){
    const d=Math.hypot(u,v);
@@ -30,6 +32,45 @@ function loupe(palm){
  return stem
 }
 
+// A second leaf opens about a linen hinge. Keep short pale underfur
+// visible below the dark guard hairs, unlike the band across the river tuft.
+function comparison(plate){
+ const flap=group(plate,'재인의 늑대 털 표본',-3.237,-.43,-.263);
+ const b=vox(flap,'먹색 끈과 표본지',0,0,0,.238);
+ b.b(-26,-30,-2,0,2,0,'a27a48').b(-25,-29,-1,0,1,1,'ecce90');
+ for(let j=0;j<3;j++){
+   b.b(-2,-6-8*j,-2,1,-4-8*j,2,'ab7640');
+   b.b(-1,-6-8*j,1,2,-5-8*j,2,'db9e50')
+ }
+ b.b(-17,-2,0,-8,1,4,'36433b').b(-16,-1,3,-9,0,5,'81aa9e');
+ for(let i=0;i<6;i++)b.b(-22+i*2,-28,1,-21+i*2,-27+(i%3),2,'714628');
+ b.build();
+ const r=rng(50231);
+ const strand=vox(flap,'회색 겉털과 엷은 속털',0,0,0,.094);
+ for(let j=0;j<29;j++){
+   let x=Math.round(-33+(r()-.5)*18);
+   const pale=j<14;
+   const count=7+Math.floor(r()*5)+(pale?0:4);
+   const z=4+Math.floor(j/6),bend=-.69+(r()-.5)*1.56;
+   for(let i=0;i<count;i++){
+     const y=-5-i*4;
+     const col=pale?(j%2?'bbb8a4':'ddd1a9'):i>count-4?(j%2?'353335':'4e4840'):i>5?(j%2?'786d5c':'605951'):(j%2?'c6b088':'a28c70');
+     strand.b(x,y-5,z,x+(i<count-2?3:2),y,z+2,col);
+     x+=Math.round(bend+.78*sin(.59*i+j*.7))
+   }
+ }
+ strand.build();return flap
+}
+
+export function sampleView(c){
+ const m=c.tale.modal;
+ if(!m?.person||m.node?.id!=='mill')return;
+ m.studyAt??=c.now;
+ const t=c.now-m.studyAt;
+ const out=m.at?smooth(.03,.78,m.time):0;
+ return {lean:smooth(.52,1.565,t)*smooth(6.56,5.34,t)*(1-out),distance:1.442,tilt:.281,turn:.032}
+}
+
 export function pineVet(a,waist,head,c,material){
  const {hands,move}=grip(waist);
  const lens=loupe(hands[0]);
@@ -41,14 +82,25 @@ export function pineVet(a,waist,head,c,material){
  const fur=group(plate,'검은 띠가 있는 털',-1.03,-.18,.485);
  stripedTuft(fur,material,rng(c.runSeed^0x682));
  fur.scale.set(19.2,20.1,9.2);
- const sound=contact(a);
+ const sound=contact(a),flap=comparison(plate),glass=lens.getObjectByName('유리');
+ let turn=0;
  let up=0,show=0,zoom=0,age=0,seen=false;
  function pose(now,dt,d,talking){
    const m=c.tale.modal;
    const reading=talking&&m?.person===a&&m.node.id==='mill';
    const close=reading&&!m.at;
    if(!reading)age=0;else age+=dt;
-   const look=smooth(.53,1.52,age)*smooth(5.03,3.83,age);
+   const look=smooth(.64,1.64,age)*smooth(6.08,5.01,age);
+   const reference=smooth(2.73,3.75,age);
+   turn=damp(turn,close?reference:0,8,dt);
+   const unfold=smooth(.57,1.52,age);
+   flap.visible=reading&&unfold>.006;
+   flap.rotation.set(-.197*unfold,-3.089*(1-unfold)+.406*unfold,0,'YXZ');
+   if(reading){
+     m.readingLens??={glass,power:0};
+     m.readingLens.glass=glass;
+     m.readingLens.power=look*(close?1:smooth(.315,.016,m.time))
+   }
    const idle=.5+.5*sin(now*1.354);
    const frame=reading?close?.58+.42*look:.2:0;
    up=damp(up,frame,6.09,dt);
@@ -57,9 +109,9 @@ export function pineVet(a,waist,head,c,material){
    seen=reading||show>.01;
    const study=sin(age*2.43);
    if(seen){
-     const x=-9.57+8.13*zoom+.69*study*zoom;
-     move(0,x,-.76+3.29*up+.04*zoom+.64*study*zoom,4.74+6.86*up+2.07*zoom,-.081-.136*up,.17*up,-.53*up+.123*study);
-     move(1,7.21+.647*zoom,4.02+3.34*up+.21*idle,12.56+.43*up,-.512+.148*up,-.114*up,.072*study*zoom);
+     const x=-9.57+(8.01-5.938*turn)*zoom+.35*study*zoom;
+     move(0,x,-.76+.19*up-.389*zoom+.236*turn*zoom+.167*study*zoom,4.74+6.86*up+2.915*zoom+1.637*turn*zoom,-.081-.136*up,.17*up,-.53*up+.123*study);
+     move(1,7.21+.647*zoom,4.02+3.34*up+.21*idle,12.56+.91*up,-.464+.165*up,-.058*up,.031*study*zoom);
      head.rotation.x+=.387*zoom+.059*up;
      head.rotation.y+=.067*zoom-.032*study*zoom
    }

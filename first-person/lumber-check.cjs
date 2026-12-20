@@ -45,6 +45,38 @@ module.exports=async function lumber({ev,key,page,step}){
  });
  assert.deepEqual(sample.slice(0,5),['mill',true,1,true,['openPacket','glassClink']]);
  assert(sample[5]<0&&Math.abs(sample[6]-sample[5])<.36);
+ const optic=await ev(()=>{
+   const {c,e,s,v,find}=review,{glass,power}=c.tale.modal.readingLens;
+   const canvas=v.gpu.domElement;
+   const q=document.createElement('canvas');
+   q.width=canvas.width;q.height=canvas.height;
+   const ctx=q.getContext('2d',{willReadFrequently:true});
+   const snap=k=>{
+     c.tale.modal.readingLens.power=k;
+     v.paint(s.time,true,c.weather);
+     ctx.drawImage(canvas,0,0);
+     return ctx.getImageData(0,0,q.width,q.height).data
+   };
+   const off=snap(0),on=snap(power);
+   const p=glass.getWorldPosition(e.position.clone()).project(e);
+   let inside=0,outside=0;
+   for(let n=0;n<off.length;n+=4){
+     if(Math.abs(off[n]-on[n])+Math.abs(off[n+1]-on[n+1])+Math.abs(off[n+2]-on[n+2])<12)continue;
+     const x=(n/4)%q.width-q.width*.5*(p.x+1),y=Math.floor(n/4/q.width)-q.height*.5*(1-p.y);
+     if(Math.hypot(x,y)<q.height*.192)inside++;else outside++
+   }
+   return [find('재인의 늑대 털 표본').visible,inside,outside,v.gpu.getContext().getError()]
+ });
+ assert(optic[0]&&optic[1]>52&&optic[2]<6&&optic[3]===0,'magnification stays within glass '+optic);
+ await ev(()=>review.studying(34));await step(.06);
+ const crossed=await ev(()=>{
+   const {e,c,find}=review,glass=c.tale.modal.readingLens.glass;
+   const point=(o,x=0,y=0,z=0)=>o.localToWorld(e.position.clone().set(x,y,z)).project(e);
+   const a=point(glass),b=point(find('회색 겉털과 엷은 속털'),-3.4,-3.88,.67);
+   return [a.x,b.x,a.y,b.y]
+ });
+ assert(Math.abs(crossed[0]-crossed[1])<.101&&Math.abs(crossed[2]-crossed[3])<.18,'wolf fur '+crossed);
+ console.log('돋보기 안팎의 변화',optic);
  await tap(0);await press('e');await step(1.39);
  assert(await ev(()=>review.c.tale.current.id==='pack'&&!review.find('기록판의 표본 봉투').visible));
  await ev(()=>{
