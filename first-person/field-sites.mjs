@@ -1,6 +1,7 @@
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
 import {height,deck,bridgeY,obstacle,atan2,cos,sin,abs,max,rng,reserveSite} from './land.mjs';
+import {packTrail,scratchedPine} from './pine-signs.mjs';
 import {riverSigns} from './river-signs.mjs';
 import {stag,poseStag} from './stag.mjs';
 import {beast,poseBeast} from './reserve-fauna.mjs';
@@ -199,7 +200,10 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
      at((r()-.5)*3.398*scale,(r()-.51)*1.112*scale);
      box(0,-.061,0,.144+r()*.222,.091+r()*.093,.119,kiln?(i%2?0x212024:0x443634):i%2?0x957849:0x75583d)
    }
-   if(art==='wolfden')fallen(b.node,x-1.116,z+.75,true);
+   if(art==='wolfden'){
+     fallen(b.node,x-1.116,z+.75,true);
+     return scratchedPine(b,x,z,r,post)
+   }
    if(Fauna.species[kind]?.predator||art==='lair'){
      at(.84,.562,-.487);
      box(0,.043,0,.57,.081,.115,0xd3c4a2);
@@ -265,12 +269,13 @@ function build(b,p,art,kind,{lodge,evidence,lantern},block){
    }
    break
  }
- case 'pack': case 'drift': case 'drink':
+ case 'pack':return packTrail(b,x,z,r);
+ case 'drift': case 'drink':
    for(let i=0;i<5;i++){
      at((i-2)*.689,.378*sin(i*4.773),-.348);
      const c=art==='drift'?0x627082:0x633a25;
      box(0,.021,0,.291,.045,.351,c);
-     const n=art==='pack'||i%2?4:3;
+     const n=i%2?4:3;
      for(let j=0;j<n;j++)box(.212+.027*sin(j),.021,(j-(n-1)*.5)*.129,.144,.053,.102,c)
    }
    break

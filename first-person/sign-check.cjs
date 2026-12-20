@@ -70,4 +70,5 @@ module.exports=async function signs({page,ev,key,step}){
  await press('e');
  assert(await ev(()=>review.c.tale.current.id==='mill'&&review.ui.mode==='play'),'pine forest next');
  console.log('강굽이와 세 발가락 · 잘못 고른 그림 다시 대조 · 터치 · 시점 복귀 · 표본 1회 · 수통과 숲 허가');
+ await require('./pine-check.cjs')({ev,press,step,go,tap,close});
 }

@@ -1,3 +1,4 @@
+import {wolfVoice} from './wolf-calls.mjs';
 import {localTime} from './field-hud.mjs';
 import {round,min,clamp,abs,angle} from './land.mjs';
 import {gold,ivory,paper,red,muted,mint} from './paint.mjs';
@@ -12,6 +13,8 @@ function behavior(a){
    const word={listen:'고개를 들었다',stalk:'기척을 눈치챘다',escape:'멀어지고 있다',snarl:'몸을 낮췄다',rush:'달려든다'};
    return word[a.mode]||(a.injured?'상처를 입었다':'반달 모양의 왼쪽 귀')
  }
+ const howl=wolfVoice(a);
+ if(howl)return howl==='wolfWarn'?'경계음을 내는 중':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
  if(a.warning>0||a.state==='alert')return '경계 중';
  if(a.activity==='drink'&&a.state==='graze')return '물을 마시는 중';
  if(a.activity==='rest'&&a.state==='idle')return '쉬는 중';

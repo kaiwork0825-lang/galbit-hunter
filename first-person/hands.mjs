@@ -1,3 +1,4 @@
+import {notching} from './notching.mjs';
 import {flask} from './refill.mjs';
 import {firstAid} from './bandage.mjs';
 import {T,V,group,vox} from '../art/hunter/voxel.mjs';
@@ -67,7 +68,7 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
 export function hands(scene){
  const root=group(scene,'Field hands'),left=arm(root,-1),right=arm(root,1);
  const food=group(root,'Provisions'),items=provisions(food);
- let aid,refill;
+ let aid,refill,measure;
  const work=group(root,'Leatherwork'),dress=dressing(work,left,right);
  const pos=V(),q=new T.Quaternion(),euler=new T.Euler();
  const stream=group(root,'Drinking stream'),cube=new T.BoxGeometry();
@@ -201,18 +202,20 @@ export function hands(scene){
    if(drop.visible)drop.position.set((i%2?1:-1)*(.004+.006*(i%3)),.004-2.5*age*age,.047+.009*(i%2))
   }
  }
- return function draw(s){
+ return function draw(s,note){
   const a=s.meal;
   work.visible=!!s.skin;
   stream.visible=false;
   food.visible=!s.skin&&!!(a||s.fill);
-  if(!(root.visible=work.visible||food.visible||!!s.wrap))return false;
+  if(!(root.visible=work.visible||food.visible||!!s.wrap||!!note))return false;
   left.rest();right.rest();
   if(s.fill)refill??=flask(root,left,right);
   refill?.draw(s.fill,food,items);
   if(s.wrap)aid??=firstAid(root,left,right);
   aid?.wrap(s.wrap,s.t);
-  if(s.fill||s.wrap){
+  if(note)measure??=notching(root,left,right);
+  measure?.(note);
+  if(s.fill||s.wrap||note){
     for(const dot of droplets)dot.visible=false;
     return true
   }

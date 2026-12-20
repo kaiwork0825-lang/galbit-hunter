@@ -4,6 +4,8 @@ function groveSound(right,listener,quietUntil,occupy){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
+   wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
+   peelBark:[11,.77,.078,.665],
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.151,.63],flush:[51,1.07,.139,1.32],
@@ -72,7 +74,74 @@ function groveSound(right,listener,quietUntil,occupy){
        a[k+i]+=gain*shape*(.87*y+(far?1.36:1.51)*z+.11*breath)
      }
    }
-   if(name==='nibbleNut'||name==='claw'){
+   if(name==='wolfCall'||name==='wolfReply'||name==='wolfWarn'){
+     // Let the voice crest, settle into an unsteady vowel, then lose
+     // its harmonics and breath. The distant answer has a different
+     // contour, a higher register and a softer onset than the leader.
+     const close=name==='wolfWarn',answer=name==='wolfReply';
+     const length=close?1.004:answer?2.435:3.107,delay=close?.088:.213;
+     const f0=(close?216:answer?281:237)*(.964+variant*.041);
+     // Hermite joins around the catch in the voice; leave substantially
+     // more time on the sustained vowel than on the initial scoop.
+     const phrase=close?[[0,1,0],[.085,1.28,.51],[.189,1.47,1],[.39,1.43,.9],[.59,1.33,.84],[.93,.86,.08],[1,.71,0]]:
+       answer?[[0,.92,0],[.049,1.41,.8],[.081,1.38,.57],[.132,1.16,.086],[.158,1.17,.028],
+         [.206,1.32,.83],[.284,1.63,.97],[.378,1.59,1],[.524,1.49,.93],[.63,1.493,.78],
+         [.777,1.44,.49],[.867,1.26,.38],[.922,1.28,.216],[1,.99,0]]:
+       [[0,.89,0],[.04,1.138,.231],[.088,1.373,.72],[.179,1.51,.96],[.29,1.555,1.0],
+         [.436,1.523,.81],[.54,1.512,.86],[.661,1.409,.73],[.729,1.44,.59],[.871,1.291,.473],
+         [.943,1.16,.162],[1,.852,0]];
+     let k=0,voiceAir=0,mouth=0,lowPitch=0,colour=0,prior2=0;
+     const ease=(x,y,t)=>{const f=unit((t-x)/(y-x));return f*f*(3-2*f)};
+     let phase=0,air=0,drift=0,grainy=0,prior=0,loud=0;
+     const n=floor(rate*length);
+     for(let i=0;i<n;i++){
+       const t=i/rate,u=i/n;
+       const v=ease(.01,close?.18:answer?.31:.171,u),tail=ease(.686,1,u);
+       if(u>phrase[k+1][0])k++;
+       const [u0,p0,g0]=phrase[k],[u1,p1,g1]=phrase[k+1];
+       const a0=(u-u0)/(u1-u0),soft=.37*a0+.63*a0*a0*(3-2*a0);
+       const curve=p0+(p1-p0)*soft,envelope=g0+(g1-g0)*soft;
+       const jitter=random(-1,1);
+       drift+=.0031*(jitter-drift);air+=.397*(jitter-air);
+       grainy+=.137*(jitter-grainy);
+       const tremolo=sin(tau*t*(answer?6.3:4.92)+1.13*sin(14.39*t)+variant*2);
+       lowPitch+=.00076*(jitter-lowPitch);
+       const f=f0*curve*(1+.0071*tremolo+.169*drift+.323*lowPitch+.005*sin(16*t+v));
+       phase+=tau*f/rate;
+       const edge=(close?.91:answer?.51:.36)*(1-.69*v+.833*tail+.17*sin(t*4.07));
+       const subharmonic=sin(phase*.5+.17*sin(9.47*t));
+       const open=.73+.35*envelope+.17*sin(4.8*t+.83*sin(t*5));
+       // The open throat and muzzle filter a breathy train of pulses.
+       const glottal=exp((cos(phase)-1)*3.81)-.212;
+       const exciter=glottal*(.8+.53*edge*subharmonic)+edge*.231*(air-grainy)+.044*air;
+       const f1=close?536:answer?708:591;
+       const c1=2*.961*cos(tau*(f1*open+47*v)/rate);
+       const c2=2*.941*cos(tau*(1312+203*open-179*tail)/rate);
+       const first=c1*mouth-.961*.961*prior+.025*exciter;
+       const second=c2*colour-.941*.941*prior2+.034*exciter;
+       prior=mouth;mouth=first;prior2=colour;colour=second;
+       const voice=.55*sin(phase+.13)+.96*mouth+.34*colour+(.14+.11*edge)*sin(phase*2+2.44)
+         +.139*edge*subharmonic+edge*.29*grainy;
+       voiceAir+=.362*(voice-voiceAir);
+       loud+=.0014*(jitter-loud);
+       a[i+floor(delay*rate)]+=envelope*(.874+.045*tremolo+.094*sin(3.41*t)+loud*1.9)*
+          (voiceAir+.092*grainy+.048*air)
+     }
+     grain(.02,.354,553,374,close?.37:.12,.071);
+     if(close){
+       grain(.007,.213,248,184,.62,.033);grain(.06,.233,1132,655,.33,.045);
+       grain(.943,.346,583,412,.33,.047)
+     }
+     // A few early returns from trees, then a diffuse darker tail.
+     for(const [dt,level] of [[.063,.103],[.165,.172],[.284,.109],[.487,.093],[.703,.06],[.961,.041]]){
+       const gap=floor((dt+variant*.0021)*rate);
+       let low=0;
+       for(let i=a.length-1;i>=gap;i--){
+         low+=.234*(a[i-gap]-low);
+         a[i]+=low*level*(close?.64:1)
+       }
+     }
+   }else if(name==='nibbleNut'||name==='claw'){
      const bite=name==='nibbleNut';
      const beats=bite?[0,.074+random(-.01,.02),.17+random(-.02,.02)]:[0,.035];
      for(const dt of beats){
@@ -87,6 +156,16 @@ function groveSound(right,listener,quietUntil,occupy){
        const f=random(615,2440);
        grain(.01+random(0,.57)**2,29/f,f,0,random(.11,.41),.0017,.31)
      }
+   }else if(name==='peelBark'){
+     grain(.004,.163,674+33*variant,142,.43,.009);
+     grain(.018,.28,2918,1241,.56,.044);
+     for(let i=0;i<12;i++){
+       const at=.031+.411*random(0,1)**1.8;
+       const f=random(1160,3107);
+       grain(at,.039,f,387,.48,.002);
+       grain(at+.004,.074,f*.357,174,.37,.003)
+     }
+     grain(.31,.24,1287,805,.25,.034)
    }else if(name==='tapBark'){
      // A very short contact and two resonances in the same hollow trunk.
      const f=443+variant*11;
@@ -327,7 +406,7 @@ function groveSound(right,listener,quietUntil,occupy){
  // A hidden animal remains at its world bearing as the hunter turns.
  const tracked=new Set();
  function grove(name,x,z,gain=1,target){
-   const s=listener(),camera=name==='shutter',far=name==='geese';
+   const s=listener(),camera=name==='shutter',far=name==='geese'||name==='wolfCall'||name==='wolfReply';
    if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
    const t=ctx.currentTime,[reach,wait,level]=sounds[name];
    if(t<next[name])return;
@@ -339,12 +418,12 @@ function groveSound(right,listener,quietUntil,occupy){
      k*=unit((reach-d)/(reach-(far?15:1.25)))**1.36*(1-.38*damp);
      if(k<.03)return;
      pan=(far?.66:.87)*right(dx,dz)/hypot(d,far?18:1.32);
-     if(far||name==='hen'||name==='scold')occupy(t+(far?1.7:.74))
+     if(far||name==='hen'||name==='scold')occupy(t+(name==='wolfCall'?3.26:name==='wolfReply'?2.5:far?1.7:.74))
    }
    next[name]=t+wait;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
    source.buffer=render(name,camera||name==='bell'?0:floor(random(0,3)));
-   source.playbackRate.value=name==='bell'?1:camera?random(.98,1.02):random(.919,1.062);
+   source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
    amp.gain.value=level*k;
    source.connect(amp);
    if(target&&ctx.createStereoPanner){

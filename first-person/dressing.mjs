@@ -8,7 +8,7 @@ const hides={
  duck:'193a37 21504a 346e59 83a88a f5e2b8',crane:'514c50 8f8881 bbb3a1 eee3c6 fff6df',
  ash:'36333a 504951 6c6363 9a9087 e3ded4',moon:'3b3946 61606f 888da2 b4b6c5 fff7ed'
 };
-function tool(parent){
+export function fieldKnife(parent){
  const handle=group(parent,'Skinning knife');
  const v=vox(handle,'Walnut, brass and steel',0,0,0,.003);
  v.b(-5,-22,-4,5,18,4,'3c2321',2).b(-5,-20,-4,5,16,4,'85402b',2)
@@ -72,7 +72,7 @@ function hide(parent,body){
 }
 
 export function dressing(root,left,right){
- const {handle,shine}=tool(root),tip=V(),offset=V(),grip=group(root,'Tension');
+ const {handle,shine}=fieldKnife(root),tip=V(),offset=V(),grip=group(root,'Tension');
  let current,pelt;
  const flecks=Array.from({length:9},(_,i)=>
    vox(root,'Tuft',0,0,0,.002).b(-1,-1,-1,1+(i%2),1,1,['ffda97','d7944a','fff3d4'][i%3]).build());

@@ -155,7 +155,12 @@ module.exports=(source,read)=>{
     // Let the title decide whether this gesture enables sound or starts
     // play. A capturing autostart would turn the first click into mute.
     s=patch(s,'function activate(e) {','function activate(e) {\n    if(window.expeditionView?.scene.awaitDeparture)return;');
-    s=patch(s,"      case 'bolt':",`      case 'sketchMatch':
+    s=patch(s,"      case 'bolt':",`      case 'nick':
+        rustle(out,t,.113,2140,351,.097,.017);
+        tone(out,t+.009,.067,418,190,.022,'triangle');
+        rustle(out,t+.022,.14,3220,1188,.053,.013);
+        tone(out,t+.095,.052,144,109,.041);break;
+      case 'sketchMatch':
         chime(out,t+.027,554,.022,.34);chime(out,t+.183,831,.014,.457);break;
       case 'inscribe':
         tone(out,t,.061,197,109,.031,'triangle');
@@ -200,6 +205,9 @@ module.exports=(source,read)=>{
     s=patch(s,'plate(278,397,404,96);','g.translate(0,32);plate(278,397,404,96);');
   }
   if(file==='tutorial.js')s=patch(s,'사슴 옆으로 다가가고 있어요.','사슴이 쓰러지면 무두질을 시작해요.');
+  if(file==='storyfield.js')s=patch(s,"t.events.fx('howl',a.x);","s.wolfSignal(a);");
+  if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
+    "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
     // Keep the two pitches learned in the main game but let a pencil
     // stroke replace the second loud confirmation during an inspection.

@@ -1,3 +1,4 @@
+import {wolfCalls} from './wolf-calls.mjs';
 import {riverHunt} from './river-hunt.mjs';
 import {T,V,vox,group} from '../art/hunter/voxel.mjs';
 import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,height,floorY,wet,obstacleBetween} from './land.mjs';
@@ -75,7 +76,7 @@ export function wildlife(view,scene){
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
- const river=riverHunt(view,splash);
+ const river=riverHunt(view,splash),wolves=wolfCalls(scene);
  const animals={update,sight,center,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
@@ -249,7 +250,7 @@ export function wildlife(view,scene){
    }
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior,a.pursuit);
+     d.snarl*(1-fold),afloat?1:0,d.rest*(1-fold),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    rig.updateMatrixWorld(true);
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
    if(!dead){
@@ -297,7 +298,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin();
+   river.begin();wolves.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

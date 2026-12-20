@@ -67,10 +67,10 @@ export function rifle(view){
  const flash=new T.PointLight(0xff9636,0,3);flash.position.set(.07,-.05,-1.2);scene.add(flash);
  const palette=[[0xfff4d9,0xc59384,0xffdf9f],[0xedb6ae,0x97685b,0xffae6a],[0x9eaccb,0x5d6491,0x829bca]]
   .map(p=>p.map(c=>new T.Color(c)));
- return function draw(s){
+ return function draw(s,note){
   const {aim=0,t=0,walk=0,stride=0,run=0,down=0,kick=0,tilt=0,cycle=0,dragX=0,dragY=0}=s;
-  const working=handleItems(s);
-  g.visible=!s.cook&&aim<.705&&down<.999;
+  const working=handleItems(s,note);
+  g.visible=!note&&!s.cook&&aim<.705&&down<.999;
   if(!g.visible&&!working)return;
   if(g.visible)fit(s.rifleId,s.optic,s.barrel);
   const {bonfire,firelight,amber,night}=view.uniforms;

@@ -54,6 +54,7 @@ function run(){
    air(weather);trail(inspecting||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
    if(c.lens?.photo)game.photos.expose();
+   else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
    else if(!inspecting&&!vista.wide&&!c.conversation.active)weapon(s);
   }
   if(ui.mode==='album'){

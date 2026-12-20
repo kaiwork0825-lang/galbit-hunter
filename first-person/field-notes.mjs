@@ -30,7 +30,13 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
      cut(l+6,top+5,104,67,'#ecd09b',3);
      g.save();g.beginPath();g.rect(l+6,top+5,104,67);g.clip();
      g.translate(l+57,top+38);g.scale(2.5,2.5);
-     StoryArt.comparison(g,t,n.test,i,m.time);g.restore();
+     if(n.test==='wolf'&&i===1){
+       // Two overlapping dog prints, as named by the original choice.
+       g.scale(.771,.771);
+       g.translate(-6,3);StoryArt.comparison(g,t,'wolf',0,m.time);
+       g.translate(12,-6);StoryArt.comparison(g,t,'wolf',0,m.time)
+     }else StoryArt.comparison(g,t,n.test,i,m.time);
+     g.restore();
      label(String(i+1),l+131,top+39,16,selected?ink:gold,'center',22);
      label(m.test[1][i],l+153,top+39,16,selected?ink:paper,'left',167);
      m.buttons.push({x:l,y:top,w:w-38,h:77,i})
@@ -83,6 +89,7 @@ export function investigation(view,c){
  let previous,shot,age=0;
  return dt=>{
    const m=c.tale.modal;
+   view.inspectTool=null;
    if(!m?.node||m.person||m.film||m.summary){previous=null;return false}
    if(previous!==m){
      previous=m;shot=-1;
@@ -107,6 +114,7 @@ export function investigation(view,c){
    e.position.set(x,p.y+h,z);
    e.rotation.set(-atan2(h,radius*cos(shift)),p.yaw-shift,0,'YXZ');
    e.fov=fov;e.updateProjectionMatrix();e.updateMatrixWorld();
+   if(p.cuts&&age<2.84)view.inspectTool={time:age,points:p.cuts,eye:e};
    return true
  }
 }

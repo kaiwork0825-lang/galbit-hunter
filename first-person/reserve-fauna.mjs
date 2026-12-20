@@ -297,7 +297,7 @@ export function poseBeast(rig){
  const fry=otter&&get('Silver fry');
  let mouth=-Infinity,startle=-Infinity,submerge=-Infinity,catchAt=-Infinity,wait=1.75;
 
- return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state,pursuit)=>{
+ return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state,pursuit,howl)=>{
    const dt=t-last;last=t;
    const drinking=state==='drink',dining=state==='graze'||drinking;
    const calm=state==='rest'&&alert<.2,below=state==='submerged',stalking=cat&&state==='stalk';
@@ -421,6 +421,16 @@ export function poseBeast(rig){
    if(croc){
      jaw.rotation.x+=.141*snarl;
      if(pursuit?.stage==='recover')head.rotation.x+=pulse(1.76-pursuit.t,.11,.11)*.19
+   }
+   if(wolf&&howl&&!fold){
+     const close=howl.name==='wolfWarn',raise=howl.weight*(1-.96*snarl)*(1-w*(close?.29:.86));
+     const arch=raise*(close?.59:1);
+     body.rotation.x-=.055*arch;
+     head.rotation.x-=arch*(.74+.026*sin(9.13*t));
+     head.rotation.y*=1-.74*arch;
+     head.position.y+=2.02*arch;
+     jaw.rotation.x+=(.334+.033*sin(14.211*t)+.012*sin(29*t))*howl.open*(1-snarl);
+     if(arch>.1)cue=null
    }
    const clock=t+sin(.42*t)*.36;
    const blink=max(pulse(clock%5.87,1.54,.124),pulse(clock%9.39,3.04,.087));
