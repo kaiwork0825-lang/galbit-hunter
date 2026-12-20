@@ -125,7 +125,20 @@ module.exports=(source,read)=>{
   // including saved runs and the interpolated hour during a camp stay.
   if(file==='daylight.js')s=patch(s,'return {height,side,p,amber:', 'return {hour:t,height,side,p,amber:');
   if(file==='weather.js')s=weather(s);
-  if(file==='moontrail.js')s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer}');
+  if(file==='moontrail.js'){
+    s=patch(s,'get shadow(){return q.shadow}','get shadow(){return q.shadow},get glimmer(){return glimmer},get scatter(){return scatter}');
+    s=patch(s,'    function rustle(a){',`    function pursuitSound(name,a){
+      if(!a)return;
+      if(name==='pad'&&Marsh.wet(a.x,a.y))name='squelch';
+      window.MarshAudio?.grove?.(name,a.x/8,a.y/8,1,a)
+    }
+    function rustle(a){`);
+    for(const [cue,point,name] of [
+      ['step','q.shadow?','pad'],['wings','a','flush'],['step','shadow','pad'],['rustle','shadow','prowl'],
+      ['growl','shadow','rumble'],['rustle','a','prowl'],['growl','a','rumble'],['growl','a','rumble'],['snarl','a','snarl']
+    ])s=patch(s,"io.fx('"+cue+"',"+point+".x)","pursuitSound('"+name+"',"+point.replace('?','')+")");
+    s=patch(s,"io.fx(wet?'splash':walking?'rustle':'growl',actor.x)","pursuitSound(wet?'squelch':walking?'prowl':'rumble',actor)")
+  }
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js'){
     s=require('./environment-sound.cjs')(s,patch,edit);

@@ -1,3 +1,4 @@
+import {mapleFall} from './leaf-fall.mjs';
 import {powder} from './powder.mjs';
 import {droplets as airborneSpray} from './spray.mjs';
 import {T} from '../art/hunter/voxel.mjs';
@@ -38,6 +39,7 @@ export function breeze(view,game){
  const frost=swarm(132,.92),white=swarm(92,.075);
  frost.name='전나무에서 떨어지는 눈';white.name='흰 입김과 눈가루';
  swarms.push(frost,white);
+ const maple=mapleFall(view,game);
  const ice=powder(view,game,cube,frost,white);
  const droplets=swarm(36,.64);
  swarms.push(droplets);
@@ -248,7 +250,7 @@ export function breeze(view,game){
   for(const m of swarms)m.count=0;
   const darkness=skyState(game.c).night;
   if(weather){
-    ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
+    maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night)
   }
@@ -268,6 +270,7 @@ export function breeze(view,game){
    if(w<.003)continue;
    const spin=t*(1.7+a.speed)+a.angle;
    const zone=Districts.index(x*8,z*8);
+   if(zone===6)continue;
    if(zone===5&&snowy(Land.region(x*8,z*8),x,z)){
      if(a.i%2||weather.snow>.16)continue;
      cube(leaves,x,y,z,w*.37,w*.29,w*.22,night?0x9bacd1:0xfceede,spin*.74,spin*.85,spin);

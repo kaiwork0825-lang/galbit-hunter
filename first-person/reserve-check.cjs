@@ -175,9 +175,40 @@ module.exports=async function reserves({ev,key,page,step}){
    c.weather.snow=1;
    for(let i=0;i<116;i++)frame(.125);
    check(!track.visible&&track.userData.prints===0,'snow fills the trail');
+   c.frontier.permit=6;c.roaming.settle();
+   visit(2610,-1472,.01,.11,.15);
+   const rain=find('단풍비');
+   let leaves=0,feeding=0;
+   c.weather.wind=.51;
+   for(let i=0;i<141;i++){
+     frame(.05);
+     leaves=Math.max(leaves,rain.userData.state.active)
+   }
+   check(leaves>9&&events.includes('sift'),'real leaf fall '+leaves);
+   visit(3570,-1144,.01,-.12,.26);
+   check(Discoveries.near(c,64)?.id===6,'hive survey');
+   const bees=find('마지막 꿀을 모으는 벌');
+   for(let i=0;i<190;i++){
+     frame(.045);
+     feeding=Math.max(feeding,bees.userData.state.feeding);
+     check(bees.count<=bees.instanceMatrix.count,'bee capacity')
+   }
+   check(feeding>=2&&events.includes('bee'),'nectar stop and fly-by '+feeding);
+   c.weather.rain=.54;
+   for(let i=0;i<90;i++)frame(.05);
+   check(bees.count===0,'bees shelter in rain');
+   c.weather.rain=0;c.sun=Daylight.path(1.13);
+   for(let i=0;i<90;i++)frame(.05);
+   check(!bees.visible,'bees settle at night');
+   c.sun=Daylight.path(.14);
+   let departures=0;
+   for(let i=0;i<84;i++){
+     frame(.05);departures=Math.max(departures,bees.userData.state.away)
+   }
+   check(bees.visible&&departures>2,'bees leave at daybreak '+JSON.stringify([departures,bees.count,bees.userData.state]));
    v.paint=paint;MarshAudio.grove=emit;
    check(Object.keys(localStorage).filter(x=>x.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved'),'save separation');
-   return {prints,flakes,spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
+   return {leaves,feeding,prints,flakes,spread,wetBeats,bite,paddles,drops,taps,otter:count,events:events.filter(n=>n==='mooring').length}
  });
- console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니 · 별빛 설산 눈길과 종탑',result)
+ console.log('야외 안내 · 일시정지 · 여울강 부두와 수달 · 잣나무의 딱따구리 · 구름 폭포와 물레방아 · 은달 호수의 입질과 고니 · 별빛 설산 눈길과 종탑 · 단풍령 단풍비와 벌통',result)
 };

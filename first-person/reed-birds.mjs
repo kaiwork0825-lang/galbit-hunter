@@ -58,7 +58,7 @@ export function reedBirds(view,game){
  const {s,c}=game,rails=bridgeFlocks();
  let patches=new Map();
  const parts=28;
- const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts*18);
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts*24);
  mesh.name='갈대숲 멧새';mesh.frustumCulled=false;mesh.count=0;
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);view.scene.add(mesh);
  const pose=new T.Object3D(),colour=new T.Color();
@@ -173,6 +173,30 @@ export function reedBirds(view,game){
      paint(b,x,y,z,k,t,fly,-.32*cos(4*u+b.phase),f.away?.13+.51*(1-u)**8:-.06)
    }
  }
+ // The six buntings in the seventh chapter break cover at the precise
+ // footprint reached by the pursuer. Reuse the field rig and the source
+ // event's clock, including pauses during observation.
+ const alarm=Array.from({length:6},(_,i)=>({phase:2.399*i+.15,sang:-10,facing:0}));
+ function disturbed(t){
+   const scatter=c.tale?.guided&&c.tale.cat?.scatter;
+   mesh.userData.startled=0;
+   if(!scatter)return;
+   const x=scatter.x/8,z=scatter.y/8,dir=scatter.dir;
+   for(let i=0;i<alarm.length;i++){
+     const b=alarm[i],u=clamp((scatter.age-.081*i)/(3.7-.081*i));
+     if(!u)continue;
+     const f=dir*(1.01+.18*i+.17*sin(6*u+b.phase));
+     const d=(16+1.21*i)*u*(.74+.26*smooth(.01,.24,u));
+     const X=x+dir*(.12+.2*i)+d*sin(f),Z=z+.64*sin(b.phase)+d*cos(f);
+     const y=max(.031,height(x,z))+.25+5.36*(1-(1-u)**4)+u*(2.62+1.67*sin(b.phase))+.31*sin(7*u+b.phase);
+     const range=hypot(X-s.x,Z-s.z);
+     const size=1.33*smooth(0,.039,u)*smooth(1,.72,u)*smooth(51,28,range)*smooth(.39,1,range);
+     if(size<.021||mesh.count+parts>mesh.instanceMatrix.count)continue;
+     b.facing=f;
+     paint(b,X,y,Z,size,t,1,-dir*.36*cos(5*u+b.phase),.13+.71*(1-u)**8);
+     mesh.userData.startled++
+   }
+ }
  return (weather,darkness)=>{
    const t=s.time,reset=t<last||last<0||hypot(s.x-prevX,s.z-prevZ)>8;
    const dt=reset?0:t-last,shot=!reset&&s.shots>shots;
@@ -195,6 +219,7 @@ export function reedBirds(view,game){
    }
    const light=smooth(.68,.19,darkness)*smooth(.58,.1,weather.rain+weather.snow);
    mesh.count=0;
+   disturbed(t);
    for(const f of rails)update(f,t,dt,shot,light);
    for(const f of patches.values())if(f)update(f,t,dt,shot,light);
    mesh.visible=mesh.count>0;

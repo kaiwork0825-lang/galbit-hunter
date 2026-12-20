@@ -1,3 +1,4 @@
+import {apiary} from './apiary.mjs';
 import {rescueBell} from './wind-bell.mjs';
 import {moonLanding} from './moon-landing.mjs';
 import {watermill} from './mill.mjs';
@@ -165,32 +166,7 @@ function build(view,node,p,lantern,pennant,s){
    break
  }
  case 6: {
-   for(let i=-1;i<=1;i++){
-     const a=i*1.77,d=i?-.24:.434;
-     for(const j of sides)for(const k of sides)post(a+j*.491,d+.431*k,.52,.169);
-     for(let j=0;j<4;j++){
-       box(a,.429+.333*j,d,1.419,.324,1.17,j%2?ash:0xbe7b3d);
-       box(a,.43+.333*j,d,1.443,.053,1.192,oak)
-     }
-     box(a,.561,d+.592,.728,.17,.154,ink);
-     box(a,.527,d+.636,.893,.089,.372,oak);
-     box(a,1.75,d,1.61,.184,1.314,bark);
-     box(a,1.93,d,1.578,.074,1.289,ash);
-     for(let k=-1;k<=1;k++)box(a+.157*k,1.997,d,.056,.026,.692-.117*abs(k),bark);
-     solid(a,d,.736,.599,2)
-   }
-   // Each small swarm follows an independent loop, in three draw calls.
-   for(let i=0;i<3;i++)moving('꿀벌',0,0,0,tile=>{
-     for(let j=0;j<5;j++){
-       const a=j*2.399+i,x=2.443*cos(a),z=1.462*sin(a),y=.766*sin(3*a);
-       tile(x,y,z,.134,.081,.071,ink);
-       tile(x,y-.004,z,.043,.09,.078,sun);
-       tile(x-.029,y+.081,z,.081,.047,.133,ivory)
-     }
-   },(m,t)=>{
-     m.rotation.y=t*(.48+i*.139);
-     m.position.y=2.536+.417*sin(t*1.87+i*4)+.097*sin(t*9.34+i)
-   });
+   motion.push(apiary(view,node,s,b,post,solid));
    break
  }
  case 7: {

@@ -83,6 +83,11 @@ module.exports=async function(page){
   // Use a clear approach to the kiln, chosen from the generated terrain.
   // The boots, pursuing shadow and overlapping print come from real steps.
   const kiln=t.mark();
+  const sound=MarshAudio.grove,calls=[];
+  MarshAudio.grove=(name,x,z,k,p)=>{
+    if(p)calls.push({name,anchor:x===p.x/8&&z===p.y/8});
+    sound?.(name,x,z,k,p)
+  };
   let approach;
   for(let i=0;i<72&&!approach;i++){
     const angle=i*Math.PI/36,dx=Math.sin(angle),dy=Math.cos(angle);
@@ -109,6 +114,9 @@ module.exports=async function(page){
   assert(save().overlap?.x===overlap.x,'overprint save');
   walk(overlap);
   assert(q.heard,'missed growl');
+  assert(calls.some(p=>p.name==='pad'||p.name==='squelch')&&calls.some(p=>p.name==='rumble')&&
+    calls.some(p=>p.name==='flush')&&calls.every(p=>p.anchor)&&t.cat.scatter,'directional pursuit');
+  MarshAudio.grove=sound;
   visit('echo',true);visit('marsh');
   assert(t.cat.map().length===5&&t.cat.blocked(t.cat.actor),'early shot');
   const feeding=t.cat.map().find(p=>p.name==='먹이터');

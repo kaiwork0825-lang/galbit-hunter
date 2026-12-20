@@ -5,6 +5,9 @@ function groveSound(right,listener,quietUntil,occupy){
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
+   sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
+   pad:[53,.17,.164,.47],squelch:[53,.17,.151,.63],flush:[51,1.07,.139,1.32],
+   prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
    bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    float:[11,.26,.034,.41],
@@ -101,6 +104,60 @@ function groveSound(right,listener,quietUntil,occupy){
        a[i]+=sin(PI*u)**.65*(sin(ph)+.41*sin(2*ph)+.21*sin(3*ph)+.51*hiss)
      }
      for(let i=a.length-1;i>1911;i--)a[i]+=.19*a[i-1911]
+   }else if(name==='sift'||name==='leafStep'||name==='pad'||name==='prowl'){
+     const leaves=name==='sift',far=name==='prowl',paw=name==='pad';
+     const length=leaves?1.23:far?.67:.16,count=leaves?67:far?37:18;
+     // A broad brush with irregular little snaps inside it.
+     grain(0,leaves?1.66:far?.97:.39,leaves?871:far?591:341,493,.41,leaves?.26:far?.09:.018);
+     for(let i=0;i<count;i++){
+       const u=random(0,1),t=length*u,g=(.35+.65*sin(PI*u))*random(.45,.95);
+       const hz=random(811,3843);
+       grain(t,random(.032,.16),hz,hz*.41,g,random(.003,.018));
+       if(i%4===0)grain(t+.012,.118,hz*1.42,1280,.427*g,.012)
+     }
+     if(paw||name==='leafStep'){
+       grain(0,.292,140,112,paw?2.4:1.1,.022);
+       grain(.05,.29,298,148,paw?1.54:.73,.03);
+       grain(.097,.21,672,326,1.15,.02)
+     }
+   }else if(name==='squelch'){
+     grain(0,.38,147,96,1.33,.02);
+     grain(.024,.49,830,642,.81,.036);
+     for(let i=0;i<17;i++){
+       const t=random(.048,.35),f=random(410,2250);
+       grain(t,.12,f,0,random(.06,.23),.007,random(.16,.73));
+       grain(t,.15,f,618,.25,.014)
+     }
+   }else if(name==='flush'){
+     for(let i=0;i<4;i++)for(let j=0;j<6;j++){
+       const t=i*.084+j*(.116+.014*i)+random(0,.062);
+       grain(t,.163,random(540,974),640,.86-.09*j,.036);
+       grain(t+.034,.123,random(1471,2774),1130,.5-.06*j,.02)
+     }
+   }else if(name==='rumble'||name==='snarl'){
+     const close=name==='snarl',len=close?1.31:1.74;
+     let ph=0,hiss=0,purr=0;
+     for(let i=0;i<rate*len;i++){
+       const t=i/rate,u=t/len;
+       const pulse=sin(2*PI*(20+variant*.81)*t+.62*sin(t*16)),throat=sin(PI*u)**.71;
+       purr+=.07*(random(-1,1)-purr);hiss+=.39*(random(-1,1)-hiss);
+       const attack=min(1,t/(close?.067:.29)),lift=close?.47*exp(-10*(u-.22)**2):0;
+       ph+=tau*(close?88:65)*(1.09+.21*throat+.35*purr+lift-.37*u+.054*pulse)/rate;
+       const rasp=sin(ph)+.46*sin(2*ph)+.28*sin(3*ph)+.22*sin(5*ph)+.14*sin(8*ph);
+       a[i]=attack*throat*(.77+.211*pulse)*(rasp*.397+purr*1.77+(close?.83:.256)*hiss)
+     }
+     grain(.05,len-.06,close?355:244,143,.58,.114)
+   }else if(name==='bee'){
+     // A fly-by, alternating between lift and a hovering wing beat.
+     let ph=0,flutter=0;
+     for(let i=0;i<rate;i++){
+       const t=i/rate;
+       flutter+=.022*(random(-1,1)-flutter);
+       const hover=sin(t*17+2*variant+.41*sin(53*t));
+       const bend=11*sin(PI*t)+8*hover-29*t+64*flutter;
+       ph+=tau*(219+variant*11+bend)/rate;
+       a[i]=sin(PI*t)**(1.93+variant*.57)*(.58+.144*hover)*(.64*sin(ph)+.41*sin(2*ph)+.25*sin(3*ph)+.16*sin(5*ph)+1.21*flutter)
+     }
    }else if(name==='bell'){
      // Same five prominent partials as the original rescue bell, with
      // independent decays and short reflected arrivals off the snow.
@@ -215,14 +272,16 @@ function groveSound(right,listener,quietUntil,occupy){
    for(let i=0;i<a.length;i++)a[i]/=peak;
    clips.set(key,clip);return clip
  }
- return (name,x,z,gain=1)=>{
+ // A hidden animal remains at its world bearing as the hunter turns.
+ const tracked=new Set();
+ function grove(name,x,z,gain=1,target){
    const s=listener(),camera=name==='shutter',far=name==='geese';
    if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
    const t=ctx.currentTime,[reach,wait,level]=sounds[name];
    if(t<next[name])return;
    let k=min(1.3,gain),pan=0;
    if(!camera){
-     if(!s||menu||s.market||s.awaitDeparture||s.journey.busy||t<quietUntil())return;
+     if(!s||menu||s.market||s.awaitDeparture||s.journey.busy||!target&&t<quietUntil())return;
      const dx=x-s.hero.x/8,dz=z-s.hero.y/8,d=hypot(dx,dz);
      if(!(d<reach))return;
      k*=unit((reach-d)/(reach-(far?15:1.25)))**1.36*(1-.38*damp);
@@ -235,12 +294,27 @@ function groveSound(right,listener,quietUntil,occupy){
    source.buffer=render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'?1:camera?random(.98,1.02):random(.919,1.062);
    amp.gain.value=level*k;
-   source.connect(amp);amp.connect(camera?volume:channel(pan,outdoors));source.start(t+.007)
+   source.connect(amp);
+   if(target&&ctx.createStereoPanner){
+     const bus=ctx.createStereoPanner(),point={bus,target};
+     bus.pan.value=pan;bus.connect(target.ambient?outdoors:volume);
+     amp.connect(bus);tracked.add(point);
+     source.onended=()=>tracked.delete(point)
+   }else amp.connect(camera?volume:channel(pan,target&&!target.ambient?volume:outdoors));
+   source.start(t+.007)
  }
+ grove.follow=s=>{
+   for(const {bus,target} of tracked){
+     const dx=(target.x-s.hero.x)/8,dz=(target.y-s.hero.y)/8;
+     bus.pan.setTargetAtTime(.87*right(dx,dz)/hypot(dx,dz,1.32),ctx.currentTime,.042)
+   }
+ };
+ return grove
 }
 
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
+ s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
  s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');

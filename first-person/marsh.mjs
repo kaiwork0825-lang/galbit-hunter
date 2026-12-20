@@ -1,3 +1,4 @@
+import {mapleTop,mapleLitter} from './maple.mjs';
 import {lakeEdge} from './lake-flora.mjs';
 import {cataract} from './cataract.mjs';
 import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './blocks.mjs';
@@ -188,6 +189,7 @@ function trees(view,plot){
     const a=i*PI/2+r()*.6;
     trunk.brick(x+cos(a)*rad,y-.09,z+sin(a)*rad,rad*1.28,rad*1.09+.07,rad*1.2,pale?0x93846d:0x493126);
   }
+  if(zone===6&&type===2&&!pale)return mapleTop(trunk,tx,y,tz,h,rad,r,entry);
   if(zone===2&&conifer)return pineTop(trunk,tx,y,tz,h,rad,r);
   if(zone===1&&type===3)return riverWillow(trunk,tx,y,tz,h,rad,r);
   if(conifer&&zone)return fir(tx,y,tz,h,frost,entry);
@@ -377,6 +379,8 @@ function grasses(view,left,north,plot,cover){
  let log=false;
  for(const tree of plot||[])if(!tree.hidden&&tree.wood===2&&Districts.index(tree.x*8,tree.z*8)===2)
    log=pineLitter(grass,tree,cover,log)||log;
+ for(const tree of plot||[])if(!tree.hidden&&tree.type===2&&Districts.index(tree.x*8,tree.z*8)===6)
+   mapleLitter(grass,tree,cover);
  const meshes=grass.flush();
  if(meshes.length&&blooms.length)meshes[0].userData.blooms=blooms;
  return meshes

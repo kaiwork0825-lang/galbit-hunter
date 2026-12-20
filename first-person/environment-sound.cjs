@@ -426,6 +426,12 @@ function fieldSound(layer){
      return true
    }
    if(land.protectedSite(x,z))return;
+   if(Districts.index(x*8,z*8)===6&&land.track(x,z)>1.17&&!Marsh.wet(x*8,z*8)){
+     const side=Math.floor(scene.hero.stride/PI+.5)%2?1:-1;
+     grove('leafStep',x+.31*side*cos(heading),z+.31*side*sin(heading),
+       (.58+.4*canopy)*(soft?.49:scene.hero.running?1.23:.91)*(1-.55*scene.weather.wet));
+     return
+   }
    // Use the same path edge and seeded grass patches as the rendered blades.
    const n=land.noise(x*.31+3,z*.31),m=land.noise(x*.82,z*.82);
    if(land.track(x,z)<1.33+.71*(m-.42)||n+.74*m<.64)return;
@@ -519,7 +525,7 @@ module.exports=function environmentSound(s,patch,edit){
  const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
- s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=5||!Districts.open(s,p.id))return;');
+ s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=6||!Districts.open(s,p.id))return;');
  s=patch(s,'    forest = layer(false);','    surroundings=fieldSound(layer);\n    forest = layer(true);');
  s=patch(s,'gale=layer(false);','gale=layer(true);');
  s=edit(s,'        breeze(-0.55, 275,','        birds = ctx.createGain();',`
