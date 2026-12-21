@@ -261,6 +261,9 @@ async function main(){
     const riverCase=await open({hasTouch:true,viewport:{width:844,height:390}});
     await require('./sign-check.cjs')(riverCase);
     await riverCase.page.close();
+    const covey=await open();
+    await require('./river-alarm-check.cjs')(covey);
+    await covey.page.close();
     const leaves=await open({hasTouch:true,viewport:{width:844,height:390}});
     await require('./leaf-race-check.cjs')(leaves);await leaves.page.close();
     await require('./tree-study-check.cjs')(await open({hasTouch:true,viewport:{width:800,height:450}}));

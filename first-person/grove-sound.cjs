@@ -20,6 +20,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    pad:[53,.17,.164,.47],squelch:[53,.17,.103,.63],bowWater:[53,.71,.068,1.16],flush:[51,1.07,.139,1.32],
    prowl:[49,.23,.152,1.04],rumble:[67,1.22,.116],snarl:[73,1.36,.206],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
+   thicketFlight:[26,.39,.049,1.15],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    soilScrape:[8,.89,.108,.937],bramble:[10,1.07,.081,.866],looseWing:[9,.85,.071,.825],
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
@@ -127,6 +128,27 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
          }
        }
      })
+   }else if(name==='thicketFlight'){
+     // Two light, unsynchronised sets of primary feathers. Only a
+     // clipped contact call comes through the rush of small wings.
+     for(let j=0;j<2;j++){
+       let at=.013+.128*j+.021*variant;
+       const f=1+j*.167;
+       for(let i=0;i<5;i++){
+         const level=(1-.159*i)*(1-.162*j);
+         grain(at,.135,905*f,536,.636*level,.018);
+         grain(at+.012,.113,2635*f,1774,.709*level,.015);
+         grain(at+.058,.089,4377/f,2813,.229*level,.023);
+         at+=.125+.007*i-.012*j
+       }
+     }
+     const hz=3420-184*variant;
+     for(const [t,g]of [[.078,.46],[.236,.284]]){
+        if(variant===0&&t>.2)continue;
+        grain(t,.101,hz,0,g,.013,-.205);
+        grain(t+.003,.102,hz*1.015,73,g*.69,.009);
+        grain(t+.027,.072,hz*.851,202,g*.44,.011)
+     }
    }else if(name==='wolfSniff'){
      // Air through the nostrils, not the paw striking the ground.
      for(const [at,len,k] of [[.008,.262,.83],[.136+.019*variant,.227,.59],[.336,.458,.22]]){

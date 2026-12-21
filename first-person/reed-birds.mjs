@@ -1,3 +1,4 @@
+import {riverAlarm} from './bramble-flight.mjs';
 import {reedLookout} from './reed-lookout.mjs';
 import {oldPerch} from './buntings.mjs';
 import {T} from '../art/hunter/voxel.mjs';
@@ -59,7 +60,7 @@ function foragers(i,j){
 export function reedBirds(view,game){
  const {s,c}=game,rails=bridgeFlocks(),pair=oldPerch(view,game);
  let patches=new Map();
- const lookout=reedLookout(view,game);
+ const lookout=reedLookout(view,game),flight=riverAlarm(view,game);
  const parts=29;
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts*24);
  mesh.name='갈대숲 멧새';mesh.frustumCulled=false;mesh.count=0;
@@ -232,6 +233,7 @@ export function reedBirds(view,game){
    mesh.count=0;
    if(pair(mesh,paint,t,dt,light,shot,reset))nextSong=t+3.455;
    disturbed(t);
+   flight(mesh,paint,t,dt,light,shot,reset,parts);
    for(const f of rails)update(f,t,dt,shot,light);
    for(const f of patches.values())if(f)update(f,t,dt,shot,light);
    mesh.visible=mesh.count>0;

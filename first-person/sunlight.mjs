@@ -6,7 +6,7 @@ export const bend=`
  uniform float clock,drift;
  uniform vec3 walker,solarDir;
  uniform vec3 brushed[5];
- uniform vec4 pressed;
+ uniform vec4 pressed,riverRush;
  uniform vec4 weather;
  uniform vec4 impulses[8],passers[2];
  vec3 displaced(){
@@ -57,6 +57,13 @@ export const bend=`
      float radius=dot(away,away);
      // Nearby moving animals part the lower stems. The same offset is
      // applied in the depth pass, keeping shadows attached to the leaves.
+     if(riverRush.w>0. && world.y<riverRush.y+1.37){
+       vec2 q=world.xz-riverRush.xz;
+       float r2=dot(q,q);
+       float flex=(1.-smoothstep(.016,1.378,r2))*riverRush.w;
+       flow+=q*inversesqrt(r2+.034)*flex*2.86;
+       world.y-=wind*1.37*flex;
+     }
      if(radius<324.)for(int i=0;i<2;i++){
        vec4 a=passers[i];
        vec2 gap=world.xz-a.xy;
@@ -269,13 +276,13 @@ export function sunlight(gpu,scene,eye,u){
  const axisX=V(),axisY=V(),pos=V();
  const common={
    sunDepth:{value:map.depthTexture},sunMatrix:{value:new T.Matrix4()},
-   pressed:{value:new T.Vector4(0,0,0,0)},walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
+   riverRush:{value:new T.Vector4(0,0,0,0)},pressed:{value:new T.Vector4(0,0,0,0)},walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
    passers:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},
    observer:{value:eye.position},strength:{value:1},pixel:{value:new T.Vector2()}
  };
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
-  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,pressed:u.pressed,brushed:u.brushed,passers:u.passers,
+  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,pressed:u.pressed,riverRush:u.riverRush,brushed:u.brushed,passers:u.passers,
     drift:u.drift,impulses:u.impulses,solarDir:u.solarDir},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'

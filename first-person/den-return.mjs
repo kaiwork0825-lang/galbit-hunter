@@ -1,6 +1,7 @@
 import {V} from '../art/hunter/voxel.mjs';
 import {angle,height,sin,cos,clamp,max,min,smooth,abs,mix,damp} from './land.mjs';
-import {denPath,gap,seesDen} from './den-path.mjs';
+import {denPath,gap} from './den-path.mjs';
+import {inSight as seesDen} from './field-sight.mjs';
 
 const visiting=new WeakMap();
 export function denVisitor(a){
