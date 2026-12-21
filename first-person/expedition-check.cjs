@@ -50,18 +50,21 @@ module.exports=async function expedition({page,ev,step,key},seed){
    const aim=game.animals.sight();
    if(aim?.a===animal)return aim.vital
  }
- for(let i=0;i<24&&t.current.id==='hunt';i++){
+ for(let i=0;i<64&&t.current.id==='hunt';i++){
     if(ui.mode!=='play'||c.peril.revive)throw Error('encounter interrupted '+JSON.stringify(rows));
     const range=dist(animal,c.hero);
-    if(range>172){
-       const stop=Math.min(range-1,118+4*(i%5));
+    // The quarry is moving. Recheck from cover after each short leg,
+    // instead of crossing the entire marsh to its now empty position.
+    if(range>207){
+       const stop=Math.max(range-96,133+4*(i%5));
        hike({x:animal.x,y:animal.y},stop);
     }else if(i&&rows.at(-1)?.[0]==='cover'){
        const n=i%2?1:-1;
-       hike({x:animal.x+56*n,y:animal.y+56},28);
+       const side={x:animal.x+56*n,y:animal.y+56};
+       hike(side,Math.max(22,dist(side,c.hero)-48));
     }
     face(animal.x,animal.y);step(.16);
-    if(dist(animal,c.hero)>287){rows.push(['moving',...state()]);continue}
+    if(dist(animal,c.hero)>323){rows.push(['moving',...state()]);continue}
     game.act('aim');step(1.24,{x:0,z:0,shift:true});
     let sight;
     for(let j=0;j<23;j++){
@@ -92,6 +95,16 @@ module.exports=async function expedition({page,ev,step,key},seed){
  console.log('마지막 추적과 귀환',JSON.stringify(ending));
  assert(ending.closed&&ending.saved&&ending.chapters===30&&ending.home&&ending.cleared===0);
  assert(ending.meals>0&&ending.shots>0&&ending.places===3);
+ const traces=await ev(()=>{
+    const q=Expedition.read().frontier.story;
+    return q.walks.map(row=>[Math.floor(row.metres),row.points.length,row.points.filter(p=>p?.length>2).map(p=>p.slice(2))])
+ });
+ console.log('걸어온 길과 방문 기록',JSON.stringify(traces));
+ assert.deepEqual(traces.map(([,n,stops])=>stops.map(p=>p[0])),[
+    [0,1,2,3],[0,1,2,3],[0,1,2,3],[0,1,2],[0,1,2,3],[0,1,2],[0,1,2,3],[0,1,1,1,2,3]
+ ]);
+ for(const [m,n] of traces)assert(m>10&&n>5&&n<=240);
+ assert.equal(new Set(traces[7][2].slice(1,4).map(p=>p[1])).size,3);
  const check=await ev(()=>[Expedition.read().frontier.story.read.length,localStorage.getItem('goldmarsh.expedition.v1')]);
  assert.deepEqual(check,[30,'2D preserved'])
 }

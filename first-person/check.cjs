@@ -101,6 +101,8 @@ async function main(){
   }
   if(notebook){
     await require('./casebook-check.cjs')({page,ev,key,step});
+    await page.close();
+    await require('./chapter-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
   }
   if(hiking){

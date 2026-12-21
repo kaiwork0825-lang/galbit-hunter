@@ -254,6 +254,7 @@ export function hunt(view,core){
   const travelTime=dt*(1-.68*c.focus);
   Object.assign(s,world(h));
   const dist=hypot(prev-s.x,old-s.z);
+  c.chapterPath?.walk(prev,old,dist);
   if(dist>6){s.y=floorY(s.x,s.z);s.walk=s.run=0}
   else{
    s.travel+=dist;s.stride=h.stride;

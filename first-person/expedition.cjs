@@ -277,6 +277,7 @@ module.exports=(source,read)=>{
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
+    s=patch(s,"      if(node.id==='lair'){","      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){
@@ -297,6 +298,8 @@ module.exports=(source,read)=>{
     s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
   }
   if(file==='fieldbook.js'){
+    s=patch(s,'      parchment(g,rect,cut);','      parchment(g,rect,cut);\n      if(s.chapterPath?.render(g,brush))return;');
+    s=patch(s,'      b.opened=false;b.contact=null;','      if(s.chapterPath?.active)s.chapterPath.hide();\n      b.opened=false;b.contact=null;');
     s=patch(s,'        line=q.reply;',`        line=q.reply;
         if(q.type==='watch'&&ticket.sighting?.reply){
           info.title='내가 본 모습';info.text=ticket.sighting.reply
@@ -315,9 +318,12 @@ module.exports=(source,read)=>{
       parchment(g,rect,cut);`);
     s=patch(s,'      b.opened=false;b.contact=null;',`      if(s.collection?.active)s.collection.hide();
       b.opened=false;b.contact=null;`);
+    s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.chapterPath?.key(code)){hits=[];mouse={};trigger=null;return}');
     s=patch(s,"['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;", "['KeyW','KeyS','ArrowUp','ArrowDown','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;");
   }
   if(file==='storyui.js'){
+    s=patch(s,"    button(99,424,168,29,'이야기',","    if(!s.chapterPath?.tabs(b,d)){\n    button(99,424,168,29,'이야기',");
+    s=patch(s,"    rule(100,461,342);","    }\n    rule(100,461,342);");
     s=patch(s,"text('마지막 발자국',100,112,24,ink);","text('마지막 발자국',100,112,24,ink);text('메인 이야기',270,112,15,dull,'left',88,'ui');");
     s=patch(s,"t.guided?'길잡이 끄기':'길잡이 켜기'","t.guided?'의뢰로 전환':'메인으로 복귀'");
     s=patch(s,'      for(let j=0;j<q.relics.length;j++){','      if(!s.collection?.shelf(b,d))for(let j=0;j<q.relics.length;j++){');
@@ -326,6 +332,7 @@ module.exports=(source,read)=>{
     s=patch(s,'lines(ch.lead,518,231,342,16,21,dull);','lines(now?s.recap?.(step.id)||ch.lead:ch.lead,518,231,342,16,21,dull);}');
     s=patch(s,'    if(m.summary){\n      rect(0,0,960,540,',`
     if(s.fieldNotes?.(g,s,t,m,{cut,rect,label,panel,btn}))return;
+    if(m.summary&&s.chapterPath?.finish(g,t,m,{cut,rect,label,panel,btn}))return;
     if(m.summary){
       rect(0,0,960,540,`);
   }

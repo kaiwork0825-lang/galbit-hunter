@@ -1,3 +1,4 @@
+import {chapterPath} from './chapter-path.mjs';
 import {grovePaths} from './grove-paths.mjs';
 import {fieldEye} from './field-eye.mjs';
 import {recap} from './casebook.mjs';
@@ -42,6 +43,7 @@ function run(){
  c.trailEar=hearing(c);c.waypost=waypost(c);
  c.fieldEye=fieldEye(v,game);
  c.reports=reports(c);c.recap=recap;
+ c.chapterPath=chapterPath(c);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
