@@ -208,6 +208,17 @@ export function reedBirds(view,game){
      mesh.userData.startled++
    }
  }
+ function publish(){
+   mesh.visible=mesh.count>0;
+   if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+ }
+ // A memory has a separate clock. Only animate its two birds, keeping
+ // every foraging flock and the player's field observations untouched.
+ view.fireBirds=film=>{
+   mesh.count=0;
+   mesh.userData.fromFire=film?.clearing?.flush?.(paint,film.time)??0;
+   publish()
+ };
  return (weather,darkness)=>{
    const t=s.time,reset=t<last||last<0||hypot(s.x-prevX,s.z-prevZ)>8;
    const dt=reset?0:t-last,shot=!reset&&s.shots>shots;
@@ -231,12 +242,12 @@ export function reedBirds(view,game){
    const light=smooth(.68,.19,darkness)*smooth(.58,.1,weather.rain+weather.snow);
    lookout(t,dt,light,shot,reset,listen);
    mesh.count=0;
+   mesh.userData.fromFire=0;
    if(pair(mesh,paint,t,dt,light,shot,reset))nextSong=t+3.455;
    disturbed(t);
    flight(mesh,paint,t,dt,light,shot,reset,parts);
    for(const f of rails)update(f,t,dt,shot,light);
    for(const f of patches.values())if(f)update(f,t,dt,shot,light);
-   mesh.visible=mesh.count>0;
-   if(mesh.visible){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}
+   publish()
  }
 }

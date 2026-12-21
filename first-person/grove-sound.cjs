@@ -870,6 +870,14 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    }else amp.connect(camera?volume:channel(pan,target&&!target.ambient?volume:outdoors));
    source.start(t+.007);
    if(name==='tapBark'||name==='probeBark')return {at:t,id:drum.last,rate:source.playbackRate.value}
+   // The camp can disappear mid-call on a cut or when a replay is skipped.
+   if(target?.stage&&(name==='snarl'||name==='rumble'))return ()=>{
+     const at=ctx.currentTime;
+     if(at<t+.009+source.buffer.duration/source.playbackRate.value){
+       amp.gain.setTargetAtTime(0,at,.028);
+       source.stop(at+.145)
+     }
+   };
  }
  grove.follow=s=>{
    for(const {bus,target} of tracked){

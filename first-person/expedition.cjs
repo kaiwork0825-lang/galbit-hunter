@@ -493,6 +493,15 @@ module.exports=(source,read)=>{
     s=patch(s,'director(m).tick(s,t,m,dt);return','director(m).tick(s,t,m,dt);s.eastBank?.tick(m);return');
     s=patch(s,'t.close();t.events.returnAlone();return;','s.mentor?.alone(t.q);t.close();t.events.returnAlone();return;');
     s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");
+    s=patch(s,"const play=(name,pan=0)=>MarshAudio.play(name,pan);",`const play=(name,pan=0,m)=>{
+    if(m?.clearing?.voice&&(name==='growl'||name==='snarl'||name==='wings'||name==='rustle'))return m.clearing.voice(name);
+    MarshAudio.play(name,pan)
+  };`);
+    s=patch(s,">=at)play(name,pan);",">=at)play(name,pan,m);");
+    s=patch(s,"[13.43,'rustle',.61]","[13.347,'rustle',.61],[13.496,'wings',.55]");
+    s=patch(s,",[20.18,'wings']","");
+    // Doyun turns toward the sound, steps between us, then the tiger breaks cover.
+    s=patch(s,"[14.64,'step',.63],[16.76,'growl',.67],[18.22,'snap']","[14.64,'storyPaw',.63],[16.55,'storyBoot',-.39],[16.76,'growl',.67],[17.421,'storyBoot',-.21],[18.168,'glovePick',-.314],[19.281,'brushCrash',.366]");
     s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
     s=patch(s,'const line=prologue(canvas,m);\n    present(g);',`const line=m.clearing?script.find(([a,b])=>time>=a&&time<b):prologue(canvas,m);
     if(!m.clearing)present(g);`);

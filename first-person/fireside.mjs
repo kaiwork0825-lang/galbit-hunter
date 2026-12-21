@@ -7,10 +7,12 @@ import {oldCamp} from './old-camp.mjs';
 
 export function fireside(view,c){
  const {eye}=view,target=V();
- let sharing;
+ let sharing,fade;
+ function hush(){if(fade){fade();fade=null}}
  let session,stage,root,home,friend,cat,ruin;
  function close(){
    if(!session)return;
+   hush();view.fireBirds?.();
    delete session.clearing;
    sharing=null;
    if(ruin)ruin.visible=true;
@@ -43,11 +45,27 @@ export function fireside(view,c){
      stage.hero={...c.hero,x:p.x,y:p.y,moving:false,running:false};
      stage.weather=weather;
      session=m;
-     m.clearing={x,z,heat:1}
+     m.clearing={x,z,heat:1};
+     if(m.film==='prologue'&&cat){
+       const {voice:source,flush}=root.userData.burst;
+       const roost={x:source.x,y:source.y,ambient:true};
+       m.clearing.flush=flush;
+       m.clearing.voice=name=>{
+         if(name==='rustle'||name==='wings'){
+           const flying=name==='wings';
+           MarshAudio.grove(flying?'thicketFlight':'reedBrush',roost.x/8,roost.y/8,flying?1.08:.854,roost);
+           return
+         }
+         const rush=name==='snarl';
+         hush();
+         fade=MarshAudio.grove(rush?'snarl':'rumble',source.x/8,source.y/8,rush?.9:1.03,source)
+       }
+     }
    }
    return true
  }
  function frame(refresh){
+   view.fireBirds?.(session);
    if(sharing){sharing.frame(stage,friend,refresh);return}
    const m=session,{x,y,z,guest}=home;
    const memory=m.film==='cabin',age=memory?m.age:m.time;
@@ -79,6 +97,7 @@ export function fireside(view,c){
    eye.lookAt(target);eye.rotateZ(-.061*leap);
    eye.fov=fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
    friend(t,empty);cat?.(t,eye);
+   if(empty)hush();
    const skyHour=memory?.884+.003*age:mix(.826,1.108,smooth(1.5,17.61,t));
    stage.sun=Daylight.path(skyHour);stage.sun.skyDay=0;
    const {night,amber}=skyState(stage);

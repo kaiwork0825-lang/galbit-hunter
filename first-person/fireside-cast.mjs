@@ -25,6 +25,11 @@ export function seated(root,x,y,z,meal){
    const turn=smooth(15.31,17.143,t);
    const pace=smooth(16.317,17.725,t);
    const push=smooth(17.675,18.334,t)*(1-smooth(19.217,19.884,t));
+   // A quick glance above the reeds. He looks back down on hearing
+   // a single, much heavier footfall below the flight path.
+   const awake=root.userData.burst&&t>13.352&&t<15.417;
+   const glance=awake?smooth(13.428,13.759,t)*smooth(14.817,14.21,t):0;
+   const stop=awake?smooth(14.667,14.891,t)*smooth(15.417,15.163,t):0;
    const cycle=t*4.353%16;
    const strides=sin(pace*PI);
    const shift=sin(lift*PI);
@@ -50,6 +55,12 @@ export function seated(root,x,y,z,meal){
    head.rotation.y-=.057+.041*cos(1.46*t);
    head.rotation.y+=.571*listen*(1-turn)-.179*push;
    head.rotation.z+=.096*whistle-.074*listen;
+   if(awake){
+     const follow=smooth(13.887,14.424,t);
+     head.rotation.y+=glance*(.386-.712*follow)+.367*stop;
+     head.rotation.x-=glance*(.172+.253*follow)-.079*stop;
+     h.torso.rotation.y+=.117*glance+.135*stop
+   }
    eyes.scale.y=.071+.929*smooth(.019,.112,abs((t+.72)%3.378-1.741));
    for(const [i,strip] of scarf.entries()){
      for(let j=1;j<strip.length;j++)strip[j].rotation.y+=.106*sin(t*3.796+i-j*.61)+.059*push
@@ -85,7 +96,31 @@ export function crossing(view,root,x,z){
    limbs.push({s,e,hip,knee:hip.getObjectByName('Foot')})
  }
  shine.position.set(u+.091,base+.837,w+.295);
- root.userData.burst={x:u,z:w,base};
+ const voice={x:u*8,y:w*8,stage:true};
+ // The birds leave from the same clump that parts during the rush.
+ // One crosses above the fire while the second banks over open water.
+ const birds=[{phase:1.271,sang:-30},{phase:4.281,sang:-30}];
+ function flush(paint,t){
+   let count=0;
+   for(const [i,b]of birds.entries()){
+     const age=t-13.482-i*.156;
+     if(age<0||age>=1.583)continue;
+     const lift=1-Math.exp(-age*3.8),turn=smooth(.12,.89,age);
+     const dx=(i?-.561:-.509)+(i?-.394:-.493)*turn;
+     const dist=age*(2.684+1.172*lift);
+     const px=u+(i?.174:-.352)+dx*dist;
+     const pz=w+.345+dist*(i?.737:1);
+     const y=base+.858+lift*.877+age*(i?1.106:.846)+.056*sin(age*18+b.phase)
+       +(i?.331:.591)*smooth(.419,1.066,age);
+     b.facing=atan2(dx+(i?-.231:-.32)*turn,i?.737:1);
+     const size=(i?1.096:1.207)*smooth(0,.074,age)*smooth(1.583,1.327,age);
+     if(size<=.014)continue;
+     paint(b,px,y,pz,size,age,1,(i?-1:1)*(.33+.181*sin(age*6.24)),.155+.713*(1-lift));
+     count++
+   }
+   return count
+ }
+ root.userData.burst={x:u,z:w,base,voice,flush};
  return (t,eye)=>{
    sway(t);
    const visible=smooth(16.39,17.842,t)*(1-smooth(19.09,19.48,t));
@@ -96,6 +131,7 @@ export function crossing(view,root,x,z){
    if(!cat.visible)return;
    const s=smooth(19.373,20.394,t),jump=smooth(19.624,20.494,t);
    const dx=mix(u,x+.576,s)-.388*jump,dz=mix(w,z-.131,s);
+   voice.x=dx*8;voice.y=dz*8;
    cat.position.set(dx,mix(base,max(.01,height(x,z-1)),s)+.712*sin(PI*jump),dz);
    cat.rotation.set(-.244*sin(PI*jump),-.291-.346*jump,-.09*sin(PI*s),'YXZ');
    stride(t,1,0,1,0,s*1.34,0,0,0,1-jump*.37,0,0,'rush');

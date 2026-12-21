@@ -691,6 +691,25 @@ module.exports=function environmentSound(s,patch,edit){
         tone(out,t+.11,.084,386,358,.012,'sine',.016);
         break
       }
+      case 'brushCrash':{
+        // Weight on a brittle stem, then leaves dragging across the coat.
+        // Use a short low contact and an irregular, much quieter tail.
+        rustle(out,t,.079,841,338,.074,.007);
+        rustle(out,t+.019,.063,1961,756,.086,.004);
+        rustle(out,t+.046,.107,486,153,.123,.014);
+        tone(out,t+.028,.145,108,62,.038,'sine',.008);
+        rustle(out,t+.033,.35,3042,1283,.051,.051);
+        rustle(out,t+.104,.514,1576,487,.046,.068);
+        rustle(out,t+.269,.359,645,327,.025,.087);
+        for(const [at,f,d] of [[.06,5519,.014],[.114,3228,.024],[.148,2166,.033],[.224,4210,.017],[.424,2781,.008]]){
+          rustle(out,t+at,.082,f,f*.48,d,.005)
+        }
+        break
+      }
+      case 'storyBoot':{
+        rustle(out,t,.112,430,271,.118,.019);
+        rustle(out,t+.023,.213,1777,630,.065,.032);break
+      }
       case 'boardStep':{
         surroundings.board(t,out);
         const hz=random(121,157);
