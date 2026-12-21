@@ -616,6 +616,17 @@ module.exports=function environmentSound(s,patch,edit){
         for(const d of [.153,.201,.258,.351])rustle(out,t+d,.086,2640,1559,.013,.023);
         break
       }
+      case 'pinchStem':{
+        rustle(out,t,.129,1250,462,.016,.031);
+        rustle(out,t+.013,.078,2460,1708,.012,.009);
+        break
+      }
+      case 'glovePick':{
+        rustle(out,t,.24,1260,590,.036,.042);
+        rustle(out,t+.09,.34,2640,1420,.024,.091);
+        tone(out,t+.11,.084,386,358,.012,'sine',.016);
+        break
+      }
       case 'boardStep':{
         surroundings.board(t,out);
         const hz=random(121,157);

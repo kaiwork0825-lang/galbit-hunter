@@ -1,4 +1,5 @@
-import {petals} from './stream-petals.mjs';
+import {raceCourse} from './leaf-race.mjs';
+import {petals,channel} from './stream-petals.mjs';
 import {riverCollection} from './river-collection.mjs';
 import {V,group,vox} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS} from './blocks.mjs';
@@ -69,6 +70,11 @@ function drag(b,x,z,r,rig){
 function reeds(b,x,z,r){
  const shore=shoreline(x,z),{a,at,len}=shore;
  const drift=petals(b,shore);
+ const course=raceCourse(shore,shore.track);
+ if(__DEBUG__)b.node.userData.streamCheck=(x,z)=>{
+    const v=shoreline(x,z);
+    return raceCourse(v,channel(v.at,v.len,v.a))
+ };
  const plant=group(b.node,'강에서 기슭으로 꺾인 갈대',x,0,z);
  plant.rotation.y=a;
  const m=new Blocks(plant,b.material,'짓눌린 갈대와 씨방',0);
@@ -155,7 +161,7 @@ function reeds(b,x,z,r){
  const [tx,tz]=at(slant*.73,.38);
  const [qx,qz]=at(slant*.77,.38-min(1.203,.48*len));
  b.node.userData.inspect=[
-   {x:qx,y:bed(tx,tz)+.06,z:qz,yaw:a+.342,radius:3.069,h:2.562,fov:55.5},
+   {float:course&&{site:()=>b.node,course},x:qx,y:bed(tx,tz)+.06,z:qz,yaw:a+.342,radius:3.069,h:2.562,fov:55.5},
    {x:mix(px,tx,.089),y:bed(px,pz)+.048,z:mix(pz,tz,.089),yaw:a-.322,radius:1.417,h:1.39,fov:41}
  ];
  const drops=[];

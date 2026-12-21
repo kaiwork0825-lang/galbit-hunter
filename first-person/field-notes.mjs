@@ -1,3 +1,4 @@
+import {leafRace,floatPage} from './leaf-race.mjs';
 import {notebookGlass} from './lake-glass.mjs';
 import {treePage} from './tree-study.mjs';
 import {habitatText,habitatStamp,siteHour,fenAtlas} from './fen-stamps.mjs';
@@ -11,6 +12,7 @@ import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
 function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  if(m.asking&&m.node?.test==='pair')return comparePages(g,c,t,m,{cut,rect,label,panel,btn});
  if(!m.closeView)return false;
+ if(floatPage(c,m,{g,cut,label}))return true;
  const n=m.node,asking=m.asking,touch=c.pointer.touch;
  const gold='#ffd176',paper='#ffeac0',mint='#b1dfbb',ink='#35241b';
  const x=570,w=365,l=x+19,r=x+w-19,mid=x+w/2;
@@ -142,10 +144,12 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
 export function investigation(view,c){
  notebookGlass(c);
  c.fieldNotes=notes;c.fenAtlas=fenAtlas(c);
+ const race=leafRace(view,c);
  let previous,shot,age=0;
  return dt=>{
    const m=c.tale.modal;
    view.inspectTool=null;view.uniforms.pressed.value.w=0;
+   if(race(m,view.uniforms.clock.value))return true;
    if(!m?.node||m.person||m.film||m.summary){previous=null;return false}
    if(previous!==m){
      previous=m;shot=-1;

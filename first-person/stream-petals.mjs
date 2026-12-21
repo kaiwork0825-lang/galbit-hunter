@@ -7,7 +7,7 @@ import {sin,cos,smooth,bank,wet,deck,min,hypot} from './land.mjs';
 // clearance for wakes, once when the bend streams in.
 const bend=x=>.29*x-5.8*cos(x*.081+3)-2.35*cos(x*.136+.3);
 const open=(x,z)=>bank(x,z)<-.212&&wet(x,z)&&!deck(x,z);
-function channel(at,len,a){
+export function channel(at,len,a){
  let best,grade=-1;
  const side=cos(a)<0?-1:1;
  for(const depth of [.49,.86,1.28,1.86,2.49]){
@@ -60,6 +60,7 @@ function drifting(root,material,k){
 export function petals(b,shore){
  const {a,at,len}=shore,track=channel(at,len,a);
  if(!track)return ()=>{};
+ shore.track=track;
  const {path,lo,span}=track;
  const [cx,cz]=path(0);
  const root=group(b.node,'물살을 따라가는 꽃잎');
@@ -78,7 +79,8 @@ export function petals(b,shore){
      node.rotation.y=phase*31+t*(phase>.41?-.69:.62)+.29*sin(1.92*t+phase*17);
      const scale=smooth(0,min(.731,span*.22),min(u,span-u));
      node.visible=scale>.03;
-     node.scale.setScalar(scale*1.234)
+     const race=c.tale?.modal?.race;
+     node.scale.setScalar(scale*(race?.468:1.234))
    }
  }
 }

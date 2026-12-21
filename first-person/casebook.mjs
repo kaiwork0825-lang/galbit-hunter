@@ -34,6 +34,9 @@ const pages={
 };
 
 export function recap(id,q){
+ if(id==='burr'&&q?.leafRace)return q.leafRace==='willow'?
+   '네 버들잎을 먼저 보냈어. 두 잎이 흘러간 반대쪽에 세 발가락이 찍혔다. 북서쪽 가시덤불로 가자.':
+   '오늘은 내 단풍잎이 앞섰어. 두 잎이 흘러간 반대쪽에 세 발가락이 찍혔다. 북서쪽 가시덤불로 가자.';
  if(q?.windLesson&&id==='hunt')return '도윤은 먼저 내 손에 부들 씨앗을 쥐여 줬다. 씨앗이 날아가는 쪽으로 내 냄새도 간다. 바람을 안고 다가가자.';
  if(q?.turnedAtKiln){
    if(id==='echo')return q.sawWhiteBreath?
