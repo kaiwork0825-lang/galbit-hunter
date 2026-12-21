@@ -238,12 +238,13 @@ export function fieldEye(v,game){
  function frame(dt){
    take(dt);
    const book=c.book;
-   const q=book.contact&&Contracts.jobs[book.zone*10+book.row];
+   const word=c.witness?.active;
+   const q=word?.job||book.contact&&Contracts.jobs[book.zone*10+book.row];
    const job=q&&q.type==='watch'&&Requests.ongoing(c,q);
-   const note=job?.fulfilled&&job.sighting;
+   const note=word?.f||(job?.fulfilled&&job.sighting);
    const img=note&&photograph(note);
-   if(img&&!hand)hand=holdingPrint(v);
-   if(hand&&c.conversation.active)hand(dt,img,note,q);
+   if((word||img)&&!hand)hand=holdingPrint(v);
+   if(hand&&c.conversation.active)hand(dt,img,note,q,word);
    else if(hand)hand(0,null)
  }
  function blocked(a){return live?.ticket===a&&live.blocked&&!live.quality}

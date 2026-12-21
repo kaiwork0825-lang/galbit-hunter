@@ -1,3 +1,4 @@
+import {listenIn} from './witness.mjs';
 import {sampleView} from './pine-vet.mjs';
 import {fenTour} from './fen-keeper.mjs';
 import {ridgeLesson} from './maple-guide.mjs';
@@ -208,6 +209,7 @@ function viewOf(a,p){
 }
 export function villageTalk(c){
  c.speechPanel=dialogue;
+ c.witness=listenIn(c);
  let frame;
  return (talk,w,eye,yaw,pitch)=>{
    if(!talk||!w){

@@ -94,7 +94,9 @@ export function villager(a,c,material){
      const nod=talking ? .048*sin(voice*5.2)*sin(voice*2.4)*emphasis : 0;
      head.rotation.y=mix(head.rotation.y,glance-waist.rotation.y+.023*sin(t*2.11),attention);
      head.rotation.x=mix(head.rotation.x,-waist.rotation.x+.012*sin(t*2.4)+nod,attention);
-     tool?.pose(now,dt,d,talking,line)
+     tool?.pose(now,dt,d,talking,line);
+     const down=talking&&c?.witness?.look(a);
+     if(down){head.rotation.x+=.26*down;head.rotation.y-=.127*down;waist.rotation.x+=.048*down}
    });
    plant?.();
    tool?.rig(now,dt,d,talking,wind);

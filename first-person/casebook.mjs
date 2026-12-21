@@ -1,3 +1,4 @@
+import {recollection} from './witness-lines.mjs';
 // Each line belongs to the step the player has reached, not the next
 // discovery. The journal and the HUD read the original story cursor.
 const pages={
@@ -48,7 +49,7 @@ export function recap(id,q){
    if(id==='cabin')return '돌아보니 흰 숨이 흩어졌다. 내 등 뒤에 발가락 셋. 도윤도 마지막에 이 소리를 들었을까.';
    if(id==='ridge')return '눈밭에서 돌아섰을 때 놈은 이미 내 뒤에 있었다. 도윤이 지도에 그린 화살표도 내 뒤를 가리킨다.'
  }
- return pages[id]?.[2]
+ return recollection(q,id)||pages[id]?.[2]
 }
 export function chapterName(t){return (t.q.chapter+1)+'장  ·  '+t.chapter.title}
 export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[0]||t.current.name)}

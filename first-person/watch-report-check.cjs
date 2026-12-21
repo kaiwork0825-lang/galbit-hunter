@@ -72,13 +72,24 @@ module.exports=async function observation({page,ev,key,step}){
  await press('e',.091);await step(.9);
  assert(await ev(()=>review.c.book.contact?.name==='재인'&&
    review.v.printView?.getObjectByName('관찰 사진을 쥔 손').visible));
+ await press('f',1.23);
+ assert(await ev(()=>review.c.witness.active?.story.opening.includes('오른쪽 뒷발')&&
+   review.v.printView.getObjectByName('사진의 양면').rotation.y>3.131));
+ await press('2',.61);
+ assert(await ev(()=>{
+   const {c}=review,q=Contracts.jobs[25];
+   return c.tale.q.words[2]===2&&c.wallet.gold===review.reward-q.gold&&Requests.ready(c,q)&&
+     Requests.ongoing(c,q).sighting.fieldPlate===review.print&&!c.book.receipt
+ }));
+ await press('Escape',.98);
+ assert(await ev(()=>review.c.book.contact?.name==='재인'&&!review.c.witness.active));
  await press('e',.65);
  const copy=await ev(()=>{
    const {c,print}=review;
    if(c.book.receipt?.key!==25||c.wallet.gold!==review.reward)return false;
    Expedition.save(c);
    const row=Frontier.create(Expedition.read().frontier).log[0];
-   if(row.survey.sighting.fieldPlate!==print)return false;
+   if(row.survey.sighting.fieldPlate!==print||Expedition.read().frontier.story.words?.[2]!==2)return false;
    // Force one quota failure. Only the photograph can be discarded.
    const save=Storage.prototype.setItem;
    let drops=0;

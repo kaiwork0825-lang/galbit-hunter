@@ -323,6 +323,8 @@ module.exports=(source,read)=>{
     s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
   }
   if(file==='fieldbook.js'){
+    s=patch(s,'    function talk(g,brush,hit){','    function talk(g,brush,hit){\n      if(s.witness?.talk(g,brush,hit))return;');
+    s=patch(s,'      b.opened=false;b.contact=null;','      s.witness?.close();\n      b.opened=false;b.contact=null;');
     s=patch(s,'      parchment(g,rect,cut);','      parchment(g,rect,cut);\n      if(s.chapterPath?.render(g,brush))return;');
     s=patch(s,'      b.opened=false;b.contact=null;','      if(s.chapterPath?.active)s.chapterPath.hide();\n      b.opened=false;b.contact=null;');
     s=patch(s,'        line=q.reply;',`        line=q.reply;
@@ -344,17 +346,19 @@ module.exports=(source,read)=>{
     s=patch(s,'      b.opened=false;b.contact=null;',`      if(s.collection?.active)s.collection.hide();
       b.opened=false;b.contact=null;`);
     s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.chapterPath?.key(code)){hits=[];mouse={};trigger=null;return}');
+    s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.witness?.key(code)){hits=[];mouse={};trigger=null;return}');
     s=patch(s,"['KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;", "['KeyW','KeyS','ArrowUp','ArrowDown','KeyA','KeyD','ArrowLeft','ArrowRight'].includes(code)){b.choice=1-b.choice;");
   }
   if(file==='storyui.js'){
     s=patch(s,"    button(99,424,168,29,'이야기',","    if(!s.chapterPath?.tabs(b,d)){\n    button(99,424,168,29,'이야기',");
     s=patch(s,"    rule(100,461,342);","    }\n    rule(100,461,342);");
-    s=patch(s,"text('마지막 발자국',100,112,24,ink);","text('마지막 발자국',100,112,24,ink);text('메인 이야기',270,112,15,dull,'left',88,'ui');");
+    s=patch(s,"text('마지막 발자국',100,112,24,ink);","text('마지막 발자국',100,112,24,ink);if(!s.witness?.label(i,d))text('메인 이야기',270,112,15,dull,'left',88,'ui');");
+    s=patch(s,"    text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);", "    if(s.witness?.archive(g,b,d,i))return;\n    text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);");
     s=patch(s,"t.guided?'길잡이 끄기':'길잡이 켜기'","t.guided?'의뢰로 전환':'메인으로 복귀'");
     s=patch(s,'      for(let j=0;j<q.relics.length;j++){','      if(!s.collection?.shelf(b,d))for(let j=0;j<q.relics.length;j++){');
     s=patch(s,'vignette(g,i,518,134,b.time);',`if(!s.fenAtlas?.book(g,i,d)){
       if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);`);
-    s=patch(s,'lines(ch.lead,518,231,342,16,21,dull);','lines(now?s.recap?.(step.id)||ch.lead:ch.lead,518,231,342,16,21,dull);}');
+    s=patch(s,'lines(ch.lead,518,231,342,16,21,dull);','lines(now?s.recap?.(step.id,q)||ch.lead:ch.lead,518,231,342,16,21,dull);}');
     s=patch(s,'    if(m.summary){\n      rect(0,0,960,540,',`
     if(s.fieldNotes?.(g,s,t,m,{cut,rect,label,panel,btn}))return;
     if(m.summary&&s.chapterPath?.finish(g,t,m,{cut,rect,label,panel,btn}))return;
