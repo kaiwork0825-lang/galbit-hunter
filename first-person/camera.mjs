@@ -1,3 +1,4 @@
+import {pairEcho,birdLine} from './pair-echo.mjs';
 import {wingsVisible} from './lake-sails.mjs';
 import {springPhoto} from './wolf-spring.mjs';
 import {otterPhoto} from './otter-catch.mjs';
@@ -46,7 +47,9 @@ export function subject(v,c,s,limit=.68,expose=false){
  }
  // Select a single visible performer before consulting its sound. Do
  // not tag scenery with the reply of a bird outside the viewfinder.
- if(subject.kind==='동고비'){
+ if(expose&&subject.kind==='멧새'&&data.pairState&&subject.action===data.pairState){
+   subject.echo=pairEcho(v.eye,data.duet,subject.action,s.time)
+ }else if(subject.kind==='동고비'){
    const pose=data.state,echo=data.twig?.song?.echo?.();
    subject.action=pose?.air>.09?'fly':echo||pose?.sing>.09?'nuthatchCall':'sprig';
    if(expose&&echo)subject.echo=echo
@@ -238,7 +241,7 @@ export function cameraBook(v,c,s){
    rect(69,448,818,1,'#846044');
    const tip=confirm?'이 사진을 지우려면 삭제 확정을 눌러 주세요.':notice||roll.warning||
     (frame.unsaved?'브라우저에 저장되지 않은 사진입니다. 내려받아 보관하세요.':
-     photo.echo?photo.echo.bird==='drum'?'나무껍질을 두드린 소리   ·   '+photo.echo.notes.length+'번':'잣나무 위에서 들은 동고비 울음':
+     photo.echo?birdLine(photo.echo):
      ui.touch?'사진을 누르면 크게 볼 수 있습니다.':'←  →   사진 넘기기       Enter   크게 보기       Esc   닫기');
    text(tip,480,475,14,confirm?gold:paper,'center')
  }

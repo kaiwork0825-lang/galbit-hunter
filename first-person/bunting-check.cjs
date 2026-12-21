@@ -14,7 +14,7 @@ module.exports=async({ev,step,key,page})=>{
    Object.assign(s,{yaw:.171,pitch:.103,down:1,crouch:false,time:76,spent:23,stowed:true});
    Object.assign(c.weather,{cover:.104,rain:0,wet:.121,wind:.216,snow:0,pulse:0,fog:.096});
    const audio=MarshAudio.habitat,sounds=[];
-   MarshAudio.habitat=(id,x,z,k)=>{sounds.push({id,x,z,k,t:s.time});audio(id,x,z,k)};
+   MarshAudio.habitat=(id,x,z,k)=>{sounds.push({id,x,z,k,t:s.time});return audio(id,x,z,k)};
    const paint=v.paint;
    const rig=v.scene.getObjectByName('갈대숲 멧새');
    const tag=rig.userData;
@@ -45,12 +45,15 @@ module.exports=async({ev,step,key,page})=>{
  });
  await step(.073);
  await page.waitForFunction(()=>review.game.photos.load().ready);
- const at=await ev(()=>{
+ const at=await ev(async()=>{
    const {c,s,v,e}=review,{tag,rig,aim,sounds}=birdTest;
    const test=(ok,text)=>{if(!ok)throw Error(text)};
    test(tag.pairState==='reply'&&tag.pairCount===57,'two birds and one seed');
    watch(30);
    test(tag.pairState==='joining'&&tag.perchReview.sitting===1,'one bird in flight');
+   // The picture clock is stepped above, but Web Audio advances in
+   // real seconds. Let the call clear the shared bird channel.
+   await new Promise(r=>setTimeout(r,1490));
    watch(16);
    test(tag.pairState==='perched'&&tag.perchReview.sitting===2,'both landed');
    watch(44);
@@ -79,10 +82,13 @@ module.exports=async({ev,step,key,page})=>{
  await step(.13);await key('Space');await step(.062);
  await page.waitForFunction(()=>review.game.photos.load().frames[0]?.photo.note!=null,{},{timeout:7500});
  const stamp=await ev(()=>{
-   const {title,note,site}=review.game.photos.load().frames[0].photo;
-   return {title,note,site}
+   const {title,note,site,echo}=review.game.photos.load().frames[0].photo;
+   return {title,note,site,echo}
  });
  assert.equal(stamp.title,'멧새');assert.equal(stamp.site,'낡은 야영지');assert.equal(stamp.note,'짝에게 풀씨 한 알을 건네는 순간');
+ assert.equal(stamp.echo?.bird,'bunting','the pictured birds did not sing');
+ assert.deepEqual(stamp.echo?.notes.map(n=>n[1]),[0,1]);
+ assert(stamp.echo.notes[1][0]>=2260&&stamp.echo.notes[1][0]<=2390);
  await key('Tab');await step(.055);assert(await ev(()=>review.ui.mode==='album'));
  await key('Escape');await key('k');await step(.109);
  const after=await ev(()=>{

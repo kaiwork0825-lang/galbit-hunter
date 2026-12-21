@@ -1,3 +1,4 @@
+import {isPair} from './pair-echo.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
 import {glove} from './wool-glove.mjs';
 import {sin,cos,smooth,round} from './land.mjs';
@@ -14,7 +15,17 @@ export function engravingKey(m,code){
  const room=present(m);
  if(!room)return false;
  if(room.carving){
+   if(code==='KeyR'&&room.birdEcho&&m.time-room.carveAt>.89){
+     if(room.stopBirds){
+       room.stopBirds();room.stopBirds=null;room.sangAt=null
+     }else{
+       room.stopBirds=MarshAudio.albumVoice(room.birdEcho,()=>{room.stopBirds=null});
+       room.sangAt=room.stopBirds?m.time:null;
+       room.quiet=!room.stopBirds
+     }
+   }
    if(['KeyF','KeyE','Enter','Space','Escape'].includes(code)){
+     room.stopBirds?.();room.stopBirds=room.sangAt=null;room.quiet=false;
      room.carving=false;room.lowerAt=m.time;m.buttons=[];
      MarshAudio.play('glovePick',-.14)
    }
@@ -103,7 +114,16 @@ export function engravingPanel(g,c,m,d){
  btn(x+19,y+373,w-38,42,(touch?'':'F   ')+'엽총으로 돌아가기');
  if(room.birds&&t>.89){
    cut(43,19,213,31,'#22130fdf',3);
-   word('내 사진첩  ·  낡은 야영지',150,35,15,paper,'center',0)
+   word('내 사진첩  ·  낡은 야영지',150,35,15,paper,'center',0);
+   if(room.birdEcho){
+     const listening=!!room.stopBirds,age=room.sangAt==null?-1:m.time-room.sangAt;
+     const answer=room.birdEcho.notes[1][0]*.001;
+     const label=room.quiet?'소리를 켜 주세요':listening?age<answer?'나무에서 세 번':'그 옆에서 두 번':'멧새 소리 듣기';
+     const hot=m.hot===14;
+     cut(274,15,188,40,'#29180f',4);cut(276,17,184,36,hot?'#f1d592':'#493121',4);
+     word((touch?'':'R   ')+label,368,35,15,hot?'#351a19':listening?mint:gold,'center',0);
+     m.buttons.push({i:14,x:274,y:15,w:188,h:40})
+   }
  }
  return true
 }
@@ -112,8 +132,11 @@ export function engravingPanel(g,c,m,d){
 // requests another slot, stores a duplicate or fabricates a replacement.
 function album(photos){
  const {frames}=photos.load();
- const find=note=>frames.find(({photo:p,img})=>p.animal==='멧새'&&p.site==='낡은 야영지'&&
-     p.note===note&&img.complete&&img.naturalWidth>0)?.img;
+ const find=note=>{
+   const ready=frames.filter(({photo:p,img})=>p.animal==='멧새'&&p.site==='낡은 야영지'&&
+     p.note===note&&img.complete&&img.naturalWidth>0);
+   return ready.find(f=>isPair(f.photo.echo))||ready[0]
+ };
  return find('짝에게 풀씨 한 알을 건네는 순간')||find('오래된 나무 위에서 쉬는 중')
 }
 function card(ctx,img){
@@ -136,12 +159,16 @@ export function engraving(ctx,photos){
    const r=m.roomView;
    if(!present(m)){
       if(print)print.visible=false;
+      r.stopBirds?.();r.stopBirds=r.birdEcho=r.sangAt=null;r.quiet=false;
       heard=selected=r.carving=r.birds=false;delete r.carveAt;
       return
    }
    if(!selected&&!r.carving){
      const shot=album(photos);
-     if(shot){print??=card(ctx,shot);print.visible=false;selected=r.birds=true}
+     if(shot){
+       print??=card(ctx,shot.img);print.visible=false;selected=r.birds=true;
+       r.birdEcho=isPair(shot.photo.echo)?shot.photo.echo:null
+     }
    }
    if(r.carveAt===undefined)return;
    const t=m.time-r.carveAt;

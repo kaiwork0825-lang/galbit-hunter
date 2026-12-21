@@ -14,14 +14,14 @@ export function oldPerch(view,{c,s}){
    origin=p;arrival=flight=scatter=Infinity;called=answered=met=false;rest=0;
    for(let i=0;i<2;i++){
      const b=pair[i];
-     Object.assign(b,p[i?2:0],{facing:i?-1.14:1.2,perched:true,sang:-10,reply:i===0,leave:null})
+     Object.assign(b,p[i?2:0],{facing:i?-1.14:1.2,perched:true,sang:-10,reply:i===0,leave:null,heard:null,first:false})
    }
    if(d<1.37)scatter=t-6
  }
  return function visit(mesh,paint,t,dt,light,shot,warp){
    const q=c.tale?.q;
    const tag=mesh.userData;
-   tag.pairCount=0;tag.pairState=null;
+   tag.pairCount=0;tag.pairState=null;tag.duet=null;
    if(!q||c.tutorial||c.awaitDeparture||c.tale.modal?.film||c.tale.modal?.closeView||
      c.tale.current?.id!=='pages'&&!q.read.includes('pages')){origin=null;return false}
    const home=c.tale.places.pages;
@@ -52,7 +52,8 @@ export function oldPerch(view,{c,s}){
    let song=false;
    const call=i=>{
      const bird=pair[i];bird.sang=t;
-     MarshAudio.habitat(bird.reply?'buntingReply':'bunting',bird.x,bird.z,1.21);song=true
+     bird.first=age<3.1;
+     bird.heard=MarshAudio.habitat(bird.reply?'buntingReply':'bunting',bird.x,bird.z,1.21);song=true
    };
    if(scatter===Infinity&&light>.39&&d<10.42){
      if(!called&&age>.204){called=true;call(1)}
@@ -104,7 +105,7 @@ export function oldPerch(view,{c,s}){
      bird.facing+=angle(goal-bird.facing)*damp(0,1,16,dt);
      paint(bird,bird.x,bird.y,bird.z,scale,t,move,bank,rise)
    }
-   tag.pairCount=mesh.count;
+   tag.pairCount=mesh.count;tag.duet=pair;
    tag.pairState=scatter<Infinity?'leaving':contact>.43?'feeding':met?'perched':t>=flight?'joining':'reply';
    if(__DEBUG__)tag.perchReview={pair,sitting,met,flight};
    return song

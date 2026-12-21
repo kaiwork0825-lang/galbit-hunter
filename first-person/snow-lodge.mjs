@@ -118,6 +118,7 @@ export function snowLodge(v,c,photos){
  let session,ctx,animate,items,carve,audio,entryDoor,blend,selected=-1;
  function close(){
    if(!session)return;
+   session.roomView?.stopBirds?.();
    ctx.dispose();
    if(__DEBUG__)delete v.lodge;
    delete session.roomView;

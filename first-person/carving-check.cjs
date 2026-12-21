@@ -27,6 +27,7 @@ module.exports=async function carving({page,ev,key,step}){
      const print=scene?.getObjectByName('멧새 인화지');
      return {
         album:roll.frames.length,detail:!!m?.detail,active:!!room?.carving,
+        playing:!!room?.stopBirds,duet:room?.birdEcho?.notes?.length||0,
         chosen:!!room?.birds,print:!!card?.visible,loaded:!!print,
         original:!!print&&roll.frames[0]?.img===print.material.uniforms.image.value.image,
         cabin:m?.film==='cabin',paused:c.paused,buttons:m?.buttons?.map(b=>b.i),
@@ -46,7 +47,9 @@ module.exports=async function carving({page,ev,key,step}){
  assert(a.chosen&&a.original&&!a.print&&a.buttons.includes(13));
  await press('f',1.621);
  a=await look();
- assert(a.active&&a.detail&&a.original&&a.print&&a.copies===1&&a.buttons.join()==='13');
+ assert(a.active&&a.detail&&a.original&&a.print&&a.copies===1&&a.buttons.join()==='13,14'&&a.duet===2);
+ await press('r',.067);assert((await look()).playing,'play at the cabin');
+ await press('r',.081);assert(!(await look()).playing,'pause at the cabin');
  const coverage=await ev(()=>{
    const {v,step}=review,{stage,eye}=v.lodge;
    const stock=stage.getObjectByName('도윤의 엽총'),print=stage.getObjectByName('멧새 인화지');
@@ -72,7 +75,9 @@ module.exports=async function carving({page,ev,key,step}){
  await page.setViewportSize({width:844,height:390});await step(.063);
  await tap(13,1.653);a=await look();
  assert(a.active&&a.original&&a.copies===1&&a.print);
+ await tap(14,.047);assert((await look()).playing,'tap the two calls');
  await tap(13,.64);
+ assert(!(await look()).playing,'silence on exit');
  await press('Escape',.394);
  await press('Escape',.31);
  a=await look();assert(!a.loaded&&!a.cabin&&!a.paused);
@@ -81,7 +86,7 @@ module.exports=async function carving({page,ev,key,step}){
  await page.waitForFunction(()=>!review.game.photos.load().frames.length);
  await press('Escape',.13);await press('e',2.03);await press('3',4.1);
  await tap(13,4.693);a=await look();
- assert(a.active&&a.detail&&!a.chosen&&!a.print&&!a.loaded&&!a.album&&!a.issue);
+ assert(a.active&&a.detail&&!a.chosen&&!a.print&&!a.loaded&&!a.album&&!a.issue&&!a.duet&&!a.buttons.includes(14));
  await press('e',.717);assert(!(await look()).room.length,'only return from the memory');
  await press('e',.521);
  assert.deepEqual((await look()).room,[2]);

@@ -12,6 +12,8 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
  function voice(kind){
    if(calls.has(kind))return calls.get(kind);
    const fisher=kind==='fisher',rate=24000;
+   let seed=fisher?20471:kind==='buntingReply'?55447:39857;
+   const air=(low,high)=>low+(high-low)*((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
    const b=ctx.createBuffer(1,Math.floor(rate*.71),rate),a=b.getChannelData(0);
    const phrase=fisher?[[0,.307,3010,4060,2520,1]]:kind==='buntingReply'?
       [[0,.161,2900,3260,2430,.77],[.227,.224,2360,2950,3220,.94]]:
@@ -23,15 +25,15 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
        const u=i/n,t=i/rate;
        const tr=sin(2*PI*(t*(fisher?27:38)+.24*u*u));
        const f=start*(1-u)**2+2*u*(1-u)*top+u*u*end+tr*(fisher?28:96);
-       phase+=2*PI*(f+random(-13,13))/rate;
+       phase+=2*PI*(f+air(-13,13))/rate;
        const amp=level*(.84+.16*tr)*sin(PI*u)**.87;
-       a[offset+i]=amp*(sin(phase)+.119*sin(2*phase)+random(-.062,.062))
+       a[offset+i]=amp*(sin(phase)+.119*sin(2*phase)+air(-.062,.062))
      }
    }
    for(let i=a.length-1;i>=1598;i--)a[i]+=.117*a[i-1598]+(i>=3419?.061*a[i-3419]:0);
    calls.set(kind,b);return b
  }
- return (kind,x,z,strength=1)=>{
+ function play(kind,x,z,strength=1){
    const s=scene();
    if(!s||!active||menu||s.awaitDeparture||s.journey.busy||!limits[kind])return;
    const now=ctx.currentTime,[reach,pause]=limits[kind];
@@ -48,7 +50,8 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
      const src=ctx.createBufferSource(),gain=ctx.createGain();
      src.buffer=voice(kind);src.playbackRate.value=random(.923,1.054);
      gain.gain.value=k*(kind==='fisher'?.024:.018);
-     src.connect(gain);gain.connect(out);src.start(t)
+     src.connect(gain);gain.connect(out);src.start(t);
+     if(kind!=='fisher')return {rate:src.playbackRate.value}
    }else if(kind==='flutter'||kind==='rush'){
      const n=kind==='rush'?4:1;
      for(let i=0;i<n;i++){
@@ -74,4 +77,6 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
      }
    }
  }
+ play.clip=id=>voice(id?'buntingReply':'bunting');
+ return play
 }

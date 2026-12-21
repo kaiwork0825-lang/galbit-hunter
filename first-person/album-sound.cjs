@@ -1,16 +1,18 @@
 // A photo contains take numbers and timing only, never a stream or a URL.
 // Resolve the pictured performance against the same immutable sound banks.
-module.exports=function albumSound(canopy,drum,clearCall){
+module.exports=function albumSound(canopy,drum,clearCall,habitat){
  return function albumVoice(echo,done){
     if(!active||muted||ctx.state!=='running'||echo?.v!==1)return;
-    const {bird,notes}=echo,call=bird==='nuthatch';
-    if(!Array.isArray(notes)||!(call?notes.length===1:bird==='drum'&&notes.length>0&&notes.length<=11))return;
+    const {bird,notes}=echo,call=bird==='nuthatch',pair=bird==='bunting';
+    const bank=call?canopy:pair?habitat:bird==='drum'?drum:null;
+    if(!bank||!Array.isArray(notes)||!notes.length||notes.length>(call?1:pair?2:11))return;
+    if(pair&&notes.length===2&&(notes[0]?.[1]!==0||notes[1]?.[1]!==1||notes[1]?.[0]<1200))return;
     let prev=-100;
     for(const note of notes){
        if(!Array.isArray(note))return;
        const [ms,id,rate,gain]=note;
-       if(!Number.isInteger(ms)||ms<0||ms>1450||(prev<0?ms!==0:ms-prev<32)||
-          !Number.isInteger(id)||(call?id<9||id>12:id<0||id>15)||
+       if(!Number.isInteger(ms)||ms<0||ms>(pair?2800:1450)||(prev<0?ms!==0:ms-prev<32)||
+          !Number.isInteger(id)||(call?id<9||id>12:id<0||id>(pair?1:15))||
           !Number.isFinite(rate)||rate<.76||rate>1.06||
           !Number.isFinite(gain)||gain<.1||gain>1.26)return;
        prev=ms
@@ -19,15 +21,15 @@ module.exports=function albumSound(canopy,drum,clearCall){
     // A fresh reply in the canopy can resemble part of the photo.
     // Leave the wind and water alone and give this call room to finish.
     const end=notes[notes.length-1];
-    const tail=(call?canopy:drum).clip(end[1]).duration/end[2];
+    const tail=bank.clip(end[1]).duration/end[2];
     clearCall(end[0]/1000+tail+.43);
     master.connect(volume);
     let remaining=notes.length,cancelled=false;
     for(const [ms,id,rate,gain] of notes){
        const voice=ctx.createBufferSource(),level=ctx.createGain();
-       voice.buffer=call?canopy.clip(id):drum.clip(id);
+       voice.buffer=bank.clip(id);
        voice.playbackRate.value=rate;
-       level.gain.value=(call?.089:id<12?.078:.063)*gain;
+       level.gain.value=(call?.089:pair?.019:id<12?.078:.063)*gain;
        voice.connect(level);level.connect(master);
        voice.onended=()=>{
           voice.disconnect();level.disconnect();

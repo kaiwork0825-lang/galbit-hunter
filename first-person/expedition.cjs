@@ -363,6 +363,7 @@ module.exports=(source,read)=>{
     s=patch(s,'  function key(s,t,m,code){',`  function key(s,t,m,code){
     if(s.engravingKey?.(m,code))return;`);
     s=patch(s,'  function press(s,t,m,x,y,b){',`  function press(s,t,m,x,y,b){
+    if(b?.i===14&&m.roomView?.carving){key(s,t,m,'KeyR');return}
     if(b?.i===13||m.roomView?.carving){key(s,t,m,'KeyF');return}`);
     s=patch(s,"    MarshAudio.play('doorOpen');",`    m.unlocking=s.lodgeThreshold&&!m.replay&&!m.visited.length&&s.openedPorch!==t.q?s.lodgeThreshold:0;
     if(!m.unlocking)MarshAudio.play('doorOpen');`);
