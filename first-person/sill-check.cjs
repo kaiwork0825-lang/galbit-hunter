@@ -98,6 +98,19 @@ module.exports=async function sill({page,key,ev,step}){
  assert(again.birds[1][4]<.0008,JSON.stringify(again));
  const picked=await tick(.082);
  assert(picked.grains===7&&picked.birds[1][3]&&picked.cues.filter(k=>k==='sillPick').length===2);
+ // The same day and the same pair can recall the stop at the stump.
+ // Listen for the line on the actual HUD. Neither branch should skip
+ // a seed or need to revisit this window just to update the journal.
+ const words=await ev(()=>{
+    const {c}=review,proto=CanvasRenderingContext2D.prototype,draw=proto.fillText,said=[];
+    proto.fillText=function(line,...args){said.push(line);return draw.call(this,line,...args)};
+    try{
+       review.draw(true);const then=said.splice(0);c.tale.q.sawTitPair=true;
+       review.draw(true);
+       return [then.some(s=>s==='…정말 왔다, 도윤아.'),said.includes('거봐, 도윤아. 한 마리 더 온댔지?'),!said.includes('기억 속 도윤')]
+    }finally{proto.fillText=draw}
+ });
+ assert.deepEqual(words,[true,true,true]);
  const back=await tap(9,.057);
  for(let i=0;i<2;i++)assert(back.birds[i]&&Math.abs(picked.birds[i][0]-back.birds[i][0])<.019);
  const away=await tick(.283);

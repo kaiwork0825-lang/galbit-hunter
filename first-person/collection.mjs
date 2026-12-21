@@ -48,6 +48,8 @@ export function collection(view,c){
    if(pending||!river())return;
    slip={time:age,played:0,closing:null,last:selected==='마지막 장'};MarshAudio.play('mapFold',-.13)
  }
+ const snow=()=>c.trailMemory&&selected==='황동 열쇠'&&c.tale.q.read.includes('drift');
+ const winter=()=>{if(!pending&&snow())c.trailMemory.recall()};
  const pairing=()=>selected==='호숫가의 탁본 두 장';
  function inspect(){if(!pending&&pairing())glass=magnifier(age,c.tale.q.lake)}
  function putDown(){glass=null}
@@ -56,6 +58,7 @@ export function collection(view,c){
  const active=()=>open&&c.book.opened&&c.book.tab===4&&c.book.page===1;
  function hide(){
    if(!open)return;
+   c.trailMemory?.dismiss();
    dinner.clear();slip=glass=null;open=false;pending='';rotate=turn=0;close=0;enlarged=false;
    if(selected==='찌그러진 양철잔')MarshAudio.play('tinSet');
    else MarshAudio.play('page');
@@ -92,6 +95,11 @@ export function collection(view,c){
      }
      return false
    }
+   if(c.trailMemory?.fromBook){
+     if(['Escape','Backspace','KeyL','KeyN','KeyQ'].includes(code))c.trailMemory.dismiss();
+     return true
+   }
+   if(code==='KeyQ'&&snow()){winter();return true}
    if(dinner.page){dinner.press(code);return true}
    if(code==='KeyQ'&&dinnerItem(selected)&&!pending){dinner.start();return true}
    if(slip){
@@ -113,6 +121,7 @@ export function collection(view,c){
  }
  function update(dt){
    if(!active()){open=false;dinner.clear();return}
+   if(c.trailMemory?.fromBook)return;
    if(dinner.page){dinner.page.time+=dt;return}
    if(!items().includes(selected)){hide();return}
    age+=dt;
@@ -167,11 +176,14 @@ export function collection(view,c){
 
  function render(g,{word,hit,rect,cut}){
    if(!active())return false;
+   if(c.trailMemory?.fromBook)return c.trailMemory.paintBook(g,{word,rect,cut});
    if(dinner.page)return dinner.render({word,hit,rect,cut});
    const list=items(),k=selected,i=list.indexOf(k),note=log.get(k);
    if(!note)return false;
    const {zone,place}=note,touch=c.pointer.touch;
-   const text=zone===0&&c.tale.q.lastBite?note.text+
+   const text=snow()?(c.tale.q.joinedHands?
+      '장갑에 묻은 눈이 녹을 때까지 내 손을 놓지 않았다. 그 겨울, 우리는 번갈아 길을 내며 산막까지 걸었다.':
+      '백준이 맡아 둔 산막 열쇠다. 그 겨울에도 눈이 깊어서 도윤과 번갈아 길을 냈다.') :zone===0&&c.tale.q.lastBite?note.text+
       (c.tale.q.lastBite==='half'?' 그날 저녁, 고기 한 점을 반씩 나눠 먹었다.':' 그날은 내가 큰 걸 받았다. 다음은 네 차례야.'):note.text;
    const write=(v,x,y,size=16,col=paper,align='left',w=275,font)=>{
      word(v,x,y,MenuArt.fit(g,v,w,size,13,font),col,align,0,font)
@@ -191,6 +203,7 @@ export function collection(view,c){
      button(788,17,147,(touch?'':'Esc   ')+'쪽지 접기',unfold);
      return true
    }
+   if(snow())button(510,26,250,(touch?'':'Q   ')+'도윤과 눈길 걷기',winter);
    if(river())button(517,26,243,(touch?'':'Q   ')+(selected==='마지막 장'?'여울강 쪽지 다시 보기':'여울강 쪽지 펼치기'),unfold);
    if(dinnerItem(k))button(510,26,250,(touch?'':'Q   ')+(c.tale.q.lastBite?'둘이 먹던 저녁 다시 보기':'둘이 나눠 먹던 저녁'),()=>{if(!pending)dinner.start()});
    if(pairing())button(538,26,222,(touch?'':'Q   ')+'돋보기로 대조',inspect);

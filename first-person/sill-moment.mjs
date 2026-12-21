@@ -59,7 +59,19 @@ export function sillPanel(g,c,m,d){
     word(old?'기억 속 도윤':name,x+26,428,16,old?gold:'#d4edfa','left',0);
     word(line,x+(old?133:78),427,18,ivory,'left',0,'journal');g.restore()
  };
- if(w.night){
+ if(c.tale.q.sawTitPair){
+    // He waited at the stump. Here the surviving friend is the patient one.
+    if(w.night){
+       speak(2.23,5.79,'나','여기도 발자국이 두 줄이네.');
+       speak(6.14,9.457,'나',w.marked?'두 몫 털어 놨어. 너 하던 대로.':'둘이 나란히 앉았나 봐. 그루터기에서처럼.')
+    }else if(w.marked){
+       speak(4.107,6.531,'나','한 마리…');
+       speak(10.111,13.876,'나','거봐, 도윤아. 한 마리 더 온댔지?')
+    }else{
+       speak(4.056,7.019,'나','그땐 네가 기다리자고 했지.');
+       speak(8.23,11.164,'나','조금만 더 열어 둘게.')
+    }
+ }else if(w.night){
     speak(2.23,5.79,'나',w.marked?'내일 아침엔 둘 다 먹을 수 있겠네.':'새 발자국이 두 줄이네. 다들 자러 갔나 보다.');
     speak(6.14,9.457,'나','도윤아, 너도 잘 자.');
  }else if(w.marked){

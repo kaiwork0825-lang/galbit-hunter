@@ -203,7 +203,7 @@ export function wildlife(view,scene){
    });
    const shade=new T.Mesh(circle,shadow);
    shade.rotation.set(-PI/2,0,0,'YXZ');
-   view.scene.add(rig,shade);
+   rig.userData.presentDay=shade.userData.presentDay=true;view.scene.add(rig,shade);
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;

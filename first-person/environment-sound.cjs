@@ -403,9 +403,9 @@ function fieldSound(layer){
    const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
    spring.update(s.springAt?.(),u,v);
    zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble*(.771+.229*attentive),falls*attentive,pan);
-   fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
-   fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
-   fade(gale,attentive*(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
+   fade(sky,(1-.51*(s.windbreak||0))*(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
+   fade(forest,(1-.72*(s.windbreak||0))*canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
+   fade(gale,attentive*(1-.84*(s.windbreak||0))*(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
    canopyVoices.update(s,u,v);banks(s,u,v,w)
  }
  const snowSteps=[],crunch=snowSound();
@@ -442,7 +442,7 @@ function fieldSound(layer){
  // Use the very same boot recordings as the hunter. Each sound follows
  // the planted foot, even if the listener is standing still or facing away.
  function companion(material,x,z,speed,packed=false){
-   if(!active||menu||!scene?.tutorial?.buddy||!land)return;
+   if(!active||menu||(!scene?.tutorial?.buddy&&!scene?.walkingMemory)||!land)return;
    const u=x-scene.hero.x/8,w=z-scene.hero.y/8,d=hypot(u,w);
    if(d>13)return;
    const pan=.89*right(u,w)/hypot(u,w,1.3);
@@ -451,7 +451,7 @@ function fieldSound(layer){
    const gain=.71*unit((13-d)/11)**1.74;
    if(!gain)return;
    const out=channel(pan,outdoors);
-   if(kind==='snow')crunch(out,ctx.currentTime,.119*gain,packed);
+   if(kind==='snow')crunch(out,ctx.currentTime,(scene.walkingMemory?.182:.119)*gain,packed);
    else boot(kind,ctx.currentTime,0,speed<1.56,speed>3.78,damp,gain,out)
  }
  function brush(t,soft){
@@ -512,14 +512,14 @@ function fieldSound(layer){
  }
  // Close voices at the open window. The answering bird is farther up the
  // tree. Switching back to the cups closes only these short performances.
- function sillBird(take,pan){
+ function sillBird(take,pan,gain=1){
     if(!active||muted||ctx.state!=='running'||![0,1,2].includes(take))return;
     const voice=ctx.createBufferSource(),level=ctx.createGain(),filter=ctx.createBiquadFilter();
     voice.buffer=canopyVoices.clip(take);voice.playbackRate.value=[1,.993,1.018][take];
     const t=ctx.currentTime,d=voice.buffer.duration/voice.playbackRate.value;
     clearCall(d+.083);
     filter.type='lowpass';filter.frequency.value=take===1?4430:7610;filter.Q.value=-2;
-    level.gain.value=[.042,.031,.049][take];
+    level.gain.value=gain*[.042,.031,.049][take];
     const out=channel(pan);
     voice.connect(filter);filter.connect(level);level.connect(out);
     let over=false;

@@ -11,6 +11,7 @@ export function guideSteps(h,c,view){
  const elbow=V(),at=V(),home=V(),hip=V(),pole=V();
  let current,beat=-1;
  function gait(b,dt,offset){
+   if(b.history)return;
    if(current!==b){
      for(const f of legs){f.plant=null;delete f.lift}
      current=b;beat=-1

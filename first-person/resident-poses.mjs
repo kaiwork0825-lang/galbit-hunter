@@ -126,9 +126,9 @@ export function guide(c,view){
      const low=b.kneel||0,offset=rise*(1-low);
      pelvis.position.y+=offset;
      boots.gait(b,dt,offset);
-     boots.signal(b,dt)
+     boots.signal(b,dt);b.offer?.(h)
    });
-   blink(eyes,now,3.71)
+   b.fit?.(h,rise);blink(eyes,now,3.71)
  }
  return {rig,animate}
 }

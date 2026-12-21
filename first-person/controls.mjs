@@ -164,6 +164,7 @@ export function controls(field,v,game){
     return
    }
    if(ui.mode==='panel'){
+    if(c.trailMemory?.owns(k))return;
     core.onKey(ev);sync();
     return
    }

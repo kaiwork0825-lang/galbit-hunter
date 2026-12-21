@@ -1,3 +1,4 @@
+import {titVoice} from './tit-voice.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
 import {winterTit,coat} from './window-tit.mjs';
 import {pressedReed} from './dry-reed.mjs';
@@ -108,16 +109,6 @@ function grain(ctx,birds){
    }
  }
 }
-// Syllable onsets of the two tit recordings are intentionally uneven.
-// The partial opening before each whistle keeps the bill off the beat.
-const song1=[[.009,.201],[.241,.331],[.394,.613],[.663,.785],[.821,1.056],[1.083,1.172],[1.241,1.475]];
-const song2=[[.071,.345],[.454,.732],[.812,1.161],[1.233,1.518],[1.644,1.978]];
-function chirp(now,rhythm){
- for(const [start,end]of rhythm)if(now>=start-.068&&now<end+.04){
-    return smooth(start-.068,start+.023,now)*(1-smooth(end-.026,end+.04,now))*(.932+.068*sin(66*now))
- }
- return 0
-}
 export function winterSill(ctx){
  const {eye,stage}=ctx;
  const birds=[winterTit(ctx,stage,false),winterTit(ctx,stage,true)];
@@ -186,7 +177,7 @@ export function winterSill(ctx){
        for(let i=0;i<birds.length;i++){
           const bird=birds[i],visit=a-(i?8.65:3.531),land=!i||w.marked;
           const retreat=max(0,end-.021-i*.102);
-          const call=chirp(visit-(i?.191:.306),i?song2:song1);
+          const call=titVoice(visit-(i?.191:.306),i);
           bird.pose(land?visit:-2,w.marked,call*(1-smooth(0,.074,retreat)),retreat);
           if(isFinite(w.end)&&bird.root.visible&&visit>-.134&&visit<bird.leave-.176){
              at('scatter'+i,.044,'sillWing',i?.29:-.291,retreat)
