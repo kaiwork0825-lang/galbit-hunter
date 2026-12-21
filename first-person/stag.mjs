@@ -427,9 +427,10 @@ export function poseStag(rig){
     bib.scale.x+=.02*reach*pulse(sip,.66,.2);
     tail.rotation.y*=1-.42*reach
   }
-  const pivot=drink?.turn||0;
-  for(const b of legs)stride(b,chest,pivot?(drink.age*1.5)%1:c,w+.23*pivot,g+reach*(1-g),
-      lift+.14*pivot,fold,swim*(1-fold),drink?.feet?.[(b.rear?2:0)+(b.s>0?1:0)]||0);
+  const stance=drink||rig.userData.atTree,pivot=stance?.turn||0;
+  const nibble=rig.userData.atTree?0:g+reach*(1-g);
+  for(const b of legs)stride(b,chest,pivot?(stance.age*1.5)%1:c,w+.23*pivot,nibble,
+      lift+.14*pivot,fold,swim*(1-fold),stance?.feet?.[(b.rear?2:0)+(b.s>0?1:0)]||0);
   return sound
  }
  return pose;

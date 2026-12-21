@@ -1,3 +1,4 @@
+import {antlerPatch,settleStag,rubRack,barkTouch} from './antler-rub.mjs';
 import {fishing,otterPhoto} from './otter-catch.mjs';
 import {dig} from './rooting.mjs';
 import {lowerDeer,drinkContact} from './bank-drink.mjs';
@@ -121,7 +122,12 @@ export function wildlife(view,scene){
      fish:action==='held',...action==='leap'?{leap:true}:action==='dip'?{dive:true}:{}}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
- },onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ },onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ if(__DEBUG__)animals.rubbing=a=>active.get(key(a))?.rub;
+ if(__DEBUG__)animals.antlerPatch=a=>{
+   const d=active.get(key(a));
+   return d?.a===a&&!d.dead&&d.kind==='deer'?antlerPatch(d,d.rig.position.y):null
+ };
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
@@ -325,6 +331,11 @@ export function wildlife(view,scene){
    const shift=d.side*k*h*drop*.82;
    rig.position.set(x+shift*cos(d.yaw),y,z-shift*sin(d.yaw));
    if(d.mouth.name==='Poll')lowerDeer(d,x,z,y,swim,behavior==='drink'&&!dead&&!(a.warning>0),dt,t);
+   if(a.kind==='deer'&&(d.rub||!dead&&range<30**2)){
+     const allowed=!dead&&range<30**2&&behavior==='rest'&&!a.warning&&swim<.02&&
+       !rig.userData.bend&&d.alert<.125&&d.walk<.082&&ds<.02&&!a.storyAnimal;
+     settleStag(d,t,dt,y,allowed,animals.onHoof)
+   }
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
    if(a.kind==='swan'){
      rig.userData.subject=a.uid;
@@ -335,12 +346,18 @@ export function wildlife(view,scene){
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   if(d.rub)rubRack(d);
    const fishNear=!dead&&range<28**2;
    if(a.kind==='otter'&&(d.fishing||fishNear&&rig.userData.dart!=null)){
      d.fishing??=fishing(view,d);
      d.fishing.pose(rig.userData.dart,fishNear);
    }
    rig.updateMatrixWorld(true);
+   if(a.kind==='deer'){
+     if(d.rub)barkTouch(d,dt,animals.onRub);
+     rig.userData.subject=a.uid;
+     rig.userData.rubbing=!!(d.rub?.raking&&d.rub.mark)
+   }
    if(d.fishing)d.fishing.tick(rig.userData.dart,dt,fishNear,splash,animals.onDrop);
    if((a.kind==='boar'||a.kind==='badger')&&(d.dig||cue==='root')){
      const allowed=!dead&&behavior==='graze'&&!(a.warning>0)&&d.alert<.21&&swim<.03&&range<24**2;

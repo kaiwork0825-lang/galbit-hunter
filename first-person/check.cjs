@@ -264,6 +264,7 @@ async function main(){
     await require('./bank-check.cjs')(ev);
     await require('./otter-check.cjs')(ev);
     await require('./root-check.cjs')(ev);
+    await require('./rub-check.cjs')(ev);
     await require('./habitat-check.cjs')(ev);
     await page.close();
     const grove=await open();

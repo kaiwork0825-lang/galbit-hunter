@@ -133,7 +133,7 @@ export function overlay(p,v,game,ui){
  // A glance at last night's trail must never replace an interaction,
  // a timed clue, or the quiet interval in which a sound is expected.
  const context=s.near==='흔적 살피기'&&Ecology.signs[c.trace?.type];
- const free=s.pitch<-.165&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
+ const free=(s.pitch<-.165||game.rubs.length&&s.pitch<.433)&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
    !c.tutorial&&!c.fieldDone&&!c.returning&&!c.approach&&!c.saveError&&!c.threat?.alive&&
    !c.hover&&!c.reward&&c.hintTime<=0&&!c.meals.action&&c.meals.noticeTime<=0&&
    !c.reading&&!prog&&q.readTime<=0&&!heard?.sound&&!heard?.ear&&!c.compared&&
