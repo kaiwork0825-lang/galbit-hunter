@@ -102,7 +102,7 @@ function run(){
   }else if(watching){
    watch.frame(s.time);
    trail(true);v.paint(s.time,refresh,c.weather);
-   drawStudy(c.tale.modal,canvas)
+   drawStudy(c.tale.modal,canvas);watch.overlay()
   }else if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
    village(dt);game.animals.update(dt);
    const inspecting=examine(dt);

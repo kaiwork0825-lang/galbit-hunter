@@ -1,3 +1,4 @@
+import {fallsBook,printHands,besideTheFlag} from './inside-cover.mjs';
 import {eastBank,perchCamera} from './waterside-gift.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,mix,smooth} from './land.mjs';
@@ -9,7 +10,15 @@ import {watchGlass} from './watch-glass.mjs';
 // input. Only the optical projection and journal layout live here.
 export function observation(view,c){
  c.watchOverlay=watchGlass;
- c.eastBank=eastBank;
+ c.watchInput={
+   key:(m,k)=>fallsBook.key(m,k)||eastBank.key(m,k),
+   press:(m,b)=>fallsBook.press(m,b)||eastBank.press(m,b),
+   tick(m){fallsBook.tick(m);eastBank.tick(m)}
+ };
+ let hands;
+ function overlay(){
+   if(session?.leaf)(hands??=printHands(view))(session)
+ }
  const eye=view.eye,at=V(),origin=V();
  let session,bank,cat,listener,perch;
  function close(){
@@ -61,9 +70,10 @@ export function observation(view,c){
    eye.position.copy(origin);eye.lookAt(at);
    eye.fov=mix(34.4-5.29*settle,16.64,follow)+note*3.77;
    perch?.(t);
+   if(m.leaf)besideTheFlag(c,m,eye,root,at);
    eye.updateProjectionMatrix();eye.updateMatrixWorld(true);
    cat.aim(eye,pose);
    m.observation.place=place
  }
- return {prepare,frame,get listener(){return listener}}
+ return {prepare,frame,overlay,get listener(){return listener}}
 }

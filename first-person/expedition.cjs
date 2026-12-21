@@ -340,7 +340,7 @@ module.exports=(source,read)=>{
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);
     s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
-    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
+    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){
@@ -488,9 +488,9 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Doyun={draw,tick,prompt,append,arrival};','window.Doyun={draw,tick,prompt,append,arrival,lines,memories};')
   }
   if(file==='storyfilm.js'){
-    s=patch(s,'}else director(m).key(s,t,m,code);','}else if(!s.eastBank?.key(m,code))director(m).key(s,t,m,code);');
-    s=patch(s,'    director(m).press(s,t,m,x,y,b);','    if(!s.eastBank?.press(m,b))director(m).press(s,t,m,x,y,b);');
-    s=patch(s,'director(m).tick(s,t,m,dt);return','director(m).tick(s,t,m,dt);s.eastBank?.tick(m);return');
+    s=patch(s,'}else director(m).key(s,t,m,code);','}else if(!s.watchInput?.key(m,code))director(m).key(s,t,m,code);');
+    s=patch(s,'    director(m).press(s,t,m,x,y,b);','    if(!s.watchInput?.press(m,b))director(m).press(s,t,m,x,y,b);');
+    s=patch(s,'director(m).tick(s,t,m,dt);return','director(m).tick(s,t,m,dt);s.watchInput?.tick(m);return');
     s=patch(s,'t.close();t.events.returnAlone();return;','s.mentor?.alone(t.q);t.close();t.events.returnAlone();return;');
     s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");
     s=patch(s,"const play=(name,pan=0)=>MarshAudio.play(name,pan);",`const play=(name,pan=0,m)=>{

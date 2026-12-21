@@ -116,7 +116,8 @@ module.exports=async function watch({page,ev,key,step}){
  assert(await ev(()=>review.heard.includes('tailContact')),'separate gentle greeting');
  await press('Escape');assert.deepEqual((await alarm()).slice(0,5),[0,false,0,true,false]);
  await press('Escape');assert(await ev(()=>!review.c.tale.modal&&review.c.tale.current.id==='water'));
- await press('e');await press('f');await fast(.27);await tap(0);await fast(.6);
+ assert(!await ev(()=>review.c.tale.q.sawWagtails),'cancelling the field inspection cannot mark the book');
+ await press('e');await press('f');await fast(6.421);await tap(0);await fast(.6);
  assert(await ev(()=>{
    const {c,v,e}=review,m=c.tale.modal,p=m.closeView[1],a=c.tale.places.watch;
    const pc=e.position.clone().set(p.x,p.y,p.z).project(e);
@@ -139,6 +140,7 @@ module.exports=async function watch({page,ev,key,step}){
  assert.deepEqual(before.slice(6),after.slice(6),'listening beside the flag must not move the hunter');
  await press('e');
  const perch=await go('watch');
+ assert(await ev(()=>review.c.tale.q.sawWagtails));
  await fast(.52);
  assert(await ev(()=>review.v.scene.getObjectByName('물안개 사이로').userData.watch.fled),'disturbing the lookout');
  await press('e');await press('e');await fast(2.6);
@@ -251,10 +253,13 @@ module.exports=async function watch({page,ev,key,step}){
    await fast(2.12);
    assert.equal((await locked())[0],2);
    assert.deepEqual(await ev(()=>[review.c.phase,review.c.now,review.c.marks.length,review.c.hero.x,review.c.hero.y]),start);
+   if(id==='watch'||!id)await require('./inside-cover-check.cjs')({ev,press,tap,fast,replay:!id});
+   else assert(!await ev(()=>review.c.tale.modal.buttons.some(b=>b.i===48)));
    if(touch)await tap(1);else await press('e');
    assert(await ev(()=>!review.v.scene.getObjectByName('오른쪽 앞발 탁본')));
  }
  await sighting('watch',true,true);
+ assert(await ev(()=>review.c.tale.q.showedBook&&review.c.tale.q.printRead));
  assert(await ev(()=>review.c.tale.modal?.summary&&review.c.tale.q.relics.includes('물가의 초상')));
  const four=await ledger();assert.equal(four[0],4);assert.equal(four[3],1);
  await press('e');await go('lake');await press('e');await fast(.895);
@@ -312,6 +317,7 @@ module.exports=async function watch({page,ev,key,step}){
  const save=await ev(()=>{
    const {c}=review;Expedition.save(c);
    const q=Expedition.read().frontier.story;
+   if(!q.showedBook||!q.printRead||!q.sawWagtails)throw Error('missing page memory');
    return [q.chapter,q.memories,q.lake,localStorage.getItem('goldmarsh.expedition.v1'),Object.keys(q.studies||{}).sort(),['falls','lakeA','lakeB'].map(k=>q.studies?.[k]?.length)]
  });
  assert.equal(save[0],5);assert.equal(save[2],1);
