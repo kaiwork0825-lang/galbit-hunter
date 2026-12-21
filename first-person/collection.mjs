@@ -1,3 +1,5 @@
+import {magnifier,drawGlass,shelfKey} from './lake-glass.mjs';
+import {study} from './watercolours.mjs';
 import {articleRenderer} from './articles.mjs';
 import {clamp,smooth,damp} from './land.mjs';
 
@@ -33,12 +35,16 @@ function cue(name){
 
 export function collection(view,c){
  const log=notes(),items=()=>c.tale.q.relics.filter(k=>log.has(k));
+ let glass;
+ const pairing=()=>selected==='호숫가의 탁본 두 장';
+ function inspect(){if(!pending&&pairing())glass=magnifier(age,c.tale.q.lake)}
+ function putDown(){glass=null}
  let open=false,selected='',requested='',pending='',close=0,enlarged=false;
  let age=0,rise=0,shift=0,rotate=0,turn=0,last=null,renderer=null;
  const active=()=>open&&c.book.opened&&c.book.tab===4&&c.book.page===1;
  function hide(){
    if(!open)return;
-   open=false;pending='';rotate=turn=0;close=0;enlarged=false;
+   glass=null;open=false;pending='';rotate=turn=0;close=0;enlarged=false;
    if(selected==='찌그러진 양철잔')MarshAudio.play('tinSet');
    else MarshAudio.play('page');
    c.pointer.inside=false
@@ -47,7 +53,7 @@ export function collection(view,c){
    const list=items();
    if(!list.length)return;
    if(!list.includes(k))k=list.includes(last)?last:list.at(-1);
-   selected=requested=last=k;open=true;age=rise=shift=rotate=turn=close=0;
+   glass=null;selected=requested=last=k;open=true;age=rise=shift=rotate=turn=close=0;
    pending='';enlarged=false;cue(k)
  }
  function change(direction){
@@ -66,6 +72,8 @@ export function collection(view,c){
      if(c.book.opened&&!c.book.contact&&c.book.tab===4&&c.book.page===1&&code==='KeyF'&&items().length){show();return true}
      return false
    }
+   if(glass){shelfKey(glass,code,age,putDown);return true}
+   if(code==='KeyQ'&&pairing()){inspect();return true}
    if(['Escape','KeyN','KeyL','KeyF','Backspace'].includes(code)){
      if(enlarged&&code==='Escape')zoom();else hide()
    }else if(['ArrowRight','KeyD'].includes(code))change(1);
@@ -125,6 +133,11 @@ export function collection(view,c){
      cut(x+1,y+1,w-2,40,hot||on?'#e8af63':'#30201bf7',4);
      write(label,x+w*.5,y+20,16,hot||on?ink:paper,'center',w-12)
    }
+   if(glass){
+     drawGlass(g,c,glass,age,(x,y,w,h,id)=>hit(x,y,w,h,()=>shelfKey(glass,id,age,putDown)),study,true);
+     return true
+   }
+   if(pairing())button(538,26,222,(touch?'':'Q   ')+'돋보기로 대조',inspect);
    button(779,26,155,(touch?'':'Esc  ')+(enlarged?'작게 보기':'수첩으로'),()=>enlarged?zoom():hide());
    if(!enlarged){
      const x=608,y=104,w=326,h=304;
@@ -162,7 +175,7 @@ export function collection(view,c){
    hit(47,82,enlarged?866:520,314,zoom);
    return true
  }
- const api={get active(){return active()},get item(){return active()?selected:null},get zoomed(){return enlarged},
+ const api={get active(){return active()},get item(){return active()?selected:null},get comparing(){return active()?glass:null},get zoomed(){return enlarged},
    key,shelf,render,update,paint,hide};
  c.collection=api;return api
 }

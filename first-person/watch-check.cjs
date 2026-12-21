@@ -246,6 +246,11 @@ module.exports=async function watch({page,ev,key,step}){
    assert(await atHide(),'the sandbar remains after observation')
  }
  await go('compare');await press('e');await press('e');
+ const watched=await ledger();
+ await press('f');await fast(1.341);await tap(-25);await tap(-26);await fast(1.176);
+ assert(await ev(()=>{const a=review.c.tale.modal?.glass;return a?.ear&&a.place===1}));
+ await press('Escape');
+ assert.deepEqual(await ledger(),watched,'studies remain intact after inspecting them');
  await press('1');assert(await ev(()=>review.c.tale.modal.wrong));
  await press('2');assert(await ev(()=>review.c.tale.modal.solved));
  await fast(1.415);const ear=await research();assert(ear[2]>7&&ear[2]<28&&ear[3]>50,'correct ear '+ear);

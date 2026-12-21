@@ -1,3 +1,4 @@
+import {notebookGlass} from './lake-glass.mjs';
 import {treePage} from './tree-study.mjs';
 import {habitatText,habitatStamp,siteHour,fenAtlas} from './fen-stamps.mjs';
 import {bearing} from './bearings.mjs';
@@ -139,6 +140,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
 }
 
 export function investigation(view,c){
+ notebookGlass(c);
  c.fieldNotes=notes;c.fenAtlas=fenAtlas(c);
  let previous,shot,age=0;
  return dt=>{

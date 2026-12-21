@@ -196,7 +196,10 @@ async function main(){
   }
   if(watch){
     await page.close();
-    await require('./watch-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
+    const lake=await open({hasTouch:true,viewport:{width:844,height:390}});
+    await require('./watch-check.cjs')(lake);
+    await lake.page.close();
+    await require('./glass-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
   }
   if(signs){

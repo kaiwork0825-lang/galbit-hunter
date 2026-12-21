@@ -284,6 +284,10 @@ module.exports=(source,read)=>{
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
+    s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
+      if(s.inspectPair?.(m,code))return;`);
+    s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
+      if(s.inspectPair?.(m,over?.i))return;`);
     s=patch(s,"      if(node.id==='lair'){","      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);

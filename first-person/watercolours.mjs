@@ -1,3 +1,4 @@
+import {inspection} from './lake-glass.mjs';
 import {treeStrip} from './tree-study.mjs';
 import {max,min,round,abs} from './land.mjs';
 
@@ -101,8 +102,10 @@ export function studyStrip(g,q,chapter,x,y){
 // StoryUI. Leave the source's woodcuts visible even on pre-update saves.
 export function comparePages(g,c,t,m,{rect,cut,panel,label,btn}){
  const gold='#ffd072',pale='#ffe9bc',mint='#b9e4bc';
+ if(m.glass)return inspection(g,c,m,btn,study);
  rect(0,0,960,540,'#120d0aa3');
- panel(149,33,662,466);
+ panel(149,33,662,c.sujinTracing?466:491);
+ inspection(g,c,m,btn,study);
  label('도윤의 수첩',176,61,17,gold,'left',206,'journal');
  label('5장   ·   '+m.node.name,731,61,15,'#dcb68e','right',279);
  btn(754,46,32,28,'×',-1);
@@ -125,6 +128,6 @@ export function comparePages(g,c,t,m,{rect,cut,panel,label,btn}){
  }
  const prompt=m.wrong?m.test[3]:c.pointer.touch?'범이 찾아온 물자리를 누르세요.':'←   →   고르기         E   확인';
  const lines=MenuArt.wrap(g,prompt,591,16,'journal');
- lines.forEach((s,i)=>label(s,480,458+(i-.5*(lines.length-1))*22,16,m.wrong?gold:mint,'center',594,'journal'));
+ lines.forEach((s,i)=>label(s,480,(c.sujinTracing?458:446)+(i-.5*(lines.length-1))*19,16,m.wrong?gold:mint,'center',594,'journal'));
  return true
 }

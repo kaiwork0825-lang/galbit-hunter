@@ -757,6 +757,15 @@ module.exports=function environmentSound(s,patch,edit){
         }
         break
       }
+      case 'marginWhistle':{
+        // Doyun's reply, hummed back very quietly over a page turn.
+        for(const [dt,hz,dur] of [[0,1094,.296],[.368,815,.482]]){
+          tone(out,t+dt,dur,hz*.955,hz,.019,'sine',.069);
+          tone(out,t+dt+.113,dur*.93,hz*.986,hz*.999,.0038,'sine',.135);
+          rustle(out,t+dt,.152,2110,1291,.006,.063)
+        }
+        break
+      }
       case 'sketchLine':{
         // Friction rises in the middle of a pencil sweep and falls to
         // silence as the wrist slows. A few grains catch on the paper.
