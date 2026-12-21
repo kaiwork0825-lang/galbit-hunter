@@ -122,7 +122,7 @@ function lip(b,x,z,r){
 
 // A resinous broken pine at the mouth of the den. Low roots and loose
 // chips meet each terrain step even when the den is high on a hillside.
-export function scratchedPine(b,x,z,r,post){
+export function scratchedPine(b,x,z,r,post,rest){
  lip(b,x,z,r);
  const X=x+1.328,Z=z+.392,Y=bed(X,Z);
  const bark=0x613d2c,scale=0x76462c;
@@ -185,7 +185,7 @@ export function scratchedPine(b,x,z,r,post){
  }
  b.reset();
  b.node.userData.inspect=[
-   {x:x-1.253,y:bed(x-1.116,z+.75)+.361,z:z+.627,yaw:-.094,radius:3.224,h:1.253,fov:47},
+   {x:rest.x-.137,y:bed(rest.x,rest.z)+.361,z:rest.z-.123,yaw:-.094,radius:3.224,h:1.253,fov:47},
    {x:X,y:Y+2.183,z:Z+.438,yaw:.168,radius:1.489,h:-.117,fov:44,
      cuts:[-1,0,1].map(n=>{
        const u=(2.594-.115*abs(n)-2.023)/(.73-.034*n);

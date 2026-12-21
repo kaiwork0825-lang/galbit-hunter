@@ -1,11 +1,12 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards,denVoice){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    rimeBreath:[19,.81,.126,1.23],fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
+   wolfSniff:[29,1.36,.044,.81],wolfWhine:[42,3,.084,1.413],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    tailContact:[18,1.25,.031,.638],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
@@ -126,6 +127,21 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
          }
        }
      })
+   }else if(name==='wolfSniff'){
+     // Air through the nostrils, not the paw striking the ground.
+     for(const [at,len,k] of [[.008,.262,.83],[.136+.019*variant,.227,.59],[.336,.458,.22]]){
+       grain(at,len,2382,1453,.69*k,.078);
+       grain(at+.017,len,3464,1578,.44*k,.077);
+       grain(at+.013,len,1457,818,.59*k,.074);
+       grain(at+.009,len,817,526,.126*k,.061)
+     }
+   }else if(name==='wolfWhine'){
+     const cut=fieldRecording(denVoice)(variant===1?31200:0,31200,rate);
+     a.set(cut.getChannelData(0));
+     grain(.044,.328,1449,911,.061,.098);
+     grain(.147,.883,477,242,.093,.108);
+     grain(.825,.547,968,757,.062,.109);
+     for(let i=a.length-1;i>1328;i--)a[i]+=.061*a[i-1329];
    }else if(name==='wolfCall'||name==='wolfReply'||name==='wolfWarn'){
      // Let the voice crest, settle into an unsteady vowel, then lose
      // its harmonics and breath. The distant answer has a different
@@ -832,7 +848,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards);
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards,${require('./field-recordings.cjs').asset('den',24000,62400)});
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
  return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>{if(/^(field|rumble|snarl|wolfCall|snowProwl|bowWater)/.test(args[0]))surroundings?.clearCall(1.838);return surroundings?.grove(...args)},')

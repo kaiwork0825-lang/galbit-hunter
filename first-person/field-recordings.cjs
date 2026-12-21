@@ -13,3 +13,13 @@ module.exports=function fieldRecording(encoded){
    return sound
  }
 };
+
+// Keep the file header and metadata out of the game bundle.
+module.exports.asset=function recording(file,rate,length){
+  const bytes=require('node:fs').readFileSync(require('node:path').join(__dirname,file+'.wav'));
+  const begin=bytes.indexOf('data');
+  if(begin<12||bytes.readUInt16LE(20)!==7||bytes.readUInt16LE(22)!==1||
+     bytes.readUInt32LE(24)!==rate||bytes.readUInt32LE(begin+4)!==length||
+     bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
+  return "'"+bytes.subarray(begin+8).toString('base64')+"'"
+};

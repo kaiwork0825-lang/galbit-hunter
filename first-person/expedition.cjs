@@ -302,7 +302,11 @@ module.exports=(source,read)=>{
   }
   if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
-    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='boat'&&q.sawPass)return {...n,lines:[
+    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='den'&&q.sawReturn)return {...n,lines:[
+        '돌아온 늑대가 쓰러진 놈의 귀에 코를 댔다. 나도 그날 네 이름을 부르고 한참 기다렸어, 도윤아.',
+        '내 키보다 높은 곳에 세 줄. 칼집에 간격을 새겼다. 이 숲에서 오래 일한 한솔에게 보여 주자.'
+      ]};
+      if(n.id==='boat'&&q.sawPass)return {...n,lines:[
         '자네도 봤나? 풀밭이 쫙 갈라지더니 그물이 팽팽해지더군. 걷어 보니 이 굵은 털만 한 줌 걸렸어.',n.lines[1]
       ]};
       if(n.test)return {...n,lines:n.lines};`);
@@ -500,6 +504,7 @@ module.exports=(source,read)=>{
       if(live&&a.kind==='reindeer'&&s.followHerd?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10070&&s.followFord?.(a,dt,walk,halt,good))return;
       if(live&&a.id===10063&&s.followHoney?.(a,dt,headFor,halt,good))return;
+      if(live&&a.id===8713&&s.followDen?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10033&&s.followSpring?.(a,dt,headFor,halt,good))return;`);
     s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',
       'const encounter={fx,walk,ripple,burst,halt,clearTrunk:(a,x,y)=>!s.grovePaths||s.grovePaths.clear(a,x,y)};');

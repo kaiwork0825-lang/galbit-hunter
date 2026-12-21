@@ -17,6 +17,7 @@ import {antlerPatch,settleStag,rubRack,barkTouch} from './antler-rub.mjs';
 import {fishing,otterPhoto} from './otter-catch.mjs';
 import {dig} from './rooting.mjs';
 import {lowerDeer,drinkContact} from './bank-drink.mjs';
+import {denReturn} from './den-return.mjs';
 import {wolfCalls} from './wolf-calls.mjs';
 import {riverHunt} from './river-hunt.mjs';
 import {T,V,vox,group} from '../art/hunter/voxel.mjs';
@@ -110,7 +111,7 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
- const ducks=mallardPair(scene,view);
+ const ducks=mallardPair(scene,view),den=denReturn(scene,view);
  const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view),crossing=marshFord(scene,view);
  const animals={update,sight,center,duckSubject:ducks.reframe,duckFrame(a,lens,box){
    const mate=ducks.mate;
@@ -404,6 +405,7 @@ export function wildlife(view,scene){
        rig.position.y-=clamp(y-low-4.1*k,0,.146)*.72
      }
    }
+   if(a.kind==='wolf'&&a.id===8713)den.aim(d,dt);
    if(a.kind==='wolf'&&a.id===10033)approachSpring(d,t,dt,seep);
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
    if(a.kind==='swan'){
@@ -417,11 +419,12 @@ export function wildlife(view,scene){
    if(a.kind==='duck')ducks.aim(d,dt);
    let cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':fordSwim?'submerged':d.seep?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':fordSwim?'submerged':d.seep?.active||d.atDen?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    if(a.kind==='duck')cue=ducks.pose(d,dt,t,cue,animals.onDrive);
    if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
    if(a.id===10063&&a.kind==='bear')atHive(d,apiary,dt);
    if(d.seep)lapSpring(d,dt,view,animals.onDrop);
+   if(d.atDen)den.lower(d);
    if(d.rub)rubRack(d);
    const fishNear=!dead&&range<28**2;
    if(a.kind==='otter'&&(d.fishing||fishNear&&rig.userData.dart!=null)){

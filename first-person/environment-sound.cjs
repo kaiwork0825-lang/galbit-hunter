@@ -537,14 +537,7 @@ function fieldSound(layer){
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
- function recording(file,rate,length){
-   const bytes=require('node:fs').readFileSync(require('node:path').join(__dirname,file+'.wav'));
-   const begin=bytes.indexOf('data');
-   if(begin<12||bytes.readUInt16LE(20)!==7||bytes.readUInt16LE(22)!==1||
-      bytes.readUInt32LE(24)!==rate||bytes.readUInt32LE(begin+4)!==length||
-      bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
-   return "'"+bytes.subarray(begin+8).toString('base64')+"'"
- }
+ const recording=require('./field-recordings.cjs').asset;
  const sounds=[require('./field-recordings.cjs'),require('./canopy-sound.cjs'),require('./drumming-sound.cjs'),require('./album-sound.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./mallard-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
     require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
     require('./boot-sound.cjs'),require('./snow-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));

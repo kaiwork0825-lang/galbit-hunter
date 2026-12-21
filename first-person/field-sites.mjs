@@ -32,6 +32,7 @@ const stops=Storyline.chapters.flatMap(({steps},zone)=>
 // Looking into a new region must never choose the snow cabin ahead of time.
 export function fieldSites(view,s,kit){
  const live=new Map(),dens=new Set();
+ view.denHead=p=>live.get('wolfden//'+p.x+'/'+p.y)?.node.getObjectByName('Skull');
  // Only local, solid dens change the original walking paths. One
  // broad-phase test per outcrop, then the same rock feet as the hunter.
  // An animal already inside on load may walk out along increasing clearance.
@@ -125,8 +126,26 @@ export function fieldSites(view,s,kit){
      dens.delete(site)
    }
  }
- if(__DEBUG__)view.denReview={dens,live,tick,obstacle};
+ if(__DEBUG__)view.denReview={dens,live,tick,obstacle,denRest};
  return tick
+}
+
+// StoryField chooses the mouth of the cave, sometimes right at the
+// waterline. Set the fallen animal on a single dry shelf within that
+// clearing, keeping the muzzle, flank and rump off the wet steps.
+function denRest(x,z){
+ const offsets=[[-1.116,.75],[-.88,.813],[-1.264,1.118],[-.74,1.279],[-.467,.716],
+   [-1.519,.728],[-1.184,1.524],[-.395,1.135],[-.785,1.669],[-.209,1.611],[-.15,.743],[-.127,.537],[.041,.51],[-.47,.427],[-.019,.407]];
+ let at,cost=Infinity;
+ for(const [i,[dx,dz]] of offsets.entries()){
+   const u=x+dx,w=z+dz,h=height(u,w);
+   if(h<.059)continue;
+   const face=height(u-.69,w+.295),back=height(u+.536,w-.257);
+   const score=(face<.059||back<.059?4:0)+max(abs(face-h),abs(back-h))+.019*i;
+   if(score<cost){cost=score;at={x:u,z:w}}
+   if(!i&&cost<.091)break
+ }
+ return at||{x:x-.43,z:z+.531}
 }
 
 function fallen(node,x,z,wolf){
@@ -212,8 +231,9 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater,view)
      at((r()-.5)*3.398*scale,(r()-.51)*1.112*scale);
      box(0,-.061,0,.144+r()*.222,.091+r()*.093,.119,i%2?0x957849:0x75583d)
    }
-   fallen(b.node,x-1.116,z+.75,true);
-   return scratchedPine(b,x,z,r,post)
+   const rest=denRest(x,z);
+   fallen(b.node,rest.x,rest.z,true);
+   return scratchedPine(b,x,z,r,post,rest)
  }
  case 'bank':
    return riverSigns(b,x,z,r,art,fallen(b.node,x,z,false));
