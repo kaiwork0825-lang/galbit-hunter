@@ -9,6 +9,7 @@ import {filmRoll} from './film-roll.mjs';
 import {gold,ivory,paper,ink,muted} from './paint.mjs';
 
 const residents=[
+ ['솔바람 숲 · 동고비 1','동고비'],['솔바람 숲 · 동고비 2','동고비'],
  ['오색딱따구리','오색딱따구리'],['오리 가족','오리 가족'],['청설모','청설모'],['물가 물총새','물총새'],
  ['갈대숲 멧새','멧새'],['물가 청개구리','청개구리'],['기러기 떼','기러기 떼'],
  ['물 위를 스치는 박쥐','박쥐'],['들꽃 나비','나비']
@@ -27,7 +28,7 @@ export function subject(v,c,s,limit=.68,expose=false){
    return {label:s.label,kind:c.hover.kind,action:rubbing?'antler':display?'stretch':launch?'launch':c.hover.kind==='otter'?otterPhoto(c.hover,v):springPhoto(c.hover,v,expose?{u:0,r:0,crop:1}:null)||wolfVoice(c.hover)}
  }
  const p=new T.Vector3(),ndc=new T.Vector3(),m=new T.Matrix4();
- let best=limit,subject={};
+ let best=limit,subject={},data;
  for(const [name,label] of residents){
    const node=v.scene.getObjectByName(name);
    if(!node?.visible||!node.count)continue;
@@ -39,8 +40,19 @@ export function subject(v,c,s,limit=.68,expose=false){
      const r=Math.hypot(ndc.x,ndc.y*.82);
      if(r>=best||obstacleBetween(v.eye.position,p)!==Infinity)continue;
      const pair=i<node.userData.pairCount?node.userData.pairState:null;
-     best=r;subject={label,kind:label,action:pair||node.userData.state,range:p.distanceTo(v.eye.position)}
+     data=node.userData;
+     best=r;subject={label,kind:label,action:pair||data.state,range:p.distanceTo(v.eye.position)}
    }
+ }
+ // Select a single visible performer before consulting its sound. Do
+ // not tag scenery with the reply of a bird outside the viewfinder.
+ if(subject.kind==='동고비'){
+   const pose=data.state,echo=data.twig?.song?.echo?.();
+   subject.action=pose?.air>.09?'fly':echo||pose?.sing>.09?'nuthatchCall':'sprig';
+   if(expose&&echo)subject.echo=echo
+ }else if(subject.kind==='오색딱따구리'&&data.echo){
+   if(expose)subject.echo={...data.echo,notes:data.echo.notes.slice()};
+   if(subject.action==='listen')subject.action='afterRoll'
  }
  return subject
 }
@@ -48,7 +60,7 @@ const two=n=>String(n).padStart(2,'0');
 function caption(v,c,s){
  const {ms,night,sunAltitude,sunYaw}=skyState(c),date=new Date(ms+9*3600000);
  const clock=two(date.getUTCHours())+':'+two(date.getUTCMinutes());
- const {label,kind,action}=subject(v,c,s,.68,true);
+ const {label,kind,action,echo}=subject(v,c,s,.68,true);
  const sky=night>.54?'밤하늘':sunAltitude<.29?sunYaw<Math.PI?'아침 햇살':'저녁노을':'한낮의 풍경';
  const {x,y}=c.hero,place=Districts.at(x,y)?.name||c.region;
  const direction=['북','북동','동','남동','남','남서','서','북서'][(Math.round(s.yaw*4/Math.PI)+8)%8];
@@ -62,11 +74,12 @@ function caption(v,c,s){
  if(site===place)site='야외';
  if(kind==='멧새'&&['reply','joining','feeding','perched','leaving'].includes(action))site='낡은 야영지';
  if(action==='spring')site='이끼 낀 옹달샘';
- const note={spring:'혀로 샘물을 뜨는 순간',antler:'뿔로 나무껍질을 벗겨 내는 순간',leap:'피라미를 따라 고개를 돌리는 순간',dip:'물속에 머리를 넣고 사냥하는 중',held:'수염 사이에 피라미를 문 순간',reply:'낡은 천막과 나무 사이에서 짝을 부르는 중',joining:'짝이 부르는 나무로 날아가는 중',feeding:'짝에게 풀씨 한 알을 건네는 순간',
+ const note={nuthatchCall:'잣나무 가지에서 짧게 우는 순간',sprig:'가지 끝에서 주위를 살피는 중',afterRoll:'껍질을 두드리고 귀를 기울이는 중',
+   spring:'혀로 샘물을 뜨는 순간',antler:'뿔로 나무껍질을 벗겨 내는 순간',leap:'피라미를 따라 고개를 돌리는 순간',dip:'물속에 머리를 넣고 사냥하는 중',held:'수염 사이에 피라미를 문 순간',reply:'낡은 천막과 나무 사이에서 짝을 부르는 중',joining:'짝이 부르는 나무로 날아가는 중',feeding:'짝에게 풀씨 한 알을 건네는 순간',
    perched:'오래된 나무 위에서 쉬는 중',leaving:'낡은 야영지에서 날아오르는 순간',wolfCall:'고개를 들고 길게 우는 순간',wolfReply:'멀리서 들린 울음에 답하는 중',wolfWarn:'짧게 경계음을 내는 순간',launch:'양발로 번갈아 물을 차며 날아오르는 순간',stretch:'물 위에서 양 날개를 활짝 편 순간',drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
    cling:'나무에 매달려 쉬는 중',descend:'나무에서 내려오는 중',swim:'물 위를 헤엄치는 중',feed:'물속에서 먹이를 찾는 중',
    flee:'물살을 가르는 중',glide:'바람을 타고 활공하는 중',fly:'날개를 펴고 나는 중'}[action];
- return {title:label||sky,animal:kind,place,site,note,direction,
+ return {title:label||sky,animal:kind,place,site,note,direction,...(echo?{echo}:{}),
     day:c.frontier.days+1,clock,zoom:s.zoom.toFixed(1),weather:c.weather.name}
 }
 
@@ -76,11 +89,22 @@ export function cameraBook(v,c,s){
  let roll,opened=false,selected=0,large=false,confirm=false,notice='',flash=-1,queued=false;
  const load=()=>roll??=filmRoll(refresh);
  const say=msg=>{notice=msg;refresh()};
- let lastLens=null;
+ let lastLens=null,stopVoice=null;
+ function silence(){
+   stopVoice?.();stopVoice=null
+ }
+ function listen(photo){
+   if(stopVoice){silence();refresh();return}
+   if(!photo?.echo||large)return;
+   notice='';
+   stopVoice=MarshAudio.albumVoice(photo.echo,()=>{stopVoice=null;refresh()});
+   if(!stopVoice)say(MarshAudio.state()==='muted'?'소리를 켠 뒤 다시 들어 보세요.':'지금은 이 소리를 들을 수 없습니다.');
+   refresh()
+ }
  // Restarting the expedition or entering the lesson restarts s.t. An
  // exposure on the old clock must not lock the shutter or black the finder.
  function reset(){
-   lastLens=null;queued=false;flash=-1;notice='';confirm=large=opened=false
+   silence();lastLens=null;queued=false;flash=-1;notice='';confirm=large=opened=false
  }
  function take(){
    if(!c.lens?.photo||queued||s.t-flash<.42)return;
@@ -123,13 +147,17 @@ export function cameraBook(v,c,s){
    }
  }
  function open(){
-   load();opened=true;selected=0;large=false;confirm=false;notice='';queued=false;
+   silence();load();opened=true;selected=0;large=false;confirm=false;notice='';queued=false;
    ui.buttons.length=0;MarshAudio.play('page');refresh()
  }
  function action(k){
    const {frames}=roll,n=frames.length,frame=frames[selected];
    if(roll.saving&&k==='remove')return;
    if(k!=='remove')confirm=false;
+   if(k==='KeyR'||k==='voice'){listen(frame?.photo);return}
+   if(['Escape','Tab','close','next','ArrowRight','KeyD','prev','ArrowLeft','KeyA','remove','Enter','large'].includes(k)||k?.startsWith('pick')){
+     silence();notice=''
+   }
    if(k==='Escape'||k==='Tab'||k==='close'){
      if(large)large=false;
      else {opened=false;notice='';MarshAudio.play('page')}
@@ -201,12 +229,16 @@ export function cameraBook(v,c,s){
    text(photo.site,616,267,16,ivory,'left',false,0,265);
    text(photo.day+'일차    '+photo.clock+'    '+photo.weather,616,296,15,paper);
    if(photo.note)text(photo.note,616,326,14,muted,'left',false,0,265);
-   button('large',615,352,267,'크게 보기');
+   if(photo.echo){
+     button('large',615,352,110,'크게 보기');
+     button('voice',738,352,144,(ui.touch?'':'R  ')+(stopVoice?'멈추기':'소리 듣기'),!!stopVoice)
+   }else button('large',615,352,267,'크게 보기');
    button('download',615,397,158,'PNG 내려받기',true);
    button('remove',782,397,100,confirm?'삭제 확정':'삭제');
    rect(69,448,818,1,'#846044');
    const tip=confirm?'이 사진을 지우려면 삭제 확정을 눌러 주세요.':notice||roll.warning||
     (frame.unsaved?'브라우저에 저장되지 않은 사진입니다. 내려받아 보관하세요.':
+     photo.echo?photo.echo.bird==='drum'?'나무껍질을 두드린 소리   ·   '+photo.echo.notes.length+'번':'잣나무 위에서 들은 동고비 울음':
      ui.touch?'사진을 누르면 크게 볼 수 있습니다.':'←  →   사진 넘기기       Enter   크게 보기       Esc   닫기');
    text(tip,480,475,14,confirm?gold:paper,'center')
  }

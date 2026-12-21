@@ -7,7 +7,7 @@ import {gold,ivory,paper,red,muted,mint} from './paint.mjs';
 import {subject} from './camera.mjs';
 import {windStrip} from './bearings.mjs';
 
-const habits={eat:'도토리를 먹는 중',watch:'주위를 살피는 중',bolt:'숲으로 달리는 중',drum:'나무를 두드리는 중',
+const habits={nuthatchCall:'짧게 우는 중',sprig:'가지를 살피는 중',afterRoll:'귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'주위를 살피는 중',bolt:'숲으로 달리는 중',drum:'나무를 두드리는 중',
  listen:'소리를 듣는 중',cling:'줄기에 앉아 쉬는 중',swim:'헤엄치는 중',feed:'물속을 살피는 중',flee:'날아오르는 중',
  glide:'바람을 타는 중',fly:'날아가는 중',climb:'나무에 오르는 중',descend:'나무에서 내려오는 중'};
 function behavior(a){

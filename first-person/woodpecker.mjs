@@ -77,7 +77,7 @@ export function woodpecker(view,game,emit){
  const {s,c}=game,{draw,mesh}=bird(view),data=mesh.userData;
  const trees=[];
  let site,other,from,last=-1,px,pz,shots,scan=0,beat=0,next=0,hops=0,hopTime=-1;
- let spacing=roll,series=0;
+ let spacing=roll,series=0,firstTap=0,heard=-10;
  let flying=false,started=0,duration=0,hush=0,call=-100,quiet=0;
  function choose(escape){
    const center=escape?site:s;
@@ -100,7 +100,7 @@ export function woodpecker(view,game,emit){
    return perch
  }
  function land(at,t,first){
-   site=at;flying=false;data.tree=site.tree;
+   site=at;flying=false;data.tree=site.tree;data.echo=null;
    spacing=roll;series=0;
    beat=0;next=t+(first?1.56+site.seed*.69:3.6+site.seed*2);hops=0;hopTime=t-2;
    started=t;hush=t+.71
@@ -134,6 +134,7 @@ export function woodpecker(view,game,emit){
      if(!dark){emit('chip',site.x,site.z);call=t}
      if(shot)quiet=t+11
    }
+   if(flying||t-heard>.92)data.echo=null;
    if(flying){
      const age=t-started,f=clamp(age/duration);
      if(f>=1){
@@ -156,7 +157,17 @@ export function woodpecker(view,game,emit){
      const age=t-next;
      if(beat<spacing.length&&age>=spacing[beat]){
        while(beat<spacing.length&&age>=spacing[beat])beat++;
-       emit(spacing===roll?'tapBark':'probeBark',site.x,site.z,(1.247-.047*beat)*(.915+.085*sin(beat*7)));
+       const gain=(1.247-.047*beat)*(.915+.085*sin(beat*7));
+       const tap=emit(spacing===roll?'tapBark':'probeBark',site.x,site.z,gain);
+       // Keep only contacts already heard. A flight or a missed frame
+       // must not add a hypothetical ending to the pictured roll.
+       if(tap?.at!=null){
+          if(!data.echo||!data.echo.notes.length||tap.at-firstTap>1.45){
+             data.echo={v:1,bird:'drum',notes:[]};firstTap=tap.at
+          }
+          data.echo.notes.push([Math.round((tap.at-firstTap)*1000),tap.id,tap.rate,gain]);
+          heard=t
+       }
        data.lastPeck=spacing===roll?'roll':'probe';
        data.taps=(data.taps||0)+1
      }

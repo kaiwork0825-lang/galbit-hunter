@@ -123,10 +123,10 @@ export function pineBirds(view,{s,c},emit){
  }
  function clearSeat(p,t){
     if(p.site)p.site.live=false;
-    p.site=p.to=null;p.wait=t+.374;p.mesh.visible=false;p.mesh.userData.state=null
+    p.mesh.userData.twig=null;p.site=p.to=null;p.wait=t+.374;p.mesh.visible=false;p.mesh.userData.state=null
  }
  function sit(p,site,t){
-    p.site=site;site.live=true;p.to=null;
+    p.mesh.userData.twig=site;p.site=site;site.live=true;p.to=null;
     p.start=t;p.move=t+19.44+16.31*hash(site.x,site.z);
     p.phase=8.7*hash(site.z,site.x);
     p.call=0;p.at=t;p.flap=0;
@@ -138,7 +138,7 @@ export function pineBirds(view,{s,c},emit){
     const a=p.site;
     p.to=to;p.at=t;p.duration=.311+dist(a,to)/8.3;
     p.direction=atan2(to.x-a.x,to.z-a.z);
-    p.flap=0;a.live=false
+    p.mesh.userData.twig=null;p.flap=0;a.live=false
  }
  function fly(p,t){
     const f=p.state,a=p.site,b=p.to,d=t-p.at;

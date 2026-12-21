@@ -87,8 +87,15 @@ module.exports=function testCanopy(){
  mixer.call(s,near,0,.877,0);
  assert.equal(typeof seat.song,'function');
  const first=events[0];let bill=0;
+ const frame=seat.song.echo;
+ assert(!frame(),'a scheduled note must not be heard in advance');
  for(let i=0;i<40;i++){ctx.currentTime=first.play+i*.013;bill=Math.max(bill,seat.song())}
+ const witness=frame(),[ms,take,rate]=witness.notes[0];
+ assert.equal(ms,0);assert.equal(witness.bird,'nuthatch');
+ assert.equal(rate,first.playbackRate.value);
+ assert.equal(mixer.clip(take),first.buffer,'replay must use the photographed performance');
  assert(bill>.3);seat.live=false;mixer.update(s,0,0);
+ assert(!frame(),'no stale photo sound after takeoff');
  assert(first.stopped&&seat.song===null&&layers[0].bus.gain.value===0,'call ends on takeoff');
  assert.equal(used.size,26);assert(pairs>223&&solo>556);
  console.log('지역별 새소리 · 실제 녹음, 낮과 밤, 물가, 고개 돌리기, 연달아 울기와 신호 양보',used.size,{turns,solo,pairs,rests,variants:[...limits.values()]})

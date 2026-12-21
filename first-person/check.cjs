@@ -118,6 +118,9 @@ async function main(){
     const canopy=await open();
     await require('./pine-birds-check.cjs')(canopy);
     await canopy.page.close();
+    const album=await open({hasTouch:true,viewport:{width:960,height:540}});
+    await require('./album-check.cjs')(album);
+    await album.page.close();
     await require('./listen-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
   }

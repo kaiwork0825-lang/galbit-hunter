@@ -35,7 +35,8 @@ module.exports=function canopySound(encoded,layer,right){
     if(v.song&&v.owner?.song===v.song)v.owner.song=null;
     v.owner=null;v.source=null;v.song=null;v.until=0
  }
- function singing(v,t){
+ const clip=i=>cache[i]??=read(lookup[i],lengths[i],16000);
+ function singing(v,t,id){
     // Measure only the syllable under the bill, including a small
     // anticipation for the breath. A suspended context holds its frame.
     const src=v.source,tree=v.owner;
@@ -46,6 +47,10 @@ module.exports=function canopySound(encoded,layer,right){
        let q=0;
        for(let i=0;i<18;i++)q+=Math.abs(pcm[at-96+i*39]||0);
        return unit(q*.637-.044)
+    };
+    clock.echo=()=>{
+       if(v.source===src&&tree.live&&ctx.currentTime>=t&&ctx.currentTime<v.until)
+          return {v:1,bird:'nuthatch',notes:[[0,id,src.playbackRate.value,1]]}
     };
     tree.song=v.song=clock
  }
@@ -89,13 +94,13 @@ module.exports=function canopySound(encoded,layer,right){
     const v=stereo[index],choices=groups[kind];
     const i=pick(choices.filter(n=>n!==previous.get(kind)));
     previous.set(kind,i);
-    const src=ctx.createBufferSource(),clip=cache[i]??=read(lookup[i],lengths[i],16000);
-    src.buffer=clip;src.playbackRate.value=random(.972,1.032);
+    const src=ctx.createBufferSource();
+    src.buffer=clip(i);src.playbackRate.value=random(.972,1.032);
     release(v);v.kind=kind;v.owner=tree;v.source=src;
     v.level=random(.84,1.06)*(index?.828:1);
-    v.until=t+clip.duration/src.playbackRate.value;
+    v.until=t+src.buffer.duration/src.playbackRate.value;
     src.connect(v.air);src.start(t);
-    if(tree.live&&kind==='nuthatch')singing(v,t);
+    if(tree.live&&kind==='nuthatch')singing(v,t,i);
     src.onended=()=>{if(v.source===src)release(v)};
     return v.until
  }
@@ -159,5 +164,5 @@ module.exports=function canopySound(encoded,layer,right){
     const wait=nightfall?random(11.2,20.3):random(4.038,8.411)*(zone===5?1.36:1.066-.214*canopy);
     return {end,wait:1000*(end-now+wait*rain)}
  }
- return {call,update,silence,reset}
+ return {call,update,silence,reset,clip}
 };

@@ -796,7 +796,8 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      amp.connect(bus);tracked.add(point);
      source.onended=()=>tracked.delete(point)
    }else amp.connect(camera?volume:channel(pan,target&&!target.ambient?volume:outdoors));
-   source.start(t+.007)
+   source.start(t+.007);
+   if(name==='tapBark'||name==='probeBark')return {at:t,id:drum.last,rate:source.playbackRate.value}
  }
  grove.follow=s=>{
    for(const {bus,target} of tracked){

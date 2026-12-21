@@ -43,7 +43,7 @@ export function filmRoll(refresh){
      const frame=unpack(photo);frames.unshift(frame);
      write('add',photo,ok=>{
        saving=false;frame.unsaved=!ok;
-       done(ok?'사진첩에 담았습니다.':'임시 보관  ·  사진첩에서 내려받으세요')
+       done(ok?stamp.echo?'사진과 소리를 함께 담았습니다.':'사진첩에 담았습니다.':'임시 보관  ·  사진첩에서 내려받으세요')
      })
    }
    try{canvas.toBlob(result,'image/png')}catch{result(null)}
