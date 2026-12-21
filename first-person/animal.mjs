@@ -448,6 +448,20 @@ export function wildlife(view,scene){
    shade.rotation.y=d.yaw;
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
    shade.visible=!inWater&&altitude<7;
+   // A nearby actor pauses with the notebook. Clip its model only if
+   // it fills the gap between this inspection camera and the sedge.
+   const panel=scene.tale?.modal;
+   const site=panel?.node?.id==='first'&&panel.at===1&&panel.closeView?.[2]?.fringe;
+   if(site||d.covering){
+     let overlap=false;
+     if(site){
+        const dx=x-site.eye.x,dz=z-site.eye.z,dir=site.base;
+        const side=dx*cos(dir)+dz*sin(dir),ahead=dx*sin(dir)-dz*cos(dir);
+        overlap=altitude<2&&ahead>-.86&&ahead<4.25&&Math.abs(side)<1.37+ahead*1.04
+     }
+     d.covering=overlap;rig.visible=!overlap;
+     if(overlap)shade.visible=false
+   }
    if(dead)return;
    if(rig.userData.bend)drinkContact(d,t,range,dt,animals.onSip,animals.onDrop);
    if(a.kind==='swan')splashFeet(d,dt,animals.onDrive);

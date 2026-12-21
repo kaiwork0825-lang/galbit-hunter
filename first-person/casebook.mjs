@@ -35,6 +35,7 @@ const pages={
 };
 
 export function recap(id,q){
+ if(id==='boat'&&q?.sawPass)return '발소리를 따라 고개를 들자 풀이 쫙 갈라졌다. 여울강에서 그물을 걷는 복만도 봤을까?';
  if(id==='first'&&q?.grassMark)return q.words?.[0]===2?
    '내 젖은 양말을 말려 주려 했다니. 네가 둔 풀 한 줄기를 속표지에 끼웠어. 서쪽 진흙길에서 그림을 맞춰 보자.':
    '마른 갈대 한 줄기로 도윤의 그림을 표시해 뒀다. 서쪽 진흙길에서 오른쪽 앞발을 찾자.';

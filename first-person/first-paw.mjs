@@ -1,3 +1,5 @@
+import {westGrass} from './west-grass.mjs';
+import {softEarth} from './soft-earth.mjs';
 import {pressedReed} from './dry-reed.mjs';
 import {fieldBrush} from './field-hands.mjs';
 import {glove} from './wool-glove.mjs';
@@ -139,11 +141,15 @@ export function firstPaw(b,x,z,r){
  const next=path.find(p=>p.i===2)||path.find(p=>p.i===1)||mid;
  const last={x:next.x,y:bed(next.x,next.z)+.067,z:next.z,yaw:yaw+.341,h:1.191,radius:2.183,fov:54.84,press:.54,bias:.363};
  root.userData.inspect=[main,study,last];
+ const ooze=softEarth(b,mid),fringe=westGrass(b,mid,r);
+ if(fringe.available)last.fringe=fringe.site;
  const {node,hold}=cover(ctx,root);
  const grass=pressedReed(ctx,node);
  grass.position.set(-.095,.014,.014);grass.rotation.z=.035;grass.scale.setScalar(.907);
- return s=>{
+ return (s,clock)=>{
+   fringe.frame(s,clock);
    const m=s.tale.modal;
+   ooze(m,s.tale.q.read.includes('first'));
    node.visible=m?.node?.id==='first'&&m.solved&&m.at===0;
    if(!node.visible)return;
    grass.visible=!!s.tale.q.grassMark;

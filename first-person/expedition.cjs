@@ -293,7 +293,12 @@ module.exports=(source,read)=>{
   if(file==='storyfield.js')s=patch(s,"t.events.fx('howl',a.x);","s.wolfSignal(a);");
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
+  if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
+    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='boat'&&q.sawPass)return {...n,lines:[
+        '자네도 봤나? 풀밭이 쫙 갈라지더니 그물이 팽팽해지더군. 걷어 보니 이 굵은 털만 한 줌 걸렸어.',n.lines[1]
+      ]};
+      if(n.test)return {...n,lines:n.lines};`);
     // The marker is on the open apron. Both the apron and the dome
     // remain examinable from a boot length outside the kiln wall.
     s=patch(s,'      if(s.tracking&&a?.village)return null;',`      if(s.tracking&&a?.village)return null;
@@ -301,16 +306,19 @@ module.exports=(source,read)=>{
     s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
       s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
+      if(s.listenWest?.(m,code))return;
       if(s.stillStone?.(m,code))return;
       if(s.takeReed?.(m,code))return;
       if(s.floatLeaf?.(m,code))return;
       if(s.inspectPair?.(m,code))return;`);
     s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
+      if(s.listenWest?.(m,over?.i))return;
       if(s.stillStone?.(m,over?.i))return;
       if(s.takeReed?.(m,over?.i))return;
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);
-    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
+    s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
+    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){

@@ -55,7 +55,8 @@ function run(){
  const cliff=Object.create(c);
  cliff.hero={...c.hero,moving:false,running:false};
  function listen(){
-  if(!c.tale.modal?.closeView||c.tale.modal.node?.id!=='water'||!c.tale.modal.at)return c;
+  const m=c.tale.modal;
+  if(!m?.closeView||!(m.node?.id==='first'||m.node?.id==='water'&&m.at))return c;
   // On the cut across the gorge the listener moves with the eye. The
   // hunter, scent and save position remain at the first stone.
   cliff.hero.x=e.position.x*8;cliff.hero.y=e.position.z*8;
