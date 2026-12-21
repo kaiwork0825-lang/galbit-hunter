@@ -1,6 +1,6 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
@@ -10,7 +10,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
    swanUp:[59,.195,.088],lonelySwan:[56,.388,.081],swanFeet:[36,.023,.143],
    snowHoof:[29,.119,.173,.324],caribou:[24,.118,.116,.19],
-   springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
+   springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.183,.076],lapEnd:[63,1.146,.057],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    rubBark:[21,.285,.109,.49],rubBack:[16,.207,.074,.405],tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    combTap:[28,.87,.157,1.02],huffHoney:[28,.92,.128,1.09],hiveBuzz:[29,2.8,.101,2.94],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
@@ -504,21 +504,6 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
        grain(at,.072,f,92,.122,.006);grain(at,.045,f,0,.046,.004,.086)
      }
      grain(.304+shift,.115,539*depth,266,.201,.027);
-   }else if(name==='lapping'){
-     // A tongue pulls up a small column. Very short pitch curves as
-     // the droplets break away, followed by fine high-frequency spray.
-     grain(0,.102,1630,746,.61,.008);
-     grain(.014,.114,3180,1727,.48,.013);
-     grain(.023,.071,781-variant*52,0,.21,.003,.34);
-     grain(.029,.058,943,159,.28,.002);
-     grain(.065,.089,1130+variant*72,0,.114,.003,.47);
-     for(let j=0;j<16;j++){
-       const t=.017+random(0,.121),f=random(1050,4120);
-       grain(t,random(.028,.09),f,0,random(.061,.21),.002,random(.09,.52));
-       grain(t,.072,f,random(120,430),.23,.004)
-     }
-     grain(.078,.171,870,471,.441,.025);
-     grain(.159,.116,2200,1394,.111,.014)
    }else if(name==='wetPad'){
      grain(0,.22,145,77,.8,.013);
      grain(.025,.18,511,396,.61,.013);
@@ -800,9 +785,11 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
    if(name==='bowWater')next.swimStroke=t+.537;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
    source.buffer=name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
-     name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
+     name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
    if(name==='springLap')source.playbackRate.value=random(.839,.963);
+   if(name==='lapping')source.playbackRate.value=random(.717,.853);
+   if(name==='lapEnd')source.playbackRate.value=random(.811,.912);
    amp.gain.value=level*k;
    source.connect(amp);
    if(target&&ctx.createStereoPanner){
@@ -825,7 +812,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans);
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps);
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
  return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>surroundings?.grove(...args),')

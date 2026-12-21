@@ -13,7 +13,7 @@ export function watchCat(v,c,m,{root,stamp}){
  cat.scale.setScalar(k);root.add(cat);
  const spine=cat.getObjectByName('Spine'),head=cat.getObjectByName('Skull'),ear=head.getObjectByName('Ear1'),jaw=head.getObjectByName('Jaw');
  const fore=cat.getObjectByName('Hip-1/1').getObjectByName('Paw');
- const ankle=V(),nose=V(),middle=V(),point=V(),left=V(),scratch=V();
+ const ankle=V(),nose=V(),tip=V(),middle=V(),point=V(),left=V(),scratch=V();
  const tongue=vox(jaw,'물에 닿는 혀',0,-.9,5,.5)
    .b(-3,-2,-1,3,1,4,'c36859',1).b(-2,-4,2,2,-1,4,'f59d79').build();
  stamp.position.set(-.091,0,-.189);
@@ -26,7 +26,7 @@ export function watchCat(v,c,m,{root,stamp}){
  // Contacts are emitted at the animal, while the listening direction
  // follows the actual bearing of the two eyepieces.
  const emitter={ambient:true},wakes=v.uniforms.impulses.value;
- let previous=-1,wave=0,lapNr=-1,footNr=-1,leaveAt;
+ let previous=-1,wave=0,lapNr=0,footNr=-1,leaveAt,dipping=false,lastLap=-1,swallowed=true,gulp=-20;
  function sound(key,p,gain){
    emitter.x=8*p.x;emitter.y=8*p.z;
    MarshAudio.grove(key,p.x,p.z,gain,emitter)
@@ -56,13 +56,23 @@ export function watchCat(v,c,m,{root,stamp}){
    cat.position.set(x+dx*travel,shore-.154*water,z+dz*travel);
    cat.rotation.y=yaw;
    cat.visible=since<3.9;
-   const lap=.5-.5*cos(17.6*t);
+   // The tongue makes a column of water as it comes back up. A slight
+   // shift in pace keeps the jaw and the contact sound on one clock.
+   const u=t-3.491,beat=u*2.693+.107*sin(2.269*u)+.059*sin(3.379*u);
+   const lap=.5+.5*cos(2*PI*beat);
    stride(t,walk,down,scan,look*(1-down),cycle,0,0,0,0,0,0,down>.01?'drink':alive?'walk':'idle');
    // Tilt the head down to the real surface without submerging the
    // muzzle. Extend the tongue on each lap, lift a bead on recovery.
    jaw.rotation.x+=drink*(.106+.203*lap);
    tongue.visible=down>.83;tongue.scale.y=.427+.883*lap;
    head.rotation.x+=.037*lap*drink;
+   if(!swallowed&&down<.763&&t-lastLap>.103){
+      swallowed=true;gulp=t;
+      sound('lapEnd',nose,.533+.136*cos(t*3.47))
+   }
+   const pull=smooth(0,.223,t-gulp)*smooth(.561,.253,t-gulp);
+   jaw.rotation.x+=.058*pull;
+   head.rotation.x-=.041*pull;
    root.updateMatrixWorld(true);
    fall?.(since,now,head,ear);
    if(fall&&since)head.updateMatrixWorld(true);
@@ -73,19 +83,20 @@ export function watchCat(v,c,m,{root,stamp}){
      nose.set(0,-1.23,6.11).applyMatrix4(jaw.matrixWorld)
    }
    const near=down>.938&&nose.y<.076;
-   const beat=Math.floor(t*17.6/(2*PI)+.61);
-   if(near&&beat!==lapNr){
-     lapNr=beat;
-     ripple(nose,now,.368);
-     sound('lapping',nose,.83+.21*sin(t*6.31))
+   const a=tongue.matrixWorld.elements;
+   tip.set(a[1]<0?1:-1,-2,a[9]<0?2:1).applyMatrix4(tongue.matrixWorld);
+   const touched=tongue.visible&&tip.y<=.001;
+   if(touched&&!dipping&&t-lastLap>.209){
+     lastLap=t;swallowed=false;lapNr++;
+     ripple(tip,now,.34+.074*cos(lapNr*3.433));
+     sound('lapping',tip,.724+.168*sin(t*6.31))
    }
-   if(near){
-     const n=drops[beat%drops.length];
-     if(!n.visible){
-       n.position.copy(root.worldToLocal(scratch.copy(nose)));
-       n.userData.start=t;n.visible=true
-     }
+   if(!touched&&dipping&&t-lastLap<.341){
+     const n=drops[lapNr%drops.length];
+     n.position.copy(root.worldToLocal(scratch.copy(tip)));
+     n.userData.start=t;n.visible=true
    }
+   dipping=touched;
    for(const [i,p] of drops.entries())if(p.visible){
      const f=t-p.userData.start;
      p.position.y=.047+.865*f-4.9*f*f;
@@ -106,7 +117,7 @@ export function watchCat(v,c,m,{root,stamp}){
    }
    stamp.visible=since>.93;
    previous=t;
-   return {t,since,rest,drink:near,nose,bend:down}
+   return {t,since,rest,drink:near,nose,bend:down,dip:tip.y,laps:lapNr}
  }
  function aim(camera,pose){
    left.set(0,2.8,.5).applyMatrix4(ear.matrixWorld);
@@ -117,6 +128,7 @@ export function watchCat(v,c,m,{root,stamp}){
    const value=m.observation??={};
    value.step=m.step;value.x=240*(focus.x+1);value.y=135*(1-focus.y);
    value.lapping=pose.drink;value.contact=pose.nose.y;
+   if(__DEBUG__){value.dip=pose.dip;value.laps=pose.laps}
    value.toes=m.moon?3:4
  }
  return {update,aim}

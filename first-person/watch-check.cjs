@@ -29,10 +29,17 @@ module.exports=async function watch({page,ev,key,step}){
    // Track actual buffer starts, so muting story panels cannot silently
    // swallow a field sound even when the game requested it correctly.
    const start=AudioBufferSourceNode.prototype.start,grove=MarshAudio.grove;
-   const emitted=review.heard=[];
+   const emitted=review.heard=[],samples=review.lapSamples=[];
    let cue;
    AudioBufferSourceNode.prototype.start=function(...args){
      if(cue)emitted.push(cue);
+     if(cue==='lapping'||cue==='lapEnd'){
+       const k=cue==='lapping';
+       if(this.buffer.length!==(k?4440:9440)||this.buffer.sampleRate!==20000)throw Error('bad lap sample');
+       const recent=samples.filter(row=>row.k===k).slice(k?-4:-1);
+       if(recent.some(row=>row.audio===this.buffer))throw Error('repeated lap');
+       samples.push({k,audio:this.buffer})
+     }
      return start.apply(this,args)
    };
    MarshAudio.grove=(name,...args)=>{
@@ -120,12 +127,20 @@ module.exports=async function watch({page,ev,key,step}){
    const root=v.scene.getObjectByName(m.observation.place+' · 물가');
    const ear=root.getObjectByName('Ear1'),p=e.position.clone();
    let low=1e3,high=0,minCenter=1e3,past=false,lifts=0,lastY=null,delta=0;
+   let count=m.observation.laps,last=-2,entries=0,gap=0;
+   const tongue=root.getObjectByName('물에 닿는 혀'),check=p.clone();
    m.x=392;m.y=176;
    v.paint=t=>v.uniforms.clock.value=t;
    try{
      for(let i=0;i<389;i++){
        step(1/20);
        if(m.step!==0)throw Error('ghost focus');
+       if(count!==m.observation.laps){
+         const y=Math.min(...[-1,1].flatMap(x=>[1,2].map(z=>check.set(x,-2,z).applyMatrix4(tongue.matrixWorld).y)));
+         if(!tongue.visible||y>.0011||m.time-last<.209||++count!==m.observation.laps)throw Error('dry or duplicate lap '+[m.time,y,last]);
+         if(last>0&&m.time-last<.75)gap=Math.max(gap,m.time-last);
+         last=m.time;entries++
+       }
        if(m.time<4.9)continue;
        const y=270*(1-p.set(0,3.76,.5).applyMatrix4(ear.matrixWorld).project(e).y);
        low=Math.min(low,y);high=Math.max(high,y);
@@ -136,10 +151,11 @@ module.exports=async function watch({page,ev,key,step}){
        past=raised
      }
    }finally{v.paint=paint}
-   return [lifts,low,high,minCenter,delta]
+   return [lifts,low,high,minCenter,delta,entries,gap]
  });
+ assert(patient[5]>11&&patient[6]>.38&&patient[6]<.55,'lap spacing and tongue contacts '+patient);
  assert(patient[0]>=2&&patient[1]>83&&patient[2]<370&&patient[3]>156&&patient[4]<34,'patient at the falls '+patient);
- console.log('쌍안경 안에서 고개를 든 횟수, 왼쪽 귀와 초점의 화면 높이, 한 프레임 최대 이동',patient.map(Math.round));
+ console.log('쌍안경 안에서 고개를 든 횟수, 왼쪽 귀와 초점의 화면 높이, 한 프레임 최대 이동',patient.slice(0,5).map(Math.round), '혀가 닿은 횟수',patient[5], '가장 긴 한 모금',patient[6].toFixed(3));
  await press('e');await fast(2.4);
  assert.equal((await locked())[0],1,'can study the paw even after a long wait');
  await press('Escape');
@@ -261,7 +277,7 @@ module.exports=async function watch({page,ev,key,step}){
  const five=await ledger();assert.equal(five[0],5);assert.equal(five[4],1);
  await press('e');
  const sounds=await ev(()=>[...new Set(review.heard)]);
- for(const k of ['tailCall','lapping','wetPad','shallows','stoneSlip','plunk','reedBrush'])assert(sounds.includes(k),'missing sound '+k);
+ for(const k of ['tailCall','lapping','lapEnd','wetPad','shallows','stoneSlip','plunk','reedBrush'])assert(sounds.includes(k),'missing sound '+k);
  await ev(()=>review.c.tale.preview('falls'));await sighting(null,true);
  assert.deepEqual(await ledger(),five,'no duplicate permits, supplies or relics');
  const save=await ev(()=>{
