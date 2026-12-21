@@ -39,12 +39,23 @@ module.exports=async function snowBoots({ev,key,step}){
    }
    check(road&&loose,'both surfaces');
    const paint=v.paint,orig=AudioBufferSourceNode.prototype.start,played=[],slots=[[],[]];
+   const connect=AudioNode.prototype.connect,outputs=new WeakMap();
+   AudioNode.prototype.connect=function(dest,...rest){
+     outputs.set(this,dest);
+     return connect.call(this,dest,...rest)
+   };
    AudioBufferSourceNode.prototype.start=function(){
      const b=this.buffer;
      if(b?.length!==8800||b.sampleRate!==20000)return;
      let sum=0;for(const x of b.getChannelData(0))sum+=(x*32768)**2;
      const slot=ids.indexOf(sum);
      check(slot>=0,'unknown clip');
+     const cut=outputs.get(this),volume=outputs.get(cut);
+     check(cut?.type==='highpass'&&volume instanceof GainNode,'missing heel filter');
+     const response=new Float32Array(2);
+     cut.getFrequencyResponse(new Float32Array([104,2170]),response,new Float32Array(2));
+     check(response[1]>.91,'missing grain');
+     check(slot<10?response[0]<.083:response[0]>.18&&response[0]<.59,'wrong surface response '+response[0]);
      const row=slots[+(slot>=10)];
      check(!row.slice(-3).includes(slot),'repeated '+slot);
      row.push(slot);played.push({slot,rate:this.playbackRate.value})
@@ -81,7 +92,7 @@ module.exports=async function snowBoots({ev,key,step}){
      for(let i=0;i<52;i++)frame(.125);
      check(!track.visible&&!c.pressedSnow(x,z),'buried');
      return [slots.map(a=>a.length),localStorage.getItem('goldmarsh.expedition.v1')]
-   }finally{v.paint=paint;AudioBufferSourceNode.prototype.start=orig}
+   }finally{v.paint=paint;AudioBufferSourceNode.prototype.start=orig;AudioNode.prototype.connect=connect}
  },identities);
  assert.deepEqual(result,[[21,21],'2D preserved']);
  console.log('20 snow boot takes, packed trail, missed, repeated and buried footprint',result)
