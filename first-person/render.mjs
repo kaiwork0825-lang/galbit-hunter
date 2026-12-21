@@ -341,5 +341,5 @@ export function renderer(canvas){
    prepare(eye);sunPass.present(scene,eye,field?.tale?.modal?.readingLens)
  }
  light(0);qualityMode(1);
- return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,waterMotion,paint,interior:sunPass.present,get quality(){return quality},get mode(){return mode}}
+ return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,waterMotion,paint,covered:sunPass.covered,interior:sunPass.present,get quality(){return quality},get mode(){return mode}}
 }

@@ -171,5 +171,9 @@ export function watchMeter(p,c,s,glass){
    diamond(l,y+9,2,ticks>=i?color:muted)
  }
  diamond(x+116,y+9,2,done?mint:muted);
+ if(active&&c.fieldEye?.blocked(a)){
+   bevel(x-127,y+21,254,27,'#21170fdb',3);
+   text('시야가 가려져요  ·  옆으로 한 걸음',x,y+34,14,gold,'center',false,1,245)
+ }
  g.restore()
 }

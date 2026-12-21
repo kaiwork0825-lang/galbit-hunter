@@ -1,3 +1,4 @@
+import {photograph} from './field-eye.mjs';
 import {chart} from './field-chart.mjs';
 import {localTime} from './field-hud.mjs';
 import {herbShape,plantTitle} from './herb-shape.mjs';
@@ -107,15 +108,56 @@ function study(g,q,mark,d,t){
  text(mark?.title||'납품',789,187,14,ink,'center',87)
 }
 
+function printInset(g,d,img,subject,f,open,touch){
+ const {cut,text,button,hit,ink,dull,green}=d;
+ const hot=hit(518,103,226,137,open);
+ cut(520,107,220,128,hot?green:'#835334',3);
+ cut(522,109,216,124,'#ffedc7',2);
+ g.save();g.imageSmoothingEnabled=true;
+ g.drawImage(img,526,112,208,117);g.restore();
+ // Cream paper corners, tucked under the two mounts.
+ for(const i of [0,1])for(let j=0;j<15;j++){
+   const n=15-j;
+   d.rect(i?738-n:522,i?232-j:109+j,n,1,'#c09056')
+ }
+ text(subject,800,126,18,ink,'center',108,'journal');
+ text(f.clock,800,154,16,green,'center',102);
+ text(f.distance+' m',800,177,15,dull,'center',100);
+ button(753,195,95,32,touch?'크게 보기':'F  확대',open,hot)
+}
+
+function enlarged(g,d,img,subject,f,place,exit,touch){
+ const {rect,cut,text,button,ink,green,dull}=d;
+ rect(0,0,960,540,'#1d140dcc');
+ cut(174,19,621,516,'#140c09a6',6);
+ cut(169,14,622,514,'#56331c',5);
+ cut(172,17,616,506,'#fff1ce',4);
+ cut(177,22,606,496,'#f9e4b7',3);
+ text(place.name+'   /   '+subject,193,46,21,ink,'left',295,'journal');
+ text(f.day+'일째  ·  '+f.clock+'  ·  '+f.distance+' m',767,46,16,dull,'right',273);
+ cut(188,66,584,332,'#6d472b',2);
+ g.save();g.imageSmoothingEnabled=false;
+ g.drawImage(img,192,70,576,324);g.restore();
+ d.lines(f.reply,196,425,569,18,24,ink);
+ text('내가 본 모습',196,488,16,green,'left',160);
+ button(594,466,172,38,touch?'현장 기록으로':'Esc  현장 기록으로',exit,true)
+}
+
 // The book and game have different clocks. Browse a copy of an already
 // handed-in record without changing its row in the live notebook.
 export function reports(c){
  let card=null,list=[],entry=null,steps=[],index=0,selected=0,map=null,turned=0;
+ let large=false;
+ function zoom(){
+   if(!large&&!photograph(entry?.survey?.sighting))return;
+   large=!large;c.pointer.inside=false;MarshAudio.play('page')
+ }
  function remember(q,a){
-   return {clock:localTime(c),signs:a.sites.map(({x,y,type,note,dx,dy})=>({x,y,type,note,dx,dy})),
+   return {clock:localTime(c),sighting:q.type==='watch'?a.sighting:undefined,signs:a.sites.map(({x,y,type,note,dx,dy})=>({x,y,type,note,dx,dy})),
      grade:a.hide?Pelts.grade(a.hide.damage):null}
  }
  function load(index0){
+   large=false;
    index=(index0+list.length)%list.length;
    card=list[index];
    entry=c.frontier.log.find(p=>p.id===card.id)||null;
@@ -131,7 +173,7 @@ export function reports(c){
  }
  function hide(){
    if(!card)return;
-   card=map=null;steps=[];list=[];c.pointer.inside=false;
+   large=false;card=map=null;steps=[];list=[];c.pointer.inside=false;
    MarshAudio.play('page')
  }
  function select(i){
@@ -142,6 +184,11 @@ export function reports(c){
  function key(code){
    if(!card)return false;
    if(code==='KeyN'||code==='KeyM'||code==='Tab'||code==='KeyL'){hide();return false}
+   if(code==='KeyF'){zoom();return true}
+   if(large){
+     if(code==='Escape'||code==='KeyE'||code==='Enter')zoom();
+     return true
+   }
    if(code==='Escape'||code==='KeyE'||code==='Enter')hide();
    else if(code==='KeyA'||code==='ArrowLeft')load(index-1);
    else if(code==='KeyD'||code==='ArrowRight')load(index+1);
@@ -159,6 +206,10 @@ export function reports(c){
    const date=entry?[entry.day+'일째',record?.clock,entry.weather].filter(Boolean).join('  ·  '):'';
    const spot=steps[selected];
    const subject=q.type==='food'?'고기 '+q.amount+'점':Contracts.name(q);
+   const note=record?.sighting,img=photograph(note);
+   if(large&&img){
+     enlarged(g,d,img,subject,note,place,zoom,c.pointer.touch);return true
+   }
    // Left page. Numbered dots and keys use the same zero-based selection.
    cut(100,51,109,30,green,3);text('현장 기록',154,66,17,cream,'center',99);
    text('제 '+pad(index+1)+' 장    /    '+list.length,442,67,16,dull,'right',191);
@@ -210,8 +261,14 @@ export function reports(c){
    rule(517,90,344);
    cut(517,103,344,137,'#b98a513e',4);
    cut(520,106,338,131,'#fff0bf70',3);
-   study(g,card,spot,d,h);
-   text(q.label+'  ·  '+subject+(record?.grade?'  ·  '+record.grade+'등급':''),690,221,16,green,'center',310);
+   if(img)printInset(g,d,img,subject,note,zoom,c.pointer.touch);
+   else if(note?.reply){
+     text('내가 본 모습',536,129,16,green);
+     d.lines(note.reply,536,165,306,16,22,ink)
+   }else{
+     study(g,card,spot,d,h);
+     text(q.label+'  ·  '+subject+(record?.grade?'  ·  '+record.grade+'등급':''),690,221,16,green,'center',310)
+   }
    portrait(villager,518,255);
    text(q.who,592,273,20,ink,'left',105);
    text(q.role,592,306,15,dull,'left',170);
@@ -223,6 +280,6 @@ export function reports(c){
    button(517,455,342,34,(c.pointer.touch?'':'Esc    ')+(c.book.receipt?'완료 화면으로':'의뢰 수첩으로'),hide,true);
    return true
  }
- return {show,hide,remember,key,render,get active(){return !!card},get card(){return card},
+ return {show,hide,remember,key,render,get active(){return !!card},get enlarged(){return large},get card(){return card},
    get selection(){return selected}}
 }

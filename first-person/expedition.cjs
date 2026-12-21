@@ -130,7 +130,16 @@ module.exports=(source,read)=>{
     s=patch(s,"return '이 일대에 산다. 멈춰서 주변 소리를 들어 보자.';",
       "return s.trailEar?.view()?.line||'서식지에서 멈추면 자동으로 소리를 듣습니다.';")
   }
+  if(file==='expedition.js'){
+    // A full origin quota must never turn a picture into lost progress.
+    s=patch(s,'catch{s.saveError=true}',`catch{
+      try{localStorage.setItem(key,JSON.stringify(p,(k,v)=>k==='fieldPlate'?undefined:v));s.saveError=false}
+      catch{s.saveError=true}
+    }`)
+  }
   if(file==='requests.js'){
+    s=patch(s,'    if((a.watch+=dt)>=watchSeconds){',
+      '    s.fieldEye?.sample(a,q,s.hover,dt,watchSeconds);\n    if((a.watch+=dt)>=watchSeconds){');
     s=patch(s,'window.Requests={ongoing,','window.Requests={watchSeconds,ongoing,');
     // The existing history keeps its ID, weather, day, first site and home.
     // Compact evidence belongs to this report only, never to a live target.
@@ -194,6 +203,12 @@ module.exports=(source,read)=>{
   }
   s=mealRules(file,s,patch,edit);
   if(file==='audio.js'){
+    // Same stamp and interval as the field book, with a felt pad under
+    // the book. Keep the transient below nearby birds and turning pages.
+    s=patch(s,"tone(out,t,.17,186,41,.16,'triangle');","tone(out,t,.16,164,63,.063,'triangle',.007);");
+    s=patch(s,"rustle(out,t,.09,1540,233,.115);","rustle(out,t,.093,1180,315,.054,.009);");
+    s=patch(s,"rustle(out,t+.064,.16,3450,630,.052);","rustle(out,t+.062,.147,2370,612,.026,.018);");
+    s=patch(s,"chime(out,t,554,.075,.48);chime(out,t+.16,831,.055,.72);","chime(out,t,554,.045,.48);chime(out,t+.16,831,.032,.72);");
     // Let the title decide whether this gesture enables sound or starts
     // play. A capturing autostart would turn the first click into mute.
     s=patch(s,'function activate(e) {','function activate(e) {\n    if(window.expeditionView?.scene.awaitDeparture)return;');
@@ -271,6 +286,10 @@ module.exports=(source,read)=>{
     s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
   }
   if(file==='fieldbook.js'){
+    s=patch(s,'        line=q.reply;',`        line=q.reply;
+        if(q.type==='watch'&&ticket.sighting?.reply){
+          info.title='내가 본 모습';info.text=ticket.sighting.reply
+        }`);
     s=patch(s,"if(Requests.complete(s,q)){b.notice='이미 보상을 받은 의뢰입니다.';return}","if(Requests.complete(s,q)){s.reports.show(q);return}");
     s=patch(s,"const label=done?'보상 수령 완료':", "const label=done?'현장 기록 펼치기':");
     s=patch(s,"()=>go(q),true,done||!Requests.available(s,q)&&!locked);","()=>go(q),true,!done&&!Requests.available(s,q)&&!locked);");

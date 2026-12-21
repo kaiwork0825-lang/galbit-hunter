@@ -377,5 +377,50 @@ export function sunlight(gpu,scene,eye,u){
    if(optic)magnify(optic,lens);
    blit(extract,glow);blit(across,temp);blit(down,glow);blit(finish,null)
  }
- return {resize,project,present}
+ // The eye ray can pass between two stems even if both sides of the
+ // animal are hidden. Reuse the rendered depth (including wind) to test
+ // a small patch around its chest, only while taking a contract print.
+ let meter,visibility;
+ const mask=new Uint8Array(12*8*4);
+ function covered(x,y,w,h,front,afloat){
+   if(!meter){
+     meter=new T.WebGLRenderTarget(12,8,{depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+     visibility=pass(`
+       varying vec2 coord;
+       uniform vec4 patchUV;
+       uniform sampler2D terrain;
+       uniform vec2 planes;
+       uniform float limitZ;
+       uniform vec4 level;
+       uniform bool skipWater;
+       void main(){
+         vec2 uv=patchUV.xy+(coord-.5)*patchUV.zw;
+         float z=texture2D(terrain,uv).r;
+         float d=planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
+         // Only the eyes and upper back of a swimming animal may
+         // break the surface. The reflecting plane itself is at y=0.
+         float y=level.w+d*dot(level.xyz,vec3(uv*2.-1.,1.));
+         bool water=skipWater&&abs(y)<.003+d*.0001;
+         gl_FragColor=vec4(!water&&d<limitZ?1.:0.,0.,0.,1.);
+       }`,{terrain:composite.terrain,planes:composite.planes,patchUV:{value:new T.Vector4()},limitZ:{value:0},
+          level:{value:new T.Vector4()},skipWater:{value:false}})
+   }
+   visibility.uniforms.patchUV.value.set(x,y,w,h);
+   visibility.uniforms.limitZ.value=front;
+   visibility.uniforms.skipWater.value=afloat;
+   const m=eye.matrixWorld.elements,p=eye.projectionMatrix.elements;
+   visibility.uniforms.level.value.set(m[1]/p[0],m[5]/p[5],-m[9],m[13]);
+   const target=gpu.getRenderTarget(),previous=quad.material;
+   try{
+     blit(visibility,meter);
+     gpu.readRenderTargetPixels(meter,0,0,12,8,mask)
+   }finally{
+     quad.material=previous;
+     gpu.setRenderTarget(target)
+   }
+   let count=0;
+   for(let i=0;i<mask.length;i+=4)if(mask[i])count++;
+   return count/96
+ }
+ return {resize,project,present,covered}
 }

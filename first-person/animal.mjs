@@ -91,7 +91,31 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene);
- const animals={update,sight,center,head(a){
+ const animals={update,sight,center,front(a){
+   const d=active.get(key(a));
+   if(d?.a!==a)return Infinity;
+   // Depth is measured on the view axis, not along the ray. A bear's
+   // snout or a crocodile's jaw can be well in front of the reticle.
+   const m=new T.Matrix4(),box=new T.Box3();
+   let near=Infinity;
+   // Include tails and antlers even though hits on these are ignored.
+   d.rig.traverseVisible(o=>{
+     if(!o.isMesh)return;
+     if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+     m.multiplyMatrices(view.eye.matrixWorldInverse,o.matrixWorld);
+     box.copy(o.geometry.boundingBox).applyMatrix4(m);
+     near=min(near,-box.max.z)
+   });
+   return near
+ },observed(a){
+   const d=active.get(key(a)),rig=d?.a===a&&d.rig;
+   if(!rig||d.dead)return {};
+   // The near hind leg is only identifiable from the injured side.
+   // The rig faces local +Z, so its own right side is local -X.
+   const favor=rig.userData.sparing>.48&&rig.worldToLocal(view.eye.position.clone()).x<0;
+   return {favor,wings:rig.userData.display>.76,unfold:rig.userData.display>.095,
+     fish:a.kind==='otter'&&rig.getObjectByName('Silver fry')?.visible}
+ },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
  },onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
@@ -291,6 +315,7 @@ export function wildlife(view,scene){
      rig.userData.delay=((a.id||0)*1.693)%2.6;
      rig.userData.morning=!dead&&Fauna.period(scene)==='dawn'&&range<33**2&&scene.weather.rain<.5
    }
+   if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);

@@ -1,0 +1,155 @@
+import {bearing} from './bearings.mjs';
+import {localTime} from './field-hud.mjs';
+import {floorY,wet,round,hypot,clamp,max,atan2,PI} from './land.mjs';
+import {holdingPrint} from './held-print.mjs';
+
+const bearingTo=(a,b)=>bearing(atan2(b.x-a.x,a.y-b.y))+'쪽';
+const length=(a,b)=>hypot(b.x-a.x,b.y-a.y)/8;
+const waterAt=a=>wet(a.x/8,a.y/8)&&floorY(a.x/8,a.y/8)<.021;
+
+// A short answer to the question in Contracts.reply. Do not infer a
+// direction of travel from a resting pose, or an injury from folded wings.
+function answer(q,f){
+ const here=f.side+' '+f.near+'m',way=f.travel;
+ if(f.obscured)return here+'에서 잠깐 봤어요. 가려져서 자세한 모습은 못 봤어요.';
+ switch(q.kind){
+   case 'duck':
+     return here+'에서 봤어요. '+(f.flight?'물 위로 날아갔어요.':
+       f.feeding?'고개를 숙여 먹이를 찾았어요.':
+       f.water?way?way+'으로 헤엄쳤어요.':'물 위에 떠 있었어요.':
+       way?way+'으로 걸어갔어요.':'뭍에서 쉬고 있었어요.');
+   case 'otter':
+     return '여기서 '+here+'쯤 가니 '+(f.fish?'작은 물고기를 물고 있었어요.':
+       f.water?'물살 사이로 머리를 내밀고 있었어요.':'물 밖에 나와 있었어요.');
+   case 'lynx':
+     return f.favor?'오른쪽 뒷발이요. '+(way?'디디자마자 다시 들었어요.':'그 발에 무게를 싣지 않았어요.'):
+       '어느 발을 저는지까지는 보이지 않았어요.';
+   case 'wolf':
+     return here+'에서 '+(f.drink?'고개를 숙이고 물을 마셨어요.':
+       f.water?'물에 들어가 있었어요. 마시는 건 못 봤어요.':'봤어요. 물을 마시지는 않았어요.');
+   case 'swan':
+     return f.wings?'네. 양쪽 날개를 한껏 펴는 걸 봤어요.':f.flight?'두 날개를 펴고 나는 건 봤어요.':
+       f.unfold?'날개를 살짝 들었어요. 활짝 펴는 건 못 봤어요.':'날개를 펴는 모습까지는 못 봤어요.';
+   case 'reindeer':
+     return way?way+'으로 '+(f.fast?'달려갔어요.':'걸어갔어요.')+' '+f.clock+' 무렵이에요.':
+       here+'에 있었어요. 제가 볼 때는 움직이지 않았어요.';
+   case 'bear':
+     return '마을에서 '+here+'쯤 떨어진 곳이었어요. '+(way?way+'으로 갔어요.':'거기서 멈춰 있었어요.');
+   case 'croc':
+     return here+'에서 봤어요. '+(f.water?'물 위로 등이 길게 나와 있었어요.':'물 밖에 나와 있었어요.')
+ }
+}
+const images=new WeakMap();
+export function photograph(note){
+ if(!note?.fieldPlate||typeof note.fieldPlate!=='string'||note.fieldPlate.length>14000||!/^data:image\/(?:webp|jpeg);base64,/.test(note.fieldPlate))return;
+ let img=images.get(note);
+ if(!img||img.src!==note.fieldPlate){
+   img=new Image();images.set(note,img);img.src=note.fieldPlate
+ }
+ if(img.complete&&img.naturalWidth>0)return img
+}
+
+// Work from the same camera and posed body as the optical sight. Each
+// attempt reads a 12 x 8 mask, never a full-size screenshot over WebGL.
+function viewOf(v,game,b){
+ const at=game.animals.center(b),d=max(.45,at.distanceTo(v.eye.position));
+ at.project(v.eye);
+ if(at.z<0||at.z>=1||Math.abs(at.x)>1||Math.abs(at.y)>1)return;
+ const height=2*d*Math.tan(v.eye.fov*PI/360);
+ const size={duck:1.07,otter:1.46,lynx:1.61,wolf:2.26,swan:2.78,reindeer:3.41,bear:2.92,croc:2.14}[b.kind]*(b.scale||1);
+ const extent=size/height;
+ const front=game.animals.front(b)-.078;
+ const cover=v.covered(.5+.5*at.x,.5+.5*at.y+.025*extent,.235*extent/v.eye.aspect,.16*extent,front,waterAt(b));
+ const crop=clamp(extent,.282,.942);
+ return {cover,crop,u:clamp((1+at.x)*.5-crop*.5,0,1-crop),r:clamp((1-at.y)*.5-crop*.491,0,1-crop)}
+}
+
+// One miniature, before the HUD and hands. Its size is bounded
+// independently of screen resolution. It never writes to the camera roll.
+function plate(v,{u,r,crop}){
+ const src=v.gpu.domElement,w=src.width,h=src.height;
+ if(!w||!h)return;
+ const paper=document.createElement('canvas');
+ paper.width=256;paper.height=144;
+ const g=paper.getContext('2d',{alpha:false});
+ g.imageSmoothingEnabled=w*crop>paper.width;
+ g.drawImage(src,round(w*u),round(h*r),round(w*crop),round(h*crop),0,0,256,144);
+ const frame=paper.toDataURL('image/webp',.843);
+ if(frame.length<14000&&frame.startsWith('data:image/webp'))return frame;
+ const jpg=paper.toDataURL('image/jpeg',.616);
+ if(jpg.length<14000&&jpg.startsWith('data:image/jpeg'))return jpg
+}
+
+function facts(c,q,b,entry,phase){
+ const {x,y}=b,from=Requests.contact(q),origin=entry.origin;
+ const f={day:c.frontier.days+1,clock:localTime(c),x:round(x),y:round(y),
+   side:bearingTo(from,b),near:round(length(from,b)),distance:round(length(c.hero,b)),
+   water:waterAt(b),...phase};
+ if(length(origin,b)>.39)f.travel=bearingTo(origin,b);
+ if(b.state==='run'||b.state==='flee')f.fast=true;
+ if(b.flight>.48)f.flight=true;
+ if(b.state==='graze'){
+    if(b.activity==='drink')f.drink=true;
+    else f.feeding=true
+ }
+ return f
+}
+function quality(b,p){
+ return p.wings||p.fish||b.flight>.48?4:p.unfold||p.favor||b.activity==='drink'&&b.state==='graze'?3:1
+}
+
+// Requests owns the two-second timer. A look through the wrong glass,
+// a break in the sight line or a different animal never carries over.
+// A clearer look at the same animal can still improve the plate before
+// hand-in. The reward, hours and original non-photographic saves stay valid.
+export function fieldEye(v,game){
+ const {c}=game;
+ let live,hand;
+ function sample(a,q,b,dt,limit){
+   if(!a.watch||!live||a!==live.ticket||b!==live.subject){
+     live={ticket:a,q,subject:b,origin:{x:b.x,y:b.y},next:.676,elapsed:0,quality:0,cover:1}
+   }
+   live.elapsed=a.watch+dt;
+   if(live.elapsed>=limit){
+     if(!live.facts)live.facts=facts(c,q,b,live,{});
+     if(live.blocked&&!live.quality)live.facts.obscured=true;
+     live.facts.reply=answer(q,live.facts);
+     a.sighting=live.facts
+   }
+ }
+ function take(dt){
+   const a=live?.ticket,b=live?.subject;
+   if(!a||!c.lens||c.hover!==b||Requests.owner(c,b)!==a||!(a.watch>0||a.fulfilled))return;
+   const q=live.q;
+   if(a.fulfilled){
+     live.elapsed+=dt;
+     if(!Requests.able(c,q))return
+   }
+   if(dt<=0||live.elapsed<live.next)return;
+   const phase=game.animals.observed(b),score=quality(b,phase)+(length(live.origin,b)>.39?.25:0);
+   if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
+   live.next=live.elapsed+(a.fulfilled?.71:.436);
+   const view=viewOf(v,game,b);
+   live.blocked=!view||view.cover>(live.blocked?.203:.251);
+   if(live.blocked||score===live.quality&&view.cover>=live.cover-.051)return;
+   const f=facts(c,q,b,live,phase);
+   f.fieldPlate=plate(v,view);
+   f.reply=answer(q,f);
+   live.quality=score;live.cover=view.cover;live.facts=f;
+   if(f.fieldPlate)photograph(f);
+   if(a.fulfilled){a.sighting=f;c.saveRequested=true}
+ }
+ function frame(dt){
+   take(dt);
+   const book=c.book;
+   const q=book.contact&&Contracts.jobs[book.zone*10+book.row];
+   const job=q&&q.type==='watch'&&Requests.ongoing(c,q);
+   const note=job?.fulfilled&&job.sighting;
+   const img=note&&photograph(note);
+   if(img&&!hand)hand=holdingPrint(v);
+   if(hand&&c.conversation.active)hand(dt,img,note,q);
+   else if(hand)hand(0,null)
+ }
+ function blocked(a){return live?.ticket===a&&live.blocked&&!live.quality}
+ return {sample,frame,blocked}
+}

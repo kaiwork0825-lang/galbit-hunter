@@ -500,6 +500,15 @@ export function poseBeast(rig){
      jaw.rotation.x+=(.334+.033*sin(14.211*t)+.012*sin(29*t))*howl.open*(1-snarl);
      if(arch>.1)cue=null
    }
+   // This specific veterinary observation is about a tender right hind
+   // pad. Transfer weight to the other side, without changing the path
+   // or the speed at which the animal can leave the observation area.
+   const limp=rig.userData.limp?land*(1-rest)*(1-fold)*(1-snarl):0;
+   if(kind==='lynx'){
+     rig.userData.sparing=limp;
+     body.rotation.z+=.044*limp*(1-.51*onFoot*pad);
+     body.position.y-=.21*limp
+   }
    const clock=t+sin(.42*t)*.36;
    const blink=max(pulse(clock%5.87,1.54,.124),pulse(clock%9.39,3.04,.087));
    for(let i=0;i<2;i++){
@@ -540,17 +549,20 @@ export function poseBeast(rig){
    for(const {s,e,hip,foot,paw,knee} of limbs){
      const rear=e<0;
      const q=(cycle+(squirrel?(rear?.75:0):(s>0?.5:0)+(rear?.19:0)))%1;
-     const u=max(0,(q-.58)/.42),rise=sin(PI*u)*onFoot;
-     const drive=(q<.58?q/.58-.5:.5-u*u*(3-2*u))*onFoot;
+     const spare=rear&&s<0?limp:0;
+     const stance=.58-.269*spare;
+     const u=max(0,(q-stance)/(1-stance)),rise=sin(PI*u)*onFoot;
+     const drive=(q<stance?q/stance-.5:.5-u*u*(3-2*u))*onFoot*(1-.33*spare);
+     const guard=spare*((1-onFoot)*(.83+.091*sin(t*3.69))+.38*rise);
      // Squirrels tuck food between the forepaws. Drinking instead puts
      // their weight on the wrists, as it does for the long-legged cats.
      const hold=squirrel&&!rear?(1-lapping)*g*still:0;
      const bow=rear?0:.67*stoop;
-     const bend=(.12+.33*rise+.72*fold+crouch*1.52+.23*stalk+bow)*e;
+     const bend=(.12+.268*guard+.33*rise+.72*fold+crouch*1.52+.23*stalk+bow)*e;
      const kick=sin(q*TAU)*paddle;
      const roll=s*(croc?.6:water*.26+.056-.24*hold);
      const a=(croc?.54:small?1.11:.92)*drive+bend+kick*(rear?.77:.49)+water*(croc?.83:.25)-1.04*hold;
-     const b=-e*(.22+.76*rise+1.15*fold+crouch*2.46+.45*stalk+2*bow)-kick*.5-.96*hold;
+     const b=-e*(.22+.429*guard+.76*rise+1.15*fold+crouch*2.46+.45*stalk+2*bow)-kick*.5-.96*hold;
      hip.rotation.set(a,0,roll,'ZXY');
      foot.rotation.x=b;
      const anchor=land*(1-fold)*(1-rest)*(1-hold);
@@ -558,7 +570,7 @@ export function poseBeast(rig){
      // support, then curl the toes briefly as the paw clears the ground.
      paw.rotation.x=anchor*(-a-b+.27*rise*sin(TAU*u));
      const reach=(cos(a)*knee+cos(a+b)*(h-knee-1)+1)*cos(roll);
-     hip.position.y=anchor*(reach+rise*h*.213)+(1-anchor)*body.position.y;
+     hip.position.y=anchor*(reach+rise*h*.213+guard*h*.142)+(1-anchor)*body.position.y;
    }
    return cue
  };

@@ -1,3 +1,4 @@
+import {fieldEye} from './field-eye.mjs';
 import {recap} from './casebook.mjs';
 import {waypost} from './waypost.mjs';
 import {hearing} from './listen.mjs';
@@ -37,6 +38,7 @@ function run(){
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
  c.trailEar=hearing(c);c.waypost=waypost(c);
+ c.fieldEye=fieldEye(v,game);
  c.reports=reports(c);c.recap=recap;
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
@@ -99,6 +101,7 @@ function run(){
    const weather=vista.sky(c.weather);
    air(weather);trail(inspecting&&!c.tale.modal.showTracks||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
+   c.fieldEye.frame(dt);
    if(keeping)archive.paint();
    else if(c.lens?.photo)game.photos.expose();
    else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
