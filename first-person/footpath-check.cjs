@@ -14,7 +14,11 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
    v.paint=t=>v.uniforms.clock.value=t;
    const dist=Ecology.dist;
    function route(to,radius,gap){
-     const open=[{x:h.x,y:h.y,cost:0,rank:0}],seen=new Map();
+     const open=[{x:h.x,y:h.y,cost:0,rank:0}];
+     // The first stride uses a smaller collision probe. Never re-enter
+     // the start from behind and plan a second, unchecked first stride.
+     // A narrow gap by Gaeul on terrain 1911 exercises this case.
+     const seen=new Map([[Math.round(h.x)+16384*Math.round(h.y),0]]);
      const valid=(x,y)=>Districts.allowed(c,x,y)&&!Terrain.wall(x,y)&&!c.collider(x/8,y/8);
      for(let i=0;i<46000&&open.length;i++){
        const a=open.pop();
@@ -59,6 +63,9 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
            const before={x:h.x,y:h.y};
            s.yaw=Math.atan2(p.x-h.x,h.y-p.y);
            game.update(1/60,{x:0,z:1,shift:false},true);
+           // The rescue sequence owns movement until dawn. Never count
+           // its return to camp as part of the path or keep walking into it.
+           if(c.peril.revive)return null;
            const d=dist(h,before);
            if(d>.401||c.returning||c.approach)throw Error('non-walking displacement '+d);
            if(d===0){
@@ -71,7 +78,9 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
        }
        // Refresh streamed terrain and actor meshes after each short leg.
        step(.006,{x:0,z:0});
+       if(c.peril.revive)return null;
        review.stopForSupplies?.();
+       if(c.peril.revive)return null;
        legs.push([Math.round(h.x),Math.round(h.y),(metres-start).toFixed(2)]);
        stuck=metres-start<.038?stuck+1:0
      }

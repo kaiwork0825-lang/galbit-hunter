@@ -106,7 +106,7 @@ export function watchCat(v,c,m,{root,stamp}){
    }
    stamp.visible=since>.93;
    previous=t;
-   return {t,since,rest,drink:near,nose}
+   return {t,since,rest,drink:near,nose,bend:down}
  }
  function aim(camera,pose){
    left.set(0,2.8,.5).applyMatrix4(ear.matrixWorld);

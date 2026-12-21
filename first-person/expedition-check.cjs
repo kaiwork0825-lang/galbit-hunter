@@ -50,8 +50,23 @@ module.exports=async function expedition({page,ev,step,key},seed){
    const aim=game.animals.sight();
    if(aim?.a===animal)return aim.vital
  }
- for(let i=0;i<64&&t.current.id==='hunt';i++){
-    if(ui.mode!=='play'||c.peril.revive)throw Error('encounter interrupted '+JSON.stringify(rows));
+ const places=q.visits.slice();
+ for(let i=0;i<224&&t.current.id==='hunt';i++){
+    if(c.peril.revive){
+       rows.push(['rescue',...state()]);
+       const count=c.frontier.rescues-(c.peril.revive.returned?1:0);
+       const walked=q.walks[7].metres;
+       step(4.32,{x:0,z:0});
+       const saved=Expedition.read().frontier;
+       if(c.peril.revive||!c.home||!c.frontier.health||c.frontier.rescues!==count+1||
+          Math.abs(q.walks[7].metres-walked)>.01||
+          saved.story.visits.join()!==places.join()||t.current.id!=='hunt'||c.frontier.rescues>3){
+         throw Error('rescue failed '+JSON.stringify(rows))
+       }
+       rows.push(['morning',...state()]);
+       continue
+    }
+    if(ui.mode!=='play')throw Error('encounter interrupted '+JSON.stringify(rows));
     const range=dist(animal,c.hero);
     // The quarry is moving. Recheck from cover after each short leg,
     // instead of crossing the entire marsh to its now empty position.
@@ -63,17 +78,22 @@ module.exports=async function expedition({page,ev,step,key},seed){
        const side={x:animal.x+56*n,y:animal.y+56};
        hike(side,Math.max(22,dist(side,c.hero)-48));
     }
+    if(c.peril.revive)continue;
     face(animal.x,animal.y);step(.16);
+    if(c.peril.revive)continue;
     if(dist(animal,c.hero)>323){rows.push(['moving',...state()]);continue}
     game.act('aim');step(1.24,{x:0,z:0,shift:true});
+    if(c.peril.revive)continue;
     let sight;
     for(let j=0;j<23;j++){
+       if(c.peril.revive)break;
        sight=aim();
        if(sight&&c.focus>.765&&(Math.hypot((sight.u-7)/5.8,(sight.v-13)/4.8)<.93||
           sight.u>13&&sight.v>15&&sight.v<21||animal.injured&&sight.v>9))break;
        step(.073,{x:0,z:0,shift:true});
        sight=null
     }
+    if(c.peril.revive)continue;
     if(sight){
        const before=s.ammo;
        game.act('fire');
@@ -90,7 +110,8 @@ module.exports=async function expedition({page,ev,step,key},seed){
  for(let j=0;j<320&&t.modal?.film==='ending';j++){step(.214);if(t.modal?.offered)core.key('KeyE')}
  step(.236);
  const stored=Expedition.read().frontier;
- return {rows,walkTo,id:t.current.id,closed:q.closed,saved:stored.story.closed,places:q.visits.length,meals:review.care.length,chapters:q.read.length,home:c.home,cleared:c.frontier.cleared.length,shots:s.shots,ammo:s.ammo}
+ const summary=rows.filter((r,i)=>r[0]!=='moving'||i%12===0);
+ return {rows:summary,rescues:c.frontier.rescues,walkTo,id:t.current.id,closed:q.closed,saved:stored.story.closed,places:q.visits.length,meals:review.care.length,chapters:q.read.length,home:c.home,cleared:c.frontier.cleared.length,shots:s.shots,ammo:s.ammo}
 });
  console.log('마지막 추적과 귀환',JSON.stringify(ending));
  assert(ending.closed&&ending.saved&&ending.chapters===30&&ending.home&&ending.cleared===0);

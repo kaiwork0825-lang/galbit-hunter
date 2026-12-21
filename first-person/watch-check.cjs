@@ -113,6 +113,35 @@ module.exports=async function watch({page,ev,key,step}){
  const target=await locked();assert(target[0]===0&&target[1]>0&&target[2]&&target[3]<22&&!target[6],'live ear target '+target);
  await press('a');
  assert(!(await locked())[2],'manual control releases follow');
+ // Aim away for more than two complete drinking cycles. The listener
+ // may wait as long as they like before aligning the focus ring.
+ const patient=await ev(()=>{
+   const {c,v,step,e}=review,m=c.tale.modal,paint=v.paint;
+   const root=v.scene.getObjectByName(m.observation.place+' · 물가');
+   const ear=root.getObjectByName('Ear1'),p=e.position.clone();
+   let low=1e3,high=0,minCenter=1e3,past=false,lifts=0,lastY=null,delta=0;
+   m.x=392;m.y=176;
+   v.paint=t=>v.uniforms.clock.value=t;
+   try{
+     for(let i=0;i<389;i++){
+       step(1/20);
+       if(m.step!==0)throw Error('ghost focus');
+       if(m.time<4.9)continue;
+       const y=270*(1-p.set(0,3.76,.5).applyMatrix4(ear.matrixWorld).project(e).y);
+       low=Math.min(low,y);high=Math.max(high,y);
+       if(lastY!==null)delta=Math.max(delta,Math.abs(y-lastY));
+       lastY=y;minCenter=Math.min(minCenter,2*m.observation.y);
+       const raised=m.observation.contact>.682;
+       if(raised&&!past)lifts++;
+       past=raised
+     }
+   }finally{v.paint=paint}
+   return [lifts,low,high,minCenter,delta]
+ });
+ assert(patient[0]>=2&&patient[1]>83&&patient[2]<370&&patient[3]>156&&patient[4]<34,'patient at the falls '+patient);
+ console.log('쌍안경 안에서 고개를 든 횟수, 왼쪽 귀와 초점의 화면 높이, 한 프레임 최대 이동',patient.map(Math.round));
+ await press('e');await fast(2.4);
+ assert.equal((await locked())[0],1,'can study the paw even after a long wait');
  await press('Escape');
  assert(await ev(()=>!review.c.paused&&!review.c.tale.modal&&!review.v.scene.getObjectByName('오른쪽 앞발 탁본')
     &&!review.c.tale.q.memories.includes('falls')&&!review.c.tale.q.studies?.falls),'cancel cleans up exactly one panel');

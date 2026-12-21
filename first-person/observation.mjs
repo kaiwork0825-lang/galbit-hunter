@@ -47,8 +47,13 @@ export function observation(view,c){
    const aimX=mix(.083+.542*rest-.193*smooth(2.76,3.77,m.time)+.066*smooth(.43,1.15,since),x,follow);
    const aimY=mix(.677+.041*settle-.309*smooth(2.69,3.9,m.time)+.147*smooth(.27,.83,since),shore,follow);
    const aimZ=mix(.022,z,follow);
+   // After the first drink the animal lifts its head every few seconds.
+   // Keep the ear inside both eyepieces for a patient observer. Hand the
+   // lens back to the print as soon as the tiger starts to turn away.
+   const raised=smooth(4.17,5.175,m.time);
+   const lift=.367*raised*(1-pose.bend)*smooth(.838,0,since);
    const shift=.217*note;
-   at.set(aimX+hold+shift,aimY+hold*w,aimZ).applyMatrix4(root.matrixWorld);
+   at.set(aimX+hold+shift,aimY+hold*w+lift,aimZ).applyMatrix4(root.matrixWorld);
    origin.set(aimX+.081*w+.147*follow+shift,1.185+1.247*follow+hold,4.764-3.221*follow).applyMatrix4(root.matrixWorld);
    eye.position.copy(origin);eye.lookAt(at);
    eye.fov=mix(34.4-5.29*settle,16.64,follow)+note*3.77;
