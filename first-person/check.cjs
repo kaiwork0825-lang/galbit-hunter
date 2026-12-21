@@ -93,6 +93,9 @@ async function main(){
   if(boots){
     await require('./footsteps-check.cjs')({page,ev,key,step});
     await page.close();
+    const snow=await open();
+    await require('./snow-boots-check.cjs')(snow);
+    await snow.page.close();
     const forest=await open();
     await require('./stems-check.cjs')(forest);
     await forest.page.close();

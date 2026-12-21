@@ -53,10 +53,23 @@ export function snowpack(view,game){
  const prints=[];
  let mass=0,last=-1,px=0,pz=0,step=0,seed;
  const here=(x,z)=>x>97&&z< -202&&snowy(Land.region(x*8,z*8),x,z);
+ // Query the visible trail before adding this foot. Fresh snow gradually
+ // fills a depression, so it stops sounding compact long before it vanishes.
+ c.pressedSnow=(x,z)=>{
+   if(seed!==c.runSeed)return false;
+   for(let i=prints.length-1;i>=0;i--){
+     const p=prints[i],dx=x-p.x,dz=z-p.z;
+     if(mass-p.fresh>.58)break;
+     if(abs(dx)>.26||abs(dz)>.26)continue;
+     const a=cos(p.yaw),b=sin(p.yaw);
+     if(((dx*a+dz*b)/.177)**2+((dx*b-dz*a)/.245)**2<=1)return true
+   }
+   return false
+ };
  function stamp(x,z,yaw,side){
    x+=cos(yaw)*side*.117;z+=sin(yaw)*side*.117;
    if(!here(x,z)||wet(x,z)||deck(x,z))return;
-   const cells=[],weight=track(x,z)<1.48?.45:1;
+   const cells=[],weight=track(x,z)<1.48?.45:c.pressedSnow(x,z)?.69:1;
    for(let i=floor((x-.207)*2);i<=floor((x+.207)*2);i++)
    for(let j=floor((z-.207)*2);j<=floor((z+.207)*2);j++){
      const u=i*.5+.25,v=j*.5+.25,h=height(u,v);

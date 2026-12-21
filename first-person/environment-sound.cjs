@@ -408,8 +408,8 @@ function fieldSound(layer){
    fade(gale,attentive*(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
    canopyVoices.update(s,u,v);banks(s,u,v,w)
  }
- const snowSteps=[];
- function crunch(out,t,amp){
+ const snowSteps=[],crunch=snowSound();
+ function pawSnow(out,t,amp){
    const i=Math.floor(random(0,5));
    const rate=24000;
    if(!snowSteps[i]){
@@ -441,7 +441,7 @@ function fieldSound(layer){
  }
  // Use the very same boot recordings as the hunter. Each sound follows
  // the planted foot, even if the listener is standing still or facing away.
- function companion(material,x,z,speed){
+ function companion(material,x,z,speed,packed=false){
    if(!active||menu||!scene?.tutorial?.buddy||!land)return;
    const u=x-scene.hero.x/8,w=z-scene.hero.y/8,d=hypot(u,w);
    if(d>13)return;
@@ -451,13 +451,13 @@ function fieldSound(layer){
    const gain=.71*unit((13-d)/11)**1.74;
    if(!gain)return;
    const out=channel(pan,outdoors);
-   if(kind==='snow')crunch(out,ctx.currentTime,.119*gain);
+   if(kind==='snow')crunch(out,ctx.currentTime,.119*gain,packed);
    else boot(kind,ctx.currentTime,0,speed<1.56,speed>3.78,damp,gain,out)
  }
  function brush(t,soft){
    if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
-   const {kind:at,side,deep}=land.bootAt(x,z,heading,scene.hero.stride,scene.weather.wet);
+   const {kind:at,side,deep,x:heelX=x,z:heelZ=z}=land.bootAt(x,z,heading,scene.hero.stride,scene.weather.wet);
    const contact=(type,level=1)=>{boot(type,t,side,soft,scene.hero.running,damp,level);return true};
    if(at==='deck')return contact(at,1.08);
    if(at==='water'){
@@ -466,14 +466,15 @@ function fieldSound(layer){
      return true
    }
    if(at==='lodge'){
-     if(Math.abs(x-(scene.tale?.q.cabin?.x??0)/8)>.67)crunch(channel(side*.181,outdoors),t,.037);
+     if(Math.abs(x-(scene.tale?.q.cabin?.x??0)/8)>.67)crunch(channel(side*.181,outdoors),t,.037,true);
      return contact('deck',.89)
    }
    if(at==='snow'){
      const out=channel(side*.197,outdoors);
-     const amp=(soft?.081:scene.hero.running?.218:.146)*(land.track(x,z)<1.37?.69:1);
-     crunch(out,t,amp);
-     tone(out,t,.13,random(86,107),48,amp*.091,'sine',.019);
+     const amp=soft?.077:scene.hero.running?.203:.143;
+     const packed=land.track(heelX,heelZ)<1.48||scene.pressedSnow?.(heelX,heelZ);
+     crunch(out,t,amp,packed,scene.hero.running,soft);
+     tone(out,t,.13,random(86,107),48,amp*(packed?.041:.065),'sine',.019);
      return true
    }
    if(at==='leaves'){
@@ -509,7 +510,7 @@ function fieldSound(layer){
    const hen=actor&&!actor.coat&&(actor.young||actor.sex==='암컷');
    return grove(hen?alert?'henOverWater':'henClose':'drake',x,z,alert?1.045:.827,actor)
  }
- return {albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -524,9 +525,10 @@ module.exports=function environmentSound(s,patch,edit){
  }
  const sounds=[require('./field-recordings.cjs'),require('./canopy-sound.cjs'),require('./drumming-sound.cjs'),require('./album-sound.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./mallard-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
     require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
-    require('./boot-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+    require('./boot-sound.cjs'),require('./snow-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  let field=fieldSound.toString().replaceAll('\r\n','\n');
  field=patch(field,'boot=bootSound()','boot=bootSound('+recording('footsteps',24000,46*10080)+')');
+ field=patch(field,'crunch=snowSound()','crunch=snowSound('+recording('snowboots',20000,176000)+')');
  field=patch(field,'wood=hearthSound(fire)','wood=hearthSound('+recording('hearth',20000,445800)+',fire)');
  field=patch(field,'stems=foliageSound()','stems=foliageSound('+recording('foliage',24000,12*14400)+')');
  field=patch(field,'ford=fordSound()','ford=fordSound('+recording('ford',20000,9*12000)+')');
