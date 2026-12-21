@@ -254,7 +254,7 @@ function align(g,a,b,len){
  const line=b.clone().sub(a);g.position.copy(a);
  g.scale.y=line.length()/len;g.quaternion.setFromUnitVectors(down,line.normalize());
 }
-function stride(leg,chest,u,w,g,l,fold,swim){
+function stride(leg,chest,u,w,g,l,fold,swim,support){
  const {s,rear,top,bone,shank,hoof}=leg;
  const hip=V(4.75*s,rear?29.7:29,rear?-12:10.9)
    .applyQuaternion(chest.quaternion).add(chest.position);
@@ -267,7 +267,7 @@ function stride(leg,chest,u,w,g,l,fold,swim){
  const kick=(rear?-.56:.32)*lift;
  const z=(rear?-13.25:12.42)+slack+pace*16*w+
             g*(rear?-.85:-.85+s*.46)+l*(s===-1&&!rear?2.1:0);
- const y=3+w*(rear?3.8:4.45)*lift+l*(!rear&&s===-1?4.6:0)+fold*(rear?6+s:9+s);
+ const y=3+support+w*(rear?3.8:4.45)*lift+l*(!rear&&s===-1?4.6:0)+fold*(rear?6+s:9+s);
  // Bring the hooves in first. Solve hip, knee and ankle against the
  // new position so that every segment stays joined during a fall.
  const stroke=TAU*q;
@@ -322,7 +322,7 @@ export function poseStag(rig){
  const water=rig.name==='waterdeer',heavy=rig.name==='moose',ram=rig.name==='mouflon';
  const mountain=ram||rig.name==='ibex',caribou=rig.name==='reindeer';
  const pace=heavy?.72:caribou?.89:mountain?1.14:1;
- const nose=get('Velvet_nose'),bib=get('Bib');
+ const nose=get('Velvet_nose'),bib=get('Bib'),lip=V();
  const legs=[false,true].flatMap(rear=>S.map(s=>{
    const id=(rear?'Rear':'Fore')+(s>0?'L':'R');
    return {s,rear,top:get('Top_'+id),bone:get('Bone_'+id),shank:get('Shank_'+id),hoof:get('Fetlock_'+id)}
@@ -406,7 +406,30 @@ export function poseStag(rig){
   const sweep=(pulse(t%5.67,1.98,.154)-.61*pulse(t%5.67,2.21,.132))*(1-.68*a);
   tail.rotation.set(-.68+.061*breath+.21*w*sin(2*step)+(heavy?.41:1.29)*a+.48*abs(sweep),.14*slow+turn*.7*sweep,0,'YXZ');
   skull.position.copy(V(0,20.1*neck.scale.y,0).applyQuaternion(neck.quaternion).add(neck.position));
-  for(const b of legs)stride(b,chest,c,w,g,lift,fold,swim*(1-fold));
+  const drink=rig.userData.bend,reach=drink?.bend||0;
+  if(reach){
+    // Fold at the shoulders and then solve the foreleg joints against
+    // their original planting points. A small nod moves the lower jaw.
+    const deep=clamp(-drink.plane*.117),sip=drink.sip;
+    const lean=mix(chest.rotation.x,.078+.064*deep+.022*Number(mountain),reach);
+    chest.rotation.x=lean;
+    chest.position.z-=reach*(lean-.045)*29;
+    neck.rotation.set(mix(neck.rotation.x,2.285+.093*deep+.14*Number(mountain),reach),
+       mix(neck.rotation.y,.034*scan,reach),neck.rotation.z*(1-reach),'YXZ');
+    skull.rotation.set(mix(skull.rotation.x,1.046+.032*sip+.037*deep,reach),
+       mix(skull.rotation.y,.037*slow,reach),skull.rotation.z*(1-reach),'YXZ');
+    skull.position.copy(lip.set(0,20.1*neck.scale.y,0).applyQuaternion(neck.quaternion).add(neck.position));
+    lip.set(0,-5.84,13.17).multiply(skull.scale).applyQuaternion(skull.quaternion).add(skull.position)
+       .applyQuaternion(chest.quaternion).add(chest.position);
+    chest.position.y+=reach*max(-9.23,min(3,drink.plane-lip.y));
+    chest.position.z+=reach*max(-2.4,min(5.1,drink.forward-lip.z));
+    jaw.rotation.x+=.046*reach*(1-sip);
+    bib.scale.x+=.02*reach*pulse(sip,.66,.2);
+    tail.rotation.y*=1-.42*reach
+  }
+  const pivot=drink?.turn||0;
+  for(const b of legs)stride(b,chest,pivot?(drink.age*1.5)%1:c,w+.23*pivot,g+reach*(1-g),
+      lift+.14*pivot,fold,swim*(1-fold),drink?.feet?.[(b.rear?2:0)+(b.s>0?1:0)]||0);
   return sound
  }
  return pose;

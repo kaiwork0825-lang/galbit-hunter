@@ -259,6 +259,7 @@ async function main(){
   if(nature){
     await require('./nature-check.cjs')({ev,key,step});
     await require('./fauna-check.cjs')(ev);
+    await require('./bank-check.cjs')(ev);
     await require('./habitat-check.cjs')(ev);
     await page.close();
     const grove=await open();

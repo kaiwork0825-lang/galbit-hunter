@@ -1,3 +1,4 @@
+import {lowerDeer,drinkContact} from './bank-drink.mjs';
 import {wolfCalls} from './wolf-calls.mjs';
 import {riverHunt} from './river-hunt.mjs';
 import {T,V,vox,group} from '../art/hunter/voxel.mjs';
@@ -117,7 +118,7 @@ export function wildlife(view,scene){
      fish:a.kind==='otter'&&rig.getObjectByName('Silver fry')?.visible}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
- },onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ },onSip:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
@@ -286,7 +287,13 @@ export function wildlife(view,scene){
      const turn=angle(atan2(eye.x-x,eye.z-z)-d.yaw);
      d.turn=damp(d.turn,listening||stalking?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
      d.alert=damp(d.alert,listening||a.state==='run'?1:0,7,dt);
-     const nibble=behavior==='drink'?.88+.12*sin(t*2.1):behavior==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
+     let nibble;
+     if(behavior==='drink'){
+        const stand=rig.userData.bend;
+        if(!stand)nibble=.88+.12*sin(t*2.1);
+        else if(stand.yaw===undefined)nibble=.36+.21*sin(t*1.44);
+        else nibble=.18+.77*(stand.bend||0)
+     }else nibble=behavior==='graze'?.62+.38*sin(t*1.59):.14*max(0,-cos(t));
      d.graze=damp(d.graze,moving||listening?0:nibble,4,dt);
      d.walk=damp(d.walk,moving?1:0,11,dt);
      const snap=a.kind==='croc'&&a.pursuit?.stage==='recover';
@@ -314,6 +321,7 @@ export function wildlife(view,scene){
    // comes to rest at the original dressing location, including on banks.
    const shift=d.side*k*h*drop*.82;
    rig.position.set(x+shift*cos(d.yaw),y,z-shift*sin(d.yaw));
+   if(d.mouth.name==='Poll')lowerDeer(d,x,z,y,swim,behavior==='drink'&&!dead&&!(a.warning>0),dt,t);
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
    if(a.kind==='swan'){
      rig.userData.subject=a.uid;
@@ -335,6 +343,7 @@ export function wildlife(view,scene){
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
    shade.visible=!inWater&&altitude<7;
    if(dead)return;
+   if(rig.userData.bend)drinkContact(d,t,range,dt,animals.onSip,animals.onDrop);
    if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
    if(a.kind==='croc'){
      const stage=a.pursuit?.stage;

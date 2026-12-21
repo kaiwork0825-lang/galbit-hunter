@@ -1,3 +1,4 @@
+import {drinkingWater} from './bank-drink.mjs';
 import {softTracks} from './soft-tracks.mjs';
 import {passingStems} from './stems.mjs';
 import {marshBats} from './marsh-bats.mjs';
@@ -52,6 +53,7 @@ export function breeze(view,game){
  swarms.push(wisps);
  const contact=passingStems(view,game,wisps,cube);
  const drip=throughfall(view,game,droplets,cube);
+ const chin=drinkingWater(view,game,swarm,cube);
  // A toe pushing through the surface throws a short, low fan of water.
  // Directions and initial speeds stay fixed throughout a droplet's arc.
  const splashes=Array.from({length:8},()=>({time:-10}));
@@ -304,7 +306,7 @@ export function breeze(view,game){
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night)
   }
-  surface(t);airborne(t,darkness);
+  surface(t);airborne(t,darkness);chin(t,night);
   for(const a of flakes){
    if(weather&&a.speed<weather.snow)continue;
    const x=wrap(a.x+(weather?.drift||0)*.063+t*.23,s.x,57)+sin(t*.68+a.angle)*.68+.92*cos(t*.45+a.angle);

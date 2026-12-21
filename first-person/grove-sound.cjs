@@ -8,7 +8,7 @@ function groveSound(right,listener,quietUntil,occupy){
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
-   lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
+   deerSip:[17,.409,.037,.634],lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.103,.63],bowWater:[53,.71,.068,1.16],flush:[51,1.07,.139,1.32],
@@ -421,6 +421,31 @@ function groveSound(right,listener,quietUntil,occupy){
        grain(at,.104,f,0,.126*(1.25-u),.006,.43);
        grain(at,.132,f*1.18,736,.412*(1.32-u),.008)
      }
+   }else if(name==='deerSip'){
+     // A narrow draw at the waterline followed by a subdued throat
+     // sound. A stag keeps its mouth low rather than flicking its tongue.
+     const shift=.017*variant,depth=1-.061*variant;
+     for(let i=0;i<12;i++){
+       const u=i/11,start=.022+u*(.24+shift)+random(-.008,.011);
+       const strength=.22+.78*sin(PI*u);
+       const freq=depth*(895-413*u)+random(-135,121);
+       grain(start,.22,freq,276+u*175,.55*strength,.038);
+       grain(start+.011,.168,1750+random(-382,473),948,.252*strength,.027);
+       grain(start+.012,.18,3004+random(-673,882),1838,.064*strength,.053)
+     }
+     grain(.179+shift,.364,314*depth,169,.488,.061);
+     grain(.197+shift,.421,161*depth,103,.237,.057);
+     for(let i=0;i<14;i++){
+       const f=random(454,1383);
+       grain(.011+random(0,.183),random(.071,.137),f,random(35,263),random(.074,.255),.006);
+       grain(.026+random(0,.124),.048,f*1.28,0,.082,.005,random(.097,.271))
+     }
+     // Tiny uneven bubbles at the rim of the mouth, well below the suck.
+     for(let j=0;j<7;j++){
+       const at=random(.066,.251),f=random(821,1842);
+       grain(at,.072,f,92,.122,.006);grain(at,.045,f,0,.046,.004,.086)
+     }
+     grain(.304+shift,.115,539*depth,266,.201,.027);
    }else if(name==='lapping'){
      // A tongue pulls up a small column. Very short pitch curves as
      // the droplets break away, followed by fine high-frequency spray.
