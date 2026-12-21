@@ -1,5 +1,6 @@
 // Sika and water deer. Axes and scale match the hunter.
 // +Y is up and +Z points from rump to nose. The origin stays between the hooves.
+import {height} from './land.mjs';
 import {V,group,vox,PI,TAU,sin,cos,sqrt,min,max,abs,mix} from '../art/hunter/voxel.mjs';
 const clamp=t=>min(1,max(0,t)),ease=t=>{const k=clamp(t);return k*k*(3-2*k)};
 const round=Math.round,fl=Math.floor,S=[-1,1];
@@ -254,7 +255,7 @@ function align(g,a,b,len){
  const line=b.clone().sub(a);g.position.copy(a);
  g.scale.y=line.length()/len;g.quaternion.setFromUnitVectors(down,line.normalize());
 }
-function stride(leg,chest,u,w,g,l,fold,swim,support){
+function stride(leg,chest,u,w,g,l,fold,swim,support,slope){
  const {s,rear,top,bone,shank,hoof}=leg;
  const hip=V(4.75*s,rear?29.7:29,rear?-12:10.9)
    .applyQuaternion(chest.quaternion).add(chest.position);
@@ -265,15 +266,34 @@ function stride(leg,chest,u,w,g,l,fold,swim,support){
  const pace=q<.62?.5-q/.62:ease(swing)-.5;
  const slack=(1-w)*(s*(rear?2.1:2.35));
  const kick=(rear?-.56:.32)*lift;
- const z=(rear?-13.25:12.42)+slack+pace*16*w+
+ const reach=slope?slope.userData.slope*.62/slope.scale.x:16;
+ let z=(rear?-13.25:12.42)+slack+pace*reach*w+
             g*(rear?-.85:-.85+s*.46)+l*(s===-1&&!rear?2.1:0);
+ let px=s*(rear?5.3:5.1)+s*g*.68;
+ if(slope){
+   // The support leg moves back exactly as far as the body travels
+   // in the stance phase. Solve the hock on the actual snow step.
+   const k=slope.scale.x,ax=sin(slope.rotation.y),az=cos(slope.rotation.y);
+   const u=px+sin(s*.08),tip=z+cos(s*.08);
+   const dx=k*(az*u+ax*tip),dz=k*(az*tip-ax*u);
+   // At a sharp lip, shorten the step on the high side rather than
+   // stretching a straight leg into the air beyond the last snow cell.
+   for(let j=0;j<=16;j++){
+     const p=1-j/16;
+     support=(height(slope.position.x+p*dx,slope.position.z+p*dz)+.003-slope.position.y)/k;
+     if(abs(support)<=8.16||!p){
+       px=u*p-sin(s*.08);z=tip*p-cos(s*.08);
+       support=max(-8.16,min(8.16,support));break
+     }
+   }
+ }
  const y=3+support+w*(rear?3.8:4.45)*lift+l*(!rear&&s===-1?4.6:0)+fold*(rear?6+s:9+s);
  // Bring the hooves in first. Solve hip, knee and ankle against the
  // new position so that every segment stays joined during a fall.
  const stroke=TAU*q;
  const treadY=mix(y,8+2.77*sin(stroke)+1.31*cos(stroke),swim);
  const treadZ=mix(z,(rear?-16:12)+5.22*cos(stroke),swim);
- const foot=V(s*(rear?5.3:5.1)+s*g*.68,treadY,treadZ+fold*(rear?4+s:-3-s));
+ const foot=V(px,treadY,treadZ+fold*(rear?4+s:-3-s));
  const hock=foot.clone().add(V(.2*s,9.15-w*lift*1.95-fold*2.5,rear?-2.2+kick*w-3*fold:.25+w*lift*2.9+5*fold));
  const line=hock.clone().sub(hip),len=line.length();line.normalize();
  const pole=V(s*.11,0,rear?1:-1);
@@ -367,6 +387,7 @@ export function poseStag(rig){
   const pull=ease(since/.09)*pulse(since,.16,.128)*(1-a)*live;
   const inhale=ease(alarm/.09)*(pulse(alarm,.16,.12)+.64*pulse(alarm,.47,.093))*focus;
   const breathIn=sin(clock*2*pace+.28*sin(.93*t)-.22);
+  if(caribou)rig.userData.chestBreath=breathIn;
   const scan=sin(t*.92*pace+.71*sin(t*1.37));
   // Heavier antlers damp side-to-side motion. A short mountain neck
   // reaches the grass with a little extra nod at the poll.
@@ -430,7 +451,8 @@ export function poseStag(rig){
   const stance=drink||rig.userData.atTree,pivot=stance?.turn||0;
   const nibble=rig.userData.atTree?0:g+reach*(1-g);
   for(const b of legs)stride(b,chest,pivot?(stance.age*1.5)%1:c,w+.23*pivot,nibble,
-      lift+.14*pivot,fold,swim*(1-fold),stance?.feet?.[(b.rear?2:0)+(b.s>0?1:0)]||0);
+      (rig.userData.slope?0:lift)+.14*pivot,fold,swim*(1-fold),stance?.feet?.[(b.rear?2:0)+(b.s>0?1:0)]||0,
+      rig.userData.slope?rig:null);
   return sound
  }
  return pose;

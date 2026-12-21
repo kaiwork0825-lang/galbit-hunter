@@ -1,4 +1,4 @@
-import {min,max,clamp,round,sin,PI,angle} from './land.mjs';
+import {min,max,clamp,round,sin,PI,angle,snowy} from './land.mjs';
 import {points} from './bearings.mjs';
 
 // Only the place and octant of a sound survive the instant it is heard.
@@ -11,7 +11,8 @@ function echo(c,v){
  const bird=a.meta.bird,water=Marsh.wet(a.x,a.y),running=a.activity==='flee'||a.state==='run';
  const steps=hoof.has(a.kind),wet=water&&a.state!=='fly';
  const rustle=!running&&!wet&&(!bird||a.state!=='fly')&&v.sound%3===1;
- const [sound,name]=rustle?['fieldGrass','풀이 스치는 소리']:
+ const snow=a.kind==='reindeer'&&!wet&&snowy(Land.region(a.x,a.y),a.x/8,a.y/8);
+ const [sound,name]=snow?['fieldSnow',running?'눈을 박차는 소리':'눈 밟는 소리']:rustle?['fieldGrass','풀이 스치는 소리']:
    wet?['fieldWater','물장구 소리']:bird?['fieldWings','날갯짓']:
    steps?['fieldHooves',running?'달아나는 발굽 소리':'발굽 소리']:['fieldPads',running?'다급한 발소리':'발소리'];
  const bearing=Quests.bearing(h,a),point={x:a.x,y:a.y};

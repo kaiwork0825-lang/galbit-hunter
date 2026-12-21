@@ -152,11 +152,17 @@ export function breeze(view,game){
    MarshAudio.forage(cue,x,z,kind);
    if(cue==='sniff')puff(x,y,z,yaw,kind==='waterdeer'?.71:1)
  };
- function puff(x,y,z,yaw,size){
-   if(hypot(x-s.x,z-s.z)>12)return;
+ game.animals.onFrost=(x,y,z,yaw,size)=>{
+   if(snowy(Land.region(x*8,z*8),x,z))puff(x,y,z,yaw,.78*size,true)
+ };
+ function puff(x,y,z,yaw,size,regular=false){
+   if(!regular&&hypot(x-s.x,z-s.z)>12)return;
    const w=view.uniforms;
    const cold=(snowy(Land.region(x*8,z*8),x,z)?1:smooth(.56,.97,w.dew.value+w.dampness.value.y))*size;
-   if(cold>.04)Object.assign(air[exhale++%4],{born:s.time+.15,x,y,z,yaw,cold})
+   if(cold>.04){
+     const wind=Moontrail.wind(game.c),speed=.11+.326*wind.strength;
+     Object.assign(air[exhale++%4],{born:s.time+(regular?0:.15),x,y,z,yaw,cold,dx:wind.x*speed,dz:wind.y*speed})
+   }
  }
  function snort(t,night){
    for(const a of air){
@@ -168,8 +174,8 @@ export function breeze(view,game){
        if(u<=0||u>=1)continue;
        const v=(.086+.19*u)*sin(PI*u)**.75*a.cold;
        const angle=a.yaw+.36*sin(i*3.7),r=.13+.39*u;
-       cube(breath,a.x+sin(angle)*r+.13*u,a.y+.19*u-.055*sin(u*PI)+.03*cos(i*2),
-         a.z+cos(angle)*r,v,v*.68,v*.85,night?0x9398ae:0xfaf1dc,u*.27,i*.86,.35*u)
+       cube(breath,a.x+sin(angle)*r+a.dx*u,a.y+.19*u-.055*sin(u*PI)+.03*cos(i*2),
+         a.z+cos(angle)*r+a.dz*u,v,v*.68,v*.85,night?0x9398ae:0xfaf1dc,u*.27,i*.86,.35*u)
      }
    }
  }

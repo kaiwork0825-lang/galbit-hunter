@@ -1,4 +1,4 @@
-import {companionInFrame} from './lake-sails.mjs';
+import {companionInFrame,insideGlass} from './lake-sails.mjs';
 import {bearing} from './bearings.mjs';
 import {localTime} from './field-hud.mjs';
 import {floorY,wet,round,hypot,clamp,max,atan2,PI} from './land.mjs';
@@ -35,6 +35,7 @@ function answer(q,f){
        f.cutWing?'날개를 들었는데, 날개 끝까지는 안 보였어요.':f.flight?'두 날개를 펴고 나는 건 봤어요.':
        f.unfold?'날개를 살짝 들었어요. 활짝 펴는 건 못 봤어요.':'날개를 펴는 모습까지는 못 봤어요.';
    case 'reindeer':
+     if(way&&f.followers)return f.clock+' 무렵에 '+way+'으로 걸었어요. 뒤에 '+(f.followers>1?'두':'한')+' 마리가 더 따라갔어요.';
      return way?way+'으로 '+(f.fast?'달려갔어요.':'걸어갔어요.')+' '+f.clock+' 무렵이에요.':
        here+'에 있었어요. 제가 볼 때는 움직이지 않았어요.';
    case 'bear':
@@ -65,7 +66,35 @@ function viewOf(v,game,b){
  const front=game.animals.front(b)-.078;
  const cover=v.covered(.5+.5*at.x,.5+.5*at.y+.025*extent,.235*extent/v.eye.aspect,.16*extent,front,waterAt(b));
  const crop=clamp(extent,.282,.942);
- return {cover,crop,u:clamp((1+at.x)*.5-crop*.5,0,1-crop),r:clamp((1-at.y)*.5-crop*.491,0,1-crop)}
+ return {cover,crop,x:(1+at.x)*.5,y:(1-at.y)*.5,u:clamp((1+at.x)*.5-crop*.5,0,1-crop),r:clamp((1-at.y)*.5-crop*.491,0,1-crop)}
+}
+
+// Count only the bodies caught in the same clear exposure. Widen the
+// contact print just enough for the other walkers, inside the lens.
+function followers(v,game,b,view){
+ const {c}=game;
+ if(!view||view.cover>.254||b.state!=='walk')return 0;
+ const row=Requests.owner(c,b)?.ridge;
+ if(!row?.age||row.done)return 0;
+ let n=0,l=view.u,r=l+view.crop,t=view.r,h=t+view.crop;
+ for(const id of row.ids.slice(1)){
+   const a=c.roaming.animal(id);
+   if(!a?.alive||a.state!=='walk'||a.vx*b.vx+a.vy*b.vy<.83)continue;
+   const dx=b.x-a.x,dy=b.y-a.y;
+   if(dx*b.vx+dy*b.vy<13||hypot(dx,dy)>74)continue;
+   const p=game.animals.center(a).project(v.eye),x=.5+p.x*.5,y=.5-p.y*.5;
+   if(p.z<0||p.z>=1||!insideGlass(c.lens,x,y)||!insideGlass(c.lens,x+.038,y)||
+      !insideGlass(c.lens,x-.038,y)||!insideGlass(c.lens,x,y-.046))continue;
+   const other=viewOf(v,game,a);
+   if(!other||other.cover>.21||hypot(x-view.x,y-view.y)<.141*view.crop)continue;
+   l=Math.min(l,other.u);t=Math.min(t,other.r);
+   r=max(r,other.u+other.crop);h=max(h,other.r+other.crop);n++
+ }
+ if(n){
+   const k=max(r-l,h-t);
+   view.u=clamp((l+r-k)/2,0,1-k);view.r=clamp((h+t-k)/2,0,1-k);view.crop=k
+ }
+ return n
 }
 
 // One miniature, before the HUD and hands. Its size is bounded
@@ -138,9 +167,14 @@ export function fieldEye(v,game){
    let phase=game.animals.observed(b);
    const moved=length(live.origin,b)>.39?.25:0;
    let score=quality(b,phase)+moved;
+   const herd=b.kind==='reindeer'&&moved&&b.state==='walk';
+   const wider=herd?viewOf(v,game,b):null;
+   const number=wider?followers(v,game,b,wider):0;
+   if(number){phase.followers=number;score+=number*1.56}
+   if(herd)live.next=live.elapsed+.364;
    if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
-   live.next=live.elapsed+(a.fulfilled?.71:.436);
-   const view=viewOf(v,game,b);
+   live.next=live.elapsed+(herd?.364:a.fulfilled?.71:.436);
+   const view=wider||viewOf(v,game,b);
    if(view&&b.kind==='swan')view.lens=c.lens;
    if(view&&(phase.fish||phase.leap||phase.dive||phase.spring||phase.wings)){
       phase=game.animals.observed(b,view);

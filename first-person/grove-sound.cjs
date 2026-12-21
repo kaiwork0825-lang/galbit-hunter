@@ -4,11 +4,12 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
-   fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
+   fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
    swanUp:[59,.195,.088],lonelySwan:[56,.388,.081],swanFeet:[36,.023,.143],
+   snowHoof:[29,.119,.173,.324],caribou:[24,.118,.116,.19],
    springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    rubBark:[21,.285,.109,.49],rubBack:[16,.207,.074,.405],tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
@@ -88,7 +89,14 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
      const steps=wing?[.01,.22,.491,.718,.962]:leaf?[.008,.41,.621]:[.012,.219+.027*variant,.73,.936];
      steps.forEach((at,i)=>{
        const k=([1,.76,.828,.53,.36][i])*random(.874,1.042);
-       if(water){
+       if(name==='fieldSnow'){
+         // At a distance the tread is soft, with no hard wood impact.
+         grain(at,.237,441*f,257,.83*k,.026);
+         grain(at+.023,.252,981*f,454,.51*k,.031);
+         grain(at+.078,.04,1331*f,427,.56*k,.002);
+         grain(at+.082,.034,2302*f,891,.48*k,.001);
+         for(let j=0;j<10;j++)grain(at+.156*random(0,1),.078,random(1316,2629),1248,.21*k,.007)
+       }else if(water){
          grain(at,.502,814*f,413,.671*k,.035);
          grain(at+.03,.393,241*f,176,1.03*k,.048);
          for(let j=0;j<13;j++){
@@ -443,6 +451,23 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
        grain(at,.104,f,0,.126*(1.25-u),.006,.43);
        grain(at,.132,f*1.18,736,.412*(1.32-u),.008)
      }
+   }else if(name==='caribou'||name==='snowHoof'){
+     // Short tendon snap inside the foot. Less pitched and much shorter
+     // than the sound of two hooves knocking together.
+     const snow=name==='snowHoof',scale=1.08-.09*variant;
+     const at=(snow?.088:.064)+.011*variant,level=snow?.96:1;
+     if(snow){
+       grain(.002,.246,576*scale,320,.661,.014);
+       grain(.014,.217,1282*scale,586,.452,.015);
+       for(let i=0;i<11;i++){
+         const u=i/11;
+         grain(.008+u*.181,.049,random(1560,3461),1168,.49*(1-u),.003)
+       }
+     }
+     grain(at,.039,1370*scale,292,level*.88,.0007);
+     grain(at+.001,.019,3420*scale,1084,1.06*level,.00064);
+     grain(at+.003,.048,645*scale,182,level*.693,.001);
+     if(variant!==2)grain(at+.02,.025,2445*scale,977,.46*level,.00085)
    }else if(name==='deerSip'){
      // A narrow draw at the waterline followed by a subdued throat
      // sound. A stag keeps its mouth low rather than flicking its tongue.

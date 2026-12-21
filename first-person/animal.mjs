@@ -1,3 +1,5 @@
+import {ridgeHerd} from './ridge-herd.mjs';
+import {winterTrail} from './snow-line.mjs';
 import {sails,splashFeet,skipHeight,wingsVisible,insideGlass} from './lake-sails.mjs';
 import {swimLanes} from './swan-lanes.mjs';
 import {springSite} from './spring-site.mjs';
@@ -32,7 +34,7 @@ const shape={
  ibex:      [stag,poseStag,.029,29,9,.88,1.29],
  mouflon:   [stag,poseStag,.026,29,9,.83,1.14],
  moose:     [stag,poseStag,.047,29,9,1.41,1.89],
- reindeer:  [stag,poseStag,.035,29,9,1.08,1.63]
+ reindeer:  [stag,poseStag,.035,29,9,1.08,1.17]
 };
 for(const [kind,voxel,length,stride] of [
  ['otter',.018,.43,.58],['beaver',.020,.44,.53],['raccoon',.018,.39,.55],
@@ -99,6 +101,7 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
+ const herd=ridgeHerd(scene,view);
  const animals={update,sight,center,front(a){
    const d=active.get(key(a));
    if(d?.a!==a)return Infinity;
@@ -128,9 +131,12 @@ export function wildlife(view,scene){
      fish:action==='held',...action==='leap'?{leap:true}:action==='dip'?{dive:true}:{}}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
- },onDrive:null,onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ },onDrive:null,onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onFrost:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  if(__DEBUG__)animals.lake=lake;
  if(__DEBUG__)animals.insideGlass=insideGlass;
+ if(__DEBUG__)animals.herd=herd.info;
+ if(__DEBUG__)animals.ridgeStag=a=>active.get(key(a));
+ if(__DEBUG__)animals.winterTrail=winterTrail;
  if(__DEBUG__)animals.swimLanes=swimLanes;
  if(__DEBUG__)animals.springSite=springSite;
  if(__DEBUG__)animals.spring=a=>a?active.get(key(a))?.seep:seep.site;
@@ -169,7 +175,7 @@ export function wildlife(view,scene){
    const yaw=(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride,
+   return {kind,coat,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -221,6 +227,10 @@ export function wildlife(view,scene){
      const right=cos(d.yaw)*(x-d.rig.position.x)-sin(d.yaw)*(z-d.rig.position.z)<0;
      const speed=min(5,ds/dt);
      const soil=animals.onPlant?.(d.a,x,z,d.yaw,right,speed);
+     if(d.kind==='reindeer'){
+       const snow=soil==='snow',level=(snow?.81:.67)*(.9+.14*sin(d.phase+2.77*beat));
+       MarshAudio.grove(snow?'snowHoof':'caribou',x,z,level*min(1.27,.71+.23*speed))
+     }
      if(shape[d.kind][0]===stag||d.kind==='buffalo')animals.onHoof?.(x,z,speed,d.length,soil);
      else animals.onPaw?.(d.kind,x,z,speed,d.length,soil);
      return
@@ -348,6 +358,17 @@ export function wildlife(view,scene){
        !rig.userData.bend&&d.alert<.125&&d.walk<.082&&ds<.02&&!a.storyAnimal;
      settleStag(d,t,dt,y,allowed,animals.onHoof)
    }
+   if(a.kind==='reindeer'){
+     if(!dead)herd.pose(a,d,dt);
+     rig.userData.slope=!dead&&range<41**2&&swim<.04&&!rig.userData.bend?d.stride:0;
+     if(rig.userData.slope){
+       const f=.74*(a.scale||1),u=f*sin(d.yaw),w=f*cos(d.yaw);
+       const low=min(height(x+u,z+w),height(x-u,z-w));
+       // Lower the shoulders into a step down. The legs retain their
+       // bend while the opposite pair is still planted on the crest.
+       rig.position.y-=clamp(y-low-4.1*k,0,.146)*.72
+     }
+   }
    if(a.kind==='wolf'&&a.id===10033)approachSpring(d,t,dt,seep);
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
    if(a.kind==='swan'){
@@ -391,6 +412,15 @@ export function wildlife(view,scene){
    if(dead)return;
    if(rig.userData.bend)drinkContact(d,t,range,dt,animals.onSip,animals.onDrop);
    if(a.kind==='swan')splashFeet(d,dt,animals.onDrive);
+   if(a.kind==='reindeer'&&range<31**2){
+     const air=rig.userData.chestBreath;
+     if(dt>0&&dt<=.25&&d.air>=.87&&air<.87){
+       muzzle.set(0,-3.62,13.27).applyMatrix4(d.mouth.matrixWorld);
+       const m=d.mouth.matrixWorld.elements;
+       animals.onFrost?.(muzzle.x,muzzle.y,muzzle.z,atan2(m[8],m[10]),a.scale||1)
+     }
+     d.air=air
+   }
    if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
    if(a.kind==='croc'){
      const stage=a.pursuit?.stage;
@@ -417,7 +447,7 @@ export function wildlife(view,scene){
      }
    }else d.trailX=null;
    if(flight||a.state==='fly')return;
-   if(moving&&range<17**2)footfall(d,ds,dt,cycle,jump);
+   if(moving&&range<(a.kind==='reindeer'?29**2:17**2))footfall(d,ds,dt,cycle,jump);
    // Only the two nearest moving animals bend the grass, even in a herd.
    if(range<far&&d.walk>.035){
      const closest=range<near;
@@ -429,7 +459,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin(dt);wolves.update();seep.update();lake.update(dt);
+   river.begin(dt);wolves.update();seep.update();lake.update(dt);herd.update(dt);
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;
