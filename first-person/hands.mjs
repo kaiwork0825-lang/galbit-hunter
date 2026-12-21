@@ -146,12 +146,19 @@ export function hands(scene){
   const empty=clamp((t-pourStart)/(pourEnd-pourStart));
   const tilt=smooth(0,1,empty);
   if(river){
+   const cup=s.meal.spot&&s.cup;
+   const reach=cup?.weight||0,take=s.meal.spot?smooth(.208,.357,t):1;
    const scoop=1-lift;
    food.position.set(.012*(1-hold),-.089-.258*scoop+.044*hold,-.342+(.137+.013*tilt)*hold);
    food.rotation.set(.25+(.12+.15*tilt)*hold,.015*sin(3*t),.012*cos(4*t),'YXZ');
    sway(s,hold);
-   for(const d of [-1,1])palm(d>0?right:left,(.039+.045*scoop)*d,.001,0,-.055,.013*d,.28*d);
-   const pool=(1-empty)**.42;
+   if(reach>0){
+     food.position.lerp(pos.set(cup.x,cup.y,-.512),reach);
+     food.rotation.x=mix(food.rotation.x,-cup.pitch,reach)
+   }
+   const open=reach*(1-take);
+   for(const d of [-1,1])palm(d>0?right:left,(.039+.045*scoop*(1-reach)+.016*open)*d,.001,0,-.055-.126*open,(.013+.115*open)*d,(.28-.12*open)*d);
+   const pool=(1-empty)**.42*take;
    item.scale.set(pool,pool*(1-.62*empty),pool);
    item.position.set(.002*sin(7*t),-.005*pool,.041*(1-pool)+.005*hold);
    for(const [i,dot] of item.userData.glints.entries()){
@@ -159,7 +166,7 @@ export function hands(scene){
     dot.position.set(.031*cos(phase*.36),.0164,.021*sin(phase*.48));
     dot.scale.x=.53+.47*sin(phase);
    }
-   item.visible=empty<1;
+   item.visible=empty<1&&pool>.01;
   }else{
    // The open lip stays by the mouth while the base tips up steadily.
    food.rotation.set(.21+(1.4+.34*tilt)*hold,-.14-.22*hold,.12+.17*hold,'YXZ');
@@ -220,7 +227,7 @@ export function hands(scene){
   if(river||a.type==='sip')drinking(s,item,t,remaining,river);
   else eat(s,item,t,remaining);
   for(const [i,drop] of droplets.entries()){
-   const age=t-.16-i*.083;
+   const age=t-(a.spot?.325:.16)-i*.083;
    drop.visible=river&&age>0&&age<.31;
    if(drop.visible)drop.position.set((i%2?1:-1)*(.004+.006*(i%3)),.004-2.5*age*age,.047+.009*(i%2))
   }

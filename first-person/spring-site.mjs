@@ -1,6 +1,6 @@
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,tint,choose,WET,WOOD} from './blocks.mjs';
-import {height,floorY,wet,deck,treesNear,blocked,hypot,abs,min,max,sin,cos,hash,track,rng} from './land.mjs';
+import {clamp,height,floorY,wet,deck,treesNear,blocked,hypot,abs,min,max,sin,cos,hash,track,rng} from './land.mjs';
 
 // Start from the real quest's unmodified home. Use the same permanent
 // topography and tree index on a return visit, even after the hand-in.
@@ -113,4 +113,25 @@ export function shale(view,site){
  }
  b.flush();
  return ()=>{view.scene.remove(root);root.traverse(o=>o.geometry?.dispose())}
+}
+
+// Do not wade through the spout or reach into the pool through its
+// rear wall. The low lip on either side can be reached without moving.
+export function backStone(p,x,z){
+ const dx=x-p.x,dz=z-p.z;
+ if(abs(dx)>3||abs(dz)>3)return false;
+ const u=dx*p.dz-dz*p.dx,t=dx*p.dx+dz*p.dz;
+ return (t-1.82)**2/.327+(u+.073)**2/.81<1||
+    (t-1.43)**2/.119+(u+.553)**2/.192<1
+}
+
+export function springReach(p,hero){
+ const x=hero.x/8,z=hero.y/8;
+ const u=x-p.x,v=z-p.z;
+ if(abs(u)>3||abs(v)>3||u*p.dx+v*p.dz>1.326||backStone(p,x,z))return;
+ const cross=clamp((u*p.dz-v*p.dx)*.21,-.168,.168);
+ const X=p.x+p.dx*.968+p.dz*cross,Z=p.z+p.dz*.968-p.dx*cross;
+ const reach=hypot(X-x,Z-z);
+ if(reach>1.47||abs(floorY(x,z)-p.water)>.382)return;
+ return {x:X,z:Z,y:p.water,yaw:Math.atan2(X-x,z-Z),reach}
 }

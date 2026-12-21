@@ -6,6 +6,7 @@ import {wet,deck,floorY,angle,cos,sin,atan2,clamp,smooth,mix,max,abs} from './la
 export function filling(s,a){
  if(a?.type!=='fill')return null;
  if(s.fill?.a===a)return s.fill;
+ if(a.spot)return {a,spot:a.spot,lip:V(),dip:false,rise:false};
  let spot,best=Infinity;
  for(const turn of [0,-.15,.15,-.33,.33,-.58,.58,-.84,.84,-1.2,1.2,-1.7,1.7,-2.4,2.4,Math.PI]){
    const yaw=s.yaw+turn;
@@ -25,16 +26,18 @@ export function filling(s,a){
 export function refillView(fill,eye,yaw,pitch,ground){
  const {a,spot,lip}=fill,t=a.time;
  const crouch=smooth(.015,.495,t)*smooth(a.duration,1.21,t);
- const h=max(.408,ground+.49);
+ const water=spot?.y??0;
+ const h=max(water+.408,ground+.49);
  const offset=spot?angle(spot.yaw-yaw):Math.PI;
  const direct=spot&&abs(offset)<.84;
- const down=direct?-atan2(h,spot.reach):-.657;
+ const down=direct?-atan2(h-water,spot.reach):-.657;
  eye.position.y=mix(eye.position.y,h,crouch);
  pitch=mix(pitch,down+.137,crouch*.96);
  const forward=direct?spot.reach*cos(offset):0;
- const range=forward*cos(pitch)-eye.position.y*sin(pitch);
+ const depth=eye.position.y-water;
+ const range=forward*cos(pitch)-depth*sin(pitch);
  const x=direct?spot.reach*sin(offset):0;
- const y=-forward*sin(pitch)-eye.position.y*cos(pitch);
+ const y=-forward*sin(pitch)-depth*cos(pitch);
  const near=direct&&range>.15&&abs(x/range)<.56;
  fill.surface=!!near;fill.pitch=pitch;
  const k=.526/max(.01,range);
@@ -134,4 +137,34 @@ export function flask(parent,left,right){
    }
  }
  return {draw}
+}
+
+// A brief dip into the hill spring. Use the same projected point as
+// the ripple until the palms close. During the lift the player is free
+// to walk slowly away from the original spot and finish the three seconds.
+export function cupAtSpring(s,eye,yaw,pitch){
+ const a=s.meal,spot=a.spot,t=a.time;
+ const dx=spot.x-s.x,dz=spot.z-s.z;
+ const forward=dx*sin(yaw)-dz*cos(yaw),x=dx*cos(yaw)+dz*sin(yaw);
+ const direct=smooth(.12,.48,forward)*smooth(.63,.32,abs(x)/max(.4,forward));
+ const stoop=smooth(.0,.279,t)*smooth(.917,.336,t)*direct;
+ const reach=smooth(.0,.215,t)*smooth(.554,.319,t);
+ const depth=eye.position.y-spot.y;
+ // Lower a little farther when looking directly at the pool. Never
+ // change the stored yaw or pitch, even if the player turns away.
+ eye.position.y-=stoop*max(0,depth-.798);
+ const high=eye.position.y-spot.y;
+ pitch=mix(pitch,-atan2(high,forward)+.12,stoop*.724);
+ const range=forward*cos(pitch)-high*sin(pitch),y=-forward*sin(pitch)-high*cos(pitch);
+ // Project the palm surface, not the wrist. Match the two cameras'
+ // fields of view before applying their different hand and world depths.
+ const fov=57+2.4*s.run-1.95*s.tracking;
+ const depthAtTop=.512+.014*sin(pitch);
+ const k=depthAtTop*Math.tan(28*Math.PI/180)/(max(.12,range)*Math.tan(fov*Math.PI/360));
+ const weight=reach*direct;
+ const touch=s.cup??={};
+ touch.x=x*k;
+ touch.y=clamp(y*k,-.322,.033)-.014*cos(pitch);
+ touch.pitch=pitch;touch.weight=weight;
+ return pitch
 }

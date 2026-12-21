@@ -214,6 +214,7 @@ async function main(){
       await trial.page.close()
     }
     await require('./refill-check.cjs')(await open({hasTouch:true}));
+    await require('./spring-water-check.cjs')(await open({hasTouch:true,viewport:{width:960,height:540}}));
     assert.deepEqual(errors,[]);return
   }
   if(optics){

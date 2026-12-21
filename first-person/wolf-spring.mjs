@@ -1,6 +1,6 @@
 import {V,vox} from '../art/hunter/voxel.mjs';
 import {sin,cos,abs,angle,clamp,hypot,max,min,smooth,mix,damp,height} from './land.mjs';
-import {shale,springSite} from './spring-site.mjs';
+import {shale,springSite,springReach} from './spring-site.mjs';
 
 const atWater=new WeakMap();
 export const lapping=a=>atWater.get(a)?.drinking;
@@ -23,8 +23,13 @@ export function springPhoto(a,v,bounds){
 // the two clues and the 2 s watch still run through the original reserve.
 export function wolfSpring(c,v){
  const q=Contracts.jobs[33],u=v.uniforms;
- let site,home,dispose,visit,next=0,who;
+ let site,home,dispose,visit,next=0,who,owner;
+ function atLip(){
+   if(!dispose||!site||c.tutorial)return;
+   return springReach(site,c.hero)
+ }
  function update(){
+   if(owner!==c.hero&&c.hero){owner=c.hero;Supplies.bindSpring(owner,atLip)}
    const book=c.frontier;
    const row=book&&(Requests.ongoing(c,q)||book.log.find(r=>r.id===q.id));
    const centre=row?.home;

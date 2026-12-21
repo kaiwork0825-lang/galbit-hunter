@@ -2,7 +2,8 @@ import {thread,side} from './casebook.mjs';
 import {plantTitle} from './herb-shape.mjs';
 import {sampling} from './sampling.mjs';
 import {villageTalk} from './village-talk.mjs';
-import {filling,refillView} from './refill.mjs';
+import {backStone} from './spring-site.mjs';
+import {filling,refillView,cupAtSpring} from './refill.mjs';
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floor,floorY,bootAt,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
 import {drift} from './camp-view.mjs';
@@ -42,7 +43,11 @@ export function hunt(view,core){
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
   s.y=floorY(s.x,s.z);loadout();camera(0)
  }
- c.collider=(x,z)=>blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8);
+ c.collider=(x,z)=>{
+   if(blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8))return true;
+   const p=c.springAt?.();
+   return !!p&&backStone(p,x,z)&&!backStone(p,c.hero.x/8,c.hero.y/8)
+ };
  c.pickFireSite=()=>cookingSite(s,view.coverNear(s.x,s.z));
  function look(x,y){
   if(c.work||c.journey.busy)return;
@@ -210,6 +215,7 @@ export function hunt(view,core){
    const lift=smooth(.14,pourStart,t)*smooth(duration,pourEnd,t);
    const tilt=smooth(pourStart,pourEnd,t);
    pitchView+=lift*(aMeal.type==='sip'?.071+.056*tilt:-.028+.034*tilt)-.082*scoop;
+   if(aMeal.spot&&aMeal.type==='drink')pitchView=cupAtSpring(s,eye,yawView,pitchView);
   }
   const dialogue=compose(talk,w,eye,yawView,pitchView);
   yawView=dialogue.yaw;pitchView=dialogue.pitch;

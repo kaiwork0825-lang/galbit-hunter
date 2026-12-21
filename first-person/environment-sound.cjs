@@ -27,6 +27,7 @@ function fieldSound(layer){
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
  const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound(),wood=hearthSound(fire);
+ const canteen=canteenSound();
  const stems=foliageSound(),ford=fordSound(),spring=springSound(null,layer,right);
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
  let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,lastSong=-1;
@@ -562,7 +563,7 @@ function fieldSound(layer){
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
- return {stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {canteen,stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -575,7 +576,7 @@ module.exports=function environmentSound(s,patch,edit){
       bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
    return "'"+bytes.subarray(begin+8).toString('base64')+"'"
  }
- const sounds=[require('./field-recordings.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),
+ const sounds=[require('./field-recordings.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),
     require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
     require('./boot-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  let field=fieldSound.toString().replaceAll('\r\n','\n');
@@ -584,6 +585,7 @@ module.exports=function environmentSound(s,patch,edit){
  field=patch(field,'stems=foliageSound()','stems=foliageSound('+recording('foliage',24000,12*14400)+')');
  field=patch(field,'ford=fordSound()','ford=fordSound('+recording('ford',20000,9*12000)+')');
  field=patch(field,'springSound(null,','springSound('+recording('spring',20000,302400)+',');
+ field=patch(field,'canteen=canteenSound()','canteen=canteenSound('+recording('drinking',20000,318000)+')');
  sounds.push(field);
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.

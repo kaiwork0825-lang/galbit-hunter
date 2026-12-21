@@ -167,7 +167,7 @@ export function overlay(p,v,game,ui){
   if(c.tracking||c.reading)tracking(p,a,b,s.near?375:mobile?392:469);
   else message(b,390)
  }else if(c.meals.action)message('준비 중…',390);
- else if(c.meals.source&&!mobile)message('F   물 마시기     ·     T   수통 채우기',390);
+ else if(c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
    const label=fieldPrint&&context?'근처 '+context+' 조사':s.near;
    const w=label.length*14+66;

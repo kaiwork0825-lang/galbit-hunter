@@ -269,13 +269,18 @@ export function breeze(view,game){
    }
    if(s.fill?.spot){
      const f=s.fill,{x,z}=f.spot;
-     if(!f.dip&&f.a.time>.438){f.dip=true;touchWater(x,z,t);splash(x,z,.276)}
-     if(!f.rise&&f.a.time>1.312){f.rise=true;touchWater(x,z,t);splash(x,z,.201)}
+     const wet=k=>{
+       if(f.a.spot)view.uniforms.springRing.value.set(x,z,t);
+       else{touchWater(x,z,t);splash(x,z,k)}
+     };
+     if(!f.dip&&f.a.time>.438){f.dip=true;wet(.276)}
+     if(!f.rise&&f.a.time>1.312){f.rise=true;wet(.201)}
    }
    // When drinking from the bank, find the closest actual water in the
    // forward half-circle. A scoop should leave a ring even at rest.
-   if(s.meal?.type==='drink'&&hand!==s.meal&&s.meal.time>=.12){
+   if(s.meal?.type==='drink'&&hand!==s.meal&&s.meal.time>=(s.meal.spot?.202:.12)){
      hand=s.meal;
+     if(hand.spot){view.uniforms.springRing.value.set(hand.spot.x,hand.spot.z,t);return}
      for(const a of [0,.49,-.49,.97,-.97,1.55,-1.55,2.3,-2.3,PI]){
        for(let r=.78;r<2.8;r+=.24){
          const x=s.x+sin(s.yaw+a)*r,z=s.z-cos(s.yaw+a)*r;
