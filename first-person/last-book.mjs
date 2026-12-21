@@ -1,3 +1,4 @@
+import {winterInk,bindingShade,lastReed} from './binding.mjs';
 import {pageMark} from './river-ink.mjs';
 import {T,group} from '../art/hunter/voxel.mjs';
 import {fieldBrush} from './field-hands.mjs';
@@ -28,6 +29,7 @@ export function pages(q={}){
  line(paper,'반달귀',566,38,24);
  line(paper,'오른쪽 앞발  ·  바깥 발가락이 없다',191,311,18,'#77462a');
  pageMark(paper,q);
+ winterInk(paper,q);bindingShade(paper,q);
  const texture=new T.CanvasTexture(sheet.canvas);
  texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;
  texture.magFilter=texture.minFilter=T.LinearFilter;
@@ -99,7 +101,7 @@ export function lastBook(view,root,q){
  spread.name='도윤의 그림 옆에';spread.position.z=.006;node.add(spread);
  const grasp=glove(ctx,node,-1);
  grasp(-.312,-.114,.011,1,-.179,.873);
- const sketch=pencil(ctx,node);
+ const sketch=pencil(ctx,node),reed=lastReed(ctx,node,q);
  view.skipReflection.push(node);
  return {node,frame(eye,t){
    const lift=smooth(1.98,3.64,t),sink=smooth(13.12,14,t);
@@ -111,7 +113,7 @@ export function lastBook(view,root,q){
    node.position.applyQuaternion(eye.quaternion).add(eye.position);
    node.quaternion.copy(eye.quaternion);node.rotateX(-.41+.355*close-.36*sink);
    node.rotateY(.148*(1-close)+.012*sin(t*.937));node.rotateZ(.068*(1-close)+.005*breath+.05*sink);
-   redraw(t);sketch(t)
+   redraw(t);sketch(t);reed?.(t)
  },release(){
    const i=view.skipReflection.indexOf(node);
    if(i>=0)view.skipReflection.splice(i,1);
