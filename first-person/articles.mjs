@@ -1,3 +1,4 @@
+import {keepsake} from './river-fold.mjs';
 import {T,group,V} from '../art/hunter/voxel.mjs';
 import {sin,cos,PI,mix,smooth,rng} from './land.mjs';
 import {fieldBrush} from './field-hands.mjs';
@@ -157,8 +158,10 @@ function create(ctx,c,key){
     return {node,w:.187,h:.274}
   }
   case '겹쳐진 발자국':return mount(ctx,key,heel(),.291,.31);
+  case '여울강 쪽지':return keepsake(ctx,q,false);
+  case '다시 펼친 여울강 쪽지':return keepsake(ctx,q,true);
   case '마지막 장':{
-    const {texture,redraw}=pages();redraw(13);
+    const {texture,redraw}=pages(q);redraw(13);
     return mount(ctx,key,texture,.645,.29,true)
   }
   default:if(Storyline.keepsakes.includes(key))return shelter(ctx,key)
@@ -204,12 +207,12 @@ export function articleRenderer(view,c){
    }));
    turn.clear();cache.clear();previous=null
  }
- function paint(key,t,rise,close,tilt){
+ function paint(key,t,rise,close,tilt,still=false){
    if(c.tale.q!==source){release();source=c.tale.q}
    const o=cache.get(key)||assemble(key);
    if(previous&&previous!==o)previous.stage.visible=false;
    previous=o;o.stage.visible=true;
-   o.update?.(t);
+   o.update?.(t,still);
    const scale=Math.min(mix(.739,1.139,close)/o.w,mix(.477,.604,close)/o.h);
    o.stage.scale.setScalar(scale);
    const drop=1-rise,breath=sin(t*1.769),night=view.uniforms.night.value;

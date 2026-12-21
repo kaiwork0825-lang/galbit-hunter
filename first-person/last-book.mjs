@@ -1,3 +1,4 @@
+import {pageMark} from './river-ink.mjs';
 import {T,group} from '../art/hunter/voxel.mjs';
 import {fieldBrush} from './field-hands.mjs';
 import {glove} from './wool-glove.mjs';
@@ -13,7 +14,7 @@ function stroke(k){
  const a=7*PI*k;
  return [51-43*cos(a)+1.67*sin(8*a),10+66*k+2.1*sin(2*a)+1.313*sin(7*a)]
 }
-export function pages(){
+export function pages(q={}){
  const source=leaf(480,270),image=leaf(102,84),paper=leaf(756,340);
  const sheet=leaf(756,340),mask=leaf(102,84);
  Afterword.notebook(source,5.1);
@@ -26,6 +27,7 @@ export function pages(){
  line(paper,'도윤의 그림',184,38,24);
  line(paper,'반달귀',566,38,24);
  line(paper,'오른쪽 앞발  ·  바깥 발가락이 없다',191,311,18,'#77462a');
+ pageMark(paper,q);
  const texture=new T.CanvasTexture(sheet.canvas);
  texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;
  texture.magFilter=texture.minFilter=T.LinearFilter;
@@ -78,7 +80,7 @@ function pencil(ctx,book){
    child.rotation.set(.04*sin(t*4),-.088*sin(k*7*PI),.1*sin(t*1.81)+.254*h)
  }
 }
-export function lastBook(view,root){
+export function lastBook(view,root,q){
  const ctx=fieldBrush(view.material);
  const {box,node,finish}=ctx.brush(root,'마지막 수첩');
  box(0,-.156,-.026,.669,.309,.022,0x583023);
@@ -92,7 +94,7 @@ export function lastBook(view,root){
  box(.249,-.173,-.013,.019,.041,.003,0x9f321e);
  box(.255,-.173,-.011,.004,.041,.002,0xdb5c2d);
  finish();
- const {texture,redraw}=pages();
+ const {texture,redraw}=pages(q);
  const spread=new T.Mesh(new T.PlaneGeometry(.627,.282),new T.MeshBasicMaterial({map:texture}));
  spread.name='도윤의 그림 옆에';spread.position.z=.006;node.add(spread);
  const grasp=glove(ctx,node,-1);

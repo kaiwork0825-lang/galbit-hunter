@@ -1,3 +1,4 @@
+import {raced} from './river-ink.mjs';
 import {magnifier,drawGlass,shelfKey} from './lake-glass.mjs';
 import {study} from './watercolours.mjs';
 import {articleRenderer} from './articles.mjs';
@@ -35,7 +36,16 @@ function cue(name){
 
 export function collection(view,c){
  const log=notes(),items=()=>c.tale.q.relics.filter(k=>log.has(k));
- let glass;
+ let glass,slip;
+ const river=()=>raced(c.tale.q)&&(selected==='검은 띠가 있는 털'||selected==='마지막 장');
+ function unfold(){
+   if(slip){
+     if(slip.closing==null){slip.closing=age;slip.fold=Math.min(age-slip.time,1.263);MarshAudio.play('page')}
+     return
+   }
+   if(pending||!river())return;
+   slip={time:age,played:0,closing:null,last:selected==='마지막 장'};MarshAudio.play('mapFold',-.13)
+ }
  const pairing=()=>selected==='호숫가의 탁본 두 장';
  function inspect(){if(!pending&&pairing())glass=magnifier(age,c.tale.q.lake)}
  function putDown(){glass=null}
@@ -44,7 +54,7 @@ export function collection(view,c){
  const active=()=>open&&c.book.opened&&c.book.tab===4&&c.book.page===1;
  function hide(){
    if(!open)return;
-   glass=null;open=false;pending='';rotate=turn=0;close=0;enlarged=false;
+   slip=glass=null;open=false;pending='';rotate=turn=0;close=0;enlarged=false;
    if(selected==='찌그러진 양철잔')MarshAudio.play('tinSet');
    else MarshAudio.play('page');
    c.pointer.inside=false
@@ -53,7 +63,7 @@ export function collection(view,c){
    const list=items();
    if(!list.length)return;
    if(!list.includes(k))k=list.includes(last)?last:list.at(-1);
-   glass=null;selected=requested=last=k;open=true;age=rise=shift=rotate=turn=close=0;
+   slip=glass=null;selected=requested=last=k;open=true;age=rise=shift=rotate=turn=close=0;
    pending='';enlarged=false;cue(k)
  }
  function change(direction){
@@ -72,6 +82,12 @@ export function collection(view,c){
      if(c.book.opened&&!c.book.contact&&c.book.tab===4&&c.book.page===1&&code==='KeyF'&&items().length){show();return true}
      return false
    }
+   if(slip){
+     if(['KeyQ','Escape','KeyE','Enter','Space','KeyF','Backspace'].includes(code))unfold();
+     else if(['KeyL','KeyN'].includes(code))hide();
+     return true
+   }
+   if(code==='KeyQ'&&river()){unfold();return true}
    if(glass){shelfKey(glass,code,age,putDown);return true}
    if(code==='KeyQ'&&pairing()){inspect();return true}
    if(['Escape','KeyN','KeyL','KeyF','Backspace'].includes(code)){
@@ -87,6 +103,18 @@ export function collection(view,c){
    if(!active()){open=false;return}
    if(!items().includes(selected)){hide();return}
    age+=dt;
+   if(slip){
+     if(slip.closing!=null){
+       if((age-slip.closing)*2.52>=slip.fold)slip=null
+     }else{
+       const t=age-slip.time-1.18,q=c.tale.q;
+       while(slip.played<2&&t>=.426+slip.played*.563){
+         const side=(q.leafRace==='willow'?1:-1)*(slip.played?-1:1);
+         if(dt<.45)MarshAudio.grove('float',c.hero.x/8+.95*side,c.hero.y/8-.7,.42);
+         slip.played++
+       }
+     }
+   }
    if(pending){
      shift+=dt;
      if(shift>.183||rise<.02){
@@ -100,7 +128,10 @@ export function collection(view,c){
  function paint(){
    if(!active())return;
    renderer??=articleRenderer(view,c);
-   renderer.paint(selected,age,rise,close,rotate)
+   if(slip){
+     const t=slip.closing==null?age-slip.time:slip.fold-(age-slip.closing)*2.52;
+     renderer.paint(slip.last?'다시 펼친 여울강 쪽지':'여울강 쪽지',t,smooth(.012,.453,t),1,0,slip.closing!=null)
+   }else renderer.paint(selected,age,rise,close,rotate)
  }
  function shelf(b,{text,hit,cut,button,ink,dull,green}){
    const list=items();
@@ -137,6 +168,11 @@ export function collection(view,c){
      drawGlass(g,c,glass,age,(x,y,w,h,id)=>hit(x,y,w,h,()=>shelfKey(glass,id,age,putDown)),study,true);
      return true
    }
+   if(slip){
+     button(788,17,147,(touch?'':'Esc   ')+'쪽지 접기',unfold);
+     return true
+   }
+   if(river())button(517,26,243,(touch?'':'Q   ')+(selected==='마지막 장'?'여울강 쪽지 다시 보기':'여울강 쪽지 펼치기'),unfold);
    if(pairing())button(538,26,222,(touch?'':'Q   ')+'돋보기로 대조',inspect);
    button(779,26,155,(touch?'':'Esc  ')+(enlarged?'작게 보기':'수첩으로'),()=>enlarged?zoom():hide());
    if(!enlarged){

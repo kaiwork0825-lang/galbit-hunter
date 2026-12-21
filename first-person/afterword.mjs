@@ -76,7 +76,7 @@ export function homecoming(view,c,game){
  }
  function kneel(t){
    const m=session;
-   book??=lastBook(view,root);
+   book??=lastBook(view,root,c.tale.q);
    const step=smooth(.012,1.419,t),sit=smooth(1.33,2.658,t),read=smooth(3.08,5.09,t);
    if(path){
      const {start,rest,p,body,head}=path;

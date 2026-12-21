@@ -78,6 +78,37 @@ module.exports=async function collection({page,ev,key,step}){
  await press('Escape');
  assert.deepEqual(await state(),[null,false,true,'panel']);
  assert.deepEqual(await inventory(),before,'inspection must not run the simulation or grant rewards');
+ // The folded slip belongs to an optional visit. An older save should
+ // still open the old last page, and must never invent a first leaf.
+ await tap(542,303,.51);await press('q',1.71);
+ assert.deepEqual((await seen())[0],['수집품 · 마지막 장']);
+ await press('Escape');
+ await ev(()=>{
+   review.c.tale.q.leafRace='willow';
+   const labels=review.slipLabels=[],f=CanvasRenderingContext2D.prototype.fillText;
+   CanvasRenderingContext2D.prototype.fillText=function(str,...a){
+     if(this.canvas.width===420&&this.canvas.height===422)labels.push(str);
+     return f.call(this,str,...a)
+   }
+ });
+ await tap(733,145,.62);await press('e',.55);await press('q',1.49);
+ assert.deepEqual((await seen())[0],['수집품 · 여울강 쪽지']);
+ assert((await seen())[1].includes('버들잎 세 장'));
+ assert(await ev(()=>review.slipLabels.includes('오늘은 네 버들잎부터.')));
+ const ink=()=>ev(()=>review.v.articleScene.getObjectByName('버들잎 세 장').material.map.version);
+ const first=await ink();await step(1.13);assert((await ink())>first,'picture should move');
+ await press('Escape',.61);
+ assert.deepEqual(await state(),[all[1],true,true,'panel']);
+ assert.deepEqual((await seen())[0],['수집품 · '+all[1]]);
+ await press('Escape');await press('Escape');
+ await ev(()=>{review.c.tale.q.leafRace='maple'});
+ await tap(542,303,.59);await tap(622,47,1.5);
+ assert.deepEqual((await seen())[0],['수집품 · 다시 펼친 여울강 쪽지']);
+ assert(await ev(()=>review.slipLabels.includes('내 잎을 먼저 놓고도')));
+ assert.equal((await seen())[4],0);
+ await tap(854,37,.63);await press('Escape');
+ assert.deepEqual(await state(),[null,false,true,'panel']);
+ assert.deepEqual(await inventory(),before);
  const audio=await ev(()=>review.cues);
  for(const cue of ['lodgeKey','tinLift','tinSet','oilWipe','mapFold'])assert(audio.includes(cue),cue);
  await press('4');
