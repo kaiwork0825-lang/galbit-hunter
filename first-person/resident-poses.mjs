@@ -1,3 +1,4 @@
+import {herbalist} from './herbalist.mjs';
 import {guideSteps} from './guide-steps.mjs';
 import {footing,plantStaff} from './resident-turn.mjs';
 import {fenKeeper} from './fen-keeper.mjs';
@@ -75,7 +76,8 @@ export function villager(a,c,material){
    a.zone===4&&a.person===1?lakeResearcher(a,waist,head,c):
    a.zone===5&&a.person===2?snowHost(a,waist,head,c,material):
    a.zone===6&&a.person===0?mapleGuide(a,waist,head,c,material):
-   a.zone===7&&a.person===1?fenKeeper(a,waist,head,c):null;
+   a.zone===7&&a.person===1?fenKeeper(a,waist,head,c):
+   a.zone===7&&a.person===2?herbalist(a,waist,head,c):null;
  let speech=null;
  function animate(now,dt,yaw,d,talking,line,wind){
    if(!talking)speech=null;

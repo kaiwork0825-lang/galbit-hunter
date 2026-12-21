@@ -72,6 +72,23 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 #panels canvas{pointer-events:auto}
 #mapnote{position:absolute;left:70.85%;top:35.9%;width:22.9%;height:21%;padding:1%;resize:none;border:3px solid #a1794a;background:#f4dfa8;color:#432d1a;font:1.56cqw/1.4 Galmuri11;user-select:text;-webkit-user-select:text;touch-action:auto}
 #notice{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#ford-name{position:fixed;margin:0;top:var(--fy,50%);left:50%;transform:translate(-50%,-50%);width:min(391px,85vw);max-height:var(--fh,90dvh);background:#f7e8c4;color:#3d281e;border:3px solid #71442b;box-shadow:inset 0 0 0 2px #d9b074,0 7px #1b121378;padding:19px 24px;box-sizing:border-box;font:17px Galmuri,monospace;touch-action:auto}
+#ford-name::backdrop{background:#160f12a3}
+#ford-name label{display:block;font:19px Galmuri,monospace;color:#562b1b;padding-bottom:7px}
+#ford-name p{font-size:13px;color:#75543d;margin:3px 0 12px;line-height:1.6}
+#ford-name input{font:21px Galmuri,monospace;color:#293d39;background:#fff5d9;border:0;border-bottom:2px solid #945936;box-sizing:border-box;width:100%;padding:8px;touch-action:auto;user-select:text;-webkit-user-select:text}
+#ford-name input:focus{outline:2px solid #ab783a;outline-offset:2px}
+#ford-name output{display:block;text-align:right;font-size:14px;color:#6c4732;margin:6px 0}
+#ford-name footer{display:flex;gap:10px}
+#ford-name button{min-height:41px;font:16px Galmuri,monospace;color:#faeccd;background:#5d4030;border:0;border-bottom:3px solid #352521;cursor:pointer;flex:1}
+#ford-name button[data-sign]{background:#355948;border-color:#1c3a31;flex:1.4}
+#ford-name button:disabled{opacity:.5;cursor:default}
+#ford-name button:focus-visible{outline:2px solid #ad5d33;outline-offset:2px}
+#ford-name.small{padding:9px 14px}
+#ford-name.small input{padding:4px;font-size:18px}
+#ford-name.small p{font-size:12px;margin:0 0 4px}
+#ford-name.small label{font-size:16px;padding:0}
+#ford-name.small button{min-height:34px}
 </style>
 <!-- LICENSE -->
 </head>
@@ -82,6 +99,13 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 <canvas id="hud" width="1920" height="1080"></canvas>
 <div id="panels" hidden><!-- PANELS --></div>
 <div id="boot"><b>갈빛 사냥꾼</b><i></i><span id="loading">숲과 물가를 불러오는 중…</span></div>
+<dialog id="ford-name" aria-labelledby="ford-label">
+<label id="ford-label" for="ford-ink">도윤이가 나를 부르던 이름</label>
+<p>별명으로도 좋아요. 이 기기의 1인칭 저장에만 남습니다.</p>
+<input id="ford-ink" type="text" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="ford-count">
+<output id="ford-count" for="ford-ink">0 / 8</output>
+<footer><button type="button" data-leave>접어 두기</button><button type="button" data-sign>이름 건네기</button></footer>
+</dialog>
 </main>
 <div id="tilt">가로로 돌리면 숲이 더 넓게 보여요.</div>
 <!-- ASSETS -->

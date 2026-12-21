@@ -356,6 +356,8 @@ module.exports=(source,read)=>{
     s=patch(s,"    text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);", "    if(s.witness?.archive(g,b,d,i))return;\n    text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);");
     s=patch(s,"t.guided?'길잡이 끄기':'길잡이 켜기'","t.guided?'의뢰로 전환':'메인으로 복귀'");
     s=patch(s,'      for(let j=0;j<q.relics.length;j++){','      if(!s.collection?.shelf(b,d))for(let j=0;j<q.relics.length;j++){');
+    s=patch(s,"text('남겨 둔 기록',518,309,18,green);",
+      "text('남겨 둔 기록',518,309,18,green);s.witness?.returnNote(i,d);");
     s=patch(s,'vignette(g,i,518,134,b.time);',`if(!s.fenAtlas?.book(g,i,d)){
       if(!s.studyStrip?.(g,q,i,518,134))vignette(g,i,518,134,b.time);`);
     s=patch(s,'lines(ch.lead,518,231,342,16,21,dull);','lines(now?s.recap?.(step.id,q)||ch.lead:ch.lead,518,231,342,16,21,dull);}');
