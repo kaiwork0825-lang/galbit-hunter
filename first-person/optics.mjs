@@ -1,6 +1,7 @@
 import {swanActivity} from './lake-sails.mjs';
 import {lapping} from './wolf-spring.mjs';
 import {denVisitor} from './den-return.mjs';
+import {leavingPack} from './pack-flight.mjs';
 import {wolfVoice} from './wolf-calls.mjs';
 import {localTime} from './field-hud.mjs';
 import {round,min,clamp,abs,angle} from './land.mjs';
@@ -20,6 +21,7 @@ function behavior(a){
  if(howl)return howl==='wolfWarn'?'경계음을 내는 중':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
  if(a.warning>0||a.state==='alert')return '경계 중';
  if(a.kind==='swan'){const pose=swanActivity(a);if(pose)return pose}
+ if(a.id===8712){const move=leavingPack(a);if(move)return move}
  if(a.id===8713){const visit=denVisitor(a);if(visit)return visit}
  if(lapping(a))return '샘물을 마시는 중';
  if(a.activity==='drink'&&a.state==='graze')return '물을 마시는 중';

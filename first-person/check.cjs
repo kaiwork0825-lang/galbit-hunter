@@ -102,6 +102,9 @@ async function main(){
   }
   if(denReturn){
     await require('./den-return-check.cjs')({page,ev,key,step});
+    const timber=await open();
+    await require('./pack-check.cjs')(timber);
+    await timber.page.close();
     assert.deepEqual(errors,[]);return
   }
   if(bank){

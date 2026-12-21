@@ -306,6 +306,9 @@ module.exports=(source,read)=>{
         '돌아온 늑대가 쓰러진 놈의 귀에 코를 댔다. 나도 그날 네 이름을 부르고 한참 기다렸어, 도윤아.',
         '내 키보다 높은 곳에 세 줄. 칼집에 간격을 새겼다. 이 숲에서 오래 일한 한솔에게 보여 주자.'
       ]};
+      if(n.id==='pack'&&q.sawFleeingWolf)return {...n,lines:[
+        '늑대가 돌아본 쪽에 둥근 발자국이 있다. 오른발에 발가락 셋. 놈은 서쪽 굴로 갔다.'
+      ]};
       if(n.id==='mill'&&q.sawFlight)return {...n,lines:[
         '강까지 새들이 밀려갔다고요? 어젯밤엔 늑대들이 그랬어요. 마을 안까지 뛰어들더니 죄다 숲 쪽을 돌아봤어요.',
         '이렇게 뻣뻣한 털은 늑대 것이 아니에요. 북서쪽 굴로 가 보실래요? 늑대들이 달아난 길을 거슬러 가면 돼요.'
@@ -513,6 +516,7 @@ module.exports=(source,read)=>{
       if(live&&a.kind==='reindeer'&&s.followHerd?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10070&&s.followFord?.(a,dt,walk,halt,good))return;
       if(live&&a.id===10063&&s.followHoney?.(a,dt,headFor,halt,good))return;
+      if(live&&a.id===8712&&s.followFlight?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===8713&&s.followDen?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10033&&s.followSpring?.(a,dt,headFor,halt,good))return;`);
     s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',

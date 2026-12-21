@@ -6,6 +6,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
  const sounds={
    rimeBreath:[19,.81,.126,1.23],fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
+   pineBreak:[59,.69,.094,1.04],pineHuff:[38,.89,.063,1.13],
    wolfSniff:[29,1.36,.044,.81],wolfWhine:[42,3,.084,1.413],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    tailContact:[18,1.25,.031,.638],
@@ -149,6 +150,13 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
         grain(t+.003,.102,hz*1.015,73,g*.69,.009);
         grain(t+.027,.072,hz*.851,202,g*.44,.011)
      }
+   }else if(name==='pineHuff'){
+     // Brief, breathy exhale and the quieter intake that follows.
+     for(const [t,u,f,k] of [[.018,.422,542,.89],[.046,.332,1189,.67],[.067,.282,2042,.4],
+       [.447,.312,1797,.33],[.438,.403,1061,.28],[.466,.432,2211,.18]]){
+       grain(t,u,f+variant*38,f*.61,k,t>.4?.123:.037)
+     }
+     for(let j=0;j<9;j++)grain(.031+j*.016,.072,343-j*10,146,.14*(1-j/11),.006)
    }else if(name==='wolfSniff'){
      // Air through the nostrils, not the paw striking the ground.
      for(const [at,len,k] of [[.008,.262,.83],[.136+.019*variant,.227,.59],[.336,.458,.22]]){
@@ -669,8 +677,13 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        const len=floor(delay*rate);
        for(let i=a.length-1;i>len;i--)a[i]+=a[i-len]*k
      }
-   }else if(name==='bough'||name==='settle'){
-     const high=name==='bough',p=.92+variant*.08;
+   }else if(name==='bough'||name==='settle'||name==='pineBreak'){
+     const high=name!=='settle',p=(name==='pineBreak'?.71:.92)+variant*.08;
+     if(name==='pineBreak'){
+       grain(.07,.194,906,321,.94,.017);
+       grain(.132,.267,599,286,.46,.033);
+       grain(.192,.733,2231,1293,.36,.107)
+     }
      if(high){
        grain(0,.17,382*p,64,.56,.014);
        grain(.036,.13,1140*p,532,.88,.002);
