@@ -39,11 +39,11 @@ export function offerSupper(m,touch,btn,x,y,w){
  btn(x,y,w,38,(touch?'':'F   ')+(m.bite?'그 저녁 다시 떠올리기':'둘이 나눠 먹던 저녁'),recall)
 }
 const mint='#c9e2b4',paper='#ffeccc',gold='#ffcb70',night='#1c1613e8';
-export function supperPage(c,m,{cut,rect,label}){
+export function supperPage(c,m,{cut,rect,label,button}){
  const a=m.supper;if(!a)return false;
  const t=elapsed(m),r=decided(m),half=a.result==='half';
  const btn=(x,y,w,key,line,id,light=false)=>{
-   const hot=m.hot===id;
+   const hot=button?button(x,y,w,43,id):m.hot===id;
    cut(x,y+3,w,43,'#130f0fd1',4);
    cut(x,y,w,43,light?hot?'#ffdf89':gold:hot?'#835637':night,4);
    rect(x+5,y,w-10,1,light?'#ffeab7':'#cd9454');
@@ -51,7 +51,11 @@ export function supperPage(c,m,{cut,rect,label}){
    m.buttons.push({x,y,w,h:43,i:id})
  };
  cut(25,23,205,35,night,4);
- label('황금 습지  ·  그해 저녁',127,41,15,gold,'center',191,'journal');
+ label(m.fromBook?'수첩  ·  그해 저녁':'황금 습지  ·  그해 저녁',127,41,15,gold,'center',191,'journal');
+ if(m.recorded){
+   cut(25,62,205,32,night,3);
+   label('다시 보기  ·  기록 유지',127,79,14,mint,'center',188)
+ }
  btn(788,19,150,'Esc','기억 접기',cancel);
  const rowed=c.tale.q.ferryHelp==='oar';
  const [speaker,line]=!a.result?
@@ -70,7 +74,11 @@ export function supperPage(c,m,{cut,rect,label}){
  if(!a.chosen&&t>=chooseAt){
     btn(22,459,214,'E','반을 떼어 주기',divide,true);
     btn(248,459,224,'R','못 본 척 받기',accept)
- }else if(a.chosen&&r>=finish)btn(22,459,249,'E','양철잔 내려놓기',returning,true);
+ }else if(a.chosen&&r>=finish){
+   const finishLabel=!m.fromBook?'양철잔 내려놓기':m.recorded?'간직한 것들로':'내 수첩에 남기기';
+   btn(22,459,249,'E',finishLabel,returning,true);
+   if(m.fromBook&&!m.recorded)btn(283,459,206,'Esc','기록 없이 닫기',-1)
+ }
  const shade=smooth(.568,.03,t);
  if(shade>0)rect(0,0,960,540,'rgba(31,20,17,'+shade+')');
  return true

@@ -1,3 +1,4 @@
+import {supperAlbum,dinnerItem} from './supper-album.mjs';
 import {raced} from './river-ink.mjs';
 import {magnifier,drawGlass,shelfKey} from './lake-glass.mjs';
 import {study} from './watercolours.mjs';
@@ -36,6 +37,7 @@ function cue(name){
 
 export function collection(view,c){
  const log=notes(),items=()=>c.tale.q.relics.filter(k=>log.has(k));
+ const dinner=supperAlbum(c);
  let glass,slip;
  const river=()=>raced(c.tale.q)&&(selected==='검은 띠가 있는 털'||selected==='마지막 장');
  function unfold(){
@@ -54,7 +56,7 @@ export function collection(view,c){
  const active=()=>open&&c.book.opened&&c.book.tab===4&&c.book.page===1;
  function hide(){
    if(!open)return;
-   slip=glass=null;open=false;pending='';rotate=turn=0;close=0;enlarged=false;
+   dinner.clear();slip=glass=null;open=false;pending='';rotate=turn=0;close=0;enlarged=false;
    if(selected==='찌그러진 양철잔')MarshAudio.play('tinSet');
    else MarshAudio.play('page');
    c.pointer.inside=false
@@ -65,6 +67,11 @@ export function collection(view,c){
    if(!list.includes(k))k=list.includes(last)?last:list.at(-1);
    slip=glass=null;selected=requested=last=k;open=true;age=rise=shift=rotate=turn=close=0;
    pending='';enlarged=false;cue(k)
+ }
+ function toTable(){
+   const k=items().find(dinnerItem);
+   if(!k)return;
+   show(k);dinner.start()
  }
  function change(direction){
    const list=items();
@@ -79,9 +86,14 @@ export function collection(view,c){
  }
  function key(code){
    if(!active()){
-     if(c.book.opened&&!c.book.contact&&c.book.tab===4&&c.book.page===1&&code==='KeyF'&&items().length){show();return true}
+     if(c.book.opened&&!c.book.contact&&c.book.tab===4&&c.book.page===1){
+       if(code==='KeyF'&&items().length){show();return true}
+       if(code==='KeyQ'&&items().some(dinnerItem)){toTable();return true}
+     }
      return false
    }
+   if(dinner.page){dinner.press(code);return true}
+   if(code==='KeyQ'&&dinnerItem(selected)&&!pending){dinner.start();return true}
    if(slip){
      if(['KeyQ','Escape','KeyE','Enter','Space','KeyF','Backspace'].includes(code))unfold();
      else if(['KeyL','KeyN'].includes(code))hide();
@@ -100,7 +112,8 @@ export function collection(view,c){
    return true
  }
  function update(dt){
-   if(!active()){open=false;return}
+   if(!active()){open=false;dinner.clear();return}
+   if(dinner.page){dinner.page.time+=dt;return}
    if(!items().includes(selected)){hide();return}
    age+=dt;
    if(slip){
@@ -136,7 +149,10 @@ export function collection(view,c){
  function shelf(b,{text,hit,cut,button,ink,dull,green}){
    const list=items();
    if(!list.length)return false;
-   button(669,51,144,31,(c.pointer.touch?'':'F  ')+'꺼내 보기',()=>show());
+   if(list.some(dinnerItem)){
+     button(639,51,82,31,(c.pointer.touch?'그날 ':'Q  ')+'저녁',toTable);
+     button(729,51,82,31,(c.pointer.touch?'':'F  ')+'꺼내기',()=>show())
+   }else button(669,51,144,31,(c.pointer.touch?'':'F  ')+'꺼내 보기',()=>show());
    for(let i=0;i<list.length;i++){
      const k=list[i],x=516+i%2*175,y=132+Math.floor(i/2)*26;
      const on=hit(x,y,172,26,()=>show(k));
@@ -151,9 +167,12 @@ export function collection(view,c){
 
  function render(g,{word,hit,rect,cut}){
    if(!active())return false;
+   if(dinner.page)return dinner.render({word,hit,rect,cut});
    const list=items(),k=selected,i=list.indexOf(k),note=log.get(k);
    if(!note)return false;
-   const {zone,place,text}=note,touch=c.pointer.touch;
+   const {zone,place}=note,touch=c.pointer.touch;
+   const text=zone===0&&c.tale.q.lastBite?note.text+
+      (c.tale.q.lastBite==='half'?' 그날 저녁, 고기 한 점을 반씩 나눠 먹었다.':' 그날은 내가 큰 걸 받았다. 다음은 네 차례야.'):note.text;
    const write=(v,x,y,size=16,col=paper,align='left',w=275,font)=>{
      word(v,x,y,MenuArt.fit(g,v,w,size,13,font),col,align,0,font)
    };
@@ -173,6 +192,7 @@ export function collection(view,c){
      return true
    }
    if(river())button(517,26,243,(touch?'':'Q   ')+(selected==='마지막 장'?'여울강 쪽지 다시 보기':'여울강 쪽지 펼치기'),unfold);
+   if(dinnerItem(k))button(510,26,250,(touch?'':'Q   ')+(c.tale.q.lastBite?'둘이 먹던 저녁 다시 보기':'둘이 나눠 먹던 저녁'),()=>{if(!pending)dinner.start()});
    if(pairing())button(538,26,222,(touch?'':'Q   ')+'돋보기로 대조',inspect);
    button(779,26,155,(touch?'':'Esc  ')+(enlarged?'작게 보기':'수첩으로'),()=>enlarged?zoom():hide());
    if(!enlarged){
@@ -211,7 +231,7 @@ export function collection(view,c){
    hit(47,82,enlarged?866:520,314,zoom);
    return true
  }
- const api={get active(){return active()},get item(){return active()?selected:null},get comparing(){return active()?glass:null},get zoomed(){return enlarged},
+ const api={get supper(){return active()?dinner.page:null},get active(){return active()},get item(){return active()?selected:null},get comparing(){return active()?glass:null},get zoomed(){return enlarged},
    key,shelf,render,update,paint,hide};
  c.collection=api;return api
 }

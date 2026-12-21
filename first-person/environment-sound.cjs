@@ -197,7 +197,7 @@ function fieldSound(layer){
    return heat
  }
  function nearestFire(s,yaw){
-   const shelter=s.tale?.modal;
+   const shelter=s.collection?.supper||s.tale?.modal;
    if(shelter?.clearing){
      if(fire.pan)ease(fire.pan.pan,-.242,.184);
      return shelter.clearing.heat*.796

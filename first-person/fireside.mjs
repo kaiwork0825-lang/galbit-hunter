@@ -22,7 +22,7 @@ export function fireside(view,c){
    stage=session=root=home=friend=cat=ruin=null
  }
  function prepare(){
-   const t=c.tale,m=t.modal;
+   const t=c.tale,m=c.collection?.supper||t.modal;
    const showing=m?.film==='prologue'||m?.film==='cabin'&&m.memory||!!m?.supper;
    if(session&&(!showing||m!==session))close();
    if(!showing)return false;

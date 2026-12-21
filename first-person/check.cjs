@@ -88,6 +88,8 @@ async function main(){
   const {page,ev,key,step}=await open(ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
   if(supper){
     await require('./supper-check.cjs')({page,ev,key,step});
+    await page.close();
+    await require('./supper-album-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
   }
   if(evening){
