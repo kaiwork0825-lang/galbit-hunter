@@ -12,6 +12,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
    snowHoof:[29,.119,.173,.324],caribou:[24,.118,.116,.19],
    springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.188,.052,.32],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    rubBark:[21,.285,.109,.49],rubBack:[16,.207,.074,.405],tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
+   combTap:[28,.87,.157,1.02],huffHoney:[28,.92,.128,1.09],hiveBuzz:[29,2.8,.101,2.94],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.103,.63],bowWater:[53,.71,.068,1.16],flush:[51,1.07,.139,1.32],
    prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
@@ -567,6 +568,40 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
        a[i]=attack*throat*(.77+.211*pulse)*(rasp*.397+purr*1.77+(close?.83:.256)*hiss)
      }
      grain(.05,len-.06,close?355:244,143,.58,.114)
+   }else if(name==='combTap'){
+     // The paw lands once, then four short scrapes across pine grain.
+     grain(.007,.319,137,37,1.04,.009);
+     grain(.014,.191,426,44,.57,.004);
+     grain(.019,.084,1526,551,.36,.006);
+     for(let i=0;i<4;i++){
+       const t=.214+i*.047+random(-.006,.006),n=.376-i*.039;
+       grain(t,n,329+i*67,52,.302,.026);
+       grain(t+.018,n-.07,1138+i*133,782,.162,.033);
+       grain(t+.023,.076,2730,1444,.081,.027)
+     }
+   }else if(name==='huffHoney'){
+     for(let i=0;i<2;i++){
+       const t=.039+i*.413+random(.0,.034),n=i?.448:.337;
+       const h=variant*21+i*14;
+       grain(t,n,134+h,104,.775,.088);
+       grain(t+.02,n,352-h,155,.47,.066);
+       grain(t+.034,n-.06,953+h,441,.253,.082);
+       grain(t+.062,n-.091,1281+h,911,.184,.095)
+     }
+   }else if(name==='hiveBuzz'){
+     // Several short flights. Wings do not start or settle together.
+     for(let j=0;j<11;j++){
+       const at=floor(rate*random(.013,.627)),length=floor(rate*random(1.005,2.233));
+       let ph=tau*random(0,1),wander=0;
+       const beat=random(178,237),offset=random(0,6);
+       for(let i=0;i<length&&at+i<a.length;i++){
+         const t=i/rate,u=i/length;
+         wander+=.012*(random(-1,1)-wander);
+         ph+=tau*(beat+18*sin(8.57*t+offset)+22*sin(4.38*t)+88*wander)/rate;
+         const gate=(.67+.27*sin(t*28.46+offset))*sin(PI*u)**1.16;
+         a[at+i]+=gate*(sin(ph)+.35*sin(ph*2)+.17*sin(ph*3)+.143*sin(ph*4)+.62*wander)
+       }
+     }
    }else if(name==='bee'){
      // A fly-by, alternating between lift and a hovering wing beat.
      let ph=0,flutter=0;

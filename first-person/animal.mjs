@@ -1,3 +1,5 @@
+import {bearVisit,atHive,honeyFrame} from './bear-visit.mjs';
+import {hiveSite} from './maple-hive.mjs';
 import {ridgeHerd} from './ridge-herd.mjs';
 import {winterTrail} from './snow-line.mjs';
 import {sails,splashFeet,skipHeight,wingsVisible,insideGlass} from './lake-sails.mjs';
@@ -101,7 +103,7 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
- const herd=ridgeHerd(scene,view);
+ const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view);
  const animals={update,sight,center,front(a){
    const d=active.get(key(a));
    if(d?.a!==a)return Infinity;
@@ -118,6 +120,9 @@ export function wildlife(view,scene){
      near=min(near,-box.max.z)
    });
    return near
+ },honeyFrame(a,lens,box){
+   const d=active.get(key(a));
+   if(a===d?.a&&!d.dead)return honeyFrame(apiary,d,view,lens,box)
  },observed(a,bounds){
    const d=active.get(key(a)),rig=d?.a===a&&d.rig;
    if(!rig||d.dead)return {};
@@ -132,6 +137,8 @@ export function wildlife(view,scene){
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
  },onDrive:null,onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onFrost:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ if(__DEBUG__)animals.honey=apiary.info;
+ if(__DEBUG__)animals.hiveSite=hiveSite;
  if(__DEBUG__)animals.lake=lake;
  if(__DEBUG__)animals.insideGlass=insideGlass;
  if(__DEBUG__)animals.herd=herd.info;
@@ -382,6 +389,7 @@ export function wildlife(view,scene){
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.seep?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   if(a.id===10063&&a.kind==='bear')atHive(d,apiary,dt);
    if(d.seep)lapSpring(d,dt,view,animals.onDrop);
    if(d.rub)rubRack(d);
    const fishNear=!dead&&range<28**2;
@@ -459,7 +467,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin(dt);wolves.update();seep.update();lake.update(dt);herd.update(dt);
+   river.begin(dt);wolves.update();seep.update();lake.update(dt);herd.update(dt);apiary.update(dt);
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

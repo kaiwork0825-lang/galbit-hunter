@@ -368,7 +368,11 @@ function fieldSound(layer){
      rumble=reach;falls=unit((336-near)/303);
      pan=.86*side/max(.0001,weight)
    }
-   fade(spray,.83*falls*falls*(3-2*falls),pan);
+   // High spray falls away faster than the low rumble of the gorge.
+   // Keep close sounds local while the hunter listens through the glass.
+   const attentive=s.lens?.glass&&!s.lens.photo&&!s.hero.running?.692:1;
+   const reach=attentive*(.29+.71*falls*falls);
+   fade(spray,.74*reach*falls*falls*(3-2*falls),pan);
    // Sample the hand-painted southern bay as well as the generated lakes.
    const d=Marsh.shore(x,y);
    const dx=Marsh.shore(x-21,y)-Marsh.shore(x+21,y);
@@ -383,8 +387,8 @@ function fieldSound(layer){
    }
    const zone=Districts.index(x,y),delta=zone===1,moon=zone===4,fen=zone===7;
    fade(lake,still*water*(delta?.33+.09*w.wind:fen?.23+.089*w.wind:habitat==='marsh'?.46:moon?.23+.18*w.wind:.51+.26*w.wind),bankPan);
-   fade(current,(1-still)*water*(delta?.36:fen?.31:.84),bankPan);
-   fade(wash,water**1.61*((fen?.36:zone===6?.59:.75)+.19*w.wind)*(1-.54*damp),bankPan);
+   fade(current,attentive*(1-still)*water*(delta?.36:fen?.31:.84),bankPan);
+   fade(wash,attentive*water**1.61*((fen?.36:zone===6?.59:.75)+.19*w.wind)*(1-.54*damp),bankPan);
 
    // Trunks from the terrain generator are stable even when WebGL chunks
    // are unloaded. Weight the nearest canopy more heavily on the windward side.
@@ -403,10 +407,10 @@ function fieldSound(layer){
    const phase=u*.63+v*.21-.94*w.cloud-time*1.33;
    const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
    spring.update(s.springAt?.(),u,v);
-   zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble,falls,pan);
+   zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble*(.771+.229*attentive),falls*attentive,pan);
    fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
    fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
-   fade(gale,(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
+   fade(gale,attentive*(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
    locate(u,v);banks(s,u,v,w)
  }
  const snowSteps=[];

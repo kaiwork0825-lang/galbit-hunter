@@ -442,6 +442,7 @@ module.exports=(source,read)=>{
     s=patch(s,'function advance(a,dt,live){',`function advance(a,dt,live){
       if(a.kind==='swan'&&s.followSails?.(a,dt,live,now,leave,halt,headFor,good))return;
       if(live&&a.kind==='reindeer'&&s.followHerd?.(a,dt,headFor,halt,good))return;
+      if(live&&a.id===10063&&s.followHoney?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10033&&s.followSpring?.(a,dt,headFor,halt,good))return;`);
     s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',
       'const encounter={fx,walk,ripple,burst,halt,clearTrunk:(a,x,y)=>!s.grovePaths||s.grovePaths.clear(a,x,y)};');
@@ -468,7 +469,7 @@ module.exports=(source,read)=>{
       if(now>0&&s.grovePaths)point=s.grovePaths.landing(a,point,good);`);
     s=patch(s,'distance(a,b)/metre','distance(a,b)/8');
     s=patch(s,'return Ecology.terrain(a.kind,x,y);',
-     'return Ecology.terrain(a.kind,x,y)&&!s.denBlocked?.(a,x,y);');
+     'return Ecology.terrain(a.kind,x,y)&&!s.denBlocked?.(a,x,y)&&!s.hiveBlocked?.(a,x,y);');
     // Nearby steps and wings now come from each posed rig. Preserve the
     // distant tracking cues without doubling up on the old blanket bursts.
     s=patch(s,"fx('alert',a.x)","MarshAudio.wild('stir',a.kind,a.x/8,a.y/8)");

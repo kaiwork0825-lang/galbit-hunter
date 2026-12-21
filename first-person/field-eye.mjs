@@ -39,7 +39,10 @@ function answer(q,f){
      return way?way+'으로 '+(f.fast?'달려갔어요.':'걸어갔어요.')+' '+f.clock+' 무렵이에요.':
        here+'에 있었어요. 제가 볼 때는 움직이지 않았어요.';
    case 'bear':
-     return '마을에서 '+here+'쯤 떨어진 곳이었어요. '+(way?way+'으로 갔어요.':'거기서 멈춰 있었어요.');
+     if(f.incoming)return '벌통 '+f.incoming+' 숲에서 나왔어요. '+(f.honey?'앞발을 걸치고 꿀을 핥았어요.':'그쪽에 울타리를 치세요.');
+     if(f.honey)return '벌통에 앞발을 올리고 꿀을 핥았어요. 오는 길은 놓쳤어요.';
+     return way?way+'으로 걷는 건 봤는데, 어디서 왔는지는 놓쳤어요.':
+        here+'에서 쉬고 있었어요. 어느 쪽에서 왔는지는 못 봤어요.';
    case 'croc':
      return here+'에서 봤어요. '+(f.water?'물 위로 등이 길게 나와 있었어요.':'물 밖에 나와 있었어요.')
  }
@@ -152,7 +155,16 @@ export function fieldEye(v,game){
    }
  }
  function take(dt){
+   // A returning player can wait for another approach without having to
+   // undo the watch, pay for the binoculars twice or discard an old print.
+   const bear=c.lens&&c.hover?.id===10063&&c.hover.kind==='bear'&&Requests.owner(c,c.hover);
+   if(bear?.fulfilled&&bear.sighting?.honey&&bear.sighting?.incoming)return;
+   if(bear?.fulfilled&&(!live||live.ticket!==bear||live.subject!==c.hover)){
+     live={ticket:bear,subject:c.hover,q:Requests.job(c,bear),origin:{x:c.hover.x,y:c.hover.y},next:.3,
+       elapsed:0,quality:bear.sighting?.fieldPlate?1:0,cover:1,facts:bear.sighting}
+   }
    const a=live?.ticket,b=live?.subject;
+   if(live?.bearFrom&&!bear)live.bearFrom=null;
    if(!a||!c.lens||c.hover!==b||Requests.owner(c,b)!==a||!(a.watch>0||a.fulfilled))return;
    const q=live.q;
    if(a.fulfilled){
@@ -168,12 +180,34 @@ export function fieldEye(v,game){
    const moved=length(live.origin,b)>.39?.25:0;
    let score=quality(b,phase)+moved;
    const herd=b.kind==='reindeer'&&moved&&b.state==='walk';
-   const wider=herd?viewOf(v,game,b):null;
-   const number=wider?followers(v,game,b,wider):0;
+   const aiming=!!bear&&b===c.hover;
+   const wider=herd||aiming?viewOf(v,game,b):null;
+   if(aiming){
+      live.next=live.elapsed+.215;
+      const frame=game.animals.honeyFrame(b,c.lens,wider);
+      if(frame==='walk'||frame==='approach'){
+        const from=live.bearFrom??={x:b.x,y:b.y,t:live.elapsed};
+        if(length(from,b)>.44&&live.elapsed-from.t>.28){
+          live.incoming=bearingTo(b,from)
+        }
+      }else live.bearFrom=null;
+      const best=a.sighting||live.facts;
+      const incoming=live.incoming||best?.incoming;
+      const honey=frame==='paw';
+      if(incoming)phase.incoming=incoming;
+      if(honey)phase.honey=true;
+      if(incoming&&best?.honey&&!best.incoming&&!honey){
+        best.incoming=incoming;best.reply=answer(q,best);
+        if(a.fulfilled)c.saveRequested=true
+      }
+      if(best?.honey&&!honey)return;
+      score=(honey?8:frame==='approach'?3:1)+(incoming?3:0)+moved;
+   }
+   const number=herd&&wider?followers(v,game,b,wider):0;
    if(number){phase.followers=number;score+=number*1.56}
    if(herd)live.next=live.elapsed+.364;
    if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
-   live.next=live.elapsed+(herd?.364:a.fulfilled?.71:.436);
+   live.next=live.elapsed+(aiming?.215:herd?.364:a.fulfilled?.71:.436);
    const view=wider||viewOf(v,game,b);
    if(view&&b.kind==='swan')view.lens=c.lens;
    if(view&&(phase.fish||phase.leap||phase.dive||phase.spring||phase.wings)){
