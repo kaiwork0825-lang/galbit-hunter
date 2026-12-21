@@ -1,3 +1,4 @@
+import {stepReader} from './read-step.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {PI,abs,sin,cos,min,max,clamp,floor,height,floorY,wet,footing,rng,hypot} from './land.mjs';
 
@@ -141,13 +142,14 @@ export function softTracks(v,game,cube,spray){
      if((old.x-x)**2+(old.z-z)**2<(.184*(old.len+len))**2){marks.splice(i,1);break}
    }
    const depth=(snow?.926:mud?.88:.57)*min(1,.52+len*1.71+speed*.048);
-   marks.push({x,z,dx,dz,len,area,kind,snow,depth,born:wear[snow?0:1]});
+   marks.push({x,z,dx,dz,len,area,kind,snow,depth,when:s.time,born:wear[snow?0:1]});
    if(marks.length>capacity)marks.shift();
    scatter(x,h,z,dx,dz,snow,len,speed);
    dirty=true;
    return snow?'snow':'mud'
  }
  game.animals.onPlant=contact;
+ game.stepReader=stepReader(v,game,marks,wear);
  if(__DEBUG__)v.trackTest={marks,particles,wear,contact};
  return (t,w,night,stage)=>{
    const dt=t-time;

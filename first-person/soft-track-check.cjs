@@ -132,6 +132,43 @@ module.exports=async function softTracks({ev,key,step}){
      check(!marks.length&&!particles.length,'overnight');
      press('mud');run();location(x0,z0);
      check(!marks.length&&!particles.length,'fast travel');
+     location(x0,z0+1.38);ui.hide=false;
+     Object.assign(s,{pitch:-.696,spent:71});
+     c.hintTime=0;
+     const quest=c.quest.count,score=c.frontier.gold,skill=JSON.stringify(c.frontier.skills);
+     const wait=(n=11)=>{for(let i=0;i<n;i++)run(0,0,.114);return v.stepSeen};
+     const make=(kind,angle)=>contact({kind:kind==='moon'?'tiger':kind,alive:true,coat:kind==='moon'?'halfear':undefined},
+       x0,z0,angle,true,1.15);
+     make('reindeer',Math.PI*.5);
+     check(wait()?.fade===1&&!v.stepSeen.m,'prompt');
+     game.act('KeyQ');check(wait(8)?.where==='동쪽','heading');
+     const before=c.trace;
+     const fill=CanvasRenderingContext2D.prototype.fillText,labels=[];
+     try{
+       CanvasRenderingContext2D.prototype.fillText=function(label,...args){labels.push(label);return fill.call(this,label,...args)};
+       c.trace={x:c.hero.x+9,y:c.hero.y-3,id:2,kind:'deer',type:'feed'};
+       s.near='흔적 살피기';review.draw();
+       check(v.stepSeen?.where==='동쪽'&&labels.includes('근처 먹이 자국 조사'),'adjacent sign displaced track');
+       c.trace.sign=0;s.near='단서 조사';review.draw();
+       check(!v.stepSeen,'quest clue covered')
+     }finally{CanvasRenderingContext2D.prototype.fillText=fill;c.trace=before;s.near=''}
+     const bearings=['북쪽','북동쪽','동쪽','남동쪽','남쪽','남서쪽','서쪽','북서쪽'];
+     for(let j=0;j<ids.length;j++){
+       const kind=ids[j];
+       make(kind,Math.PI*(1-j*.25));
+       const seen=wait(8);
+       check(seen?.m?.kind===kind&&seen.line&&seen.where===bearings[j%8],'reader '+kind);
+       check(marks.length===1,'overwriting the same impression')
+     }
+     c.hintTime=1;
+     check(!wait(3),'text over alert');c.hintTime=0;
+     check(wait(9)?.m.kind==='moon','restore');
+     c.quest.readTime=1;check(!wait(4),'text over evidence');c.quest.readTime=0;
+     s.pitch=0;check(!wait(5),'not looking');
+     s.pitch=-.696;check(wait(8)?.m.kind==='moon','read again');
+     step(.076,{x:.8,z:0,shift:false});
+     check(!v.stepSeen,'reading on the move');
+     check(quest===c.quest.count&&c.frontier.gold===score&&skill===JSON.stringify(c.frontier.skills),'passive tracking reward');
      check(document.querySelector('#world').getContext('webgl2').getError()===0,'graphics');
      return {species:seen.size-1,right,left,split,dust,cap,takes,bank:Object.keys(spots)}
    }finally{

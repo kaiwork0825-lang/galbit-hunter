@@ -1,3 +1,4 @@
+import {grovePaths} from './grove-paths.mjs';
 import {fieldEye} from './field-eye.mjs';
 import {recap} from './casebook.mjs';
 import {waypost} from './waypost.mjs';
@@ -35,6 +36,7 @@ function run(){
  const field=document.querySelector('#field'),canvas=document.querySelector('#world');
  const v=renderer(canvas),vista=campView(v);
  marsh(v);
+ c.grovePaths=grovePaths();c.roaming?.placeResidents?.();
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
  c.trailEar=hearing(c);c.waypost=waypost(c);

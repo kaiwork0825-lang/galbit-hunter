@@ -1,3 +1,4 @@
+import {readStep} from './read-step.mjs';
 import {nameInView} from './field-names.mjs';
 import {chapterName,direction} from './casebook.mjs';
 import {earLine} from './listen.mjs';
@@ -127,7 +128,22 @@ export function overlay(p,v,game,ui){
  }
  const prog=c.reading?.progress||t.search?.progress;
  if(prog>0&&prog<1)bar(425,322,110,prog,gold);
- if(c.meals.noticeTime>0)message(c.meals.notice,390);
+ // A glance at last night's trail must never replace an interaction,
+ // a timed clue, or the quiet interval in which a sound is expected.
+ const context=s.near==='흔적 살피기'&&Ecology.signs[c.trace?.type];
+ const free=s.pitch<-.165&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
+   !c.tutorial&&!c.fieldDone&&!c.returning&&!c.approach&&!c.saveError&&!c.threat?.alive&&
+   !c.hover&&!c.reward&&c.hintTime<=0&&!c.meals.action&&c.meals.noticeTime<=0&&
+   !c.reading&&!prog&&q.readTime<=0&&!heard?.sound&&!heard?.ear&&!c.compared&&
+   !c.tale.modal&&!c.tale.near()&&!(guided&&t.cat?.listen)&&
+   !(c.track&&c.explanation>0)&&c.trace?.sign==null&&c.trace?.site==null;
+ const fieldPrint=game.stepReader(free);
+ if(__DEBUG__)v.stepSeen=fieldPrint;
+ if(fieldPrint){
+   readStep(p,fieldPrint,mobile,context);
+   if(!context)return
+ }
+ else if(c.meals.noticeTime>0)message(c.meals.notice,390);
  else if(c.reward){
   const item=c.reward;
   message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
@@ -149,10 +165,11 @@ export function overlay(p,v,game,ui){
  }else if(c.meals.action)message('준비 중…',390);
  else if(c.meals.source&&!mobile)message('F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
-   const w=s.near.length*14+66;
+   const label=fieldPrint&&context?'근처 '+context+' 조사':s.near;
+   const w=label.length*14+66;
    plaque(480-w/2,446,w,36);
    if(!mobile)key('E',480-w/2+23,464);
-   text(s.near+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
+   text(label+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
  }else if(!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 

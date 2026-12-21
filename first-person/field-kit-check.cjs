@@ -68,6 +68,29 @@ module.exports=async function fieldKit({page,ev,key,step}){
  await tap('aim',.46);await live('scope');
  await tap('menu');assert.equal((await status())[0],'menu');await esc();
  await live('menu return');
+ const see=()=>ev(()=>{
+   const {c,s,step,game,v}=review;
+   const paint=v.paint;
+   try{
+     v.paint=t=>{v.uniforms.clock.value=t};
+     for(let i=0;i<12;i++)step(.1);
+     const note=v.stepSeen;
+     const overlap=review.ui.buttons.filter(b=>b.x<658&&b.x+b.w>302&&b.y<436&&b.y+b.h>370);
+     return [!!note,note?.name,overlap.map(b=>b.id)]
+   }finally{v.paint=paint}
+ });
+ await ev(()=>{
+   const {c,s,game,v,step}=review;
+   const x=382.25,z=-352.75;
+   Object.assign(c.hero,{x:x*8,y:(z+1.38)*8});game.reset();
+   Object.assign(s,{time:52,spent:56,pitch:-.696,yaw:0,crouch:true,creep:1,stowed:true,down:1});
+   game.camera(0);step(.1);c.hintTime=0;
+   v.trackTest.contact({kind:'reindeer',alive:true},x,z,Math.PI/2,true,1)
+ });
+ assert.deepEqual(await see(),[true,undefined,[]]);
+ await tap('KeyQ');
+ assert.deepEqual(await see(),[true,'순록',[]]);
+ await tap('KeyQ');await live('snow print');
  assert(await ev(()=>Object.keys(localStorage).filter(k=>k.startsWith('goldmarsh.')).every(k=>localStorage[k]==='2D preserved')));
  console.log('작은 화면 · 여닫기, 수첩, 야영, 식사, 쌍안경, 촬영, 지도, 조준과 복귀 · 2D 보존',tools.length)
 }

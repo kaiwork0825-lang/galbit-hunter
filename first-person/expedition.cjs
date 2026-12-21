@@ -391,7 +391,33 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Marsh={paint','window.Marsh={herbs,bulrushes,paint');
     s=patch(s,'herbSlot(x,y,s);','herbSlot(x,y,s);herbs.at(-1).flower=f;');
   }
+  if(file==='threats.js'){
+    s=patch(s,'if(!passable(a,x,y))return false;', 'if(!passable(a,x,y)||!io.clearTrunk(a,x,y))return false;')
+  }
   if(file==='roaming.js'){
+    s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',
+      'const encounter={fx,walk,ripple,burst,halt,clearTrunk:(a,x,y)=>!s.grovePaths||s.grovePaths.clear(a,x,y)};');
+    // Reject roots only after placement. The original census, home sites,
+    // contract evidence and random stream must agree with the 2D reserve.
+    s=patch(s,'    function settle(){',`    function placeResident(a){
+      if(s.grovePaths?.stand(a,good))locate(a)
+    }
+    function placeResidents(){for(const a of animals)placeResident(a)}
+    function settle(){`);
+    s=patch(s,'Dens.settle(s,animals,populated,leave,now);\n      }',
+      'Dens.settle(s,animals,populated,leave,now);\n      }\n      placeResidents();');
+    s=patch(s,'return {animals,traces,animal,step,sentry,','return {animals,traces,animal,step,sentry,placeResidents,');
+    s=patch(s,'a.calm=0;a.time=52;', 'a.calm=0;a.time=52;placeResident(a);');
+    s=patch(s,'a.face=sites.at(-1).dx>0?1:-1;', 'a.face=sites.at(-1).dx>0?1:-1;placeResident(a);');
+    s=patch(s,'const dx=a.goal.x-a.x,dy=a.goal.y-a.y,d=hypot(dx,dy)||.0001;',`const corner=(live||now>0)&&a.state!=='fly'?s.grovePaths?.toward(a,good):null;
+      if(corner===false){a.detour=true;halt(a,'rest',1.48);return}
+      const aim=corner||a.goal;
+      const dx=aim.x-a.x,dy=aim.y-a.y,d=hypot(dx,dy)||.0001,span=dt;
+      if(corner&&!corner.last&&d<dt*a.velocity)dt=d/a.velocity;`);
+    s=patch(s,'if(m>=d||a.time<=0){',`if(dt<span&&span-dt>.000001&&a.time>0)return advance(a,span-dt,live);
+      if((m>=d&&(!corner||corner.last))||a.time<=0){`);
+    s=patch(s,'function takeOff(a,point,speed){',`function takeOff(a,point,speed){
+      if(now>0&&s.grovePaths)point=s.grovePaths.landing(a,point,good);`);
     s=patch(s,'distance(a,b)/metre','distance(a,b)/8');
     s=patch(s,'return Ecology.terrain(a.kind,x,y);',
      'return Ecology.terrain(a.kind,x,y)&&!s.denBlocked?.(a,x,y);');
