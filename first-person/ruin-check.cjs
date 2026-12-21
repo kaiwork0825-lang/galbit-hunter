@@ -52,7 +52,40 @@ module.exports=async function ruin({ev,key,step,page}){
    return Math.abs(a.x)<1&&a.x<.17&&Math.abs(a.y)<.91&&find('첫 장을 펼치다').rotation.y< -2.88&&
      v.gpu.getContext().getError()===0&&JSON.stringify(still())===JSON.stringify(before)
  }),'cover and view');
+ // The extra discovery is optional. Lifting the dry reed neither
+ // commits a choice nor bypasses the real notebook collection.
+ await press('f',1.421);
+ assert(await ev(()=>{
+   const {find,c,v,e}=review;
+   const sprig=v.scene.getObjectsByProperty('name','말려 둔 갈대 한 줄기').find(o=>o.visible&&o.parent.name!=='진흙 위에 맞춰 든 속표지');
+   if(!sprig)throw Error('no reed in hand');
+   const a=sprig.getWorldPosition(e.position.clone()).project(e);
+   const m=c.tale.modal;
+   return m.stalk.pinch&&m.stalk.flake&&!c.tale.q.grassMark&&!m.grassMark&&a.x> -1&&a.x<.18&&Math.abs(a.y)<.87&&
+      v.scene.getObjectsByProperty('name','풀에서 떨어진 씨앗').some(f=>f.visible)&&
+      find('기름종이에 싼 수첩').children.filter(o=>o.name==='왼손 장갑'&&o.visible).length===1
+ }),'a reed from the hollow');
+ await tap(37);await step(1.29);
+ assert(await ev(()=>!review.c.tale.modal.stalk&&!review.saved().grassMark),'return dry reed to the hollow');
+ await tap(37);await press('Escape');
+ assert(await ev(()=>!review.c.tale.modal.stalk&&!review.c.paused&&review.c.tale.modal.at===1),'only the reed');
+ await tap(37);await step(1.91);await press('e',2.49);
+ assert(await ev(()=>{
+   const {find,c,saved}=review,press=find('첫 장을 펼치다').getObjectByName('말려 둔 갈대 한 줄기');
+   return press.visible&&c.tale.modal.grassMark&&!saved().grassMark
+ }),'tucked between pages, not collected');
+ await press('Escape');
+ assert(await ev(()=>!review.c.tale.modal&&!review.saved().grassMark&&!review.c.paused),'leaving without the book');
+ await ev(()=>review.c.tale.q.words=[2]);
+ await press('e');await tap(0);
+ // Cue it before the initial oilskin animation has finished.
+ await press('f',.274);await press('e',6.77);
+ assert(await ev(()=>{
+    const {find,c}=review;
+    return c.tale.modal.grassMark&&find('첫 장을 펼치다').rotation.y< -2.88&&c.tale.current.id==='pages'
+ }),'early input still lets the book open');
  await tap(0);
+ assert(await ev(()=>!!review.saved().grassMark),'reed saved with real quest step');
  assert(await ev(()=>review.c.tale.current.id==='first'&&!review.find('기름종이에 싼 수첩').visible&&
    review.saved().relics.filter(id=>id==='기름종이 수첩').length===1),'collect once');
  const located=await ev(()=>{
@@ -71,7 +104,7 @@ module.exports=async function ruin({ev,key,step,page}){
    const {e,find,c}=review;
    const note=find('진흙 위에 맞춰 든 속표지'),p=note.position.clone().project(e);
    const m=c.tale.modal,print=m.closeView[0],q=p.clone().set(print.x,print.y,print.z).project(e);
-   return m.solved&&!m.wrong&&note.visible&&p.x>-.931&&p.x<q.x-.259&&q.x<.09&&Math.abs(p.y)<.86
+   return note.getObjectByName('말려 둔 갈대 한 줄기').visible&&m.solved&&!m.wrong&&note.visible&&p.x>-.931&&p.x<q.x-.259&&q.x<.09&&Math.abs(p.y)<.86
  }),'side by side');
  await tap(0);await step(.888);
  assert(await ev(()=>{
@@ -81,12 +114,12 @@ module.exports=async function ruin({ev,key,step,page}){
  await tap(0);
  assert(await ev(()=>{
    const {c,saved,v}=review;
-   return c.tale.modal.summary&&c.frontier.permit===1&&saved().chapter===1&&c.frontier.vouchers===review.old+1&&
+   return c.tale.modal.summary&&c.frontier.permit===1&&saved().chapter===1&&saved().grassMark===true&&c.frontier.vouchers===review.old+1&&
      !v.uniforms.pressed.value.w&&!v.gpu.getContext().getError()&&localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'
  }),'river access');
  await press('e');
  assert(await ev(()=>!review.c.tale.modal&&review.c.tale.current.id==='boat'&&!review.c.paused));
  const cues=await ev(()=>review.cues);
- for(const k of ['tinSet','tinLift','oilWipe','mapFold','page','sketchMatch','seal'])assert(cues.includes(k),k);
- console.log('1장 · 찌그러진 양철잔, 수첩 회수 중단과 재방문, 진흙길 대조와 허가',cues)
+ for(const k of ['pinchStem','tinSet','tinLift','oilWipe','mapFold','page','sketchMatch','seal'])assert(cues.includes(k),k);
+ console.log('1장 · 양철잔과 마른 갈대, 내려놓기와 취소, 수첩 수령과 재방문, 진흙길 책갈피와 허가',cues)
 }

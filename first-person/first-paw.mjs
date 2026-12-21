@@ -1,3 +1,4 @@
+import {pressedReed} from './dry-reed.mjs';
 import {fieldBrush} from './field-hands.mjs';
 import {glove} from './wool-glove.mjs';
 import {bed,impression} from './earth-signs.mjs';
@@ -139,10 +140,13 @@ export function firstPaw(b,x,z,r){
  const last={x:next.x,y:bed(next.x,next.z)+.067,z:next.z,yaw:yaw+.341,h:1.191,radius:2.183,fov:54.84,press:.54,bias:.363};
  root.userData.inspect=[main,study,last];
  const {node,hold}=cover(ctx,root);
+ const grass=pressedReed(ctx,node);
+ grass.position.set(-.095,.014,.014);grass.rotation.z=.035;grass.scale.setScalar(.907);
  return s=>{
    const m=s.tale.modal;
    node.visible=m?.node?.id==='first'&&m.solved&&m.at===0;
    if(!node.visible)return;
+   grass.visible=!!s.tale.q.grassMark;
    const t=m.time,k=smooth(.057,.814,t);
    const w=-.713+.301*k,d=.224-.119*k;
    node.position.set(x+ux*w+vx*d,y+.083+.139*k+.004*sin(2.03*t),z+uz*w+vz*d);

@@ -1,3 +1,4 @@
+import {foldedReed,unfoldTime} from './dry-reed.mjs';
 import {pawStudy} from './first-paw.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {sin,cos,PI,smooth,max,abs,height,bank} from './land.mjs';
@@ -164,12 +165,13 @@ function parcel(ctx,root,x,y,z){
    }
    return fold.finish()
  });
+ const reed=foldedReed(ctx,root,packet,leaf,x,y,z);
  const draw=glove(ctx,packet,1),grasp=glove(ctx,packet,-1);
  const plan={x,y:y+.862,z:z+.479,yaw:.115,h:.171,radius:1.143,fov:36.2,bias:.407,press:.841};
  function frame(m,found){
    packet.visible=!found;
-   if(found)return;
-   const t=m?.at===1?m.time:0;
+   if(found){reed(m,true);return}
+   const t=m?.at===1?unfoldTime(m):0;
    const reach=smooth(.094,.632,t),pull=smooth(.563,1.467,t),lift=smooth(1.085,1.814,t);
    const unseal=smooth(1.695,2.318,t),unwrap=smooth(2.014,2.779,t),open=smooth(2.918,3.83,t);
    const pulse=Math.sin(2.047*t)*.0037*pull;
@@ -186,7 +188,7 @@ function parcel(ctx,root,x,y,z){
    leaf.rotation.y=-2.943*open;
    draw(.121-.026*reach+.019*lift,-.088-.034*lift,.072-.042*lift,reach,-.24,.791);
    const touch=smooth(2.31,2.947,t),turn=leaf.rotation.y;
-   grasp(-.13+.184*touch*cos(turn),-.119+.019*open,.059-.173*sin(turn),lift,-.161,.741);
+   reed(m,false,grasp,lift,touch,turn,open);
    if(m?.at===1){
      if(t>.523&&!m.took){m.took=true;MarshAudio.play('oilWipe',-.243)}
      if(t>1.734&&!m.peeled){m.peeled=true;MarshAudio.play('mapFold',.054)}
