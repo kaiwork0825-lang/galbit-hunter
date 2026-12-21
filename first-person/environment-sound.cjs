@@ -24,13 +24,15 @@ function rainBed(bus,pan){
 // mute, breath filter and ambient timer, including across expedition resets.
 function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
- const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
+ const wash=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
  const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound(),wood=hearthSound(fire);
  const canteen=canteenSound(),swans=swanSound(),catLaps=catSound(),tiger=tigerSound();
  const stems=foliageSound(),ford=fordSound(),spring=springSound(null,layer,right);
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
- let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,lastSong=-1;
+ const drum=drummingSound();
+ const canopyVoices=canopySound(null,layer,right);
+ let heading=0,land,scene,listener,canopy=0,quietUntil=0;
  const nearby=[],trees=[];
  // Soft, intermittent stridulation in the distance. Nearer individual
  // callers are positioned separately and can be startled.
@@ -223,13 +225,6 @@ function fieldSound(layer){
    if(fire.pan)ease(fire.pan.pan,Math.round(86*right(dx,dz,yaw)/Math.sqrt(d2+100))/100,.095);
    return (1-d2/(96*96))**2/Math.sqrt(1+d2/(30*30))
  }
- function locate(x,z){
-   if(!perch)return;
-   const dx=perch.x-x,dz=perch.z-z,range=hypot(dx,dz);
-   const pan=.86*right(dx,dz)/hypot(range,2.8);
-   const gain=unit((42-range)/32)*(1-.86*damp);
-   fade(song,gain*(1-night),pan);fade(owl,gain*night,pan)
- }
  // A short throat trill or a group of stridulations. Synthesize each
  // once, then give individual callers their own pitch and stereo position.
  function chirr(frog,variant){
@@ -341,8 +336,8 @@ function fieldSound(layer){
  function update(s,yaw,ground,time){
    if(!ground)return;
    if(listener!==s.hero){
-     listener=s.hero;perch=null;quietUntil=0;
-     fade(song,0);fade(owl,0)
+     listener=s.hero;quietUntil=0;
+     canopyVoices.reset();
      for(const bus of [...voices,reeds,perched]){bus.until=0;fade(bus,0)}
      occupied=nextGust=nextCall=ctx.currentTime+1.5
    }
@@ -411,7 +406,7 @@ function fieldSound(layer){
    fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
    fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
    fade(gale,attentive*(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
-   locate(u,v);banks(s,u,v,w)
+   canopyVoices.update(s,u,v);banks(s,u,v,w)
  }
  const snowSteps=[];
  function crunch(out,t,amp){
@@ -491,83 +486,25 @@ function fieldSound(layer){
    // hunter. On a cleared trail a boot alone makes no foliage sound.
    return contact('grass',.943)
  }
- // Keep a song anchored to its tree through head turns. Leave a quiet
- // interval after a rifle report so an echo or nearby animal stays audible.
- function songbird(out,t){
-   // Each phrase has a contour and a quieter, broken ending. A single
-   // buffer lets the pitch trill without spawning a node for each syllable.
-   const rate=24000,clip=ctx.createBuffer(1,Math.ceil(rate*1.89),rate),data=clip.getChannelData(0);
-   const phrases=[
-     [[0,.14,.78,1.23,.95],[.22,.13,1.04,1.34,1.16],[.41,.22,1.16,1.27,.71],[.84,.09,.91,1.16,1.05]],
-     [[0,.18,.81,1.28,1.17],[.24,.21,1.06,1.31,.89],[.58,.13,1.26,1.13,.79],[.72,.09,1.22,1.08,.85],[.83,.08,1.19,1.06,.93]],
-     [[0,.11,.83,1.08,1.05],[.15,.12,.91,1.28,1.14],[.42,.32,1.17,1.25,.76]]
-   ];
-   lastSong=(lastSong+1+Math.floor(random(0,lastSong<0?3:2)))%3;
-   const phrase=phrases[lastSong],tempo=random(.85,1.19);
-   const hz=random(1610,2490);
-   for(const [offset,dur,a,b,c] of phrase){
-     const at=Math.floor(offset*rate*tempo),len=Math.floor(rate*dur*tempo);
-     const gain=random(.014,.022)*(1-.35*offset);
-     let ph=0;
-     for(let i=0;i<len;i++){
-       const u=i/len,flutter=sin(2*PI*(i/rate*23+u*u));
-       const pitch=a*(1-u)**2+2*b*u*(1-u)+c*u*u+.023*flutter*u;
-       ph+=2*PI*(hz*pitch+random(-9,9))/rate;
-       const amp=gain*sin(PI*u)**1.25*(.87+.13*flutter);
-       data[at+i]+=amp*(sin(ph)+.12*sin(2*ph)+random(-.038,.038))
-     }
-   }
-   for(let i=data.length-1;i>=1817;i--)data[i]+=.135*data[i-1817]+(i>=4539?.075*data[i-4539]:0);
-   const src=ctx.createBufferSource();src.buffer=clip;src.connect(out);src.start(t)
- }
- function hoot(t){
-   const pitch=random(311,387);
-   const notes=Math.random()<.46?[[0,.48,1.08],[.62,.94,.91]]:
-     [[0,.43,1.04],[.47,.64,1.06],[1.26,.83,.86]];
-   for(const [delay,length,p] of notes){
-     const at=t+delay*random(.97,1.04),f=pitch*p;
-     const osc=ctx.createOscillator(),gain=ctx.createGain();
-     osc.frequency.setValueAtTime(f*.91,at);
-     osc.frequency.linearRampToValueAtTime(f*1.043,at+.087);
-     osc.frequency.exponentialRampToValueAtTime(f*.956,at+length*.57);
-     osc.frequency.exponentialRampToValueAtTime(f*.86,at+length);
-     gain.gain.setValueAtTime(0,at);
-     gain.gain.linearRampToValueAtTime(random(.013,.022),at+.078);
-     gain.gain.exponentialRampToValueAtTime(.007,at+length*.59);
-     gain.gain.exponentialRampToValueAtTime(.00001,at+length);
-     osc.connect(gain);gain.connect(owl.bus);osc.start(at);osc.stop(at+length);
-     tone(owl.bus,at+.017,length*.85,f*2.05,f*1.91,.003,'sine',.098);
-     rustle(owl.bus,at,length,716,318,.026,.12)
-   }
- }
+ // Calls share the outdoor mixer and its pause/resume clock. Animal
+ // warnings and the hunter's whistle get an unobstructed interval.
  function call(){
    if(!scene||ctx.currentTime<max(quietUntil,occupied)||scene.threat||scene.meals.cook||scene.work||scene.focus>.25)return 2300;
-   if(!nearby.length)return random(3200,5900);
-   const pick=()=>nearby[Math.floor(random(0,nearby.length))];
-   perch=pick();
-   for(let i=0;i<3&&hypot(perch.x-scene.hero.x/8,perch.z-scene.hero.y/8)>15;i++)perch=pick();
-   locate(scene.hero.x/8,scene.hero.y/8);
-   const t=ctx.currentTime+.17;
-   occupied=t+1.87;
-   if(night>.5){
-     hoot(t);
-     return random(12500,23800)
-   }
-   if(canopy>.54&&Math.random()<.29){
-     const f=random(397,473);
-     tone(song.bus,t,.56,f,f*1.09,.013,'sine',.13);
-     tone(song.bus,t+.41,.91,f*.97,f*.81,.017,'sine',.12)
-   }else songbird(song.bus,t);
-   return random(4900,9100)*(1.13-.35*canopy)
+   const cue=canopyVoices.call(scene,nearby,water,canopy,night);
+   if(!cue)return random(2200,4300);
+   occupied=cue.end+.72;return cue.wait
+ }
+ function clearCall(delay=2.39){
+   canopyVoices.silence(delay);occupied=max(occupied,ctx.currentTime+delay)
  }
  function quiet(){
    quietUntil=ctx.currentTime+random(6,11);
    for(const bus of [...voices,perched]){bus.until=0;ease(bus.bus.gain,0,.056)}
-   ease(song.bus.gain,0,.085);ease(owl.bus.gain,0,.085);perch=null
+   canopyVoices.silence(2.19)
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
- return {canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -580,7 +517,7 @@ module.exports=function environmentSound(s,patch,edit){
       bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
    return "'"+bytes.subarray(begin+8).toString('base64')+"'"
  }
- const sounds=[require('./field-recordings.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
+ const sounds=[require('./field-recordings.cjs'),require('./canopy-sound.cjs'),require('./drumming-sound.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
     require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
     require('./boot-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  let field=fieldSound.toString().replaceAll('\r\n','\n');
@@ -593,7 +530,10 @@ module.exports=function environmentSound(s,patch,edit){
  field=patch(field,'catLaps=catSound()','catLaps=catSound('+recording('lapping',20000,94920)+')');
  field=patch(field,'swans=swanSound()','swans=swanSound('+recording('swans',20000,51600)+')');
  field=patch(field,'canteen=canteenSound()','canteen=canteenSound('+recording('drinking',20000,318000)+')');
+ field=patch(field,'drum=drummingSound()','drum=drummingSound('+recording('drumming',16000,25920)+')');
+ field=patch(field,'canopySound(null,','canopySound('+recording('canopy',16000,633872)+',');
  sounds.push(field);
+ s=patch(s,"case 'whistleup':case 'whistledown':{","case 'whistleup':case 'whistledown':{\n        surroundings?.clearCall(3.148);");
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
  s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=7||!Districts.open(s,p.id))return;');
@@ -667,6 +607,7 @@ module.exports=function environmentSound(s,patch,edit){
         rustle(out,t+.081,.189,1816,781,.01,.076);
         break;
       case 'storyPaw':{
+        surroundings?.clearCall(2.414);
         surroundings.leaf(t,out);
         rustle(out,t+.039,.218,446,162,.045,.041);
         rustle(out,t+.112,.374,1816,811,.029,.078);

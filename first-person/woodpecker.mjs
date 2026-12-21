@@ -5,7 +5,8 @@ const sides=[-1,1],onyx=0x191721,slate=0x33313c,cream=0xffefd3,white=0xfff9e9;
 const red=0xce2b1d,ember=0xf04a25,feet=0x5b5144;
 const unit=.0112;
 const pulse=(u,c,r)=>smooth(r,0,abs(u-c));
-const spacing=[0,.103,.202,.298,.391,.482,.57,.655,.738,.816,.89];
+const roll=[0,.079,.143,.219,.287,.349,.406,.472,.528,.585,.642];
+const probe=[0,.478],pull=[0,.692,.999];
 
 function bird(view){
  const {mesh,begin,joint,part:b,end}=visitor(view,'오색딱따구리',82,unit);
@@ -76,6 +77,7 @@ export function woodpecker(view,game,emit){
  const {s,c}=game,{draw,mesh}=bird(view),data=mesh.userData;
  const trees=[];
  let site,other,from,last=-1,px,pz,shots,scan=0,beat=0,next=0,hops=0,hopTime=-1;
+ let spacing=roll,series=0;
  let flying=false,started=0,duration=0,hush=0,call=-100,quiet=0;
  function choose(escape){
    const center=escape?site:s;
@@ -99,6 +101,7 @@ export function woodpecker(view,game,emit){
  }
  function land(at,t,first){
    site=at;flying=false;data.tree=site.tree;
+   spacing=roll;series=0;
    beat=0;next=t+(first?1.56+site.seed*.69:3.6+site.seed*2);hops=0;hopTime=t-2;
    started=t;hush=t+.71
  }
@@ -153,12 +156,14 @@ export function woodpecker(view,game,emit){
      const age=t-next;
      if(beat<spacing.length&&age>=spacing[beat]){
        while(beat<spacing.length&&age>=spacing[beat])beat++;
-       emit('tapBark',site.x,site.z,(1.21-.057*beat)*(.93+.07*sin(beat*7)));
+       emit(spacing===roll?'tapBark':'probeBark',site.x,site.z,(1.247-.047*beat)*(.915+.085*sin(beat*7)));
+       data.lastPeck=spacing===roll?'roll':'probe';
        data.taps=(data.taps||0)+1
      }
      if(beat)hit=pulse(age,spacing[beat-1]+.014,.037);
      if(age>1.42){
-       next=t+3.21+2.25*(.5+.5*sin(7.36*t));beat=0;
+       next=t+(spacing===roll?4.24:2.56)+2.817*(.5+.5*sin(7.36*t));beat=0;
+       spacing=[roll,probe,pull,roll,probe][++series%5];
        if(hops<3){hops++;hopTime=t}
      }
    }

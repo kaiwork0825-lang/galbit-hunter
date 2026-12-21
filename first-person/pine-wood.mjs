@@ -10,7 +10,7 @@ const moss=palette('465731 5f7436 74873d 81964d 9caa5e');
 
 // Mature stone pines have high, uneven tiers of needle fans. Keep the
 // lower trunk clear for climbers and let light through between the arms.
-export function pineTop(g,x,y,z,h,rad,r){
+export function pineTop(g,x,y,z,h,rad,r,entry){
  const turn=r()*tau,reach=2.54+1.05*r(),start=.35+.135*r();
  const hue=.07+r()*.16,fan=.85+.36*r();
  const pruned=1+Math.floor(4*r()),height=2.51+.94*r();
@@ -23,6 +23,14 @@ export function pineTop(g,x,y,z,h,rad,r){
    for(let j=0;j<4;j++){
      const shift=l*(j+.5)/4,w=thick*(1.29-j*.159);
      g.brick(shift,shift*angle,0,l*.267,w+l*angle*.21,w,col,BARK,true)
+   }
+   // Use the top face of the last wood block. Branches are generated
+   // only where the tree is rendered. Rebuilding a chunk keeps its seat.
+   if(entry&&!entry.pineSeat&&level+l*angle<y+.36*h-.157&&l*.875-rad>.243&&l>.417){
+      const shift=l*.875,reach=shift-rad;
+      const top=level+shift*angle+thick*.813+l*angle*.21;
+      entry.pineSeat={x:x+shift*cos(a),z:z+shift*sin(a),y:top,h:(top-y)*2,
+        yaw:Math.PI/2-a,reach,width:thick,length:l*.267,live:false}
    }
    g.brick(l,l*angle+.017,0,.048,thick*.72,thick*.55,tint(col,1.46),BARK,true);
    g.reset()

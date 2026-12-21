@@ -114,6 +114,10 @@ async function main(){
     assert.deepEqual(errors,[]);return
   }
   if(hearing){
+    require('./canopy-check.cjs')();
+    const canopy=await open();
+    await require('./pine-birds-check.cjs')(canopy);
+    await canopy.page.close();
     await require('./listen-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
   }

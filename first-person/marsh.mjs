@@ -196,7 +196,7 @@ function trees(view,plot){
   }
   if(fen)return swampCrown(trunk,tx,y,tz,h,rad,r,entry);
   if(zone===6&&type===2&&!pale)return mapleTop(trunk,tx,y,tz,h,rad,r,entry);
-  if(zone===2&&conifer)return pineTop(trunk,tx,y,tz,h,rad,r);
+  if(zone===2&&conifer)return pineTop(trunk,tx,y,tz,h,rad,r,entry);
   if(zone===1&&type===3)return riverWillow(trunk,tx,y,tz,h,rad,r);
   if(conifer&&zone)return fir(tx,y,tz,h,frost,entry);
   if(conifer){

@@ -1,3 +1,4 @@
+import {pineBirds} from './pine-nuthatch.mjs';
 import {rubbedBark} from './rub-sign.mjs';
 import {turnedSoil} from './root-soil.mjs';
 import {drinkingWater} from './bank-drink.mjs';
@@ -252,7 +253,7 @@ export function breeze(view,game){
  }
  const wakes=view.uniforms.wakes.value;
  const emit=(...args)=>MarshAudio.grove(...args);
- const drummer=woodpecker(view,game,emit);
+ const drummer=woodpecker(view,game,emit),nuthatches=pineBirds(view,game,emit);
  const skein=flyway(game,birds,cube,emit);
  const family=duckFamily(view,game,emit),nuts=squirrel(view,game,emit);
  let last=null,foot=null,hand=null,nextWake=0;
@@ -380,7 +381,7 @@ export function breeze(view,game){
   skein(t,stage);
   if(weather){
     family(t,darkness,weather.rain);
-    nuts(t,darkness,weather.rain);drummer(t,darkness,weather.rain)
+    nuts(t,darkness,weather.rain);nuthatches(t,darkness,weather.rain);drummer(t,darkness,weather.rain)
   }
   if(s.flash){
    const {point,hit}=s.flash,q=(t-s.flash.time)/.39;

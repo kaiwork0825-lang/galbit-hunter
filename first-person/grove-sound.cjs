@@ -1,6 +1,6 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
@@ -11,7 +11,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger)
    swanUp:[59,.195,.088],lonelySwan:[56,.388,.081],swanFeet:[36,.023,.143],
    snowHoof:[29,.119,.173,.324],caribou:[24,.118,.116,.19],
    springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.183,.076],lapEnd:[63,1.146,.057],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
-   rubBark:[21,.285,.109,.49],rubBack:[16,.207,.074,.405],tapBark:[37,.041,.099,.281],chip:[31,.89,.044,.55],
+   rubBark:[21,.285,.109,.49],rubBack:[16,.207,.074,.405],tapBark:[37,.035,.073,.281],probeBark:[19,.106,.048,.241],chip:[31,.89,.044,.55],
    combTap:[28,.87,.157,1.02],huffHoney:[28,.92,.128,1.09],hiveBuzz:[29,2.8,.101,2.94],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.103,.63],bowWater:[53,.71,.068,1.16],flush:[51,1.07,.139,1.32],
@@ -362,14 +362,6 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger)
      for(let i=0;i<(down?7:3);i++){
        const t=random(.056,span);
        grain(t,.034,random(1044,2489),575,random(.079,.32),.002)
-     }
-   }else if(name==='tapBark'){
-     // A very short contact and two resonances in the same hollow trunk.
-     const f=443+variant*11;
-     for(const [hz,band,amp,len] of [[f,72,.53,.089],[f*2.32,122,.8,.091],
-       [1890,710,.84,.059],[3220,1310,.62,.034]]){
-       grain(.001,len,hz,band,amp,.0007);
-       grain(.054,len*1.46,hz,band*2,.143*amp,.008)
      }
    }else if(name==='chip'){
      let ph=0,hiss=0;
@@ -772,9 +764,12 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger)
    if(name==='bowWater')next.swimStroke=t+.537;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
    source.buffer=name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
+     name==='tapBark'||name==='probeBark'?drum(name==='probeBark'):
      name==='rumble'||name==='snarl'?tiger(name):
      name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
+   if(name==='tapBark')source.playbackRate.value=random(.887,.932);
+   if(name==='probeBark')source.playbackRate.value=random(.796,.931);
    if(name==='springLap')source.playbackRate.value=random(.839,.963);
    if(name==='snarl'){
      next.rumble=t+1.48;
@@ -815,8 +810,8 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger)
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger);
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum);
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
- return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>surroundings?.grove(...args),')
+ return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>{if(/^(field|rumble|snarl|wolfCall|snowProwl|bowWater)/.test(args[0]))surroundings?.clearCall(1.838);return surroundings?.grove(...args)},')
 };
