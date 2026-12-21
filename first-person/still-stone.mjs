@@ -1,3 +1,4 @@
+import {billNote} from './wagtail.mjs';
 import {sin,cos,atan2,smooth,clamp,PI} from './land.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD} from './blocks.mjs';
@@ -113,7 +114,8 @@ export function waitForFlock(b,birds){
       const hush=frozen*smooth(-.012,-.184,takes);
       const facing=high?.71-.138*smooth(.87,1.359,t)+.183*watchOther-1.607*smooth(5.37,5.63,t):1.143-.194*jump-1.824*pivot;
       const glance=high?-.557*frozen:-(1.048-.327*pivot)*frozen;
-      const action={facing,hush,hop:step+hop,look:glance,peck:high?.347*smooth(2.273,2.772,t)*smooth(4.85,4.456,t):pick,
+      const sing=high?billNote(t-1.215,false)+billNote(t-6.645):0;
+      const action={facing,hush,sing,hop:step+hop,look:glance,peck:high?.347*smooth(2.273,2.772,t)*smooth(4.85,4.456,t):pick,
         swallow:high?0:smooth(3.552,3.751,t)*smooth(4.146,3.777,t)};
       const scale=(1+.081*cos(bird.phase))*smooth(1,.726,approach)*smooth(1,.754,leave);
       bird.pose(clock,x,y,z,scale,launch,flight,.238*approach-.227*leave,.407*hush,action);

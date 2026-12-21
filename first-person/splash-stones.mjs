@@ -1,7 +1,7 @@
 import {waitForFlock} from './still-stone.mjs';
 import {WOOD,WET,GRASS,tint} from './blocks.mjs';
 import {bed} from './earth-signs.mjs';
-import {wagtail,flightFeather} from './wagtail.mjs';
+import {wagtail,flightFeather,billNote} from './wagtail.mjs';
 import {abs,sin,cos,hypot,atan2,min,max,clamp,smooth,PI} from './land.mjs';
 
 export function splashStones(b,x,z,r){
@@ -105,7 +105,7 @@ export function splashStones(b,x,z,r){
        MarshAudio.habitat('flutter',a,v,1.13)
      }
      voice.x=8*a;voice.y=8*v;
-     pose(t,a,p.y+lift,v,size,launch,turn,.37*sin(phase+4*u),smooth(-.42,-.15,launch));
+     pose(t,a,p.y+lift,v,size,launch,turn,.37*sin(phase+4*u),smooth(-.42,-.15,launch),{sing:i===1?billNote(age):0});
      if(!feather)continue;
      // Each feather peels from its own wing, rocks back and forth as
      // drag catches it, then settles on exactly the stone it left.

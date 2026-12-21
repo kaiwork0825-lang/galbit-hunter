@@ -1,6 +1,6 @@
 import {group} from '../art/hunter/voxel.mjs';
 import {fieldBrush} from './field-hands.mjs';
-import {wagtail,flightFeather} from './wagtail.mjs';
+import {wagtail,flightFeather,billNote} from './wagtail.mjs';
 import {grip} from './craft-tools.mjs';
 import {WOOD,WET} from './blocks.mjs';
 import {sin,cos,mix,smooth,atan2,min,max,hypot,clamp,PI,damp,abs,floor} from './land.mjs';
@@ -139,7 +139,7 @@ export function watchPost(b,x,y,z,post){
    const active=from&&age<1.442?1.174-age:launch;
    const wing=from&&age<1.442?mix(1.441,1.266,arrive):1.98+.162*sin(4.071*rise);
    const size=smooth(1,.663,rise)*(1+.086*arrive);
-   bird(t,px,py,pz,size,active,wing,-.438*left+.254*sin(5.4*rise),smooth(-.31,-.05,launch));
+   bird(t,px,py,pz,size,active,wing,-.438*left+.254*sin(5.4*rise),smooth(-.31,-.05,launch),{sing:from*billNote(age-1.44)});
    voice.x=px*8;voice.y=pz*8;
    if(from&&previous<.638&&age>=.638&&age-previous<.46)MarshAudio.habitat('flutter',px,pz,1.04);
    if(from&&previous<1.44&&age>=1.44&&age-previous<.46)MarshAudio.grove('tailCall',x,z,1,voice);

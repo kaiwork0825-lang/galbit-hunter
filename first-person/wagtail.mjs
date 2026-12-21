@@ -4,6 +4,14 @@ import {sin,cos,angle,smooth,PI} from './land.mjs';
 
 const bib=0x20202a,smoke=0x526174,snow=0xfff7dc;
 
+// Use the note boundaries from tailContact and tailCall in grove-sound.
+export function billNote(t,alarm=true){
+ if(t<=0||t>=(alarm?.733:.336))return 0;
+ const pulse=(at,dur)=>t<=at||t>=at+dur?0:sin((t-at)*PI/dur);
+ return alarm?pulse(0,.114)+pulse(.142,.15)+.53*pulse(.514,.219)
+   :pulse(.001,.105)+pulse(.128,.208)
+}
+
 function joint(parent,material,name,x,y,z,build){
  const node=group(parent,name,x,y,z);
  const part=new Blocks(node,material,name+' · 깃',0);
@@ -48,6 +56,7 @@ export function wagtail(b,p,phase,yaw){
    box(0,.011,.077,.034,.017,.059,0x3b3431);
    box(0,.015,.115,.018,.012,.028,bib)
  });
+ let bill;
  const wings=[-1,1].map(j=>{
    const shoulder=build(body,'어깨',j*.053,.019,.029,box=>{
      box(j*.058,0,0,.121,.027,.115,smoke);
@@ -79,13 +88,24 @@ export function wagtail(b,p,phase,yaw){
    body.rotation.set(-.137-.37*fly+.22*bob+.26*gather+.07*fly*sin(beat),0,fly*bank,'YXZ');
    body.position.y=.117+.005*breath-.039*gather+.021*fly*sin(beat);
    // Fold the legs up into the belly during flight.
+   legs.scale.x=action?.perch ? .687:1;
    legs.scale.y=1-.25*gather;
    legs.visible=fly<.58;
    head.rotation.y=still*(smooth(-.29,.29,sin(2.21*t+phase))-.5)*(1.19-.84*alarm);
    head.rotation.x=-.27*alarm+.31*fly+.138*breath;
+   const note=action?.sing||0;
+   if(note>.018){
+     bill??=build(head,'아랫부리',0,.004,.057,box=>{
+       box(0,0,.021,.026,.007,.057,0x332c26);
+       box(0,.004,.017,.022,.004,.041,0xbf803c)
+     });
+     bill.rotation.x=.59*note;
+     head.rotation.x-=.183*note
+   }
+   if(bill)bill.visible=note>.018;
    tail.rotation.x=-.128-.458*bob+.17*breath-.214*fly;
    tail.rotation.y=.132*sin(3.71*t+phase)*fly;
-   if(action){
+   if(action?.look!=null){
      const {look,swallow=0,hop=0}=action;
      // The rump lifts while the beak drops. Unfold the legs again
      // after landing, then leave the tail still on the first alarm.

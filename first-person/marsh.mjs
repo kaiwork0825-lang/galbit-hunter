@@ -254,7 +254,7 @@ function grasses(view,left,north,plot,cover,stems){
  const r=rng(seed(left,north)),grass=new Blocks(view.scene,view.material,'meadow',0),rock=grass;
  // Store only contact-sized plants, alongside the meshes that own them.
  // Their coordinates come from the same draws as the blades and seed heads.
- grass.stem=(x,top,z,kind=0,r=.385)=>stems.push({x,top,z,kind,r});
+ grass.stem=(x,top,z,kind=0,r=.385,head)=>stems.push({x,top,z,kind,r,head});
  const green=palette('47572b 555c27 6c7027 7d7a24 8e8b33 96923f b8a542 c0b15a');
  const straw=palette('846124 9f782c b39131 cc9f38 e1b543 f6ce50 f7dc78 ffdf8a');
  const stone=palette('5e574f 776755 847866 898679 9b8c77 b4a88a b9b39a');
@@ -310,7 +310,7 @@ function grasses(view,left,north,plot,cover,stems){
    for(let i=0;i<count;i++){
     const u=x+range(-.36,.36),v=z+range(-.34,.34),h=range(.44,1.07);
     const a=r()*tau,bend=range(-.11,.13);
-    if(h>.56)grass.stem(u+bend*.68,h+.07,v+.04,1);
+    if(h>.56)grass.stem(u+bend*.68,h+.07,v+.04,1,.385,i%2?null:{x:u+bend,y:h+.123,z:v+.05});
     grass.blade(u,-.16,v,.05,h+.11,a,bend,.05,pick([0x786132,0x8a7439,0x5c5630]),.058,GRASS,.6);
     if(i%2===0){
      grass.brick(u+bend,h-.11,v+.05,.066,.206,.058,pick([0x552e2a,0x6b3328,0x784334]),CROWN,true,.058);
