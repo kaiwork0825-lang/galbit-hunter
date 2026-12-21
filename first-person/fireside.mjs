@@ -1,3 +1,4 @@
+import {dinner} from './supper-cast.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
 import {sin,mix,smooth,rememberCamp} from './land.mjs';
 import {skyState} from './ephemeris.mjs';
@@ -6,10 +7,12 @@ import {oldCamp} from './old-camp.mjs';
 
 export function fireside(view,c){
  const {eye}=view,target=V();
+ let sharing;
  let session,stage,root,home,friend,cat,ruin;
  function close(){
    if(!session)return;
    delete session.clearing;
+   sharing=null;
    if(ruin)ruin.visible=true;
    view.scene.remove(root);
    root.traverse(o=>{
@@ -20,7 +23,7 @@ export function fireside(view,c){
  }
  function prepare(){
    const t=c.tale,m=t.modal;
-   const showing=m?.film==='prologue'||m?.film==='cabin'&&m.memory;
+   const showing=m?.film==='prologue'||m?.film==='cabin'&&m.memory||!!m?.supper;
    if(session&&(!showing||m!==session))close();
    if(!showing)return false;
    if(!session){
@@ -32,7 +35,8 @@ export function fireside(view,c){
      root=group(view.scene,'황금 습지 · 두 사람의 저녁');
      home=oldCamp(view,root,p);
      const {x,z,guest}=home;
-     friend=seated(root,guest.x,guest.y,guest.z);
+     if(m.supper)sharing=dinner(view,root,home,m);
+     friend=seated(root,guest.x,guest.y,guest.z,sharing?.pose);
      if(m.film==='prologue')cat=crossing(view,root,x,z);
      const weather={...c.weather,rain:0,wet:0,snow:0,cover:.106,wind:.16,fog:.063,pulse:0};
      stage=Object.create(c);
@@ -44,6 +48,7 @@ export function fireside(view,c){
    return true
  }
  function frame(refresh){
+   if(sharing){sharing.frame(stage,friend,refresh);return}
    const m=session,{x,y,z,guest}=home;
    const memory=m.film==='cabin',age=memory?m.age:m.time;
    const t=memory?6.572+.775*age:age,empty=t>20.29;

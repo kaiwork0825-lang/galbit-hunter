@@ -745,6 +745,24 @@ module.exports=function environmentSound(s,patch,edit){
         }
         break
       }
+      case 'turnTin':{
+        rustle(out,t,.29,514,1314,.027,.042);
+        for(const [k,v,d] of [[1,.009,.69],[1.677,.006,.64],[2.43,.005,.488],[3.9,.002,.251]])
+          tone(out,t+.053,d,877*k,876*k,v,'sine',.004);
+        break
+      }
+      case 'riceTouch':case 'chopsticks':{
+        const hard=name==='chopsticks';
+        rustle(out,t,.084,hard?1243:632,hard?1800:1136,hard?.024:.022,.009);
+        if(hard)for(const [a,f,g] of [[0,772,1],[.051,665,.64]]){
+          tone(out,t+a,.081,f,f*.91,.014*g,'sine',.0015);
+          tone(out,t+a,.057,f*2.11,f*1.98,.006*g,'sine',.001)
+        }else{
+          rustle(out,t+.04,.171,422,772,.017,.026);
+          tone(out,t,.078,289,151,.013,'sine',.006)
+        }
+        break
+      }
       case 'tinLift':case 'tinSet':{
         const place=name==='tinSet',f=place?536:878;
         rustle(out,t,.113,place?823:3468,place?217:832,place?.084:.056,.005);

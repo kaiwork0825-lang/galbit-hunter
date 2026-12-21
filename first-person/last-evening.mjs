@@ -12,7 +12,7 @@ function answer(q,id){
    case 1:return '물이 지운 자국까지 다 찾을게.';
    case 2:return q.sawReturn?'나도 네 옆에 더 있을걸.':'네가 남긴 털 한 올이 여기까지 왔어.';
    case 3:return '네가 쫓던 그놈을 내 눈으로 볼 거야.';
-   case 4:return q.sawGift?'이번엔 내가 큰 걸 줄 차례였는데.':'그날 그놈이 맞는지 꼭 확인할게.';
+   case 4:return q.sawGift&&q.lastBite==='half'?'한 점만 남아도 너랑은 반씩이었어.':q.sawGift?'이번엔 내가 큰 걸 줄 차례였는데.':'그날 그놈이 맞는지 꼭 확인할게.';
    case 5:return id==='hut'?'네 산막으로 가고 있어, 도윤아.':'내 잔도 아직 거기 있을까?';
    case 6:return id==='echo'?'나도 들었어. 내 뒤에서 한 걸음.':'넌 언제부터 뒤를 보고 있었어?';
    default:return '이젠 네 대답을 기다리지 않고 갈게.'

@@ -9,7 +9,7 @@ import {Blocks,LAMP} from './blocks.mjs';
 
 // Match the companion met in the tutorial, including his half-gloves,
 // scarf and whistle. The stool and boot soles share the same datum.
-export function seated(root,x,y,z){
+export function seated(root,x,y,z,meal){
  const h=companion(),{rig,head,eyes,scarf,pelvis,legs}=h;
  rig.scale.set(.036,.038,.036);
  head.scale.set(.91,.87,.91);
@@ -61,6 +61,7 @@ export function seated(root,x,y,z){
    h.palms[0].rotation.set(.083-.07*whistle,.118*whistle,-.085-.21*whistle);
    h.whistle.visible=whistle>.017;
    hand(h,1,V(8+3*lift,12+3*lift,10-6*lift).lerp(V(12,18,14),shift).lerp(V(11,24.5,17.66),push));
+   meal?.(h);
    rig.updateMatrixWorld(true)
  }
 }

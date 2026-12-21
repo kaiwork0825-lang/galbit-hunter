@@ -1,3 +1,4 @@
+import {lastSupper} from './returned-meal.mjs';
 import {lastRoad} from './last-road.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
 import {sin,cos,PI,max,mix,smooth,clamp,atan2,floorY,height,blocked,obstacleBetween,rememberCamp} from './land.mjs';
@@ -106,8 +107,15 @@ export function homecoming(view,c,game){
    const dawn=smooth(21.8,28,t),heat=1-smooth(17,26.87,t);
    eye.position.set(x+1.134+.49*after+1.311*back,y+1.023+.287*after+.721*back+.006*sin(t*1.926),z+.633+.731*after+1.872*back);
    aim.set(guest.x+.17+.291*after,guest.y+.674+.22*after,guest.z+.496+.351*after);
+   const bite=c.tale.q.lastBite;
+   if(bite==='half'||bite==='whole'){
+     home.visit??=lastSupper(view,home,bite);
+     home.visit(t,eye,aim)
+   }
    eye.lookAt(aim);eye.fov=42.75+10.68*after;
    home.frame(t,eye,true,call,heat,dawn);
+   // Ease the exposure while the lens is close to the white enamel.
+   if(home.visit)uniforms.firelight.value*=.47+.53*smooth(17.22,22.55,t);
    session.clearing.heat=heat;
    const hour=mix(1.116,1.227,smooth(21.6,23.73,t))+(1.299-1.227)*smooth(22.87,28.16,t);
    stage.sun=Daylight.path(hour);stage.sun.skyDay=0

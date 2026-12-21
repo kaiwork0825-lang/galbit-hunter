@@ -144,7 +144,7 @@ export function oldCamp(view,root,point){
    const shake=.007*sin(t*2.043);
    const pour=.43+.032*lift;
    const drop=smooth(11.302,13.53,t);
-   mine.visible=!empty&&drop<1;
+   mine.visible=!empty&&drop<1&&!root.userData.supper;
    if(mine.visible){
      mine.position.set(-.282+.049*lift, -pour+.094*lift+shake-.471*drop,-.773-.069*drop+.018*lift);
      mine.position.applyQuaternion(eye.quaternion).add(eye.position);
@@ -166,11 +166,12 @@ export function oldCamp(view,root,point){
      mine.rotation.set(0,-.62,0);
      held(0,0,0,0)
    }
+   root.userData.placeCups?.(guestCup,mine);
    steamAt(t,[guestCup,mine],!empty||remaining>.72);
    duskAt(t,empty,dawn);
    fire.heat=remaining??1;
    fire.lit=!empty||remaining>.042;
    view.storyFlame([fire],t+7.47,.146);
    if(!fire.lit)view.uniforms.firelight.value=(1-dawn)*(.071+.015*sin(2.44*t))
- }}
+ },guestCup}
 }

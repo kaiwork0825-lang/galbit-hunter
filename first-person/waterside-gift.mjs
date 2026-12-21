@@ -76,7 +76,11 @@ export function watchPerch(g,c,m,d){
  const fade=smooth(0,.375,t)*smooth(span,span-.34,t);
  const touch=c.pointer.touch;
  StoryFilm.button(g,d,m,761,12,174,38,touch?'기록으로 돌아가기':'Esc   탁본으로',5);
- const line=t<.46?'':t<2.6?'가지 끝에서 대답이 왔다.':t<8.04?'':t<10.03?'넌 늘 큰 쪽을 내게 줬지.':'나보다 네가 더 배고팠으면서.';
+ const bite=c.tale.q.lastBite;
+ const line=t<.46?'':t<2.6?'가지 끝에서 대답이 왔다.':t<8.04?'':bite==='half'?
+   t<10.03?'“그럼 딱 반만.”':'그게 네 반찬 전부였지.':
+   bite==='whole'?t<10.03?'“다음엔 네가 큰 거 먹어.”':'그다음이 올 줄 알았어.':
+   t<10.03?'넌 늘 큰 쪽을 내게 줬지.':'나보다 네가 더 배고팠으면서.';
  if(line){
    const w=t<2.6?276:332;
    cut(480-w/2,433,w,39,'#151512da',5);
@@ -93,7 +97,9 @@ export function perchOffer(g,c,m,d){
  const {word,cut,rect}=d;
  if(m.sharedFish){
     cut(72,319,354,56,'#17180fdb',4);
-    word('도윤아. 다음 한 점은 네 몫이야.',249,346,16,'#ffeab5','center',1,'journal')
+    const bite=c.tale.q.lastBite;
+    word(bite==='half'?'한 점만 있어도 둘이 먹었는데.':bite==='whole'?'약속했지. 다음 한 점은 네 몫이야.':
+      '도윤아. 다음 한 점은 네 몫이야.',249,346,16,'#ffeab5','center',1,'journal')
  }else if(!m.perchSeen){
     cut(142,328,210,45,'#1b211edb',4);
     for(let j=-2;j<=2;j++){

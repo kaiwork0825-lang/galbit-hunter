@@ -40,6 +40,8 @@ export function recap(id,q){
  if(id==='reedbed'&&q?.sawEyes)return q.sawPass?
    '풀이 갈라지던 게 생각나 뛰어들 뻔했다. 꽃잎 사이로 악어의 눈이 솟았다. 기슭을 따라 누운 갈대를 찾자.':
    '악어였다. 물 위로 눈만 내밀고 나를 보고 있었다. 기슭을 돌아 건너편에 누운 갈대를 찾자.';
+ if(id==='compare'&&q?.sawGift&&q.lastBite==='half')return '작은 물고기를 건네던 두 부리. 밥 위에 한 점씩 올려놓고 마주 보며 웃던 저녁이 떠올랐다. 유림에게 가자.';
+ if(id==='compare'&&q?.sawGift&&q.lastBite==='whole')return '작은 물고기를 건네는 걸 봤어. 다음엔 큰 걸 주겠다고 해 놓고, 여태 못 줬네. 유림에게 두 탁본을 가져가자.';
  if(id==='compare'&&q?.sawGift)return '고기 한 점이 남으면 내 밥 위에 슬쩍 올려놓던 네 손이 떠올랐다. 유림에게 두 탁본을 가져가자.';
  if(id==='boat'&&q?.sawPass)return '발소리를 따라 고개를 들자 풀이 쫙 갈라졌다. 여울강에서 그물을 걷는 복만도 봤을까?';
  if(id==='first'&&q?.grassMark)return q.words?.[0]===2?
