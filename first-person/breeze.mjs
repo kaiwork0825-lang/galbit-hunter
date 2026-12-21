@@ -64,10 +64,10 @@ export function breeze(view,game){
  const beads=swarm(8*13,.79);
  beads.name='여울 물보라';swarms.push(beads);
  let splashSlot=0;
- function splash(x,z,k){
-   if(hypot(s.x-x,s.z-z)>11)return;
+ function splash(x,z,k,dx=0,dz=0){
+   if(hypot(s.x-x,s.z-z)>(dx||dz?32:11))return;
    const event=splashes[splashSlot++%splashes.length];
-   Object.assign(event,{time:s.time,x,z,k,seed:floor(s.time*79+x*12-z*3)})
+   Object.assign(event,{time:s.time,x,z,k,dx,dz,seed:floor(s.time*79+x*12-z*3)})
  }
  game.animals.onSplash=(x,z,k,kind)=>{if(k>.2)splash(x,z,k);MarshAudio.wade(x,z,k,kind)};
  const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
@@ -85,6 +85,10 @@ export function breeze(view,game){
    for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
    waves[slot].set(x,z,s.time,k);
  }
+ game.animals.onDrive=(x,z,k,dx,dz)=>{
+   wave(x,z,k);splash(x,z,k,dx,dz);
+   MarshAudio.grove('swanFeet',x,z,.77+.41*k)
+ };
  view.guideWade=(x,z,k)=>{wave(x,z,k);splash(x,z,k)};
  function impact(x,z,k,sound){
    wave(x,z,k);
@@ -174,7 +178,8 @@ export function breeze(view,game){
      const age=t-a.time;
      if(age<0){a.time=-10;continue}
      if(age>.56)continue;
-     const size=(.24+.76*a.k)*smooth(11,4,hypot(s.x-a.x,s.z-a.z));
+     const drive=a.dx||a.dz;
+     const size=(.24+.76*a.k)*smooth(drive?32:11,drive?14:4,hypot(s.x-a.x,s.z-a.z));
      for(let i=0;i<4+9*a.k;i++){
        const u=age-.061*hash(a.seed,i);
        if(u<=0)continue;
@@ -182,7 +187,7 @@ export function breeze(view,game){
        const y=u*(vy-4.905*u);
        if(y<0)continue;
        const theta=i*2.4+a.seed,dist=.025+u*(.54+hash(a.seed+2,i))*(.6+.4*a.k);
-       const x=a.x+dist*cos(theta),z=a.z+dist*sin(theta);
+       const x=a.x+dist*cos(theta)-a.dx*u*1.27,z=a.z+dist*sin(theta)-a.dz*u*1.27;
        const r=(.016+hash(i,a.seed+5)*.021)*size*smooth(0,.042,y);
        if(r<.005)continue;
        const hue=darkness>.52?0x9ab2c6:i%3?0xc3dcd4:0xfff2cb;

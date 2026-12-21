@@ -169,6 +169,11 @@ export function poseBird(rig){
  let fanAt,unfold=0,strokeIndex=0;
  let last,feedAt,preenAt,callAt,voiceAt,flightAt,called,contact,down,side=1,dip=0,tidy=0;
  return (t,w,g,alert,look,cycle,lift,fold,flight=0,snarl,afloat=0,rest,state)=>{
+   const run=swan&&rig.userData.shoreRun;
+   const neckCall=swan?rig.userData.headCall||0:0;
+   const left=run?run.duration-run.age:0;
+   const fanOut=run?smooth(run.age/(run.out?.336:.285))*smooth(left/.44):0;
+   if(run)flight=fanOut;
    const dt=t-last,cut=!(dt>=0&&dt<=.3)||state==='dead'||fold>0;
    last=t;
    // In the original lake watch the researcher asks about both wings.
@@ -207,7 +212,8 @@ export function poseBird(rig){
      unfold=available?pulse(show,0,3.07,.76,.92):unfold*Math.exp(-dt*6.4)
    }
    if(!flight)flightAt=t;
-   const phase=(t-flightAt)*TAU*hz,beat=cos(phase),sweep=sin(phase);
+   const phase=run?(run.age-.173)*TAU*(run.out?2.56:2.28):(t-flightAt)*TAU*hz;
+   const beat=cos(phase),sweep=sin(phase);
    const stroke=flight>.13&&sweep>0;
    if(alert<.19)called=false;
    if(age<reach*.8)contact=false;
@@ -233,7 +239,7 @@ export function poseBird(rig){
      body.position.y=10+fan*(3.1+.96*pump);
      rig.userData.display=fan
    }
-   const voice=pulse(t-voiceAt,0,duration,.065,duration*.38)*ground;
+   const voice=max(neckCall,pulse(t-voiceAt,0,duration,.065,duration*.38)*ground);
    const breath=sin(t*(duck?3.91:2.54)),stride=sin(cycle*TAU),water=paddler*afloat;
    const scan=sin(t*.84+.5*sin(t*1.72));
    const combing=tidy*ground,touch=dip*ground;
@@ -241,7 +247,7 @@ export function poseBird(rig){
    const bounce=walk*(.5-.5*cos(cycle*TAU*2));
    const rock=water*sin(t*2.86)*.033*(1-touch);
    const home=.038+.018*breath+.04*bounce+rock-.045*alert;
-   const lean=mix(mix(home,.20,touch),-.11,flight)+.22*fold-fan*(.47+.046*pump);
+   const lean=mix(mix(home,.20,touch),-.11,flight)+.22*fold-fan*(.47+.046*pump)-.079*neckCall;
    body.rotation.set(lean,.024*stride*walk,rock+.035*stride*walk+.064*combing*side,'YXZ');
    // Absolute angles compensate the pitch of the body. The two halves
    // of a long neck bend in sequence while the bill tracks the water.
@@ -252,7 +258,7 @@ export function poseBird(rig){
    let arch=mix(idle,dive,touch);
    arch=mix(arch,tuck+lean,combing);
    arch=mix(arch,-.091+.108*trail,fan);
-   arch=mix(arch,1.51,flight)+.31*fold;
+   arch=mix(arch,1.51,flight)+.31*fold+.275*neckCall;
    const crook=(swan?.23+.13*scan:crane?-.065+.05*breath:0);
    const curve=mix(mix(crook,tilt,touch),curl,combing)*ground;
    const focus=1-max(touch,flight,combing);
@@ -284,6 +290,19 @@ export function poseBird(rig){
      }
      const paddle=water*(.67+.29*sin(t*3+s));
      feet[i].rotation.x=flight*1.48+fold*1.21+ground*(paddle+.38*w*s*stride);
+     if(run){
+       // Keep the primary tips above the lake on the first downstroke.
+       const low=1-smooth((run.age-(run.out?1.11:.014))/.79)*smooth((left-.112)/.79);
+       arm.rotation.z+=s*low*fanOut*(.35-.281*beat);
+       wrists[i].rotation.z+=s*.064*low;
+       const step=(run.age-.294)*TAU/.384+i*Math.PI;
+       // At contact 10 - 10 cos(a) - 2 sin(a) = 0 for the middle of
+       // the web. Raise the opposite foot and pull this one backwards.
+       const footAngle=.394791+.933*sin(step)+.54*(1-cos(step));
+       const push=run.out?mix(1.48,footAngle,smooth((1.63-run.age)/.362)):1.48;
+       const heel=mix(push,-.342,smooth((.728-left)/.548));
+       feet[i].rotation.x=mix(paddle,heel,run.out?smooth(run.age/.271)*smooth(left/.44):fanOut)
+     }
    }
    return cue
  }

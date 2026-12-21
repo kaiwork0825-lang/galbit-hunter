@@ -1,3 +1,4 @@
+import {swanActivity} from './lake-sails.mjs';
 import {lapping} from './wolf-spring.mjs';
 import {wolfVoice} from './wolf-calls.mjs';
 import {localTime} from './field-hud.mjs';
@@ -17,6 +18,7 @@ function behavior(a){
  const howl=wolfVoice(a);
  if(howl)return howl==='wolfWarn'?'경계음을 내는 중':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
  if(a.warning>0||a.state==='alert')return '경계 중';
+ if(a.kind==='swan'){const pose=swanActivity(a);if(pose)return pose}
  if(lapping(a))return '샘물을 마시는 중';
  if(a.activity==='drink'&&a.state==='graze')return '물을 마시는 중';
  if(a.activity==='rest'&&a.state==='idle')return '쉬는 중';
@@ -100,7 +102,10 @@ export function glasses(p,v,c,s,ui,hidden){
    text([mobile?act:'',info].filter(Boolean).join('    '),480,501,15,ivory,'center',false,1,493)
  }
  const place=Districts.at(c.hero.x,c.hero.y).name+'    ·    '+localTime(c)+'    ·    '+c.weather.name;
- const sub=watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place;
+ const sails=animal?.kind==='swan'&&watch&&job.fulfilled;
+ const more=sails&&!job.sighting?.wings&&Requests.able(c,Contracts.jobs[40]);
+ const sub=more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
+   sails&&job.sighting?.wings?'양쪽 날개 확인   ·   유림에게 사진 전달':watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place;
  text(c.hintTime>0?c.alert:sub,480,525,13,c.hintTime>0?gold:muted,'center',false,1,640);
  g.restore()
 }

@@ -434,6 +434,7 @@ module.exports=(source,read)=>{
   }
   if(file==='roaming.js'){
     s=patch(s,'function advance(a,dt,live){',`function advance(a,dt,live){
+      if(a.kind==='swan'&&s.followSails?.(a,dt,live,now,leave,halt,headFor,good))return;
       if(live&&a.id===10033&&s.followSpring?.(a,dt,headFor,halt,good))return;`);
     s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',
       'const encounter={fx,walk,ripple,burst,halt,clearTrunk:(a,x,y)=>!s.grovePaths||s.grovePaths.clear(a,x,y)};');

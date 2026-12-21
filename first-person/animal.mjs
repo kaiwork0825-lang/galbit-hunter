@@ -1,3 +1,5 @@
+import {sails,splashFeet,skipHeight,wingsVisible,insideGlass} from './lake-sails.mjs';
+import {swimLanes} from './swan-lanes.mjs';
 import {springSite} from './spring-site.mjs';
 import {wolfSpring,approachSpring,lapSpring,springPhoto} from './wolf-spring.mjs';
 import {antlerPatch,settleStag,rubRack,barkTouch} from './antler-rub.mjs';
@@ -96,7 +98,7 @@ export function wildlife(view,scene){
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
- const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view);
+ const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
  const animals={update,sight,center,front(a){
    const d=active.get(key(a));
    if(d?.a!==a)return Infinity;
@@ -120,11 +122,16 @@ export function wildlife(view,scene){
    // The rig faces local +Z, so its own right side is local -X.
    const favor=rig.userData.sparing>.48&&rig.worldToLocal(view.eye.position.clone()).x<0;
    const action=a.kind==='otter'?otterPhoto(a,view,bounds):a.kind==='wolf'?springPhoto(a,view,bounds):null;
-   return {...action==='spring'?{spring:true}:{},favor,wings:rig.userData.display>.76,unfold:rig.userData.display>.095,
+   const wings=wingsVisible(rig,view,bounds);
+   return {...action==='spring'?{spring:true}:{},favor,wings,unfold:rig.userData.display>.095,
+     ...(!wings&&rig.userData.display>.76?{cutWing:true}:{}),
      fish:action==='held',...action==='leap'?{leap:true}:action==='dip'?{dive:true}:{}}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
- },onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ },onDrive:null,onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ if(__DEBUG__)animals.lake=lake;
+ if(__DEBUG__)animals.insideGlass=insideGlass;
+ if(__DEBUG__)animals.swimLanes=swimLanes;
  if(__DEBUG__)animals.springSite=springSite;
  if(__DEBUG__)animals.spring=a=>a?active.get(key(a))?.seep:seep.site;
  if(__DEBUG__)animals.rubbing=a=>active.get(key(a))?.rub;
@@ -324,7 +331,8 @@ export function wildlife(view,scene){
    if(!native&&ground>0)d.depth=0;
    const swim=native?Number(afloat):limit?smooth(.49,.938,d.depth/limit):0;
    if(!native&&!dead)wetCoat(d,swim,dt);
-   const dip=-d.depth*k+(native?.008:.014)*swim*sin(3.8*t);
+   const skip=a.kind==='swan'&&!dead?skipHeight(d,t):null;
+   const dip=skip??(-d.depth*k+(native?.008:.014)*swim*sin(3.8*t));
    const jump=a.kind==='rabbit'||a.kind==='snowhare'||a.kind==='squirrel';
    const bounce=abs(sin(d.cycle*PI*(jump?1:2)));
    // Reserve animals keep their feet planted and lift the spine instead.
@@ -345,7 +353,9 @@ export function wildlife(view,scene){
    if(a.kind==='swan'){
      rig.userData.subject=a.uid;
      rig.userData.delay=((a.id||0)*1.693)%2.6;
-     rig.userData.morning=!dead&&Fauna.period(scene)==='dawn'&&range<33**2&&scene.weather.rain<.5
+     rig.userData.morning=!dead&&Fauna.period(scene)==='dawn'&&range<33**2&&scene.weather.rain<.5;
+     if(!dead)lake.pose(a,d,dt);
+     else {rig.userData.shoreRun=null;rig.userData.headCall=0}
    }
    if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
@@ -380,6 +390,7 @@ export function wildlife(view,scene){
    shade.visible=!inWater&&altitude<7;
    if(dead)return;
    if(rig.userData.bend)drinkContact(d,t,range,dt,animals.onSip,animals.onDrop);
+   if(a.kind==='swan')splashFeet(d,dt,animals.onDrive);
    if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
    if(a.kind==='croc'){
      const stage=a.pursuit?.stage;
@@ -418,7 +429,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin(dt);wolves.update();seep.update();
+   river.begin(dt);wolves.update();seep.update();lake.update(dt);
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

@@ -1,3 +1,4 @@
+import {companionInFrame} from './lake-sails.mjs';
 import {bearing} from './bearings.mjs';
 import {localTime} from './field-hud.mjs';
 import {floorY,wet,round,hypot,clamp,max,atan2,PI} from './land.mjs';
@@ -30,7 +31,8 @@ function answer(q,f){
        here+'에서 '+(f.drink?'고개를 숙이고 물을 마셨어요.':
        f.water?'물에 들어가 있었어요. 마시는 건 못 봤어요.':'봤어요. 물을 마시지는 않았어요.');
    case 'swan':
-     return f.wings?'네. 양쪽 날개를 한껏 펴는 걸 봤어요.':f.flight?'두 날개를 펴고 나는 건 봤어요.':
+     return f.wings?f.flock?'다른 고니가 날아간 뒤, 물 위에서 두 날개를 활짝 폈어요.':'네. 양쪽 날개를 한껏 펴는 걸 봤어요.':
+       f.cutWing?'날개를 들었는데, 날개 끝까지는 안 보였어요.':f.flight?'두 날개를 펴고 나는 건 봤어요.':
        f.unfold?'날개를 살짝 들었어요. 활짝 펴는 건 못 봤어요.':'날개를 펴는 모습까지는 못 봤어요.';
    case 'reindeer':
      return way?way+'으로 '+(f.fast?'달려갔어요.':'걸어갔어요.')+' '+f.clock+' 무렵이에요.':
@@ -129,20 +131,27 @@ export function fieldEye(v,game){
      if(!Requests.able(c,q))return
    }
    if(dt<=0||live.elapsed<live.next)return;
+   if(b.kind==='swan'&&!live.flock&&live.elapsed>=(live.peek||0)){
+     live.peek=live.elapsed+.218;
+     live.flock=companionInFrame(c,v,b)
+   }
    let phase=game.animals.observed(b);
    const moved=length(live.origin,b)>.39?.25:0;
    let score=quality(b,phase)+moved;
    if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
    live.next=live.elapsed+(a.fulfilled?.71:.436);
    const view=viewOf(v,game,b);
-   if(view&&(phase.fish||phase.leap||phase.dive||phase.spring)){
+   if(view&&b.kind==='swan')view.lens=c.lens;
+   if(view&&(phase.fish||phase.leap||phase.dive||phase.spring||phase.wings)){
       phase=game.animals.observed(b,view);
+      if(phase.cutWing)live.next=live.elapsed+.154;
       score=quality(b,phase)+moved;
       if(score<live.quality)return
    }
    live.blocked=!view||view.cover>(live.blocked?.203:.251);
    if(live.blocked||score===live.quality&&view.cover>=live.cover-.051)return;
    const f=facts(c,q,b,live,phase);
+   if(f.wings&&live.flock)f.flock=true;
    f.fieldPlate=plate(v,view);
    f.reply=answer(q,f);
    live.quality=score;live.cover=view.cover;live.facts=f;
