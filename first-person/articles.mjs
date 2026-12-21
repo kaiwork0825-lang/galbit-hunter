@@ -46,7 +46,11 @@ export function rubbing(q,kind,targets){
        targets.push({x:dx+18*scale,y:mid-8*scale},{x:dx-11*scale,y:mid+scale})
      }
      g.scale(scale,scale);
-     StoryArt.comparison(g,{q},'pair',spread?i:q.lake,0);g.restore()
+     StoryArt.comparison(g,{q},'pair',spread?i:q.lake,0);g.restore();
+     if(spread&&i!==q.lake&&q.smallPaw===id){
+       g.save();g.translate(x+32,H-29);g.scale(1.273,1.273);
+       g.rotate(-.37);StoryArt.paw(g,'plain','#8d4d28');g.restore()
+     }
    }
  }
  return g.canvas

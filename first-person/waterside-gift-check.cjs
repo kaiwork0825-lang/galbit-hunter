@@ -46,12 +46,12 @@ module.exports=async({page,ev,key,step})=>{
  };
  const press=async(k,n=.106)=>{await key(k);await fast(n)};
  const unchanged=await ev(()=>review.touchState());
- async function finishStudy(){
+ async function finishStudy(toes=3){
    await press('f');
    assert(await ev(()=>{const m=review.c.tale.modal;return m.film==='lakeB'&&m.step===0&&m.perch==null}));
    await press('e',4.12);await press('e',5.226);
    const row=await ev(()=>{const m=review.c.tale.modal;return [m.step,m.sketch?.length,m.observation.toes,m.buttons.map(b=>b.i)]});
-   assert(row[0]===2&&row[2]===3&&row[3].includes(46),'study '+JSON.stringify(row));
+   assert(row[0]===2&&row[2]===toes&&row[3].includes(46),'study '+JSON.stringify(row));
    return row
  }
  await press('e');
@@ -120,5 +120,10 @@ module.exports=async({page,ev,key,step})=>{
  await ev(()=>{const t=review.c.tale;delete t.q.sawGift;t.preview('lakeB')});await fast(.18);
  await finishStudy();await press('f',13.19);await press('e');
  assert(await ev(()=>{const t=review.c.tale;return !t.modal&&!t.q.sawGift&&t.current.id==='compare'}));
+ await ev(()=>{const t=review.c.tale;t.q.lake=0;t.preview('lakeB')});await fast(.18);
+ await finishStudy(4);
+ await require('./shoal-check.cjs')({ev,press,fast,tap,replay:true});
+ await tap(1);await fast(.18);
+ assert(await ev(()=>{const t=review.c.tale;return !t.modal&&!t.q.smallPaw&&t.current.id==='compare'}));
  console.log('동쪽 물자리 · 한 마리, 두 부리, 세 속도, 양쪽 소리, 기록과 재생 분리',tests,ok)
 }

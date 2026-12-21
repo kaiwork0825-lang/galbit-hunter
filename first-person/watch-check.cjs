@@ -255,6 +255,8 @@ module.exports=async function watch({page,ev,key,step}){
    assert.deepEqual(await ev(()=>[review.c.phase,review.c.now,review.c.marks.length,review.c.hero.x,review.c.hero.y]),start);
    if(id==='watch'||!id)await require('./inside-cover-check.cjs')({ev,press,tap,fast,replay:!id});
    else assert(!await ev(()=>review.c.tale.modal.buttons.some(b=>b.i===48)));
+   if(id==='north')await require('./shoal-check.cjs')({ev,press,fast,tap});
+   else assert(!await ev(()=>review.c.tale.modal.buttons.some(b=>b.i===53)));
    if(touch)await tap(1);else await press('e');
    assert(await ev(()=>!review.v.scene.getObjectByName('오른쪽 앞발 탁본')));
  }
@@ -296,7 +298,9 @@ module.exports=async function watch({page,ev,key,step}){
    await sighting(id,moon,moon);
    assert(await atHide(),'the sandbar remains after observation')
  }
- await go('compare');await press('e');await press('e');
+ await go('compare');await press('e');
+ assert(await ev(()=>review.c.tale.q.smallPaw==='lakeA'&&review.c.tale.modal.lines[0].includes('어미 자국')));
+ await press('e');
  const watched=await ledger();
  await press('f');await fast(1.341);await tap(-25);await tap(-26);await fast(1.176);
  assert(await ev(()=>{const a=review.c.tale.modal?.glass;return a?.ear&&a.place===1}));
@@ -318,7 +322,7 @@ module.exports=async function watch({page,ev,key,step}){
  const save=await ev(()=>{
    const {c}=review;Expedition.save(c);
    const q=Expedition.read().frontier.story;
-   if(!q.showedBook||!q.printRead||!q.sawWagtails)throw Error('missing page memory');
+   if(q.smallPaw!=='lakeA'||!q.showedBook||!q.printRead||!q.sawWagtails)throw Error('missing page memory');
    return [q.chapter,q.memories,q.lake,localStorage.getItem('goldmarsh.expedition.v1'),Object.keys(q.studies||{}).sort(),['falls','lakeA','lakeB'].map(k=>q.studies?.[k]?.length)]
  });
  assert.equal(save[0],5);assert.equal(save[2],1);

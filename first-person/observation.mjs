@@ -1,3 +1,4 @@
+import {shoalInput,shoalCamera} from './shoal-family.mjs';
 import {fallsBook,printHands,besideTheFlag} from './inside-cover.mjs';
 import {eastBank,perchCamera} from './waterside-gift.mjs';
 import {V} from '../art/hunter/voxel.mjs';
@@ -11,21 +12,22 @@ import {watchGlass} from './watch-glass.mjs';
 export function observation(view,c){
  c.watchOverlay=watchGlass;
  c.watchInput={
-   key:(m,k)=>fallsBook.key(m,k)||eastBank.key(m,k),
-   press:(m,b)=>fallsBook.press(m,b)||eastBank.press(m,b),
-   tick(m){fallsBook.tick(m);eastBank.tick(m)}
+   key:(m,k)=>fallsBook.key(m,k)||shoalInput.key(m,k)||eastBank.key(m,k),
+   press:(m,b)=>fallsBook.press(m,b)||shoalInput.press(m,b)||eastBank.press(m,b),
+   tick(m){fallsBook.tick(m);eastBank.tick(m);shoalInput.tick(m)}
  };
  let hands;
  function overlay(){
    if(session?.leaf)(hands??=printHands(view))(session)
  }
  const eye=view.eye,at=V(),origin=V();
- let session,bank,cat,listener,perch;
+ let session,bank,cat,listener,perch,shoal;
  function close(){
    if(!session)return;
+   shoal?.release();
    view.scene.remove(bank.root);
    bank.root.traverse(o=>o.geometry?.dispose());
-   session=bank=cat=listener=perch=undefined
+   session=bank=cat=listener=perch=shoal=undefined
  }
  function prepare(){
    const m=c.tale.modal;
@@ -36,6 +38,7 @@ export function observation(view,c){
      bank=watchBank(view,m);
      cat=watchCat(view,c,m,bank);
      perch=perchCamera(view,c,m,bank);
+     shoal=shoalCamera(view,c,m,bank);
      // Replaying a memory at a distant camp still hears its own shore.
      if(m.replay){
        const zone=m.film==='falls'?3:4;
@@ -69,7 +72,8 @@ export function observation(view,c){
    origin.set(aimX+.081*w+.147*follow+shift,1.185+1.247*follow+hold,4.764-3.221*follow).applyMatrix4(root.matrixWorld);
    eye.position.copy(origin);eye.lookAt(at);
    eye.fov=mix(34.4-5.29*settle,16.64,follow)+note*3.77;
-   perch?.(t);
+   if(!m.kitPlay)perch?.(t);
+   shoal?.frame(t);
    if(m.leaf)besideTheFlag(c,m,eye,root,at);
    eye.updateProjectionMatrix();eye.updateMatrixWorld(true);
    cat.aim(eye,pose);

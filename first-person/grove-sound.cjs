@@ -1,11 +1,12 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards,denVoice){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards,denVoice,shoalVoice){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
    rimeBreath:[19,.81,.126,1.23],fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
+   kitCall:[56,.626,.066,.7],softPrust:[52,.515,.082,.7],noseTouch:[45,.331,.047,.7],
    pineBreak:[59,.69,.094,1.04],pineHuff:[38,.89,.063,1.13],
    wolfSniff:[29,1.36,.044,.81],wolfWhine:[42,3,.084,1.413],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
@@ -544,6 +545,10 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        grain(at,.072,f,92,.122,.006);grain(at,.045,f,0,.046,.004,.086)
      }
      grain(.304+shift,.115,539*depth,266,.201,.027);
+   }else if(name==='kitCall'||name==='softPrust'||name==='noseTouch'){
+     const slot=name==='kitCall'?variant:name==='noseTouch'?5:3+variant%2;
+     a.set(fieldRecording(shoalVoice)(16800*slot,16800,rate).getChannelData(0));
+     for(let i=a.length-1;i>1333;i--)a[i]+=.085*a[i-1334]
    }else if(name==='wetPad'){
      grain(0,.22,145,77,.8,.013);
      grain(.025,.18,511,396,.61,.013);
@@ -813,7 +818,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    clips.set(key,clip);return clip
  }
  // A hidden animal remains at its world bearing as the hunter turns.
- const tracked=new Set(),voices=new WeakMap();
+ const tracked=new Set(),voices=new WeakMap(),lakeVoices={};
  function grove(name,x,z,gain=1,target){
    const s=listener(),camera=name==='shutter',far=name==='geese'||name==='wolfCall'||name==='wolfReply';
    if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
@@ -833,13 +838,20 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    next[name]=t+wait;
    if(name==='bowWater')next.swimStroke=t+.537;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
-   source.buffer=(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')?mallards(name):
+   const kitten=name==='kitCall',family=kitten||name==='softPrust'||name==='noseTouch';
+   if(family){
+     const slots=kitten?3:2,last=lakeVoices[name];
+     const id=last===undefined?floor(random(0,slots)):(last+1)%slots;
+     lakeVoices[name]=id;
+     source.buffer=render(name,id)
+   }else source.buffer=(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')?mallards(name):
      name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
      name==='tapBark'||name==='probeBark'?drum(name==='probeBark'):
      name==='rumble'||name==='snarl'?tiger(name):
      name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
    if(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')source.playbackRate.value=random(.981,1.013);
+   if(kitten)source.playbackRate.value=random(.862,1.019);
    if(name==='tapBark')source.playbackRate.value=random(.887,.932);
    if(name==='probeBark')source.playbackRate.value=random(.796,.931);
    if(name==='springLap')source.playbackRate.value=random(.839,.963);
@@ -871,7 +883,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    source.start(t+.007);
    if(name==='tapBark'||name==='probeBark')return {at:t,id:drum.last,rate:source.playbackRate.value}
    // The camp can disappear mid-call on a cut or when a replay is skipped.
-   if(target?.stage&&(name==='snarl'||name==='rumble'))return ()=>{
+   if(target?.stage&&(family||name==='snarl'||name==='rumble'))return ()=>{
      const at=ctx.currentTime;
      if(at<t+.009+source.buffer.duration/source.playbackRate.value){
        amp.gain.setTargetAtTime(0,at,.028);
@@ -891,7 +903,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards,${require('./field-recordings.cjs').asset('den',24000,62400)});
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards,${require('./field-recordings.cjs').asset('den',24000,62400)},${require('./field-recordings.cjs').asset('shoal',24000,100800)});
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
  return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>{if(/^(field|rumble|snarl|wolfCall|snowProwl|bowWater)/.test(args[0]))surroundings?.clearCall(1.838);return surroundings?.grove(...args)},')

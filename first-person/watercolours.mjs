@@ -49,6 +49,7 @@ export function keepStudy(q,m){
  if(m?.film==='falls'&&!m.replay&&m.step===2&&m.printRead){
    q.printRead=true;if(m.showedBook)q.showedBook=true
  }
+ if((m?.film==='lakeA'||m?.film==='lakeB')&&!m.moon&&!m.replay&&m.step===2&&m.kitSeen)q.smallPaw=m.film;
  if(m?.film==='lakeB'&&!m.replay&&m.step===2&&m.sharedFish)q.sawGift=true;
  if(!['falls','lakeA','lakeB'].includes(m?.film)||m.replay||!m.sketch||m.step!==2)return;
  if(!q.studies||typeof q.studies!=='object'||Array.isArray(q.studies))q.studies={};

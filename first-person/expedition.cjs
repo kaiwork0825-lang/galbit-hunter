@@ -302,6 +302,12 @@ module.exports=(source,read)=>{
   }
   if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
+    s=patch(s,"    function scenario(){",`    function scenario(){
+      if(t.current.test==='pair'&&q.smallPaw===(q.lake===0?'lakeB':'lakeA')){
+        const n=t.current;
+        return {...n,lines:['이 작은 것까지 그려 오셨네요. 어미 자국 안에 쏙 들어갔네. 도윤 씨가 찾던 범은 어느 쪽이었죠?',
+          '맞아요. 귀가 패이고 오른발에 발가락이 셋. 새끼를 데리고 있던 범은 네 개가 다 있었죠. 끝까지 살펴봐 주셔서 고마워요.',n.lines[1]]}
+      }`);
     s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='lake'&&q.printRead)return {...n,lines:[q.showedBook?
         '여기까진 도윤 씨 그림이고… 이쪽부터 직접 그리셨군요. 습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.':
         '도윤 씨 그림대로 발가락이 셋이네요. 그런데 습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.',n.lines[1]
