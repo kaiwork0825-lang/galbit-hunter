@@ -1,3 +1,4 @@
+import {treeStrip} from './tree-study.mjs';
 import {max,min,round,abs} from './land.mjs';
 
 // One small four-bit drawing per completed sighting. Only the rendered
@@ -72,6 +73,7 @@ export function study(g,value,x,y,w,h){
 // If an older expedition has no plate, keep its original landscape.
 export function studyStrip(g,q,chapter,x,y){
  const set=q.studies;
+ if(chapter===2)return treeStrip(g,q,x,y);
  if(!set||chapter<3||chapter>4)return false;
  const keys=chapter===3?['falls']:['lakeA','lakeB'];
  if(!keys.every(key=>unpack(set[key])))return false;

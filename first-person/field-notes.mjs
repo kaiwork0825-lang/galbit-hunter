@@ -1,3 +1,4 @@
+import {treePage} from './tree-study.mjs';
 import {habitatText,habitatStamp,siteHour,fenAtlas} from './fen-stamps.mjs';
 import {bearing} from './bearings.mjs';
 import {comparePages} from './watercolours.mjs';
@@ -15,7 +16,8 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const rows=asking?m.test[1].length:0;
  const story=asking?[]:MenuArt.wrap(g,m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
- const h=asking?207+rows*86:259+max(2,story.length)*26+(reading?51:0);
+ const compare=n.id==='den'&&m.at===1;
+ const h=asking?207+rows*86:259+max(2,story.length)*26+(reading?51:compare?81:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -60,53 +62,59 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    const advice=MenuArt.wrap(g,msg,w-44,15);
    advice.forEach((v,i)=>label(v,mid,y+h-47+(i-(advice.length-1)/2)*19,15,m.wrong?gold:mint,'center',w-39))
  }else{
-   cut(l,y+65,94,89,'#e2bf86',4);
-   g.save();g.beginPath();g.rect(l,y+65,94,89);g.clip();
-   g.translate(l+46,y+111);g.scale(2.5,2.5);
-   if(reading)habitatStamp(g,m.site.id);
-   else if(n.id==='charcoal'){
-     const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
-     b(1,-14,7,9,'#553427');b(0,-15,9,2,'#40251b');
-     for(let j=0;j<6;j++){
-       const w=15-Math.floor(j*j*.334),top=7-3*j;
-       b(-w,top,2*w+1,3,'#422922');
-       for(let k=-w+1;k<w-1;k+=5)b(k,top,Math.min(4,w-k),2,j%2?'#825031':'#98603b')
-     }
-     b(-6,2,13,8,'#251a1a');b(-4,-1,9,3,'#251a1a');
-     for(let j=0;j<5;j++)b(-7+j*4,8+j%2*2,3,2,j%2?'#4d3431':'#311f1f');
-     b(3,-11,2,5,'#877732');b(-9,-7,8,2,'#8a7631');
-     b(-14,11,26,1,'#ab7441')
-   }else if(n.id==='post'){
-     const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
-     b(-9,-13,5,26,'#6a3b22');b(-8,-11,2,23,'#a85b33');
-     b(-10,-13,7,2,'#543324');b(-9,-10,5,5,'#aa361f');
-     for(let i=0;i<21;i++){
-       const top=Math.round(1.291*sin(i*.406-m.time*3.14)+.193*i);
-       b(-10+i,top-4,1,7,'#792e24');b(-10+i,top-3,1,5,i%7<3?'#c13e24':'#a22a1b');
-       b(-10+i,top+1,1,1,'#ffa648')
-     }
-     b(-4,-4,3,9,'#8d3326');b(-3,4,3,4,'#c64529');
-     b(-3,8,3,1,'#ffe59b')
-   }else if(n.glyph==='fur'){
-     // The bundle in the notebook shows the same band as the specimen.
-     for(let i=0;i<11;i++){
-       const d=i-5;
-       for(let j=0;j<23-abs(d);j++){
-         g.fillStyle=j<5?'#fff2c9':j>14&&j<19?'#39231f':i%2?'#b15b26':'#da8431';
-         g.fillRect(Math.round(-3+d*(.61+j*.022)+.34*j+1.47*sin(.29*j)),j-11,2,1)
+   if(compare){
+     label(n.name,l,y+74,19,gold,'left',182);
+     const total=treePage(g,t.q,l,y+99,w-38,m.cutAge??0);
+     label(total===3?'눈금 세 개를 새겼다':'칼집에 새기기  '+total+' / 3',r,y+74,14,mint,'right',159)
+   }else{
+     cut(l,y+65,94,89,'#e2bf86',4);
+     g.save();g.beginPath();g.rect(l,y+65,94,89);g.clip();
+     g.translate(l+46,y+111);g.scale(2.5,2.5);
+     if(reading)habitatStamp(g,m.site.id);
+     else if(n.id==='charcoal'){
+       const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
+       b(1,-14,7,9,'#553427');b(0,-15,9,2,'#40251b');
+       for(let j=0;j<6;j++){
+         const w=15-Math.floor(j*j*.334),top=7-3*j;
+         b(-w,top,2*w+1,3,'#422922');
+         for(let k=-w+1;k<w-1;k+=5)b(k,top,Math.min(4,w-k),2,j%2?'#825031':'#98603b')
        }
-     }
-     for(let j=0;j<9;j++){
-       g.fillStyle=j%2?'#6d3923':'#824b25';
-       g.fillRect(-9+j,-4-Math.round(j*.236),3,2)
-     }
-   }else StoryArt.icon(g,n.glyph,m.time);
-   g.restore();
-   label(n.name,l+113,y+95,20,gold,'left',w-155);
-   const wInfo=n.id==='post'?Moontrail.wind(c):null;
-   const result=n.id==='burr'?(m.at?'검은 띠가 있는 털':'털 표본 채취'):n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
-   label(result,l+113,y+130,15,mint,'left',w-161);
-   story.forEach((v,i)=>label(v,l+1,y+188+i*26,18,paper,'left',w-42,'journal'));
+       b(-6,2,13,8,'#251a1a');b(-4,-1,9,3,'#251a1a');
+       for(let j=0;j<5;j++)b(-7+j*4,8+j%2*2,3,2,j%2?'#4d3431':'#311f1f');
+       b(3,-11,2,5,'#877732');b(-9,-7,8,2,'#8a7631');
+       b(-14,11,26,1,'#ab7441')
+     }else if(n.id==='post'){
+       const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
+       b(-9,-13,5,26,'#6a3b22');b(-8,-11,2,23,'#a85b33');
+       b(-10,-13,7,2,'#543324');b(-9,-10,5,5,'#aa361f');
+       for(let i=0;i<21;i++){
+         const top=Math.round(1.291*sin(i*.406-m.time*3.14)+.193*i);
+         b(-10+i,top-4,1,7,'#792e24');b(-10+i,top-3,1,5,i%7<3?'#c13e24':'#a22a1b');
+         b(-10+i,top+1,1,1,'#ffa648')
+       }
+       b(-4,-4,3,9,'#8d3326');b(-3,4,3,4,'#c64529');
+       b(-3,8,3,1,'#ffe59b')
+     }else if(n.glyph==='fur'){
+       // The bundle in the notebook shows the same band as the specimen.
+       for(let i=0;i<11;i++){
+         const d=i-5;
+         for(let j=0;j<23-abs(d);j++){
+           g.fillStyle=j<5?'#fff2c9':j>14&&j<19?'#39231f':i%2?'#b15b26':'#da8431';
+           g.fillRect(Math.round(-3+d*(.61+j*.022)+.34*j+1.47*sin(.29*j)),j-11,2,1)
+         }
+       }
+       for(let j=0;j<9;j++){
+         g.fillStyle=j%2?'#6d3923':'#824b25';
+         g.fillRect(-9+j,-4-Math.round(j*.236),3,2)
+       }
+     }else StoryArt.icon(g,n.glyph,m.time);
+     g.restore();
+     label(n.name,l+113,y+95,20,gold,'left',w-155);
+     const wInfo=n.id==='post'?Moontrail.wind(c):null;
+     const result=n.id==='burr'?(m.at?'검은 띠가 있는 털':'털 표본 채취'):n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
+     label(result,l+113,y+130,15,mint,'left',w-161);
+   }
+   story.forEach((v,i)=>label(v,l+1,y+188+(compare?81:0)+i*26,18,paper,'left',w-42,'journal'));
    if(reading){
      if(reveal)siteHour(m.site.id,l,y+h-119,w-38,{cut,rect,label});
      else{
@@ -161,6 +169,7 @@ export function investigation(view,c){
    e.position.set(x,p.y+h,z);
    e.rotation.set(-atan2(h,radius*cos(shift)),p.yaw-shift,0,'YXZ');
    e.fov=fov;e.updateProjectionMatrix();e.updateMatrixWorld();
+   if(p.cuts)m.cutAge=age;
    if(p.cuts&&age<2.84)view.inspectTool={time:age,points:p.cuts,eye:e};
    return true
  }

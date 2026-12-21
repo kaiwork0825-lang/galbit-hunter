@@ -1,3 +1,4 @@
+import {barkStamp} from './tree-study.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {atan2,height,hypot,max,min,obstacleBetween,round,smooth} from './land.mjs';
 import {bearing} from './bearings.mjs';
@@ -106,10 +107,12 @@ export function readStep(p,record,mobile,context){
    rect(x+7,y,w-14,1,'#b68555');
    bevel(x+8,y+7,49,49,'#a36636',3);bevel(x+9,y+8,47,46,'#e4bd82',3);
    rect(x+12,y+9,38,1,'#ffe5ac');
-   Trails.imprint(g,m.kind,x+32,y+31,40);
+   if(m.surface==='bark'&&m.copied)barkStamp(g,m,x+32,y+30);
+   else Trails.imprint(g,m.kind,x+32,y+31,40);
    text(name+'  ·  '+where,x+69,y+19,15,gold,'left',false,1,w-165);
    text(when,x+w-13,y+19,13,mint,'right',false,1,87);
-   text(line,x+69,y+43,14,paper,'left',false,1,w-80)
+   const bark=m.surface==='bark'&&m.copied;
+   text(bark?'약 '+round(m.copied.high/5)*5+' cm 높이  ·  수첩에 옮겼다.':line,x+69,y+43,14,paper,'left',false,1,w-80)
  }
  g.restore()
 }

@@ -201,7 +201,10 @@ async function main(){
   }
   if(signs){
     await page.close();
-    await require('./sign-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
+    const riverCase=await open({hasTouch:true,viewport:{width:844,height:390}});
+    await require('./sign-check.cjs')(riverCase);
+    await riverCase.page.close();
+    await require('./tree-study-check.cjs')(await open({hasTouch:true,viewport:{width:800,height:450}}));
     assert.deepEqual(errors,[]);return
   }
   if(river){

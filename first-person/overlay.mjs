@@ -1,3 +1,4 @@
+import {traceBark} from './tree-study.mjs';
 import {readStep} from './read-step.mjs';
 import {nameInView} from './field-names.mjs';
 import {chapterName,direction} from './casebook.mjs';
@@ -142,6 +143,7 @@ export function overlay(p,v,game,ui){
  const fieldPrint=game.stepReader(free);
  if(__DEBUG__)v.stepSeen=fieldPrint;
  if(fieldPrint){
+   if(fieldPrint.m?.surface==='bark'&&fieldPrint.fade>=1)traceBark(c,fieldPrint.m);
    readStep(p,fieldPrint,mobile,context);
    if(!context)return
  }

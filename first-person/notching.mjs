@@ -1,3 +1,4 @@
+import {nickAt} from './tree-study.mjs';
 import {T,group,V,vox} from '../art/hunter/voxel.mjs';
 import {smooth,sin,PI,clamp,mix} from './land.mjs';
 import {fieldKnife} from './dressing.mjs';
@@ -49,10 +50,10 @@ export function notching(parent,left,right){
    grip.set(-.139,-.015,.006).applyQuaternion(scabbard.quaternion).add(scabbard.position);
    rotation.setFromEuler(angle.set(.21,.35,-1.34+.23*(1-reach),'YXZ'));
    left.place(grip,rotation,true);
-   const interval=.449,first=.696;
+   const first=nickAt(0),interval=nickAt(1)-first;
    let px=0,pressure=0;
    for(let i=0;i<3;i++){
-     const start=first+interval*i,local=t-start,amount=smooth(0,.159,local);
+     const start=nickAt(i),local=t-start,amount=smooth(0,.159,local);
      const p=tips[i].x-mid.x+.027;
      const cut=marks[i];
      cut.visible=amount>0;
