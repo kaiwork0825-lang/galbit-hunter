@@ -177,6 +177,7 @@ async function main(){
   }
   if(fen){
     await page.close();
+    await require('./seed-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     await require('./fen-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
   }

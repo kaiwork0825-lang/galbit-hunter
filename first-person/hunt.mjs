@@ -1,3 +1,4 @@
+import {readWind,testWind} from './seed-wind.mjs';
 import {thread,side} from './casebook.mjs';
 import {plantTitle} from './herb-shape.mjs';
 import {sampling} from './sampling.mjs';
@@ -17,7 +18,7 @@ export function hunt(view,core){
  const c=core.scene,eye=view.eye,s={};
  eye.rotation.order='YXZ';
  const sound=name=>MarshAudio.play(name),notice=core.hint;
- const animals=wildlife(view,c);
+ const animals=wildlife(view,c),wind=readWind(c,s,view);
  const compose=villageTalk(c);
  const stall=market(c,s,core);
  const photos=cameraBook(view,c,s);
@@ -35,7 +36,7 @@ export function hunt(view,core){
   s.cone=c.tutorial||c.lens?.glass?0:Armory.spread(c,s.rifleId)*motion/10000
  }
  function reset(){
-  photos.reset();
+  photos.reset();wind.leave();
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
@@ -110,6 +111,9 @@ export function hunt(view,core){
   if(photos.opened)return photos.action(code);
   if(c.work){if(['KeyE','fire','Space'].includes(code))core.key('KeyE');return}
   if(c.journey.busy||c.peril.revive||c.meals.action)return;
+  if(s.scatter&&['aim','fire','Space','Tab','Enter','KeyC','KeyK','KeyZ','KeyF','KeyU','KeyQ','KeyT','KeyR',
+     'KeyX','KeyY','KeyV','KeyJ','KeyL','KeyM','KeyG','KeyN','KeyB','KeyI','AltLeft','AltRight'].includes(code))wind.cancel();
+  if(code==='KeyE'&&prompt()===testWind)return wind.begin();
   if(code==='Tab'&&!c.tutorial&&!c.approach&&!c.returning)return photos.open();
   if(code==='KeyK'&&!c.tutorial){
    if(c.lens&&!c.lens.photo)lower();
@@ -145,7 +149,7 @@ export function hunt(view,core){
   core.key(code==='KeyV'?'KeyH':code);
   if(code==='KeyE')focusFacility(c.journey,s.facility)
  }
- function prompt(){
+ function promptTarget(){
   const h=c.hero,j=c.journey;
   s.facility=null;
   if(c.work||c.approach||c.lens||c.meals.action||j.busy||c.returning)return '';
@@ -166,6 +170,10 @@ export function hunt(view,core){
     return s.facility?.label||near.name||'야영지'
   }
   return c.trace||c.compared?'흔적 살피기':''
+ }
+ function prompt(){
+  const near=promptTarget();
+  return near||(!c.trace&&!c.compared&&wind.ready()?testWind:'')
  }
  function camera(dt){
   const talk=c.conversation.person,w=c.conversation.weight||0;
@@ -311,7 +319,8 @@ export function hunt(view,core){
   if(c.lens||!s.aim){s.wasPhoto=!!c.lens?.photo;s.wasGlass=!!c.lens?.glass}
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
-  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||c.meals.action||c.reading||s.specimen||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
+  wind.tick(dt);
+  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||s.scatter||c.meals.action||c.reading||s.specimen||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}
@@ -329,5 +338,5 @@ export function hunt(view,core){
   loadout();s.near=prompt();camera(dt)
  }
  reset();
- return {s,c,core,camera,animals,act,update,target,look,reset,sound,notice,lower,stall,photos}
+ return {s,c,core,camera,animals,wind,act,update,target,look,reset,sound,notice,lower,stall,photos}
 }

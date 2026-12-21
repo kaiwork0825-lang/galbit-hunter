@@ -651,6 +651,11 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'rustle(out,t+.27,.39,2600,920,.074,.057);','rustle(out,t+.293,.528,2360,828,.037,.097);');
  s=patch(s,"      case 'step':",`      // A sleeve brushes against the stock. An interface change should
       // never imitate an animal's footfall, especially on the back trail.
+      case 'seedHush':
+        rustle(out,t,.382,1617,814,.019,.077);
+        rustle(out,t+.117,.289,2672,1767,.011,.074);
+        for(const d of [.122,.178,.238,.314,.361])rustle(out,t+d,.101,2366,1432,.008,.038);
+        break;
       case 'trailUp':
         rustle(out,t,.346,538,788,.022,.096);
         rustle(out,t+.074,.283,1248,601,.013,.136);

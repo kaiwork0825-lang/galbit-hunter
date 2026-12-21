@@ -34,6 +34,7 @@ const pages={
 };
 
 export function recap(id,q){
+ if(q?.windLesson&&id==='hunt')return '도윤은 먼저 내 손에 부들 씨앗을 쥐여 줬다. 씨앗이 날아가는 쪽으로 내 냄새도 간다. 바람을 안고 다가가자.';
  if(q?.turnedAtKiln){
    if(id==='echo')return q.sawWhiteBreath?
      '눈밭에서처럼 내가 서자 놈도 멈췄다. 숯가마로 온 길에 세 발가락이 찍혀 있을 거다.':

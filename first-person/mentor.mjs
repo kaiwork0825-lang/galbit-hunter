@@ -87,5 +87,5 @@ export function mentor(c,game){
    g.fillStyle=paper;g.fillText(line,480,y+26,422);
    g.restore();return true
  }
- return {follow:company.follow,alone,update,recollect,vow,practice,returnToField}
+ return {portrait,follow:company.follow,alone,update,recollect,vow,practice,returnToField}
 }

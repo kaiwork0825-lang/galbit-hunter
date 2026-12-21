@@ -149,6 +149,7 @@ export function chapterPath(c){
      label(Quests.bearing(c.hero,p)+'  ·  '+round(Ecology.dist(c.hero,p)/8)+' m',x,341,16,mint,'left',263)
    }
    label(direction(c,p),x,313,17,paper,'left',851-x);
+   if(i===6)label(touch?'은신 후 조사  ·  부들 씨앗으로 바람 읽기':'C로 몸을 낮추고 E로 부들 씨앗 날리기',510,346,15,mint,'left',341);
    rect(509,371,342,1,'#825834');
    label(m.supplies,680,395,15,gold,'center',344);
    btn(509,419,342,41,(touch?'':'E   ')+'수첩에 남기고 계속  ›',0);

@@ -1,3 +1,4 @@
+import {castHand} from './seed-hand.mjs';
 import {pressbook} from './pressbook.mjs';
 import {notching} from './notching.mjs';
 import {flask} from './refill.mjs';
@@ -75,11 +76,11 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
  function place(position,rotation,closed=false){
   palm.visible=sleeve.visible=true;
   palm.position.copy(position);palm.quaternion.copy(rotation);
-  const thin=closed==='edge';
+  const thin=closed==='edge',cast=closed==='cast';
   if(thin&&!pinch)holdEdge();
   if(pinch)pinch.visible=thin;
-  grip.visible=!!closed&&!thin;cup.visible=!closed;
-  sleeve.position.copy(closed?clenched:openWrist).applyQuaternion(rotation).add(position);
+  grip.visible=!!closed&&!thin&&!cast;cup.visible=!closed;
+  sleeve.position.copy(closed&&!cast?clenched:openWrist).applyQuaternion(rotation).add(position);
   axis.subVectors(sleeve.position,elbow);
   sleeve.scale.y=clamp(axis.length()/.255,.92,2.5);
   sleeve.quaternion.setFromUnitVectors(up,axis.normalize())
@@ -91,7 +92,7 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
 export function hands(scene){
  const root=group(scene,'Field hands'),left=arm(root,-1),right=arm(root,1);
  const food=group(root,'Provisions'),items=provisions(food);
- let aid,refill,measure,sample;
+ let aid,refill,measure,sample,scatter;
  const work=group(root,'Leatherwork'),dress=dressing(work,left,right);
  const pos=V(),q=new T.Quaternion(),euler=new T.Euler();
  const stream=group(root,'Drinking stream'),cube=new T.BoxGeometry();
@@ -237,7 +238,7 @@ export function hands(scene){
   work.visible=!!s.skin;
   stream.visible=false;
   food.visible=!s.skin&&!!(a||s.fill);
-  if(!(root.visible=work.visible||food.visible||!!s.wrap||!!note||!!s.specimen))return false;
+  if(!(root.visible=work.visible||food.visible||!!s.wrap||!!note||!!s.specimen||!!s.scatter))return false;
   left.rest();right.rest();
   if(s.fill)refill??=flask(root,left,right);
   refill?.draw(s.fill,food,items);
@@ -247,7 +248,9 @@ export function hands(scene){
   measure?.(note);
   if(s.specimen)sample??=pressbook(root,left,right);
   sample?.(!note&&s.specimen,s);
-  if(s.fill||s.wrap||note||s.specimen){
+  if(s.scatter)scatter??=castHand(root,left);
+  scatter?.(!note&&s.scatter);
+  if(s.fill||s.wrap||note||s.specimen||s.scatter){
     for(const dot of droplets)dot.visible=false;
     return true
   }

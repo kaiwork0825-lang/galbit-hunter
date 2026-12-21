@@ -125,7 +125,7 @@ function run(){
   }else if(vista.wide&&ui.playing){
    vista.overlay(p,ui)
   }else{
-   overlay(p,v,game,ui);c.extraStep.street(p,ui);danger(p,c,s,ui);panels(p,v,game,ui)
+   overlay(p,v,game,ui);game.wind.caption(p,ui);c.extraStep.street(p,ui);danger(p,c,s,ui);panels(p,v,game,ui)
   }
   ui.dirty=false
  }

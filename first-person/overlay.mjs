@@ -177,14 +177,14 @@ export function overlay(p,v,game,ui){
   if(c.tracking||c.reading)tracking(p,a,b,s.near?375:mobile?392:469);
   else message(b,390)
  }else if(c.meals.action)message('준비 중…',390);
- else if(c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
+ else if(!s.scatter&&c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
    const label=fieldPrint&&context?'근처 '+context+' 조사':s.near;
    const w=label.length*14+66;
    plaque(480-w/2,446,w,36);
    if(!mobile)key('E',480-w/2+23,464);
    text(label+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
- }else if(!c.mentor.vow(p,s,ui)&&!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
+ }else if(!s.scatter&&!c.mentor.vow(p,s,ui)&&!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 
 function objective(c,story,job,ticket){
