@@ -39,7 +39,7 @@ export function huntingPiece(ctx){
  box(-.351,-.038,.001,.298,.069,.071,bright);
  box(-.416,.014,0,.334,.033,.084,bright);
  box(-.293,-.092,.003,.053,.074,.051,stock);
- for(const [x,y] of [[-.518,-.051],[-.405,-.021]])bird(box,x,y,.049,.014,0xffde99);
+ for(const [x,y] of [[-.518,-.051],[-.405,-.021]])bird(box,x,y,.0393,.014,0xffde99);
  box(-.089,-.038,0,.273,.104,.091,0x645d52,TIN);
  box(-.09,.041,.043,.262,.023,.028,0x979a91,TIN);
  box(-.143,-.009,.048,.031,.034,.014,gold,TIN);
@@ -98,7 +98,19 @@ export function huntingPiece(ctx){
  return (k,u,t,p,m)=>{
    node.position.set(-.113-.127*k,1.708-.057*k,-1.808+.932*k);
    node.rotation.set(-.158*k,.014*k*sin(t*2),.023*k*sin(2.34*t));
-   steady(-.52,-.149,.034,smooth(.21,.79,k),-.22,1.16);
+   const room=m.roomView;
+   const elapsed=m.time-room?.carveAt;
+   const feel=room?.carveAt===undefined?0:
+      smooth(.14,.922,elapsed)*smooth(.426,0,m.time-room.lowerAt);
+   let x=-.52,y=-.149;
+   if(feel){
+     // Pass the thumb over the second cut as Doyun asks for it.
+     const rub=smooth(2.933,4.518,elapsed)*smooth(6.2,4.884,elapsed);
+     const press=smooth(3.455,4.379,elapsed)*smooth(5.72,4.833,elapsed);
+     x+=feel*(-.027+.113*rub);
+     y+=feel*(-.009+.057*press)
+   }
+   steady(x,y,.034-.005*feel,smooth(.21,.79,k),-.22,1.16);
    const wiping=!!m.detail&&m.index===2&&u<2.53;
    const j=.5-.5*cos(u*PI*1.6);
    hand.visible=wiping;
@@ -106,7 +118,7 @@ export function huntingPiece(ctx){
    hand.position.set(-.273+.584*j+.683*(1-approach),.018+.017*j,.025+.265*(1-approach));
    hand.rotation.z=-.296-.066*sin(u*5.);
    specks.visible=!m.visited.includes(2)&&u<1.978;
-   glint.visible=u>2.511&&u<3.998;
+   glint.visible=u>2.511&&u<3.998&&feel<.11;
    glint.position.x=-.518+.972*smooth(2.483,4.023,u);
    glint.scale.setScalar(smooth(2.501,2.666,u)*(1-smooth(3.67,3.98,u)));
    p.copy(node.position)

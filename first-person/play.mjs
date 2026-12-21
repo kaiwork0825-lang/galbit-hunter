@@ -47,7 +47,7 @@ function run(){
  c.chapterPath=chapterPath(c);
  c.mentor=mentor(c,game);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
- const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
+ const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c,game.photos),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
  const archive=collection(v,c);
  const cliff=Object.create(c);

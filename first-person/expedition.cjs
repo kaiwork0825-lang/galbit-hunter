@@ -91,6 +91,9 @@ function simulation(s){
  // walk commands. Keep original window, book, map and inventory input.
  s=edit(s,'  function box(x,y,w,h,c)', '  function guiPoint(e)');
  s=edit(s,'    if(stick.id===e.pointerId){','  canvas.addEventListener(\'pointerleave\'','  });');
+ // Scrolling and a second finger can deliver non-cancelable starts.
+ // Pointer input already handled the tap. Keep the click guard on normal starts.
+ s=patch(s,"canvas.addEventListener('touchstart',e=>e.preventDefault()", "canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()}");
  s=edit(s,'    if(scene.arriving){aimEvent(e);disembark();return}', '    const meals=scene.meals;');
  s=edit(s,'    ctrlTap=0;aimEvent(e);','  function release(e)','  });');
  s=patch(s,"  window.addEventListener('keydown',e=>{","  function onKey(e){");
@@ -341,6 +344,10 @@ module.exports=(source,read)=>{
       rect(0,0,960,540,`);
   }
   if(file==='snowcabin.js'){
+    s=patch(s,'  function key(s,t,m,code){',`  function key(s,t,m,code){
+    if(s.engravingKey?.(m,code))return;`);
+    s=patch(s,'  function press(s,t,m,x,y,b){',`  function press(s,t,m,x,y,b){
+    if(b?.i===13||m.roomView?.carving){key(s,t,m,'KeyF');return}`);
     s=patch(s,"    MarshAudio.play('doorOpen');",`    m.unlocking=s.lodgeThreshold&&!m.replay&&!m.visited.length&&s.openedPorch!==t.q?s.lodgeThreshold:0;
     if(!m.unlocking)MarshAudio.play('doorOpen');`);
     s=patch(s,'  function tick(s,t,m,dt){',`  function cross(s,t,m){

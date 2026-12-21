@@ -1,3 +1,4 @@
+import {engraving,engravingPanel,engravingKey} from './paired-carving.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {min,max,PI,mix,sin,cos,smooth,round} from './land.mjs';
 import {hearthLight} from './hearth-light.mjs';
@@ -26,6 +27,7 @@ function panel(g,c,t,m,d){
    if(dim>0)rect(0,0,960,540,'rgba(20,14,16,'+dim+')');
    return true
  }
+ if(engravingPanel(g,c,m,d))return true;
  if(m.detail){
    const i=m.index;
    const x=562,y=97,w=365,h=346;
@@ -110,15 +112,16 @@ function lodgeSound(m){
  }
 }
 
-export function snowLodge(v,c){
+export function snowLodge(v,c,photos){
+ c.engravingKey=engravingKey;
  c.lodgePanel=panel;c.lodgeThreshold=thresholdTime;
- let session,ctx,animate,items,audio,entryDoor,blend,selected=-1;
+ let session,ctx,animate,items,carve,audio,entryDoor,blend,selected=-1;
  function close(){
    if(!session)return;
    ctx.dispose();
    if(__DEBUG__)delete v.lodge;
    delete session.roomView;
-   session=ctx=items=animate=audio=entryDoor=undefined;
+   session=ctx=items=carve=animate=audio=entryDoor=undefined;
    selected=-1;blend=0
  }
  function prepare(){
@@ -128,6 +131,7 @@ export function snowLodge(v,c){
    if(!session){
      session=m;
      ctx=hearthLight();animate=logRoom(ctx);audio=lodgeSound(m);items=keepsakes(ctx);
+     carve=engraving(ctx,photos);
      if(m.unlocking)entryDoor=porch(ctx);
      m.roomView={labels:items.points.map(()=>({}))};
      blend=0;
@@ -171,6 +175,7 @@ export function snowLodge(v,c){
      const label=m.roomView.labels[index];
      label.x=(look.x+1)*480;label.y=(1-look.y)*270
    }
+   carve(m,eye);
    v.interior(stage,eye)
  }
  return {prepare,frame}

@@ -78,7 +78,7 @@ async function main(){
   build('--test-page',file);
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
-  const {page,ev,key,step}=await open();
+  const {page,ev,key,step}=await open(ruin?{hasTouch:true}:{});
   if(trunks){
     await require('./trunk-check.cjs')({page,ev,key,step});
     await page.close();
@@ -161,6 +161,7 @@ async function main(){
   }
   if(ruin){
     await require('./bunting-check.cjs')({ev,step,key,page});
+    await require('./carving-check.cjs')({ev,step,key,page});
     await page.close();
     await require('./ruin-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
