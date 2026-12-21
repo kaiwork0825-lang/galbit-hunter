@@ -116,7 +116,11 @@ module.exports=(source,read)=>{
  for(const [,file] of source.matchAll(/<script src="([a-z]+\.js)(?:\?v=[\d.]+)?"><\/script>/g)){
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
-  if(file==='game.js')s=simulation(s);
+  if(file==='game.js'){
+    s=simulation(s);
+    s=patch(s,'      expedition={state:{...scene}', '      scene.mentor?.practice(first);\n      expedition={state:{...scene}');
+    s=patch(s,'    if(first||scene.arriving){','    scene.mentor?.returnToField(first);\n    if(first||scene.arriving){')
+  }
   if(file==='trailguide.js'){
     s=patch(s,'    listen(s,v,fx);','    if(!s.trailEar?.advance(v,dt))listen(s,v,fx);');
     // Do not automatically crouch to reread a fleeing stride right in
@@ -399,7 +403,9 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Afterword={start','window.Afterword={engraving,notebook,start');
     s=patch(s,"'Esc  기록 후 건너뛰기'","document.pointerLockElement?'Enter  기록 후 건너뛰기':'Esc  기록 후 건너뛰기'");
   }
+  if(file==='doyun.js')s=patch(s,'window.Doyun={draw,tick,prompt,append,arrival};','window.Doyun={draw,tick,prompt,append,arrival,lines,memories};');
   if(file==='storyfilm.js'){
+    s=patch(s,'t.close();t.events.returnAlone();return;','s.mentor?.alone(t.q);t.close();t.events.returnAlone();return;');
     s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");
     s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");
     s=patch(s,'const line=prologue(canvas,m);\n    present(g);',`const line=m.clearing?script.find(([a,b])=>time>=a&&time<b):prologue(canvas,m);

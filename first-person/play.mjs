@@ -1,3 +1,4 @@
+import {mentor} from './mentor.mjs';
 import {chapterPath} from './chapter-path.mjs';
 import {grovePaths} from './grove-paths.mjs';
 import {fieldEye} from './field-eye.mjs';
@@ -44,6 +45,7 @@ function run(){
  c.fieldEye=fieldEye(v,game);
  c.reports=reports(c);c.recap=recap;
  c.chapterPath=chapterPath(c);
+ c.mentor=mentor(c,game);
  c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
@@ -134,6 +136,7 @@ function run(){
    sync()
   }
   if(ui.playing)c.waypost.tick();
+  c.mentor.update(dt,ui);
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
   const ready=ui.mode==='ready',listener=ready?title.stage:farewell.listener||memory.listener||watch.listener||listen();

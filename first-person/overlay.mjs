@@ -72,6 +72,7 @@ export function overlay(p,v,game,ui){
   lens(p,s,color,mobile,!reason&&!c.lens?.glass&&c.band?.far);
   if(!no&&s.aim>.86){
    if(!mobile)rounds(p,s,815,474);
+   if(c.tutorial)c.mentor.recollect(p,s,ui);
    scopeNotes(p,c,s,ui,reason);
    const a=Requests.owner(c,c.hover);
    const watch=a&&Requests.job(c,a).type==='watch';
@@ -106,6 +107,7 @@ export function overlay(p,v,game,ui){
   if(!s.stowed&&s.down<.9&&(!brief||s.ammo<5||s.reload))rounds(p,s,832,489)
  }
  vitals(p,c,s,mobile,brief);
+ if(c.tutorial)c.mentor.recollect(p,s,ui);
  if(s.fill){
    const m=c.meals;
    const x=372,y=mobile?406:457;
@@ -170,7 +172,7 @@ export function overlay(p,v,game,ui){
    plaque(480-w/2,446,w,36);
    if(!mobile)key('E',480-w/2+23,464);
    text(label+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
- }else if(!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
+ }else if(!c.mentor.vow(p,s,ui)&&!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 
 function objective(c,story,job,ticket){

@@ -54,7 +54,7 @@ export function controls(field,v,game){
  }
  function fallback(){pending=false}
  function start(reset=false){
-  if(reset){game.reset();core.restart()}
+  if(reset){core.restart();game.reset()}
   else if(c.awaitDeparture)core.start();
   else if(c.paused)core.pause(false);
   sync();audio.unlock()
@@ -77,7 +77,7 @@ export function controls(field,v,game){
  function command(k){
   if(k==='menu'||k==='Escape'||k==='KeyP'){pause();return}
   if(k==='KeyH'){ui.hide=!ui.hide;return}
-  if(k==='KeyK'&&c.tutorial){core.leaveLesson();game.reset();sync();return}
+  if(k==='KeyK'&&c.tutorial){core.leaveLesson();sync();return}
   game.act(k==='map'?'KeyM':k);sync()
  }
  function menuAction(name){
@@ -87,8 +87,8 @@ export function controls(field,v,game){
    switch(name){
     case 'resume':start();break;
     case 'practice':
-     if(c.tutorial)core.leaveLesson();else core.startLesson();
-     game.reset();sync();break;
+     if(c.tutorial)core.leaveLesson();else{core.startLesson();game.reset()}
+     sync();break;
     case 'reset':
      if(confirmed)start(true);else ui.confirm=true;break;
     case 'quality':v.qualityMode((v.quality+1)%3);break;

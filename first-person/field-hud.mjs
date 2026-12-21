@@ -86,7 +86,7 @@ export function assignment(p,c,s,goal,d,mode,mobile){
  const m=d==null?'':round(d)+' m';
  const line2=m?goal.line.replace(/\s*\d+\s*m$/,'').trimEnd()||goal.line:goal.line;
  g.font='400 13px Galmuri,monospace';
- const story=mode==='story',tag=c.tutorial?'':story?'메인':mode==='job'?'의뢰':mode==='hunt'?'사냥':'';
+ const story=mode==='story',tag=c.tutorial?'연습':story?'메인':mode==='job'?'의뢰':mode==='hunt'?'사냥':'';
  const type=goal.sound||c.tutorial?'':mode==='market'?'B':story?'L':mode==='job'?'N':
    mode==='free'?'N':mode==='finish'?'B':mode==='return'?'':'Q';
  const tone=story||!tag?gold:mint;
@@ -101,7 +101,13 @@ export function assignment(p,c,s,goal,d,mode,mobile){
    text(tag,a+19,b+10,12,story?'#492611':'#183d32','center',true)
  }
  const shift=tag?55:11;
- text(goal.title,x+shift,y+15,15,tone,'left',false,1,w-shift-(!mobile&&type?36:10));
+ let guide='';
+ if(c.tutorial&&goal.point&&d>2.5&&!c.work&&!s.aiming){
+    const bearing=angle(atan2(goal.point.x-c.hero.x,c.hero.y-goal.point.y)-s.yaw);
+    if(abs(bearing)>.69)guide=(bearing<0?'‹  왼쪽':'오른쪽')+(abs(bearing)>1.72?' 뒤':'')+(bearing>0?'  ›':'')
+ }
+ if(guide)text(guide,x+w-12,y+15,13,gold,'right',true,1);
+ text(goal.title,x+shift,y+15,15,tone,'left',false,1,w-shift-(guide?88:!mobile&&type?36:10));
  if(!mobile&&type)key(type,x+w-19,y+15,17);
  if(m)text(m,x+w-11,y+37,13,ivory,'right',false,1);
  text(line2,x+11,y+37,13,pale,'left',false,1,w-23-(m?m.length*7+9:0));

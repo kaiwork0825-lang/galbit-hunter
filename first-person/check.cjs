@@ -37,9 +37,9 @@ async function main(){
  const boots=process.argv.includes('--footsteps');
  const touchUI=process.argv.includes('--touch-ui');
  const reserves=trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
- const nature=process.argv.includes('--nature'),field=process.argv.includes('--field');
+ const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
-    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves?
+    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves||lesson?
       ['--use-angle=swiftshader','--disable-gpu-compositing','--renderer-process-limit=1']:[])]});
  const errors=[];
  async function open(options={}){
@@ -64,7 +64,7 @@ async function main(){
     for(const k of ['expedition.v1','survey.v1','leather.1','tutorial.v1','mute','lastRun']){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }
-  },nature||field||reserves);
+  },nature||field||reserves||lesson);
   if(wild)await page.addInitScript(()=>{
     let n=714;
     Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
@@ -269,6 +269,12 @@ async function main(){
     await require('./camera-check.cjs')(photos);
     assert.deepEqual(errors,[]);
     return
+  }
+  if(lesson){
+    const replay=await open();
+    await require('./mentor-check.cjs')(replay);await replay.page.close();
+    const touch=await open({hasTouch:true,viewport:{width:844,height:390}});
+    await require('./mentor-check.cjs')(touch,true);await touch.page.close()
   }
   await page.mouse.click(640,614);await step(.2);
   assert(await ev(()=>review.c.tale.modal.film==='prologue'));
@@ -497,6 +503,7 @@ async function main(){
   await page.keyboard.down('s');await step(.4);await page.keyboard.up('s');
   assert(await ev(()=>!review.c.journey.near()),'no vehicle action at the trailhead');
   console.log('연습 9단계 · 걷기 · 3D 조준과 무두질 · 요리와 물');
+  if(lesson){assert.deepEqual(errors,[]);return}
   await ev(()=>{
    walkToTestPoint(178,455);
    review.s.yaw=Math.PI;review.step(1.4,{x:0,z:1,shift:false})
