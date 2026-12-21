@@ -28,9 +28,9 @@ function crane(body,[black,ink,ash,ice,white]){
  group(head,'BillTip',.5,2,16);
 }
 
-function mallard(body,[black,ink,ash,ice,white],rare){
- const bottle=rare?ink:'145444',green=rare?ash:'29775a';
- const bronze=rare?ink:'713426',rust=rare?ash:'9e5536',gold='f8c34a';
+function mallard(body,[black,ink,ash,ice,white],rare,hen){
+ const bottle=hen?'995f39':rare?ink:'145444',green=hen?'e4b572':rare?ash:'29775a';
+ const bronze=hen?'965b31':rare?ink:'713426',rust=hen?'c28746':rare?ash:'9e5536',gold=hen?'b56536':'f8c34a';
  const v=vox(body,'Folded wings');
  v.b(-6,-4,-10,6,4,8,ash,3).b(-5,-5,-8,5,1,8,white,3)
   .b(-5,-4,4,5,5,10,bronze,2).b(-4,-2,6,4,4,11,rust,2)
@@ -44,9 +44,25 @@ function mallard(body,[black,ink,ash,ice,white],rare){
     .b(x,2,-6,x+2,3,-2,ice).b(x,1,-3,x+2,4,3,ash,1);
    for(let j=0;j<4;j++)v.at(x+(s>0?1:0),3-j%2,-2+j,ice);
  }
+ if(hen){
+   // Buff scallops, an iridescent speculum between white bars and a
+   // streaked breast. Keep the wings the full width of the male rig.
+   for(const side of [-1,1]){
+     const x=side>0?5:-6;
+     for(let j=-9;j<=4;j++){
+        v.at(x,3,j,j%3?'965e38':'edc682');
+        v.at(x,2,j,j%3===0?'9c633e':'714429');
+        if(j>-3)v.at(x,-1,j,j%2?'deac68':'774629')
+     }
+     for(let j=0;j<5;j++)v.at(x,0,-8+j,'354e98');
+     v.b(x,1,-9,x,1,-4,'eddfb8').b(x,-1,-9,x,-1,-4,'e7cfad')
+   }
+   for(let z=-8;z<=5;z++)for(let x=-3;x<=3;x++)if((x+z*5)%4===0)v.at(x,6,z,(z%2?'714229':'dfaf68'));
+   for(let i=-3;i<=3;i++)v.at(i,i%2?2:0,11,'76442c')
+ }
  v.build();
  const neck=group(body,'Neck',0,2,6);
- vox(neck,'Collar').b(-3,0,-3,3,5,4,bronze,1).b(-3,4,-2,3,6,4,white,1)
+ vox(neck,'Collar').b(-3,0,-3,3,5,4,bronze,1).b(-3,4,-2,3,6,4,hen?'c38b50':white,1)
   .b(-3,6,-3,3,10,4,bottle,1).build();
  const head=group(neck,'Head',0,8,1);
  const bill=vox(head,'Emerald hood');
@@ -58,6 +74,13 @@ function mallard(body,[black,ink,ash,ice,white],rare){
  for(const x of [-4,2]){
    bill.b(x,2,2,x+2,4,4,'211725').at(x<0?x:x+1,3,3,white)
      .b(x,4,-2,x+2,5,3,green);
+ }
+ if(hen){
+   bill.b(-2,5,-3,2,7,4,'754128',1).b(-2,2,5,2,2,9,'613826');
+   for(const x of [-4,3]){
+     bill.b(x,3,-3,x,3,2,'4c2d24').b(x,4,-3,x,4,3,'efcb8d').b(x,1,-2,x,1,4,'c98849');
+     bill.at(x,3,3,'fff6ce')
+   }
  }
  bill.build();
  vox(head,'Mandible',0,0,5).b(-2,-1,0,2,0,5,'cc7b23').build();
@@ -121,14 +144,14 @@ function pheasant(body,[black,ink,ash,ice,white],rare){
  vox(head,'Mandible',0,1,4).b(-1,-1,0,1,0,5,ice).build();
  group(head,'BillTip',0,1,9);
 }
-export function bird(kind,coat){
+export function bird(kind,coat,hen=false){
  const long=kind==='crane';
- const ramp=coat==='silk'?['20161e','5c4d3c','bc9555','e8c883','fff3c7']:
+ const ramp=hen?['412826','724129','a16b44','d39e65','eec890']:coat==='silk'?['20161e','5c4d3c','bc9555','e8c883','fff3c7']:
    coat||kind==='swan'||kind==='pheasant'?Fauna.ramp(kind,coat):long?['191929','292631','a6b5af','dce3d3','fff8db']:
      ['201f25','675850','aaa694','d4cfb8','fff6dc'];
  const [black,ink,ash,ice,white]=ramp;
  const rig=group(null,kind),h=long?25:10,body=group(rig,'Plumage',0,h,0);
- ({crane,duck:mallard,swan,pheasant})[kind](body,ramp,coat);
+ ({crane,duck:mallard,swan,pheasant})[kind](body,ramp,coat,hen);
  for(const s of [-1,1]){
    const foot=group(rig,'Foot'+s,s*(long?3:2),h,s*2),leg=vox(foot,'Webbing');
    if(long)leg.b(0,-h,0,1,0,1,black).b(-1,-12,0,1,-10,2,ink)
@@ -170,7 +193,7 @@ export function poseBird(rig){
  let last,feedAt,preenAt,callAt,voiceAt,flightAt,called,contact,down,side=1,dip=0,tidy=0;
  return (t,w,g,alert,look,cycle,lift,fold,flight=0,snarl,afloat=0,rest,state)=>{
    const run=swan&&rig.userData.shoreRun;
-   const neckCall=swan?rig.userData.headCall||0:0;
+   const neckCall=swan||duck?rig.userData.headCall||0:0;
    const left=run?run.duration-run.age:0;
    const fanOut=run?smooth(run.age/(run.out?.336:.285))*smooth(left/.44):0;
    if(run)flight=fanOut;
@@ -188,7 +211,7 @@ export function poseBird(rig){
    if(show>=3.79){fanAt=t+16.91+5.8*sin(t);strokeIndex=0}
    const displaying=show>=-.41&&show<3.23;
    const eating=!displaying&&(state==='graze'||state==='drink')&&alert<.28&&w<.28;
-   const quiet=!displaying&&(state==='idle'||state==='rest')&&alert<.2&&!flight;
+   const quiet=!rig.userData.greeting&&!displaying&&(state==='idle'||state==='rest')&&alert<.2&&!flight;
    let cue;
    if(cut){
      feedAt=preenAt=null;callAt=t+16+6*sin(t);voiceAt=t-10;flightAt=t;

@@ -213,7 +213,7 @@ export function sails(c,v){
 
 // The photograph can show a whole wing only when the outer primaries
 // are within its crop. Check depth after drawing the lake and reeds.
-function visible(p,v,bounds,margin,near){
+export function visible(p,v,bounds,margin,near){
  const {u,r,crop}=bounds;
  const d=-p.clone().applyMatrix4(v.eye.matrixWorldInverse).z;
  p.project(v.eye);

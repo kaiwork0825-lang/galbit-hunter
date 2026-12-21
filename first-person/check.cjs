@@ -130,7 +130,7 @@ async function main(){
   }
   if(history){
     await page.close();
-    for(const test of ['report-check','watch-report-check','witness-check','otter-report-check','spring-check','swan-check','ridge-check','honey-check','ford-check']){
+    for(const test of ['report-check','watch-report-check','witness-check','mallard-check','otter-report-check','spring-check','swan-check','ridge-check','honey-check','ford-check']){
       const pad=await open({hasTouch:true,viewport:{width:844,height:390}});
       await require('./'+test+'.cjs')(pad);
       await pad.page.close()

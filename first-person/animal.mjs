@@ -1,3 +1,6 @@
+import {mallardPair} from './marsh-pair.mjs';
+import {journey,flutter,skimming} from './mallard-flight.mjs';
+import {inlet} from './mallard-reach.mjs';
 import {swimRoute} from './ford-route.mjs';
 import {marshFord} from './marsh-ford.mjs';
 import {fordSite} from './ford-site.mjs';
@@ -106,8 +109,12 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
+ const ducks=mallardPair(scene,view);
  const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view),crossing=marshFord(scene,view);
- const animals={update,sight,center,fordLook(){
+ const animals={update,sight,center,duckSubject:ducks.reframe,duckFrame(a,lens,box){
+   const mate=ducks.mate;
+   return mate&&ducks.frame(a,active.get(key(a)),active.get(key(mate)),lens,box)
+ },fordLook(){
    const a=crossing.actor;
    return a&&crossing.glimpse(active.get(key(a)))
  },front(a){
@@ -146,6 +153,8 @@ export function wildlife(view,scene){
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
  },onDrive:null,onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onFrost:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ if(__DEBUG__)animals.inlet=inlet;
+ if(__DEBUG__)animals.ducks=ducks.info;
  if(__DEBUG__)animals.ford=crossing.info;
  if(__DEBUG__)animals.fordSite=fordSite;
  if(__DEBUG__)animals.swimRoute=swimRoute;
@@ -170,8 +179,9 @@ export function wildlife(view,scene){
  let frame=0,clock=0,near,far,firstSwim,lastSwim;
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
-   const variant=kind+'/'+(coat||'');
-   if(!masters.has(variant))masters.set(variant,build(kind,coat));
+   const hen=kind==='duck'&&ducks.hen(a);
+   const variant=kind+'/'+(hen?'partner':coat||'');
+   if(!masters.has(variant))masters.set(variant,hen?build(kind,coat,true):build(kind,coat));
    const rig=masters.get(variant).clone(),body=[],feet=[],size=a.scale||1;
    const k=voxel*size;
    rig.scale.setScalar(k);
@@ -194,7 +204,7 @@ export function wildlife(view,scene){
    const yaw=(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
+   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -287,7 +297,7 @@ export function wildlife(view,scene){
      if(cue==='slap'||cue==='surface')return;
      cue='peck'
    }
-   animals.onWild?.(cue,kind,x,z,d.length,y,yaw,d.alert>.45)
+   animals.onWild?.(cue,kind,x,z,d.length,y,yaw,d.alert>.45,d.a)
  }
  function show(a,dt,dead){
    const x=a.x/scale,z=a.y/scale,eye=view.eye.position;
@@ -300,7 +310,7 @@ export function wildlife(view,scene){
    }
    const id=key(a);
    let d=active.get(id);
-   if(!d||d.kind!==a.kind||d.coat!==a.coat){
+   if(!d||d.kind!==a.kind||d.coat!==a.coat||a.kind==='duck'&&d.hen!==ducks.hen(a)){
      if(d)remove(d);
      d=create(a);active.set(id,d);
    }
@@ -314,7 +324,8 @@ export function wildlife(view,scene){
    const fall=dead?clamp(a.fall??1):0,drop=smooth(.13,.88,fall);
    const fold=smooth(.02,.68,fall),t=(dead?d.still+fall:clock)+d.phase;
    const altitude=dead?(a.altitude||0)*(1-fall*fall):a.flight||0;
-   const flight=smooth(0,7,altitude);
+   const joining=!dead&&a.kind==='duck'&&journey(a);
+   const flight=joining?flutter(joining):smooth(0,7,altitude);
    const charging=['rush','attack'].includes(a.state);
    const fordSwim=a.kind==='croc'&&!dead&&a.id===10070&&crossing.live(a);
    const moving=charging||['walk','run','fly','stalk','flee'].includes(a.state)||
@@ -364,12 +375,12 @@ export function wildlife(view,scene){
    if(!native&&ground>0)d.depth=0;
    const swim=native?Number(afloat):limit?smooth(.49,.938,d.depth/limit):0;
    if(!native&&!dead)wetCoat(d,swim,dt);
-   const skip=a.kind==='swan'&&!dead?skipHeight(d,t):null;
+   const skip=joining?skimming(d,joining,t):a.kind==='swan'&&!dead?skipHeight(d,t):null;
    const dip=skip??(-d.depth*k+(native?.008:.014)*swim*sin(3.8*t));
    const jump=a.kind==='rabbit'||a.kind==='snowhare'||a.kind==='squirrel';
    const bounce=abs(sin(d.cycle*PI*(jump?1:2)));
    // Reserve animals keep their feet planted and lift the spine instead.
-   const hop=afloat||anatomy[a.kind]&&!jump?0:(a.kind==='squirrel'?.064:jump?.122:.049)*bounce*d.walk*(1-fold);
+   const hop=afloat||joining||anatomy[a.kind]&&!jump?0:(a.kind==='squirrel'?.064:jump?.122:.049)*bounce*d.walk*(1-fold);
    const y=ground+.013+hop+altitude/scale+dip*(1-drop)-h*k*.19*fold*(1-drop)+r*k*.94*drop;
    // Compensate for the rotation around the feet so the fallen chest
    // comes to rest at the original dressing location, including on banks.
@@ -402,9 +413,11 @@ export function wildlife(view,scene){
      else {rig.userData.shoreRun=null;rig.userData.headCall=0}
    }
    if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
-   const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
+   if(a.kind==='duck')ducks.aim(d,dt);
+   let cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':fordSwim?'submerged':d.seep?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   if(a.kind==='duck')cue=ducks.pose(d,dt,t,cue,animals.onDrive);
    if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
    if(a.id===10063&&a.kind==='bear')atHive(d,apiary,dt);
    if(d.seep)lapSpring(d,dt,view,animals.onDrop);
@@ -485,7 +498,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin(dt);wolves.update();seep.update();lake.update(dt);herd.update(dt);apiary.update(dt);crossing.update();
+   river.begin(dt);wolves.update();seep.update();lake.update(dt);ducks.update(dt);herd.update(dt);apiary.update(dt);crossing.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

@@ -2,7 +2,7 @@
 // sentence the hunter recalls later. Never infer an unseen movement from
 // a missing print. Only the hunter knows the events of the last night.
 const places=[
- ['pages','노란 천막',f=>f?.flight?'날아갈 땐 꼭 나루를 한 바퀴 돌죠.':f?.water?'올해도 물 위에서 만났군요.':'오긴 왔군요. 해마다 저 녀석이 먼저예요.',
+ ['pages','노란 천막',f=>f?.together?'늦은 녀석도 결국 왔군요.':f?.flight?'날아갈 땐 꼭 나루를 한 바퀴 돌죠.':f?.water?'올해도 물 위에서 만났군요.':'오긴 왔군요. 해마다 저 녀석이 먼저예요.',
   '도윤 씨가 한번은 내기하자고 했어요. 저 오리랑 자기 친구 중에 누가 먼저 오나.',
   ['그날 누가 먼저 왔어요?',
    '오리요. 한참을 기다려도 안 오길래 오늘은 틀린 것 같다고 했죠. 그랬더니 아주 당연하다는 듯이, “걔는 늦어도 와요.”',

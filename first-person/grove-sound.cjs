@@ -1,6 +1,6 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
@@ -8,6 +8,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
+   drake:[45,.614,.056],henOverWater:[62,1.013,.091],henClose:[49,.761,.059],lowQuack:[44,.659,.046],
    swanUp:[59,.195,.088],lonelySwan:[56,.388,.081],swanFeet:[36,.023,.143],
    snowHoof:[29,.119,.173,.324],caribou:[24,.118,.116,.19],
    springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.183,.076],lapEnd:[63,1.146,.057],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
@@ -763,11 +764,13 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    next[name]=t+wait;
    if(name==='bowWater')next.swimStroke=t+.537;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
-   source.buffer=name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
+   source.buffer=(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')?mallards(name):
+     name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
      name==='tapBark'||name==='probeBark'?drum(name==='probeBark'):
      name==='rumble'||name==='snarl'?tiger(name):
      name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
+   if(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')source.playbackRate.value=random(.981,1.013);
    if(name==='tapBark')source.playbackRate.value=random(.887,.932);
    if(name==='probeBark')source.playbackRate.value=random(.796,.931);
    if(name==='springLap')source.playbackRate.value=random(.839,.963);
@@ -811,7 +814,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum);
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards);
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
  return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>{if(/^(field|rumble|snarl|wolfCall|snowProwl|bowWater)/.test(args[0]))surroundings?.clearCall(1.838);return surroundings?.grove(...args)},')

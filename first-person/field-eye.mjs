@@ -15,6 +15,7 @@ function answer(q,f){
  if(f.obscured)return here+'에서 잠깐 봤어요. 가려져서 자세한 모습은 못 봤어요.';
  switch(q.kind){
    case 'duck':
+     if(f.together)return here+'에서 두 마리가 마주 보고 떠 있었어요. 갈색 깃을 가진 녀석도요.';
      return here+'에서 봤어요. '+(f.flight?'물 위로 날아갔어요.':
        f.feeding?'고개를 숙여 먹이를 찾았어요.':
        f.water?way?way+'으로 헤엄쳤어요.':'물 위에 떠 있었어요.':
@@ -161,15 +162,19 @@ export function fieldEye(v,game){
    const bear=c.lens&&c.hover?.id===10063&&c.hover.kind==='bear'&&Requests.owner(c,c.hover);
    const croc=c.lens&&c.hover?.id===10070&&c.hover.kind==='croc'&&Requests.owner(c,c.hover);
    if(croc?.fulfilled&&croc.sighting?.ford)return;
-   const repeat=croc||bear;
+   const two=c.lens?.glass&&!c.lens.photo&&game.animals.duckSubject(c.hover);
+   const target=two||c.hover;
+   const pair=c.lens&&target?.id===10000&&target.kind==='duck'&&Requests.owner(c,target);
+   if(pair?.fulfilled&&pair.sighting?.together)return;
+   const repeat=croc||bear||pair;
    if(bear?.fulfilled&&bear.sighting?.honey&&bear.sighting?.incoming)return;
-   if(repeat?.fulfilled&&(!live||live.ticket!==repeat||live.subject!==c.hover)){
-     live={ticket:repeat,subject:c.hover,q:Requests.job(c,repeat),origin:{x:c.hover.x,y:c.hover.y},next:.3,
+   if(repeat?.fulfilled&&(!live||live.ticket!==repeat||live.subject!==target)){
+     live={ticket:repeat,subject:target,q:Requests.job(c,repeat),origin:{x:target.x,y:target.y},next:.3,
        elapsed:0,quality:repeat.sighting?.fieldPlate?1:0,cover:1,facts:repeat.sighting}
    }
    const a=live?.ticket,b=live?.subject;
    if(live?.bearFrom&&!bear)live.bearFrom=null;
-   if(!a||!c.lens||c.hover!==b||Requests.owner(c,b)!==a||!(a.watch>0||a.fulfilled))return;
+   if(!a||!c.lens||target!==b||Requests.owner(c,b)!==a||!(a.watch>0||a.fulfilled))return;
    const q=live.q;
    if(a.fulfilled){
      live.elapsed+=dt;
@@ -185,7 +190,12 @@ export function fieldEye(v,game){
    let score=quality(b,phase)+moved;
    const herd=b.kind==='reindeer'&&moved&&b.state==='walk';
    const aiming=!!bear&&b===c.hover;
-   const wider=herd||aiming||croc?viewOf(v,game,b):null;
+   const wider=herd||aiming||croc||pair?viewOf(v,game,b):null;
+   if(pair){
+     live.next=live.elapsed+.218;
+     if(game.animals.duckFrame(b,c.lens,wider)){phase.together=true;score=9}
+     else if(a.fulfilled&&(b!==c.hover||a.sighting?.fieldPlate))return
+   }
    if(croc){
      live.next=live.elapsed+.26;
      if(game.animals.fordFrame(b,c.lens,wider)){phase.ford=true;score=9}
@@ -232,7 +242,10 @@ export function fieldEye(v,game){
    f.fieldPlate=plate(v,view);
    f.reply=answer(q,f);
    live.quality=score;live.cover=view.cover;live.facts=f;
-   if(f.fieldPlate)photograph(f);
+   if(f.fieldPlate){
+     photograph(f);
+     if(f.together)c.pairPrintAt=c.now
+   }
    if(a.fulfilled){a.sighting=f;c.saveRequested=true}
  }
  function frame(dt){

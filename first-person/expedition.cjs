@@ -456,9 +456,13 @@ module.exports=(source,read)=>{
     s=patch(s,'if(!passable(a,x,y))return false;', 'if(!passable(a,x,y)||!io.clearTrunk(a,x,y))return false;')
   }
   if(file==='roaming.js'){
+    // The first survey follows the green-headed drake. Preserve older
+    // populations as saved and leave the rest of the census untouched.
+    s=patch(s,"[31,34].includes(detail.key))a.sex=","[0,31,34].includes(detail.key))a.sex=");
     s=patch(s,"(b.x-x)**2+(b.y-y)**2<r*r)return true;",
       "(b.x-x)**2+(b.y-y)**2<r*r&&(!(a.kind==='reindeer'||b.kind==='reindeer')||!s.ridgeGap||(b.x-x)**2+(b.y-y)**2<s.ridgeGap(a,b)**2))return true;");
     s=patch(s,'function advance(a,dt,live){',`function advance(a,dt,live){
+      if(a.kind==='duck'&&s.followMallard?.(a,dt,live,halt,headFor,good))return;
       if(a.kind==='swan'&&s.followSails?.(a,dt,live,now,leave,halt,headFor,good))return;
       if(live&&a.kind==='reindeer'&&s.followHerd?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10070&&s.followFord?.(a,dt,walk,halt,good))return;

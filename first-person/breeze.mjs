@@ -74,8 +74,8 @@ export function breeze(view,game){
  const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
  game.animals.onHoof=(x,z,speed,size,soil)=>MarshAudio.hoof(x,z,speed,size,soil||underfoot(x,z));
  game.animals.onPaw=(kind,x,z,speed,size,soil)=>MarshAudio.paw(kind,x,z,speed,size,soil||underfoot(x,z));
- game.animals.onWild=(cue,kind,x,z,size,y,yaw,alert)=>{
-   MarshAudio.wild(cue,kind,x,z,alert);
+ game.animals.onWild=(cue,kind,x,z,size,y,yaw,alert,actor)=>{
+   MarshAudio.wild(cue,kind,x,z,alert,actor);
    if((cue==='snuffle'||cue==='grunt'||cue==='bark')&&size>.38&&y>.09)
      puff(x,y,z,yaw,size)
  };
@@ -86,9 +86,9 @@ export function breeze(view,game){
    for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
    waves[slot].set(x,z,s.time,k);
  }
- game.animals.onDrive=(x,z,k,dx,dz)=>{
+ game.animals.onDrive=(x,z,k,dx,dz,size=1)=>{
    wave(x,z,k);splash(x,z,k,dx,dz);
-   MarshAudio.grove('swanFeet',x,z,.77+.41*k)
+   MarshAudio.grove('swanFeet',x,z,size*(.77+.41*k))
  };
  view.guideWade=(x,z,k)=>{wave(x,z,k);splash(x,z,k)};
  function impact(x,z,k,sound){

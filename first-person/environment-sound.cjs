@@ -30,7 +30,7 @@ function fieldSound(layer){
  const canteen=canteenSound(),swans=swanSound(),catLaps=catSound(),tiger=tigerSound();
  const stems=foliageSound(),ford=fordSound(),spring=springSound(null,layer,right);
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
- const drum=drummingSound();
+ const drum=drummingSound(),mallards=mallardSound();
  const canopyVoices=canopySound(null,layer,right);
  let heading=0,land,scene,listener,canopy=0,quietUntil=0;
  const nearby=[],trees=[];
@@ -503,7 +503,12 @@ function fieldSound(layer){
    canopyVoices.silence(2.19)
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
- const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
+ const {wild:animal,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
+ function wild(cue,kind,x,z,alert,actor){
+   if(kind!=='duck'||cue!=='call')return animal(cue,kind,x,z,alert);
+   const hen=actor&&!actor.coat&&(actor.young||actor.sex==='암컷');
+   return grove(hen?alert?'henOverWater':'henClose':'drake',x,z,alert?1.045:.827,actor)
+ }
  return {albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
@@ -517,7 +522,7 @@ module.exports=function environmentSound(s,patch,edit){
       bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
    return "'"+bytes.subarray(begin+8).toString('base64')+"'"
  }
- const sounds=[require('./field-recordings.cjs'),require('./canopy-sound.cjs'),require('./drumming-sound.cjs'),require('./album-sound.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
+ const sounds=[require('./field-recordings.cjs'),require('./canopy-sound.cjs'),require('./drumming-sound.cjs'),require('./album-sound.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./mallard-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
     require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
     require('./boot-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  let field=fieldSound.toString().replaceAll('\r\n','\n');
@@ -530,6 +535,7 @@ module.exports=function environmentSound(s,patch,edit){
  field=patch(field,'catLaps=catSound()','catLaps=catSound('+recording('lapping',20000,94920)+')');
  field=patch(field,'swans=swanSound()','swans=swanSound('+recording('swans',20000,51600)+')');
  field=patch(field,'canteen=canteenSound()','canteen=canteenSound('+recording('drinking',20000,318000)+')');
+ field=patch(field,'mallards=mallardSound()','mallards=mallardSound('+recording('mallards',20000,42400)+')');
  field=patch(field,'drum=drummingSound()','drum=drummingSound('+recording('drumming',16000,25920)+')');
  field=patch(field,'canopySound(null,','canopySound('+recording('canopy',16000,633872)+',');
  sounds.push(field);

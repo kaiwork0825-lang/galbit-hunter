@@ -73,6 +73,7 @@ module.exports=async function faunaCheck(ev){
        check(meal?count(meal)>0:!events.length,'missing meal');
        act('alert',25);
        check(alarm?count(alarm)===1:!events.length,'alarm count');
+       if(kind==='duck')check(events.length===1,'overlapping alarm');
        act('graze',44,{activity:'drink'});
        check(events.every(k=>k==='peck'||k==='wade'),'food sound while drinking');
        act('walk',48,{},.4);
@@ -129,7 +130,9 @@ module.exports=async function faunaCheck(ev){
    let target;
    AudioBufferSourceNode.prototype.start=function(...args){
      const b=this.buffer;
-     if(target&&b?.sampleRate===24000&&!this.loop&&b.duration<1){
+     if(target&&b&&[20000,24000].includes(b.sampleRate)&&!this.loop&&b.duration<1){
+       const duck=target==='duck';
+       if(duck&&b.sampleRate!==20000)throw Error('old duck call over recording');
        let peak=0;
        for(const value of b.getChannelData(0))peak=Math.max(peak,Math.abs(value));
        if(!(peak>.1&&peak<1.3))throw Error('invalid voice '+target);
@@ -142,7 +145,7 @@ module.exports=async function faunaCheck(ev){
      for(const [i,kind] of animals.entries()){
        const cue=i<4?'call':i<6?'bark':'grunt';
        target=kind;
-       MarshAudio.wild(cue,kind,x+1,z-40);
+       MarshAudio.wild(cue,kind,x+1,z-88);
        MarshAudio.wild(cue,kind,x+1,z-3);
        MarshAudio.wild(cue,kind,x+1,z-3);
        target=null;
