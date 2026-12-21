@@ -294,6 +294,10 @@ module.exports=(source,read)=>{
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
+    // The marker is on the open apron. Both the apron and the dome
+    // remain examinable from a boot length outside the kiln wall.
+    s=patch(s,'      if(s.tracking&&a?.village)return null;',`      if(s.tracking&&a?.village)return null;
+      if(t.current.id==='charcoal'&&a&&Math.hypot(s.hero.x-a.x,s.hero.y-a.y+16.856)<29.6)return a;`);
     s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
       s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}

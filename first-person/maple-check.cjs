@@ -149,6 +149,42 @@ module.exports=async function maple({page,ev,key,step}){
  assert(await ev(()=>review.find('숯을 긁던 쇠갈퀴')&&review.c.tale.modal.cinder));
  await press('e');
  assert(await ev(()=>review.c.tale.modal.showTracks));
+ const paths=await ev(()=>{
+    const {c,e,step,isBlocked}=review,t=c.tale,m=t.modal;
+    const p=t.mark(),x=p.x/8,z=p.y/8,plan=review.find(m.node.name).userData;
+    const b=m.closeView[1],old=t.q.boots[b.step];
+    if(!old||b.x!==old.x/8||b.z!==old.y/8)throw Error('not a step '+JSON.stringify(b));
+    for(let j=0;j<12;j++){
+       step(.051);
+       if(!Number.isFinite(e.position.y)||isBlocked(e.position.x,e.position.z,.17))throw Error('camera inside kiln')
+    }
+    let checked=0,hits=0;
+    const h=c.hero,start=[h.x,h.y];
+    // Test the walking interaction, which is suppressed while inspecting.
+    try{
+      t.modal=null;
+      for(let j=0;j<96;j++){
+         const yaw=j*Math.PI/48,u=Math.sin(yaw),v=Math.cos(yaw);
+         const ax=x+u*3.511,az=z-2.107+v*3.511;
+         if(isBlocked(ax,az,.28))continue;
+         h.x=ax*8;h.y=az*8;
+         if(!t.near())throw Error('unreachable edge '+[j,h.x,h.y]);
+         const trail=Array.from({length:6},(_,k)=>({x:h.x+u*(5-k)*14,y:h.y+v*(5-k)*14}));
+         const shot=plan.backTrail(h,trail);
+         if(shot.step<0)continue;
+         for(let i=0;i<=8;i++){
+            const r=shot.radius*(1+.112*i/8),x1=shot.x+Math.sin(shot.yaw)*r,z1=shot.z+Math.cos(shot.yaw)*r;
+            if(isBlocked(x1,z1,.171)||Math.hypot((x1-x)/2.403,(z1-z+2.107)/1.89)<1)hits++;
+            checked++
+         }
+      }
+      const wet=plan.backTrail(h,[{x:p.x,y:p.y-50,wet:true}]);
+      if(wet.step!==-1)throw Error('missing dry trail fallback')
+    }finally{t.modal=m;[h.x,h.y]=start}
+    return [checked,hits]
+ });
+ assert(paths[0]>405&&paths[1]===0,'kiln lean '+paths);
+ console.log('숯가마 외벽과 실제 뒤축 · 96방향',paths);
  assert.equal(await contacts(),1,'reopening the charcoal kiln should not repeat the last contact');
  await press('e');
  const crossing=await ev(()=>{

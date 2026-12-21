@@ -2,7 +2,41 @@ import {kilnLeaves} from './kiln-leaves.mjs';
 import {earth,bed} from './earth-signs.mjs';
 import {WOOD,GRASS,tint} from './blocks.mjs';
 import {fieldBrush} from './field-hands.mjs';
-import {sin,cos,abs,max,min,atan2,PI,hypot,smooth} from './land.mjs';
+import {sin,cos,abs,max,min,atan2,PI,hypot,smooth,obstacleBetween,blocked} from './land.mjs';
+
+// Choose a real boot from the approach. A camera directly over the
+// player's shoulder can start inside the dome on a northern approach.
+// Test the whole lean and a strip either side, including the far lens.
+export function backTrail(x,z,h,trail){
+ const dx=h.x/8,dz=h.y/8;
+ const outside=(u,v)=>hypot((u-x)/2.414,(v-z+2.107)/1.906)>1;
+ const angles=[0,.473,-.473,.909,-.909,1.382,-1.382,1.921,-1.921,2.49,-2.49,PI];
+ for(let j=trail.length-1;j>=0;j--){
+   const mark=trail[j],u=mark.x/8,v=mark.y/8;
+   const d=hypot(u-dx,v-dz);
+   if(d<1.75||d>9.6||mark.wet||mark.over||!outside(u,v)||blocked(u,v,.11))continue;
+   const y=max(.021,bed(u,v))+.148;
+   const from=atan2(dx-u,dz-v),r=1.434;
+   for(const offset of angles){
+     const yaw=from+offset,ax=sin(yaw),az=cos(yaw);
+     let good=true;
+     for(const k of [0,.51,1.121]){
+       const a=u+r*k*ax,b=v+r*k*az;
+       if(!outside(a,b)||blocked(a,b,.271)){good=false;break}
+     }
+     if(!good)continue;
+     for(const w of [0,-.24,.24]){
+       const a=u+w*az,b=v-w*ax;
+       const eye={x:a+r*ax*1.113,z:b+r*az*1.113,y:y+1.11};
+       if(obstacleBetween(eye,{x:a,z:b,y})<Infinity){good=false;break}
+     }
+     if(good)return {x:u,z:v,y,yaw,h:1.139,radius:r,fov:52.8,press:.672,step:j}
+   }
+ }
+ // No dry tread nearby (for example a ford). Stay on the open apron
+ // instead of aiming through the kiln at a distant, invented footprint.
+ return {x:x-.31,z:z+.267,y:max(.021,bed(x,z))+.136,yaw:-.467,h:.709,radius:1.858,fov:46,press:.44,step:-1}
+}
 
 // A roof of laid earth courses over charred wood. Keep the southern
 // approach clear around the original investigation point.
@@ -15,7 +49,9 @@ export function charcoalKiln(b,x,z,r,post){
  const at=(u,v,a=0)=>b.local(x+u,y,z+v,a);
  const on=(u,v,a=0)=>b.local(x+u,bed(x+u,z+v),z+v,a);
  const pick=a=>a[Math.floor(r()*a.length)];
- post(0,-2.008,1.683,1.28,2.36);
+ post(0,-2.107,1.253,1.568,2.36);
+ post(0,-2.107,1.864,1.178,2.239);
+ post(0,-2.107,2.171,.772,1.956);
  for(let i=0;i<8;i++){
    const rx=1.872-.019*i*i,rz=1.364-.014*i*i;
    const count=26-2*Math.floor(.122*i*i),level=.284*i;
@@ -130,8 +166,9 @@ export function charcoalKiln(b,x,z,r,post){
    pile.push({mesh,a,x:px,y:py,z:pz,lag:.861+.421*r(),span:.55+.68*r()})
  }
  const first={x,y:y+.763,z:z-.241,yaw:-.271,h:.255,radius:3.061,fov:49.7,bias:.361};
- const back={};
+ const back={};let examined;
  b.node.userData.inspect=[first,back];
+ if(__DEBUG__)b.node.userData.backTrail=(h,trail)=>backTrail(x,z,h,trail);
  b.reset();
  const wave=kilnLeaves(ctx,b.node);
  let drifting=false;
@@ -164,11 +201,9 @@ export function charcoalKiln(b,x,z,r,post){
      return
    }
    m.showTracks=true;
-   const trail=q.boots||[],h=c.hero;
-   const mark=trail.slice().reverse().find(v=>hypot(v.x-h.x,v.y-h.y)>14);
-   if(!mark){Object.assign(back,{x:x-1.42,z:z+.251,y:y+.218,yaw:-.407,h:.504,radius:1.542,fov:46});return}
-   const yaw=atan2(h.x-mark.x,h.y-mark.y);
-   const u=mark.x/8,v=mark.y/8;
-   Object.assign(back,{x:u,z:v,y:max(.021,bed(u,v))+.165,yaw,h:1.132,radius:1.386,fov:58.2})
+   if(examined!==m){
+     Object.assign(back,backTrail(x,z,c.hero,q.boots||[]));
+     examined=m
+   }
  }
 }
