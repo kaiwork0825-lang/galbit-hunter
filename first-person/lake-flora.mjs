@@ -54,6 +54,7 @@ export function lakeEdge(g,x,z,b,r){
    if(!tall)continue;
    const h=k*(.52+.42*r()),a=j*1.57+r(),dx=cos(a),dz=sin(a),f=.206*k;
    const light=choose(plume,.18+.79*r());
+   g.stem?.(u+.19*dx,y+h+.075,v+.19*dz,1);
    g.blade(u,y-.081,v,.026,h+.09,a+.94,.234*dx,.234*dz,0xb8955f,f,GRASS,.69);
    for(let m=0;m<4;m++){
      const shift=.222+.061*m,len=(.114+.06*r())*k;

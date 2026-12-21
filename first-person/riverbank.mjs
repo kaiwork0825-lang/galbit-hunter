@@ -66,6 +66,7 @@ export function lowerBank(g,x,z,b,r){
  const y=height(x,z),bloom=b>-.33&&b<.73&&r()<.29;
  for(let j=0;j<9;j++){
    const a=j*2.4,w=.14+.28*r(),h=.2+.5*r(),u=x+.13*cos(a),v=z+.13*sin(a);
+   if(h>.532)g.stem?.(u+.53*w*cos(a),y+h-.081,v+.53*w*sin(a),1);
    g.blade(u,y-.084,v,.069,h,a+.67,w*cos(a),w*sin(a),choose(rush,.18+r()*.79),.083,GRASS,.13)
  }
  if(bloom)for(let j=0;j<3;j++){

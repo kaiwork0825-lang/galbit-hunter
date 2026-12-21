@@ -27,6 +27,7 @@ function fieldSound(layer){
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
  const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound(),wood=hearthSound(fire);
+ const stems=foliageSound(),ford=fordSound();
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
  let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,lastSong=-1;
  const nearby=[],trees=[];
@@ -431,14 +432,17 @@ function fieldSound(layer){
    src.buffer=snowSteps[i];src.playbackRate.value=random(.87,1.14);
    g.gain.value=amp;src.connect(g);g.connect(out);src.start(t)
  }
- function brush(t,soft,water=false){
+ function brush(t,soft){
    if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
-   const side=Math.floor(scene.hero.stride/PI+.5)%2?1:-1;
+   const {kind:at,side,deep}=land.bootAt(x,z,heading,scene.hero.stride,scene.weather.wet);
    const contact=(type,level=1)=>{boot(type,t,side,soft,scene.hero.running,damp,level);return true};
-   const at=land.footing(x+.103*side*cos(heading),z+.103*side*sin(heading),water,scene.weather.wet);
    if(at==='deck')return contact(at,1.08);
-   if(at==='water')return contact(at,1.21);
+   if(at==='water'){
+     contact('water',.884-.679*deep);
+     ford(t,side,soft,scene.hero.running,deep);
+     return true
+   }
    if(at==='lodge'){
      if(Math.abs(x-(scene.tale?.q.cabin?.x??0)/8)>.67)crunch(channel(side*.181,outdoors),t,.037);
      return contact('deck',.89)
@@ -456,14 +460,8 @@ function fieldSound(layer){
      return contact('earth',.71)
    }
    if(at!=='grass')return contact(at,at==='pine'?.89:at==='gravel'?.91:1);
-   // Seed the higher rustle from the same patches as the rendered grass.
-   const n=land.noise(x*.31+3,z*.31),m=land.noise(x*.82,z*.82);
-   if(land.track(x,z)>=1.33+.71*(m-.42)&&n+.74*m>=.64){
-     const out=channel(side*random(.18,.32),outdoors);
-     const amp=(soft?.009:scene.hero.running?.031:.021)*(.54+n*n)*random(.71,1.14)*(1-.33*damp);
-     rustle(out,t+.024,.32,random(1450,2140),600,amp,.078);
-     rustle(out,t+.09,.23,random(2850,3950),1200,.46*amp,.041)
-   }
+   // A separate contact follows the actual plants on either side of the
+   // hunter. On a cleared trail a boot alone makes no foliage sound.
    return contact('grass',.943)
  }
  // Keep a song anchored to its tree through head turns. Leave a quiet
@@ -542,22 +540,28 @@ function fieldSound(layer){
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil);
- return {board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
- const footsteps=require('node:fs').readFileSync(require('node:path').join(__dirname,'footsteps.wav'));
- const at=footsteps.indexOf('data');
- if(at<12||footsteps.readUInt16LE(20)!==7||footsteps.readUInt32LE(24)!==24000||
-    footsteps.readUInt32LE(at+4)!==46*10080||footsteps.length!==at+8+46*10080)throw Error('Invalid 1P step bank');
- const wood=require('node:fs').readFileSync(require('node:path').join(__dirname,'hearth.wav'));
- const start=wood.indexOf('data');
- if(start<12||wood.readUInt16LE(20)!==7||wood.readUInt32LE(24)!==20000||
-   wood.readUInt32LE(start+4)!==445800||wood.length!==start+8+445800)throw Error('Invalid hearth recordings');
- const sounds=[require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),require('./boot-sound.cjs'),require('./hearth-sound.cjs'),fieldSound].map(fn=>fn.toString().replaceAll('\r\n','\n'));
- sounds[sounds.length-1]=patch(sounds.at(-1),'boot=bootSound()',"boot=bootSound('"+footsteps.subarray(at+8).toString('base64')+"')");
- sounds[sounds.length-1]=patch(sounds.at(-1),'wood=hearthSound(fire)',"wood=hearthSound('"+wood.subarray(start+8).toString('base64')+"',fire)");
+ function recording(file,rate,length){
+   const bytes=require('node:fs').readFileSync(require('node:path').join(__dirname,file+'.wav'));
+   const begin=bytes.indexOf('data');
+   if(begin<12||bytes.readUInt16LE(20)!==7||bytes.readUInt16LE(22)!==1||
+      bytes.readUInt32LE(24)!==rate||bytes.readUInt32LE(begin+4)!==length||
+      bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
+   return "'"+bytes.subarray(begin+8).toString('base64')+"'"
+ }
+ const sounds=[require('./field-recordings.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),
+    require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
+    require('./boot-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
+ let field=fieldSound.toString().replaceAll('\r\n','\n');
+ field=patch(field,'boot=bootSound()','boot=bootSound('+recording('footsteps',24000,46*10080)+')');
+ field=patch(field,'wood=hearthSound(fire)','wood=hearthSound('+recording('hearth',20000,445800)+',fire)');
+ field=patch(field,'stems=foliageSound()','stems=foliageSound('+recording('foliage',24000,12*14400)+')');
+ field=patch(field,'ford=fordSound()','ford=fordSound('+recording('ford',20000,9*12000)+')');
+ sounds.push(field);
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
  s=patch(s,'if(!p||!Districts.open(s,p.id))return;','if(!p||p.id===1||p.id>=3&&p.id<=7||!Districts.open(s,p.id))return;');
@@ -574,7 +578,7 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
  s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
    forage:(cue,x,z,kind)=>surroundings?.forage(cue,x,z,kind),frog:(x,z,k)=>surroundings?.frog(x,z,k),
-   habitat:(...args)=>surroundings?.habitat(...args),
+   habitat:(...args)=>surroundings?.habitat(...args),stems:(...args)=>surroundings?.stems(...args),
    wild:(...args)=>surroundings?.wild(...args),paw:(...args)=>surroundings?.paw(...args),
    hoof:(x,z,speed,size,ground)=>surroundings?.hoof(x,z,speed,size,ground),
    wade:(x,z,k,kind)=>surroundings?.wade(x,z,k,kind),drip:(x,z,w)=>surroundings?.drip(x,z,w),
@@ -851,7 +855,7 @@ module.exports=function environmentSound(s,patch,edit){
         break;
       case 'step':`);
  s=patch(s,"      case 'step':","      case 'step':\n        if(surroundings.brush(t,soft))break;");
- s=patch(s,"      case 'splash':","      case 'splash':\n        if(surroundings.brush(t,soft,true))break;");
+ s=patch(s,"      case 'splash':","      case 'splash':\n        if(surroundings.brush(t,soft))break;");
  s=patch(s,"      case 'report':","      case 'report':\n        surroundings.quiet();");
  return s
 };

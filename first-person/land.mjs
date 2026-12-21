@@ -128,10 +128,17 @@ export function track(x,z){
 // Terrain paint and the footsteps share one track edge, including the
 // pebbles at the verge. Sample the cell under a boot, not the camera.
 export const onTrack=(path,stain,gravel)=>path<1.56+.94*(stain-.5)+.44*(gravel-.5);
+export function bootAt(x,z,heading,stride,damp=0){
+ const side=floor(stride/PI+.5)%2?1:-1;
+ const u=x+.103*side*cos(heading),v=z+.103*side*sin(heading);
+ const kind=footing(u,v,wet(u,v),damp);
+ const deep=kind==='water'?smooth(.012,.35,-floorY(u,v)):0;
+ return {x:u,z:v,side,kind,deep}
+}
 export function footing(x,z,water,damp=0){
  if(deck(x,z))return 'deck';
  if(onLodgeWood(x,z))return 'lodge';
- if(water)return 'water';
+ if(water)return onLanding(x*scale,z*scale)?'deck':floorY(x,z)>.044?'stone':'water';
  const region=Land.region(x*scale,z*scale);
  if(snowy(region,x,z))return 'snow';
  const u=floor(x/grid),v=floor(z/grid),a=u*grid,b=v*grid;

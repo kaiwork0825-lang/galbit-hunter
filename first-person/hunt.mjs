@@ -3,7 +3,7 @@ import {plantTitle} from './herb-shape.mjs';
 import {sampling} from './sampling.mjs';
 import {villageTalk} from './village-talk.mjs';
 import {filling,refillView} from './refill.mjs';
-import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floorY,wet,blocked} from './land.mjs';
+import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floor,floorY,bootAt,blocked} from './land.mjs';
 import {wildlife} from './animal.mjs';
 import {drift} from './camp-view.mjs';
 import {cookingSite} from './grilling.mjs';
@@ -243,7 +243,7 @@ export function hunt(view,core){
   for(const [k,on] of [['ShiftLeft',input.shift&&!c.tracking],['KeyC',s.crouch]]){
    if(on)c.keys.add(k);else c.keys.delete(k)
   }
-  const rest=c.journey.rest,previous=c.weather;
+  const rest=c.journey.rest,previous=c.weather,strideBefore=c.hero.stride;
   core.update(dt);
   if(rest?.sleep)drift(c,previous,dt,rest);
   if(!c.tutorial&&c.frontier.permit>s.permit&&c.hintTime<=0){
@@ -259,7 +259,11 @@ export function hunt(view,core){
    s.travel+=dist;s.stride=h.stride;
    const walk=h.moving?clamp(dist/(travelTime*1.72||1)):0;
    s.walk=damp(s.walk,walk,9,travelTime);
-   if(h.moving&&wet(s.x,s.z)&&(!s.splash||s.time-s.splash.time>.4))s.splash={x:s.x,z:s.z,time:s.time}
+   // Match the original animation's heel contacts even on a quiet stalk.
+   if(h.moving&&floor(h.stride/PI+.5)!==floor(strideBefore/PI+.5)){
+     const foot=bootAt(s.x,s.z,s.yaw,h.stride,c.weather.wet);
+     if(foot.kind==='water')s.splash={...foot,time:s.time}
+   }
   }
   s.y=damp(s.y,floorY(s.x,s.z),14,dt);
   s.stamina=h.stamina;s.tired=h.exhausted;s.track=c.tracking;

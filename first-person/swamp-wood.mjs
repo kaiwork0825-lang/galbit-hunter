@@ -110,6 +110,7 @@ export function fenMargin(g,x,z,b,r){
  for(let j=0;j<9;j++){
    const a=j*2.38,d=w*(.25+.59*r()),t=(.37+.72*r())*w;
    const p=x+cos(a)*d,q=z+sin(a)*d,h=max(-.08,base),col=choose(fenGrass,.22+.56*r());
+   if(t>.39)g.stem?.(p,h+1.3*t,q,1);
    g.blade(x,h-.093,z,.048,t+.094,a+1.57,p-x,q-z,col,.04,GRASS,.68);
    g.blade(p-.057*cos(a),h+t-.048,q-.057*sin(a),.185,t*.44,a+1.57,.18*cos(a),.18*sin(a),col,.082,GRASS,.183,.04)
  }

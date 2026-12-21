@@ -250,14 +250,18 @@ function trees(view,plot){
  return trunk.flush()
 }
 function basePale(pale,bark,birch){return pale?birch:bark}
-function grasses(view,left,north,plot,cover){
+function grasses(view,left,north,plot,cover,stems){
  const r=rng(seed(left,north)),grass=new Blocks(view.scene,view.material,'meadow',0),rock=grass;
+ // Store only contact-sized plants, alongside the meshes that own them.
+ // Their coordinates come from the same draws as the blades and seed heads.
+ grass.stem=(x,top,z,kind=0,r=.385)=>stems.push({x,top,z,kind,r});
  const green=palette('47572b 555c27 6c7027 7d7a24 8e8b33 96923f b8a542 c0b15a');
  const straw=palette('846124 9f782c b39131 cc9f38 e1b543 f6ce50 f7dc78 ffdf8a');
  const stone=palette('5e574f 776755 847866 898679 9b8c77 b4a88a b9b39a');
  const range=(a,b)=>mix(a,b,r()),pick=arr=>choose(arr,r());
  function bush(x,z,wide){
   const y=height(x,z);
+  grass.stem(x,y+wide*.91,z,2,.28+.596*wide);
   cover.push({x,z,w:wide*.9,d:wide*.9,top:y+wide});
 
   const c=leaves[pick([0,1,3,3])];
@@ -306,6 +310,7 @@ function grasses(view,left,north,plot,cover){
    for(let i=0;i<count;i++){
     const u=x+range(-.36,.36),v=z+range(-.34,.34),h=range(.44,1.07);
     const a=r()*tau,bend=range(-.11,.13);
+    if(h>.56)grass.stem(u+bend*.68,h+.07,v+.04,1);
     grass.blade(u,-.16,v,.05,h+.11,a,bend,.05,pick([0x786132,0x8a7439,0x5c5630]),.058,GRASS,.6);
     if(i%2===0){
      grass.brick(u+bend,h-.11,v+.05,.066,.206,.058,pick([0x552e2a,0x6b3328,0x784334]),CROWN,true,.058);
@@ -369,6 +374,7 @@ function grasses(view,left,north,plot,cover){
    const amber=noise(.16*x,.16*z)<(zone===1?.31:region==='pine'?.18:zone===7?.26:.58);
    const hue=winter?stalks:zone===7&&!amber?fenGrass:zone===2&&!amber?pineGrass:amber?straw:zone===1||zone===4||zone===7?riverGrass:green;
    const offset=range(-.18,.18);
+   let tallest=.405,sx,sz;
    for(let j=0;j<4;j++){
      const u=x+range(-.2,.2),v=z+range(-.19,.19),h=range(.32,1.28)*tall;
      const w=range(.03,.083),a=r()*PI,dx=range(-.151,.17),dz=range(-.135,.14);
@@ -376,9 +382,11 @@ function grasses(view,left,north,plot,cover){
      // Trade a few grass blades for the shrubs and ferns under trees.
      // Sample first so the original wildflower locations remain exact.
      if(j===3&&plot?.length&&(region==='pine'||region==='maple'||i%2===0))continue;
+     if(h>tallest){tallest=h;sx=u+dx*.57;sz=v+dz*.57}
      grass.blade(u,y-.09,v,w,.082+h,a,dx,dz,c,h*.23,GRASS,.24)
    }
    if(winter)continue;
+   if(sx!==undefined)grass.stem(sx,y+tallest,sz);
    if(!open&&m>.46&&r()<.072)flowers(x,z,3+floor(5*r()));
    else if(r()<.061)rock.cap(x,y+.007,z,.09,.07,pick([0xe3a331,0x814e24,0xae651b,0xd6b041]));
  }
@@ -596,7 +604,7 @@ export function marsh(view){
     const d=hypot(t.left+size/2-x,t.north+size/2-z);
     if(d>93&&(!aim||d>reach+8||ahead(t.left,t.north)<.58*d)){
      release(t.land);if(t.grass)release(t.grass);tiles.delete(id)
-   }else if(t.grass&&d>49){release(t.grass);t.grass=t.cover=null}
+   }else if(t.grass&&d>49){release(t.grass);t.grass=t.cover=t.stems=null}
    }
    const radius=long?9:aim?8:6;
    for(let j=floor(z/size)-radius;j<=floor(z/size)+radius;j++)for(let i=floor(x/size)-radius;i<=floor(x/size)+radius;i++){
@@ -623,9 +631,9 @@ export function marsh(view){
     tile={left,north,land};tiles.set(id,tile)
    }
    if(d<38&&!tile.grass){
-    tile.cover=[];
+    tile.cover=[];tile.stems=[];
     if(id===tileId(wreck.x,wreck.z))wreckPerch(tile.cover);
-    tile.grass=grasses(view,left,north,plots.get(id),tile.cover);
+    tile.grass=grasses(view,left,north,plots.get(id),tile.cover,tile.stems);
     view.skipReflection.push(...tile.grass)
    }
   }
@@ -647,6 +655,15 @@ export function marsh(view){
    }
   }
   return result
+ };
+ view.visitStems=(x,z,r,visit)=>{
+   // The outer sprigs of a bush and river plumes can cross a tile edge.
+   const a=r+1.91;
+   for(let u=floor((x-a)/size);u<=floor((x+a)/size);u++)
+    for(let v=floor((z-a)/size);v<=floor((z+a)/size);v++){
+      const stems=tiles.get(u*4096+v)?.stems;
+      if(stems)for(const p of stems)if(abs(x-p.x)<=r&&abs(z-p.z)<=r)visit(p)
+    }
  };
  view.beforePaint.push(stream,sandbanks(view))
 }

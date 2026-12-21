@@ -80,6 +80,8 @@ async function main(){
   }
   if(boots){
     await require('./footsteps-check.cjs')({page,ev,key,step});
+    await page.close();
+    await require('./stems-check.cjs')(await open());
     assert.deepEqual(errors,[]);return
   }
   if(notebook){

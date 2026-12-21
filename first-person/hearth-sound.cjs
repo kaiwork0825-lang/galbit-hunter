@@ -8,15 +8,10 @@ module.exports=function hearthSound(encoded,fire){
  (fire.pan||fire.bus).connect(inside);
  inside.connect(volume);
  function load(){
-   const src=atob(encoded),linear=new Float32Array(256);
-   for(let i=0;i<linear.length;i++){
-     const u=255-i,mag=(((u&15)*8+132)<<((u>>4)&7))-132;
-     linear[i]=(u&128?-mag:mag)/32768
-   }
+   const read=fieldRecording(encoded);
    let offset=0;
    return [[262540,.143],[183260,.092]].map(([length,level])=>{
-     const audio=ctx.createBuffer(1,length,20000),out=audio.getChannelData(0);
-     for(let i=0;i<length;i++)out[i]=linear[src.charCodeAt(offset+i)]*level;
+     const audio=read(offset,length,20000,level);
      offset+=length;
      return audio
    })

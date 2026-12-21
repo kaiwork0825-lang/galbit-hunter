@@ -71,11 +71,14 @@ module.exports=async function natureCheck({ev,key,step}){
    visit(350,389);view(.26,20);
    const crane=c.marks.find(a=>a.kind==='crane');
    const calls={wade:0,crackle:0,drip:0,frog:0,forage:0,hoof:0};
-   const feeding=[],ground=new Set();
+   const feeding=[],ground=new Set(),dives=[];
+   let caller;
    for(const k of Object.keys(calls)){
      const play=MarshAudio[k];
      MarshAudio[k]=(...args)=>{
        calls[k]++;
+       if(k==='frog')caller={x:args[0],z:args[1]};
+       if(k==='wade'&&args[2]===.52)dives.push(args);
        if(k==='forage')feeding.push(args[0]);
        if(k==='hoof')ground.add(args[4]);
        play(...args)
@@ -113,15 +116,23 @@ module.exports=async function natureCheck({ev,key,step}){
    check(calls.crackle>0,'wood pop on burst');
    const frogs=v.scene.getObjectByName('물가 청개구리');
    const spray=v.scene.getObjectByName('여울 물보라');
+   caller=null;dives.length=0;
    visit(224,387);view(.85,38);
    Object.assign(s,{x:224/8,z:387/8,crouch:true,track:false,run:0});
    view(1.041,39);advance(27);
-   check(frogs.visible&&calls.frog>0,'croaking frog on rock');
+   check(frogs.visible&&calls.frog>0&&caller,'croaking frog on rock');
    const prior=calls.wade;
-   Object.assign(s,{x:230/8,z:385/8,crouch:false});
+   // Changing evidence sites replace some shoreline rocks. Walk up to
+   // the perch that actually called. A second rock can be 3 m farther
+   // down the bank (for example on survey seed 9).
+   const faceBank=Math.atan2(s.z-caller.z,s.x-caller.x);
+   Object.assign(s,{x:caller.x+1.18*Math.cos(faceBank),z:caller.z+1.18*Math.sin(faceBank),crouch:false});
    let wet=false;
    for(let i=0;i<13;i++){advance(1);wet||=spray.count>0}
-   check(wet&&calls.wade>prior&&toes.some(p=>p.z>41)&&hand.z===20,'frog jumps into shallows');
+   const landed=dives.find(([x,z])=>Math.abs(Math.hypot(x-caller.x,z-caller.z)-1.16)<.002);
+   check(wet&&calls.wade>prior&&landed&&toes.some(p=>p.z>41&&
+     Math.hypot(p.x-landed[0],p.y-landed[1])<.002)&&hand.z===20,
+     'frog jumps into shallows '+JSON.stringify({caller,wet,dives,seed:c.runSeed}));
    visit(244,509);view(.24,44);
    check(!frogs.visible,'daytime shelter');
    // The route to the shore can alert a second deer on a new survey

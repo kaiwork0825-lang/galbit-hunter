@@ -1,3 +1,4 @@
+import {passingStems} from './stems.mjs';
 import {marshBats} from './marsh-bats.mjs';
 import {mapleFall} from './leaf-fall.mjs';
 import {powder} from './powder.mjs';
@@ -44,6 +45,9 @@ export function breeze(view,game){
  const ice=powder(view,game,cube,frost,white);
  const droplets=swarm(36,.64);
  swarms.push(droplets);
+ const wisps=swarm(16,.91);
+ swarms.push(wisps);
+ const contact=passingStems(view,game,wisps,cube);
  const drip=throughfall(view,game,droplets,cube);
  // A toe pushing through the surface throws a short, low fan of water.
  // Directions and initial speeds stay fixed throughout a droplet's arc.
@@ -248,7 +252,7 @@ export function breeze(view,game){
  function surface(t){
    if(s.splash&&s.splash!==foot){
      foot=s.splash;touchWater(foot.x,foot.z,foot.time);
-     splash(foot.x,foot.z,s.crouch||s.track?.37:s.run>.2?.97:.61)
+     splash(foot.x,foot.z,(s.crouch||s.track?.37:s.run>.2?.97:.61)*(.74+.42*foot.deep))
    }
    if(s.fill?.spot){
      const f=s.fill,{x,z}=f.spot;
@@ -292,6 +296,7 @@ export function breeze(view,game){
   for(const m of swarms)m.count=0;
   const darkness=skyState(stage||game.c).night;
   if(weather){
+    contact(t,weather,night,stage);
     duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night)

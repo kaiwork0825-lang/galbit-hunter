@@ -25,6 +25,7 @@ function reedBed(g,x,z,r){
   if(b<-.7||b>1.28||track(u,v)<1.6||protectedSite(u,v))continue;
   const y=height(u,v)-.04,h=.63+r()*.65;
   const dx=h*(.03+cos(a)*.17),dz=h*.16*sin(a),wind=.067*h;
+  g.stem?.(u+dx*.76,y+h+.123,v+dz*.76,1);
   g.blade(u,y,v,.032,h,a,dx,dz,0xaa883e,wind,GRASS,.62);
   for(const j of [-1,1]){
    const k=.27+.19*r(),d=a+j*.6;
@@ -46,6 +47,7 @@ function reedBed(g,x,z,r){
 // Twig and paired leaves for the outermost shoots of a low bush.
 export function sprig(g,x,y,z,a,h,c,fruit){
  const dx=cos(a),dz=sin(a);
+ if(h>.22&&fruit)g.stem?.(x+h*dx*.62,y+h,z+h*dz*.62,2,.42);
  g.blade(x,y,z,.028,h,a+PI*.5,h*dx,h*dz,0x70532c,.038,GRASS,.48);
  for(let j=0;j<3;j++){
   const t=.39+j*.29,d=h*t,s=j===2?0:j?1:-1;
