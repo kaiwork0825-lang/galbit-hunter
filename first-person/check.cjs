@@ -205,6 +205,9 @@ async function main(){
     const shelter=await open({hasTouch:true,viewport:{width:844,height:390}});
     await require('./lodge-check.cjs')(shelter);
     await shelter.page.close();
+    const sill=await open({hasTouch:true,viewport:{width:844,height:390}});
+    await require('./sill-check.cjs')(sill);
+    await sill.page.close();
     await require('./rear-check.cjs')(await open());
     assert.deepEqual(errors,[]);return
   }

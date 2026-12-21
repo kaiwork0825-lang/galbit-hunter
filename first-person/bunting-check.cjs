@@ -44,7 +44,7 @@ module.exports=async({ev,step,key,page})=>{
    quick()
  });
  await step(.073);
- await page.waitForFunction(()=>review.game.photos.load().ready);
+ await page.waitForFunction(()=>review.game.photos.load().ready&&(!window.fieldMeter||window.fieldMeter.context.state==='running'));
  const at=await ev(async()=>{
    const {c,s,v,e}=review,{tag,rig,aim,sounds}=birdTest;
    const test=(ok,text)=>{if(!ok)throw Error(text)};
@@ -53,7 +53,13 @@ module.exports=async({ev,step,key,page})=>{
    test(tag.pairState==='joining'&&tag.perchReview.sitting===1,'one bird in flight');
    // The picture clock is stepped above, but Web Audio advances in
    // real seconds. Let the call clear the shared bird channel.
-   await new Promise(r=>setTimeout(r,1490));
+   const audioClock=window.fieldMeter?.context,started=audioClock?.currentTime,begin=performance.now();
+   // The audio device can trail wall time when multiple frames render
+   // concurrently. Wait out the limiter in its own clock.
+   while((audioClock?audioClock.currentTime-started:(performance.now()-begin)*.001)<1.52){
+     if(performance.now()-begin>8000)throw Error('Web Audio stopped before the answer');
+     await new Promise(r=>setTimeout(r,31))
+   }
    watch(16);
    test(tag.pairState==='perched'&&tag.perchReview.sitting===2,'both landed');
    watch(44);
@@ -75,6 +81,7 @@ module.exports=async({ev,step,key,page})=>{
    test(birds[0].grain===0&&birds[1].grain===1&&tag.pairCount===57,'handover');
    test(gap<.022,'grain moved '+gap);
    const calls=sounds.filter(o=>o.id.startsWith('bunting')&&Math.abs(o.x-tips[1].x)<1);
+   test(birds.every(b=>b.heard?.rate>0),'unplayed bunting call '+JSON.stringify({rates:birds.map(b=>b.heard),started,clock:audioClock?.currentTime}));
    test(calls.length===2&&calls[1].id==='buntingReply'&&calls[0].x>calls[1].x&&calls[1].t-calls[0].t>2,'two directions');
    aim();v.paint=birdTest.paint;
    return {gap,calls:calls.length,flaps:sounds.filter(o=>o.id==='flutter').length}

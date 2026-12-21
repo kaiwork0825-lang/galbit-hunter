@@ -510,7 +510,29 @@ function fieldSound(layer){
    const hen=actor&&!actor.coat&&(actor.young||actor.sex==='암컷');
    return grove(hen?alert?'henOverWater':'henClose':'drake',x,z,alert?1.045:.827,actor)
  }
- return {albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ // Close voices at the open window. The answering bird is farther up the
+ // tree. Switching back to the cups closes only these short performances.
+ function sillBird(take,pan){
+    if(!active||muted||ctx.state!=='running'||![0,1,2].includes(take))return;
+    const voice=ctx.createBufferSource(),level=ctx.createGain(),filter=ctx.createBiquadFilter();
+    voice.buffer=canopyVoices.clip(take);voice.playbackRate.value=[1,.993,1.018][take];
+    const t=ctx.currentTime,d=voice.buffer.duration/voice.playbackRate.value;
+    clearCall(d+.083);
+    filter.type='lowpass';filter.frequency.value=take===1?4430:7610;filter.Q.value=-2;
+    level.gain.value=[.042,.031,.049][take];
+    const out=channel(pan);
+    voice.connect(filter);filter.connect(level);level.connect(out);
+    let over=false;
+    voice.onended=()=>{over=true;voice.disconnect();filter.disconnect();level.disconnect();if(out!==volume)out.disconnect()};
+    voice.start(t+.009);
+    return ()=>{
+       if(over)return;
+       over=true;const now=ctx.currentTime;
+       level.gain.setTargetAtTime(.00001,now,.011);
+       voice.stop(now+.072)
+    }
+ }
+ return {sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -557,6 +579,7 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(-.48, 430, .054, .205, lake.bus, .94);','breeze(-.48,370,.028,.151,lake.bus,.68);');
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
  s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
+   sillBird:(...args)=>surroundings?.sillBird(...args),
    albumVoice:(...args)=>surroundings?.albumVoice(...args),
    companion:(...args)=>surroundings?.companion(...args),
    forage:(cue,x,z,kind)=>surroundings?.forage(cue,x,z,kind),frog:(x,z,k)=>surroundings?.frog(x,z,k),
@@ -581,8 +604,9 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'s.book?.opened || s.journey.panel','(s.book?.opened&&!s.book.contact&&!s.collection?.active) || s.journey.panel');
  s=patch(s,'ease(outdoors.gain, menu ? .32 :',`const hut=s.tale?.modal;
     const crossing=hut?.film==='cabin'&&!hut.memory?(hut.unlocking?unit((hut.time-3.143)/1.636):1):null;
-    const shelter=crossing==null?0:Math.round(32*crossing*crossing*(3-2*crossing))/32;
-    ease(outdoors.gain, crossing!=null?.81-.59*shelter:menu ? .32 : watching ? .73 :`);
+    const outsideAir=hut?.roomView?.window?.air||0;
+    const shelter=crossing==null?0:Math.round(32*crossing*crossing*(3-2*crossing))/32*(1-.39*outsideAir);
+    ease(outdoors.gain, crossing!=null?.81-.59*shelter-.123*outsideAir:menu ? .32 : watching ? .73 :`);
  s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
    "    ease(air.frequency,crossing!=null?Math.min(ctx.sampleRate*.48,14700*.081**shelter):Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
  s=patch(s,'    landmark(s);','');
@@ -622,6 +646,45 @@ module.exports=function environmentSound(s,patch,edit){
         rustle(out,t+.112,.374,1816,811,.029,.078);
         tone(out,t+.059,.21,92,63,.018,'sine',.046);
         for(const d of [.153,.201,.258,.351])rustle(out,t+d,.086,2640,1559,.013,.023);
+        break
+      }
+      case 'sashLift':case 'sashSet':{
+        const raise=name==='sashLift';
+        const length=raise?.744:.399;
+        rustle(out,t,length,417,183,.052,.067);
+        rustle(out,t+.07,length*.853,1670,794,.024,.091);
+        for(let i=0;i<3;i++){
+           const a=t+i*.049;
+           tone(out,a,length*.81,raise?154+24*i:187-17*i,raise?249+24*i:137-13*i,i?.0026:.0037,'sine',.088)
+        }
+        const end=t+length-.021;
+        rustle(out,end,.047,728,357,.081,.001);
+        tone(out,end,.098,132,83,.023,'sine',.003);
+        break
+      }
+      case 'sillGrains':{
+        for(const [j,d]of [0,.057,.081,.194,.21,.266,.323,.404,.505].entries()){
+          rustle(out,t+d,.027,2310+j*136,1845,.027-j*.00109,.002);
+          tone(out,t+d,.029,1448-47*j,667+j*67,.0056,'sine',.001)
+        }
+        break
+      }
+      case 'sillWing':{
+        const wing=soft?[0,.049,.11,.175,.254]:[0,.071,.129,.19,.245];
+        rustle(out,t,.351,2142,894,.008,.134);
+        for(let j=0;j<wing.length;j++){
+           const f=(soft?[1,.78,.805,.508,.241]:[.266,.427,.754,.71,1])[j],at=t+wing[j];
+           rustle(out,at,.109,1080+37*j,688,.022*f,.031);
+           rustle(out,at+.015,.068,3182,1877,.014*f,.015)
+        }
+        break
+      }
+      case 'sillToe':case 'sillPick':{
+        const claw=name==='sillToe';
+        for(const d of claw?[0,.027]:[0]){
+           rustle(out,t+d,.026,claw?1814:2651,1034,.028,.002);
+           tone(out,t+d,.045,claw?639:974,419,.008,'sine',.002)
+        }
         break
       }
       case 'pinchStem':{

@@ -1,3 +1,6 @@
+import {skyState} from './ephemeris.mjs';
+import {sillKey,sillPanel} from './sill-moment.mjs';
+import {winterSill} from './winter-sill.mjs';
 import {engraving,engravingPanel,engravingKey} from './paired-carving.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {min,max,PI,mix,sin,cos,smooth,round} from './land.mjs';
@@ -27,6 +30,7 @@ function panel(g,c,t,m,d){
    if(dim>0)rect(0,0,960,540,'rgba(20,14,16,'+dim+')');
    return true
  }
+ if(sillPanel(g,c,m,d))return true;
  if(engravingPanel(g,c,m,d))return true;
  if(m.detail){
    const i=m.index;
@@ -113,13 +117,14 @@ function lodgeSound(m){
 }
 
 export function snowLodge(v,c,photos){
- c.engravingKey=engravingKey;
+ c.sillKey=sillKey;c.engravingKey=engravingKey;
  c.lodgePanel=panel;c.lodgeThreshold=thresholdTime;
- let session,ctx,animate,items,carve,audio,entryDoor,blend,selected=-1;
+ let session,ctx,animate,sill,items,carve,audio,entryDoor,blend,selected=-1;
  function close(){
    if(!session)return;
    session.roomView?.stopBirds?.();
-   ctx.dispose();
+   session.roomView?.window?.notes.forEach(stop=>stop?.());
+   sill=null;ctx.dispose();
    if(__DEBUG__)delete v.lodge;
    delete session.roomView;
    session=ctx=items=carve=animate=audio=entryDoor=undefined;
@@ -132,7 +137,7 @@ export function snowLodge(v,c,photos){
    if(!session){
      session=m;
      ctx=hearthLight();animate=logRoom(ctx);audio=lodgeSound(m);items=keepsakes(ctx);
-     carve=engraving(ctx,photos);
+     carve=engraving(ctx,photos);sill=winterSill(ctx);
      if(m.unlocking)entryDoor=porch(ctx);
      m.roomView={labels:items.points.map(()=>({}))};
      blend=0;
@@ -143,7 +148,7 @@ export function snowLodge(v,c,photos){
  const look=V();
  function frame(dt){
    const m=session,{eye,uniforms,stage}=ctx,t=m.time;
-   uniforms.clock.value=t;uniforms.night.value=v.uniforms.night.value;
+   uniforms.clock.value=t;uniforms.night.value=skyState(c).night;
    animate(t);
    if(entryDoor?.(m)){
      if(t>=3.629)audio();
@@ -176,7 +181,7 @@ export function snowLodge(v,c,photos){
      const label=m.roomView.labels[index];
      label.x=(look.x+1)*480;label.y=(1-look.y)*270
    }
-   carve(m,eye);
+   carve(m,eye);sill(m);
    v.interior(stage,eye)
  }
  return {prepare,frame}

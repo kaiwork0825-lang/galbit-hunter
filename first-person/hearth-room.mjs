@@ -1,3 +1,4 @@
+import {winterGrove} from './winter-grove.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {min,max,cos,sin,abs,smooth,rng} from './land.mjs';
 import {tint,LAMP,WOOD} from './blocks.mjs';
@@ -63,7 +64,7 @@ export function logRoom(ctx){
  box(-1.36,1.706,-2.18,1.284,.062,.09,bark);
  for(let i=0;i<19;i++){
    const x=-1.81+.052*i;
-   box(x,1.068,-2.299,.082,.111*r(),.17,0xdeebee,SNOWLIGHT);
+   box(x,1.051,-2.312,.079,.057+.015*r(),.131,0xd6e5ec,SNOWLIGHT);
    const h=.07+.169*r()**3;
    box(x,2.281-h,-2.298,.055,h,.071,0xbbdaea,SNOWLIGHT)
  }
@@ -190,27 +191,7 @@ function fireplace({stage,brush,uniforms},r){
 }
 
 function winterWindow({stage,brush,uniforms},r){
- const {box,finish}=brush(stage,'창밖의 눈 내리는 전나무 숲');
- const block=(x,y,z,w,h,d,c)=>box(x,y,z,w,h,d,c,SNOWLIGHT);
- block(0,-19,-19.61,58,48,1,0xa5cfe2);
- block(0,-5,-10,38,4.9,16,0xebf6ff);
- for(let j=0;j<32;j++){
-   const x=-11+18*r(),z=-6.18-12*r(),y=-2.73+2.14*r();
-   const w=.573+.89*r(),h=2.67+3.83*r();
-   block(x,-.36,z,.217,h,.217,0x533f37);
-   for(let i=0;i<11;i++){
-     const a=w*(1.05-i*.085);
-     const u=y+h*(.216+.071*i);
-     block(x,u,z,1.21*a,.083*h,a,0x264f51);
-     for(let k=-1;k<=1;k++){
-       const yy=u-.049*h*Math.abs(k)+.041*r(),v=x+k*a*.564;
-       block(v,yy,z+.211,.846*a,.071*h,a,0x274444);
-       block(v+.039,yy+.059*h,z+.269,.918*a,.029*h,a*1.034,0xc9dbe8)
-     }
-   }
- }
- for(let i=0;i<19;i++)block((r()-.5)*11,.02,-2.876-r()*2.67,.86,.489*r(),1,0xeaf5ff);
- finish();
+ const wind=winterGrove({stage,brush});
  const count=195;
  const particle=new T.BufferGeometry(),points=new Float32Array(3*count),phase=[];
  for(let j=0;j<count;j++){
@@ -235,6 +216,6 @@ function winterWindow({stage,brush,uniforms},r){
      points[i*3]=x+.243*sin(v*2.2+i)+.061*cos(v+i);
      points[i*3+1]=4.98-(y+v)%5
    }
-   xyz.needsUpdate=true
+   wind(t);xyz.needsUpdate=true
  }
 }

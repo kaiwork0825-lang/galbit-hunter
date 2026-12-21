@@ -48,6 +48,11 @@ export function recap(id,q){
      '내가 돌아보자 낙엽 밟는 소리도 멎었다. 내 장화 위에 겹친 자국을 찾아보자.';
    if(id==='marsh')return '숯가마에서 내 뒤에 있던 놈이다. 도윤아, 그날은 네가 먼저 소리를 들었지. 이번엔 내가 갈게.'
  }
+ if(id==='ridge'&&q?.winterWindow==='pair')return q.sawWhiteBreath?
+   '창밖에 정말 한 마리가 더 왔어. 아까 눈밭에서 내 뒤를 밟던 놈도 네가 그려 둔 화살표 끝에 있었다.':
+   '네 말대로 한 마리가 더 왔어. 지도에 그린 화살표도 믿어 볼게. 자국이 끊기면 온 길을 돌아보라고.';
+ if(id==='ridge'&&q?.winterWindow==='moon'&&!q.sawWhiteBreath)
+   return '창턱에 남은 작은 발자국 두 줄. 네가 접어 둔 지도에는 자국이 끊기면 온 길을 돌아보라는 말이 있다.';
  if(q?.sawWhiteBreath){
    if(id==='cabin')return '돌아보니 흰 숨이 흩어졌다. 내 등 뒤에 발가락 셋. 도윤도 마지막에 이 소리를 들었을까.';
    if(id==='ridge')return '눈밭에서 돌아섰을 때 놈은 이미 내 뒤에 있었다. 도윤이 지도에 그린 화살표도 내 뒤를 가리킨다.'

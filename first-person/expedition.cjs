@@ -375,10 +375,16 @@ module.exports=(source,read)=>{
   }
   if(file==='snowcabin.js'){
     s=patch(s,'  function key(s,t,m,code){',`  function key(s,t,m,code){
+    if(s.sillKey?.(s,t,m,code))return;
     if(s.engravingKey?.(m,code))return;`);
     s=patch(s,'  function press(s,t,m,x,y,b){',`  function press(s,t,m,x,y,b){
+    if(m.roomView?.window||b?.i===15){
+       if(b)key(s,t,m,b.i===9?'Escape':b.i===15?'KeyF':'KeyE');return
+    }
     if(b?.i===14&&m.roomView?.carving){key(s,t,m,'KeyR');return}
     if(b?.i===13||m.roomView?.carving){key(s,t,m,'KeyF');return}`);
+    s=patch(s,"      if(!m.visited.includes(i))m.visited.push(i);",`      if(i===1&&!m.replay&&m.roomView?.watched)t.q.winterWindow=m.roomView.watched;
+      if(!m.visited.includes(i))m.visited.push(i);`);
     s=patch(s,"    MarshAudio.play('doorOpen');",`    m.unlocking=s.lodgeThreshold&&!m.replay&&!m.visited.length&&s.openedPorch!==t.q?s.lodgeThreshold:0;
     if(!m.unlocking)MarshAudio.play('doorOpen');`);
     s=patch(s,'  function tick(s,t,m,dt){',`  function cross(s,t,m){

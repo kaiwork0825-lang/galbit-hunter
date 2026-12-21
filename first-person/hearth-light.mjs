@@ -33,6 +33,25 @@ const fragmentShader=`
    return fract(51.052*fract(dot(p,vec2(.06711056,.00583715))));
  }
  void main(){
+   if(k>15.5){
+     float sun=1.-smoothstep(.6,8.8,abs(p.x+5.31));
+     float sky=smoothstep(-2.56,5.21,p.y);
+     vec3 frost=mix(vec3(.922,.933,.956),vec3(.433,.644,.837),sky);
+     frost+=vec3(.132,.064,-.03)*sun*(1.-sky);
+     if(k<16.5){
+       float side=max(.0,dot(n,normalize(vec3(-.621,.823,.33))));
+       vec3 fir=base*(vec3(.69,.771,.824)+side*vec3(.46,.388,.307));
+       float fog=.055+.719*smoothstep(3.3,20.2,-p.z);
+       frost=mix(fir,mix(vec3(.682,.814,.895),frost,.43),fog);
+     }
+     gl_FragColor=vec4(mix(frost,frost*vec3(.242,.341,.56)+vec3(.013,.033,.068),night),1.);return;
+   }
+   if(k>14.5){
+     float rim=max(0.,dot(n,normalize(vec3(-.61,.88,-.26))));
+     float warm=max(0.,dot(n,vec3(.41,-.22,.72)));
+     vec3 coat=base*(vec3(.69,.76,.854)+rim*vec3(.446,.43,.422)+warm*vec3(.368,.217,.096));
+     gl_FragColor=vec4(coat*mix(vec3(1.),vec3(.436,.488,.642),night),1.);return;
+   }
    if(k>13.5){
      vec3 ice=base*mix(.93,1.09,max(n.y,.0));
      ice=mix(ice,vec3(.71,.813,.89),smoothstep(2.,19.,-p.z));
