@@ -1,6 +1,6 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
@@ -15,7 +15,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
    combTap:[28,.87,.157,1.02],huffHoney:[28,.92,.128,1.09],hiveBuzz:[29,2.8,.101,2.94],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
    pad:[53,.17,.164,.47],squelch:[53,.17,.103,.63],bowWater:[53,.71,.068,1.16],flush:[51,1.07,.139,1.32],
-   prowl:[49,.23,.152,1.04],rumble:[67,.42,.18,1.85],snarl:[73,.67,.268,1.52],
+   prowl:[49,.23,.152,1.04],rumble:[67,1.22,.116],snarl:[73,1.36,.206],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    soilScrape:[8,.89,.108,.937],bramble:[10,1.07,.081,.866],looseWing:[9,.85,.071,.825],
@@ -540,19 +540,6 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
        grain(t,.163,random(540,974),640,.86-.09*j,.036);
        grain(t+.034,.123,random(1471,2774),1130,.5-.06*j,.02)
      }
-   }else if(name==='rumble'||name==='snarl'){
-     const close=name==='snarl',len=close?1.31:1.74;
-     let ph=0,hiss=0,purr=0;
-     for(let i=0;i<rate*len;i++){
-       const t=i/rate,u=t/len;
-       const pulse=sin(2*PI*(20+variant*.81)*t+.62*sin(t*16)),throat=sin(PI*u)**.71;
-       purr+=.07*(random(-1,1)-purr);hiss+=.39*(random(-1,1)-hiss);
-       const attack=min(1,t/(close?.067:.29)),lift=close?.47*exp(-10*(u-.22)**2):0;
-       ph+=tau*(close?88:65)*(1.09+.21*throat+.35*purr+lift-.37*u+.054*pulse)/rate;
-       const rasp=sin(ph)+.46*sin(2*ph)+.28*sin(3*ph)+.22*sin(5*ph)+.14*sin(8*ph);
-       a[i]=attack*throat*(.77+.211*pulse)*(rasp*.397+purr*1.77+(close?.83:.256)*hiss)
-     }
-     grain(.05,len-.06,close?355:244,143,.58,.114)
    }else if(name==='combTap'){
      // The paw lands once, then four short scrapes across pine grain.
      grain(.007,.319,137,37,1.04,.009);
@@ -764,7 +751,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
    clips.set(key,clip);return clip
  }
  // A hidden animal remains at its world bearing as the hunter turns.
- const tracked=new Set();
+ const tracked=new Set(),voices=new WeakMap();
  function grove(name,x,z,gain=1,target){
    const s=listener(),camera=name==='shutter',far=name==='geese'||name==='wolfCall'||name==='wolfReply';
    if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
@@ -785,11 +772,27 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
    if(name==='bowWater')next.swimStroke=t+.537;
    const source=ctx.createBufferSource(),amp=ctx.createGain();
    source.buffer=name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
+     name==='rumble'||name==='snarl'?tiger(name):
      name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
    if(name==='springLap')source.playbackRate.value=random(.839,.963);
+   if(name==='snarl'){
+     next.rumble=t+1.48;
+     source.playbackRate.value=random(.983,1.053)
+   }
+   if(name==='rumble')source.playbackRate.value=random(.856,.945);
    if(name==='lapping')source.playbackRate.value=random(.717,.853);
    if(name==='lapEnd')source.playbackRate.value=random(.811,.912);
+   if(target&&(name==='snarl'||name==='rumble')){
+     // The warning distance can be crossed in the middle of a growl.
+     // Release this animal's voice before the snarl reaches full level.
+     const old=voices.get(target);
+     if(old&&old.end>t){
+        old.gain.setTargetAtTime(0,t,.023);
+        old.source.stop(t+.122)
+     }
+     voices.set(target,{source,gain:amp.gain,end:t+.007+source.buffer.duration/source.playbackRate.value})
+   }
    amp.gain.value=level*k;
    source.connect(amp);
    if(target&&ctx.createStereoPanner){
@@ -812,7 +815,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps){
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps);
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger);
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
  return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>surroundings?.grove(...args),')

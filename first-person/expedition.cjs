@@ -213,7 +213,7 @@ module.exports=(source,read)=>{
     s=patch(s,'    function rustle(a){',`    function pursuitSound(name,a){
       if(!a)return;
       if((name==='pad'||name==='prowl')&&s.extraStep?.quiet(a))return;
-      if(name==='pad'&&Marsh.wet(a.x,a.y))name='squelch';
+      if((name==='pad'||name==='prowl')&&Marsh.wet(a.x,a.y))name='squelch';
       if(name==='squelch'&&a.kind==='tiger'&&Marsh.shore(a.x,a.y)<-13)name='bowWater';
       window.MarshAudio?.grove?.(name,a.x/8,a.y/8,1,a)
     }
@@ -224,6 +224,9 @@ module.exports=(source,read)=>{
     ])s=patch(s,"io.fx('"+cue+"',"+point+".x)","pursuitSound('"+name+"',"+point.replace('?','')+")");
     s=patch(s,"pursuitSound('pad',q.shadow);glimmer=1.5;",`if(!s.extraStep?.heard&&!s.extraStep?.land())pursuitSound('pad',q.shadow);
         glimmer=1.5;`);
+    // Already within the warning distance, the cat snarls on its next update.
+    // A separate growl would be emitted a few milliseconds earlier.
+    s=patch(s,"change('stalk',9.5);rustle(a);pursuitSound('rumble',a)","change('stalk',9.5);rustle(a);if(d>=65)pursuitSound('rumble',a)");
     s=patch(s,"io.fx(wet?'splash':walking?'rustle':'growl',actor.x)","pursuitSound(wet?'squelch':walking?'prowl':'rumble',actor)")
   }
   s=mealRules(file,s,patch,edit);

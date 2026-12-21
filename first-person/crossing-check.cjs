@@ -16,6 +16,7 @@ module.exports=async function crossing({ev,key}){
        read:['marsh','post','echo','lair','charcoal'],pin:null});
      t.cat.bind();
      const a=t.cat.actor;
+     const channel={x:a.x,y:a.y};
      Object.assign(c.hero,{x:a.x-62,y:a.y+58});
      Object.assign(s,{stowed:true,permit:7,time:21,down:1,yaw:.718,pitch:-.162,crouch:false});
      c.hintTime=0;
@@ -101,7 +102,39 @@ module.exports=async function crossing({ev,key}){
      t.guide(false);step(.064);
      ok(!trail.visible&&!u.pressed.value.w,'hide overlay and release grass');
      ok(!v.gpu.getContext().getError()&&localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved','render or save');
-     return {wet,dry:coat.color.r,heard:ear.heard,rise}
+     t.guide(true);
+     const bark=[],start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
+     let fade;
+     AudioBufferSourceNode.prototype.stop=function(t){
+        if(this.buffer?.length===22080)fade=t-this.context.currentTime;
+        return stop.call(this,t)
+     };
+     AudioBufferSourceNode.prototype.start=function(...args){
+        if(this.buffer?.sampleRate===20000&&[22080,28400].includes(this.buffer.length))
+          bark.push([this.buffer.length,this.playbackRate.value]);
+        return start.apply(this,args)
+     };
+     try{
+       const alert=(d,before)=>{
+         Object.assign(c.hero,{x:channel.x-d,y:channel.y,moving:false,sneak:false});
+         Object.assign(a,channel,{alive:true,injured:false,vx:0,vy:0,mode:before,state:'idle',time:.001,alert:1.08});
+         c.peril.grace=0;c.peril.revive=0;c.threat=null;c.shelter=null;
+         Threats.begin(c,.012);cues.length=0;
+         t.cat.step(.021,.021);
+         // Listening hands off to stalking, and the next tick tests reach.
+         if(a.mode==='stalk')t.cat.step(.021,.021);
+         return cues.slice()
+       };
+       const raised=alert(91,'patrol');
+       ok(raised.includes('bowWater')&&!raised.includes('prowl'),'wet rustle '+raised);
+       const far=alert(93,'listen');
+       ok(far.includes('rumble')&&!far.includes('snarl'),'stalking voice '+far);
+       const close=alert(48,'listen');
+       ok(close.includes('snarl')&&!close.includes('rumble')&&a.mode==='snarl','one throat '+close);
+       ok(bark.length===2&&bark[0][0]===22080&&bark[1][0]===28400,'two recordings '+bark);
+       ok(fade>.09&&fade<.133,'same mouth closes '+fade);
+       return {wet,dry:coat.color.r,heard:ear.heard,rise,raised,far,close,bark,fade}
+     }finally{AudioBufferSourceNode.prototype.start=start;AudioBufferSourceNode.prototype.stop=stop}
    }finally{g.fillText=text;MarshAudio.grove=sound;v.paint=paint}
  });
  assert(result.rise>50);
