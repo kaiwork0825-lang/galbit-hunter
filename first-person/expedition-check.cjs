@@ -1,0 +1,97 @@
+const assert=require('node:assert/strict');
+// A real trip including survival, the moving tiger and return home. The test
+// reads the world to steer and aim. It neither moves the actor nor changes
+// health, weather, ammunition, hit chance, time, supplies or invulnerability.
+module.exports=async function expedition({page,ev,step,key},seed){
+ await require('./footpath-check.cjs')({page,ev,step,key},seed,async()=>{
+   await ev(()=>{
+     const {c,game,s,step,ui}=review, t=c.tale;
+      const {meals:m,frontier:f}=c;
+      const events=[];review.care=events;
+      review.stopForSupplies=()=>{
+        if(c.threat||m.action||m.modal||!m.available||ui.mode!=='play'||s.aiming)return;
+        const bag=(k)=>{
+          game.act('KeyI');
+          if(!m.pack)return;
+          for(let i=0;i<6&&m.pack.key!==k;i++)m.keyDown('ArrowRight');
+          m.keyDown(m.pack?.key===k?'Enter':'Escape')
+        };
+        const fresh=Supplies.source(c.hero);
+        if((f.bleed||f.health<69)&&f.supply.bandage)game.act('KeyV');
+        else if(fresh&&m.stock.water<720&&m.stock.water<m.capacity)game.act('KeyT');
+        else if(fresh&&m.hydration<65)game.act('KeyF');
+        else if(m.hydration<47&&m.stock.water>0)bag('water');
+        else if(m.fullness<46&&m.stock.rice>0)bag('rice');
+        else if((m.fullness<42||m.hydration<30)&&m.stock.berry>0)bag('berry');
+        if(m.action){
+           const kind=m.action.key||m.action.type,from=m.action.type,health=f.health;
+           step(m.action.duration+.276,{x:0,z:0});
+           events.push([t.current.id,kind,from,Math.round(health),Math.round(f.health),Math.round(m.fullness),Math.round(m.hydration),m.stock.water])
+        }
+      }
+   })
+ });
+ const ending=await ev(()=>{
+ const {c,s,game,step,hike,v,e,core,ui}=review,t=c.tale,q=t.q,cat=t.cat,animal=cat.actor;
+ const rows=[],dist=Ecology.dist;
+ const state=()=>[Math.round(c.hero.x),Math.round(c.hero.y),Math.round(c.frontier.health),
+   Math.round(animal.x),Math.round(animal.y),Math.round(dist(animal,c.hero)/8),animal.mode];
+ function face(x,y){
+   s.yaw=Math.atan2(x-c.hero.x,c.hero.y-y);s.pitch=-.01
+ }
+ function aim(){
+   const rig=v.scene.children.find(o=>o.isGroup&&o.name==='tiger'&&
+      Math.hypot(o.position.x-animal.x/8,o.position.z-animal.y/8)<.74);
+   if(!rig)return null;
+   const goal=rig.localToWorld(e.position.clone().set(0,21,11));
+   const dx=goal.x-e.position.x,dz=goal.z-e.position.z;
+   s.yaw=Math.atan2(dx,-dz);s.pitch=Math.atan2(goal.y-e.position.y,Math.hypot(dx,dz));
+   game.camera(0);game.target();
+   const aim=game.animals.sight();
+   if(aim?.a===animal)return aim.vital
+ }
+ for(let i=0;i<24&&t.current.id==='hunt';i++){
+    if(ui.mode!=='play'||c.peril.revive)throw Error('encounter interrupted '+JSON.stringify(rows));
+    const range=dist(animal,c.hero);
+    if(range>172){
+       const stop=Math.min(range-1,118+4*(i%5));
+       hike({x:animal.x,y:animal.y},stop);
+    }else if(i&&rows.at(-1)?.[0]==='cover'){
+       const n=i%2?1:-1;
+       hike({x:animal.x+56*n,y:animal.y+56},28);
+    }
+    face(animal.x,animal.y);step(.16);
+    if(dist(animal,c.hero)>287){rows.push(['moving',...state()]);continue}
+    game.act('aim');step(1.24,{x:0,z:0,shift:true});
+    let sight;
+    for(let j=0;j<23;j++){
+       sight=aim();
+       if(sight&&c.focus>.765&&(Math.hypot((sight.u-7)/5.8,(sight.v-13)/4.8)<.93||
+          sight.u>13&&sight.v>15&&sight.v<21||animal.injured&&sight.v>9))break;
+       step(.073,{x:0,z:0,shift:true});
+       sight=null
+    }
+    if(sight){
+       const before=s.ammo;
+       game.act('fire');
+       rows.push(['shot',...state(),sight.u.toFixed(1),sight.v.toFixed(1),before,s.ammo]);
+       step(1.01);game.lower();step(2.71)
+    }else{
+       game.lower();step(.137);rows.push(['cover',...state()])
+    }
+ }
+ if(t.current.id!=='farewell')return {rows,error:t.current.id};
+ const walkTo=hike(t.mark(),17);
+ game.act('KeyE');step(.187);
+ if(t.modal?.film!=='ending')return {rows,error:t.modal?.film||'no ending'};
+ for(let j=0;j<320&&t.modal?.film==='ending';j++){step(.214);if(t.modal?.offered)core.key('KeyE')}
+ step(.236);
+ const stored=Expedition.read().frontier;
+ return {rows,walkTo,id:t.current.id,closed:q.closed,saved:stored.story.closed,places:q.visits.length,meals:review.care.length,chapters:q.read.length,home:c.home,cleared:c.frontier.cleared.length,shots:s.shots,ammo:s.ammo}
+});
+ console.log('마지막 추적과 귀환',JSON.stringify(ending));
+ assert(ending.closed&&ending.saved&&ending.chapters===30&&ending.home&&ending.cleared===0);
+ assert(ending.meals>0&&ending.shots>0&&ending.places===3);
+ const check=await ev(()=>[Expedition.read().frontier.story.read.length,localStorage.getItem('goldmarsh.expedition.v1')]);
+ assert.deepEqual(check,[30,'2D preserved'])
+}

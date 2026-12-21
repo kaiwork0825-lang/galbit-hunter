@@ -1,6 +1,7 @@
-import {atan2,clamp,max} from './land.mjs';
+import {atan2,clamp,max,treesNear} from './land.mjs';
 import {paper,red,ivory,mint,gold} from './paint.mjs';
 
+const cover=[];
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function wounded(c){
  const f=c.frontier;
@@ -21,7 +22,12 @@ export function danger(p,c,s,ui){
  const action=stage&&stage!=='recover'&&stage!=='retreat';
  const warning=stage==='warn'||stage==='rush';
  if(!action&&!(u.status>0&&u.report))return;
- const hint=warning?'옆으로 피하세요':action?a.kind==='croc'?'물가에서 물러서세요':'짐승이 다가옵니다':'';
+ let hint=warning?'옆으로 피하세요':action?a.kind==='croc'?'물가에서 물러서세요':'짐승이 다가옵니다':'';
+ if(warning&&a.storyAnimal){
+   treesNear(s.x,s.z,3.2,cover);
+   if(!c.grovePaths.sight(a,c.hero,.166))hint='나무 너머에서 돌진';
+   else if(cover.length)hint='옆이나 나무 뒤로 피하세요'
+ }
  const name=a?.meta?.name||'맹수';
  const line=action?Quests.bearing(c.hero,a)+'  ·  '+name+'  '+max(1,Roaming.metres(c.hero,a))+' m':u.report;
  const lens=!!c.lens;

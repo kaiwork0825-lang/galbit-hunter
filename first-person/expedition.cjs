@@ -176,6 +176,17 @@ module.exports=(source,read)=>{
   }
   if(file==='weather.js')s=weather(s);
   if(file==='moontrail.js'){
+    // Keep the 2D patrol clock, territory, wind, earshot and tracks. Feed
+    // the original stride routine only walkable segments in the 3D grove.
+    s=patch(s,"    function walk(a,to,speed,dt,style='walk'){",`    function walk(a,to,speed,dt,style='walk'){
+      if(s.grovePaths)return s.grovePaths.hunt(a,to,speed,dt,style,stride);
+      return stride(a,to,speed,dt,style)
+    }
+    function stride(a,to,speed,dt,style){`);
+    s=patch(s,'        actor=q.beast;','        actor=q.beast;s.grovePaths?.enter(actor);');
+    s=patch(s,"      if(!Object.hasOwn(actor,'meta'))","      s.grovePaths?.enter(actor);\n      if(!Object.hasOwn(actor,'meta'))");
+    s=patch(s,"      const sight=(h.sneak?48:86)",`      const sight=d<86&&s.grovePaths&&!s.grovePaths.sight(a,h)?0:(h.sneak?48:86)`);
+    s=patch(s,"if(dist(a,h)<20&&!s.lens?.shot){","if(dist(a,h)<20&&!s.lens?.shot&&(!s.grovePaths||s.grovePaths.sight(a,h,.166))){");
     // Keep a coarse bearing at the moment a sound was heard. It must
     // not follow the animal, survive standing up or leak onto the map.
     s=patch(s,'let examining,progress=0;', 'let examining,progress=0,echoAt=0,heardFrom=null;');

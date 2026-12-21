@@ -1,15 +1,16 @@
 // Walk from the actual start. The path finder steers the player, never the
 // field coordinates. Keep encounters passive to isolate navigation failures.
 const assert=require('node:assert/strict');
-module.exports=async function onFoot({ev,step,key},seed=917){
+module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
  for(const code of ['Enter','Enter','k'])await key(code);
  await ev(seed=>{TrailPlan.newSeed=()=>seed;review.start(true)},seed);
  await key('Enter');if(await ev(()=>!!review.c.tutorial))await key('k');
  assert.equal(await ev(()=>review.c.runSeed),seed);
+ if(prepare)await prepare();
  await step(.08);
  const state=await ev(()=>{
    const {game,c,s,v,step,ui}=review,h=c.hero,t=c.tale;
-   c.peril.grace=3400;
+   if(!review.stopForSupplies)c.peril.grace=3400;
    v.paint=t=>v.uniforms.clock.value=t;
    const dist=Ecology.dist;
    function route(to,radius,gap){
@@ -70,6 +71,7 @@ module.exports=async function onFoot({ev,step,key},seed=917){
        }
        // Refresh streamed terrain and actor meshes after each short leg.
        step(.006,{x:0,z:0});
+       review.stopForSupplies?.();
        legs.push([Math.round(h.x),Math.round(h.y),(metres-start).toFixed(2)]);
        stuck=metres-start<.038?stuck+1:0
      }
@@ -121,7 +123,7 @@ module.exports=async function onFoot({ev,step,key},seed=917){
      if(!saved.story.read.includes(id)&&id!=='lair')throw Error('save missing '+id);
      return [t.current.id,saved.permit,saved.story.chapter]
    },id);
-   console.log(id,arrival,'next',rows)
+   if(!prepare)console.log(id,arrival,'next',rows)
  };
  for(const id of ('reed meal pages first boat bank reedbed burr mill pack den name ledge water watch lake north south compare hut drift cabin ridge post charcoal echo marsh lair lair lair').split(' '))await visit(id);
  const end=await ev(()=>{const {c}=review;return [c.tale.current.id,c.frontier.permit,c.tale.q.read.length,c.tale.q.visits.length,!!c.frontier.profile.canteen,c.frontier.cleared.length,localStorage.getItem('goldmarsh.expedition.v1')]});

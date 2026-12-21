@@ -34,12 +34,12 @@ function nearest(trees,p,q,r){
 
 // Skirt the side with the shorter clear path. Split only intersecting
 // segments and trim corners, so a turn starts before the nose hits bark.
-function around(p,q,trees,r,allowed){
+function around(p,q,trees,r,allowed,limit=10){
  const path=[p,q];
  for(let i=1;i<path.length;){
    const a=path[i-1],b=path[i],tree=nearest(trees,a,b,r);
    if(!tree){i++;continue}
-   if(path.length>10)return;
+   if(path.length>limit)return;
    const d=distance(a,b);
    if(d<.034)return;
    const ux=(b.x-a.x)/d,uy=(b.y-a.y)/d;
@@ -86,8 +86,8 @@ function around(p,q,trees,r,allowed){
 
 export function grovePaths(){
  const cache=new WeakMap(),placed=new WeakSet(),trees=[];
- function stand(a,good){
-   if(placed.has(a)||!a.alive||a.storyAnimal||a.state==='fly')return;
+ function stand(a,good,resident=true){
+   if(placed.has(a)||!a.alive||(resident&&a.storyAnimal)||a.state==='fly')return;
    placed.add(a);
    const p=point(a),r=size(a);
    treesNear(p.x,p.y,3.3,trees);
@@ -107,8 +107,8 @@ export function grovePaths(){
      }
    }
  }
- function plan(a,good){
-   const p=point(a),q=point(a.goal),r=size(a),span=distance(p,q);
+ function plan(a,good,goal=a.goal){
+   const p=point(a),q=point(goal),r=size(a),span=distance(p,q);
    if(span<.012)return [];
    treesNear((p.x+q.x)/2,(p.y+q.y)/2,span*.5+2.23,trees);
    if(!trees.length||!nearest(trees,p,q,r))return [];
@@ -122,7 +122,7 @@ export function grovePaths(){
      stop={x:inside.x+dx*k,y:inside.z+dy*k};
      if(!allowed(stop)||nearest(trees,stop,stop,r))return null
    }
-   const points=around(p,stop,trees,r,allowed);
+   const points=around(p,stop,trees,r,allowed,a.storyAnimal?42:10);
    if(!points)return null;
    let length=0;
    for(let i=1;i<points.length;i++){
@@ -133,7 +133,7 @@ export function grovePaths(){
    const steps=points.slice(1).map(world);
    if(!inside)steps.pop();
    else steps.at(-1).last=true;
-   a.time+=max(0,length-span)*scale/max(a.velocity,1)+.023*steps.length;
+   if(!a.storyAnimal)a.time+=max(0,length-span)*scale/max(a.velocity,1)+.023*steps.length;
    return steps
  }
  function toward(a,good){
@@ -159,5 +159,75 @@ export function grovePaths(){
    const bird={...a,state:'idle',x:goal.x,y:goal.y};
    return stand(bird,good)?{x:bird.x,y:bird.y}:goal
  }
- return {stand,toward,clear,landing}
+ // The last animal has a clock, a precise stride accumulator and five
+ // fixed sites. Route only its movement, never the sites or saved AI state.
+ const trails=new WeakMap(),valid=(_,x,y)=>x>=2928&&x<=4288&&y>=-417&&y<=501;
+ function enter(a){return stand(a,valid,false)}
+ function sight(a,b,r=.056){
+   const p=point(a),q=point(b);
+   treesNear((p.x+q.x)/2,(p.y+q.y)/2,distance(p,q)*.5+1.57,trees);
+   return !nearest(trees,p,q,r)
+ }
+ function hunt(a,goal,speed,dt,style,stride){
+   if(style==='attack'){
+     trails.delete(a);
+     const d=distance(a,goal);
+     if(d<.001)return true;
+     const p=between(a,goal,min(1,speed*dt/d));
+     if(clear(a,p.x,p.y))return stride(a,goal,speed,dt,style);
+     // Brake on the near side. A charge already aimed cannot bend toward
+     // a player who stepped sideways or ducked behind a trunk.
+     let l=0,h=1;
+     for(let i=0;i<7;i++){
+       const mid=(l+h)/2,b=between(a,p,mid);
+       if(clear(a,b.x,b.y))l=mid;else h=mid
+     }
+     if(l>.015)stride(a,between(a,p,l),speed,dt,style);
+     a.vx=a.vy=0;
+     return true
+   }
+   let row=trails.get(a);
+   if(row&&(row.style!==style||distance(row.goal,goal)>(style==='stalk'?3.44:.001)||
+       distance(a,row.at)>.1))row=null;
+   if(!row){
+     const route=plan(a,valid,goal);
+     if(!route){
+       // When the closest stand is itself boxed in, find a neighbouring
+       // patch at the same site. Never cut across a trunk as a fallback.
+       let route2;
+       for(let j=0;j<12;j++){
+         const yaw=atan2(a.y-goal.y,a.x-goal.x)+ceil(j/2)*(j%2?-1:1)*Math.PI/6;
+         const b={x:goal.x+8.65*cos(yaw),y:goal.y+8.65*sin(yaw)};
+         if(!valid(a,b.x,b.y))continue;
+         const alt=plan(a,valid,b);
+         if(!alt)continue;
+         route2=alt;if(!alt.at(-1)?.last)route2.push(b);
+         break
+       }
+       if(!route2){a.vx=a.vy=0;return true}
+       row={steps:route2}
+     }else{
+       if(!route.at(-1)?.last)route.push({x:goal.x,y:goal.y,end:true});
+       row={steps:route}
+     }
+     Object.assign(row,{style,i:0,goal:{x:goal.x,y:goal.y}});
+     trails.set(a,row)
+   }
+   let left=speed*dt;
+   while(left>1e-6&&row.i<row.steps.length){
+     const p=row.steps[row.i],b=p.end?goal:p;
+     const d=distance(a,b);
+     if(d<.00001){row.i++;continue}
+     if(style==='stalk'&&p.end&&!clear(a,b.x,b.y)){
+       trails.delete(a);a.vx=a.vy=0;return false
+     }
+     stride(a,b,speed,min(left,d)/speed,style);
+     if(d-left<=.00001)row.i++;
+     left-=d
+   }
+   if(row.i===row.steps.length){trails.delete(a);return true}
+   row.at={x:a.x,y:a.y};
+   return false
+ }
+ return {stand,toward,clear,landing,hunt,sight,enter}
 }

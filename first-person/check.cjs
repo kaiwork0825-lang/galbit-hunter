@@ -31,7 +31,8 @@ async function main(){
  const homes=process.argv.includes('--dens');
  const hearing=process.argv.includes('--listen');
  const posting=process.argv.includes('--waypost');
- const hiking=process.argv.includes('--on-foot');
+ const wild=process.argv.includes('--expedition');
+ const hiking=wild||process.argv.includes('--on-foot');
  const notebook=process.argv.includes('--casebook');
  const boots=process.argv.includes('--footsteps');
  const touchUI=process.argv.includes('--touch-ui');
@@ -64,6 +65,10 @@ async function main(){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }
   },nature||field||reserves);
+  if(wild)await page.addInitScript(()=>{
+    let n=714;
+    Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
+  });
   await page.goto(pathToFileURL(file).href);
   const ev=(f,a)=>page.evaluate(f,a);
   assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup '+errors.join());
@@ -76,6 +81,8 @@ async function main(){
   const {page,ev,key,step}=await open();
   if(trunks){
     await require('./trunk-check.cjs')({page,ev,key,step});
+    await page.close();
+    await require('./tiger-path-check.cjs')(await open());
     assert.deepEqual(errors,[]);return
   }
   if(touchUI){
@@ -97,7 +104,7 @@ async function main(){
     assert.deepEqual(errors,[]);return
   }
   if(hiking){
-    await require('./footpath-check.cjs')({page,ev,key,step},Number(process.argv[3])||917);
+    await require(wild?'./expedition-check.cjs':'./footpath-check.cjs')({page,ev,key,step},Number(process.argv[3])||917);
     assert.deepEqual(errors,[]);return
   }
   if(posting){
