@@ -132,7 +132,14 @@ function muzzle(head,kind,id,c){
      band(4,-4,-2,7,2,6,chin,1);band(5,-3,-3,8,1,3,chin,1);
      band(5,0,-1,7,4,5,light,1);band(3,3,5,6,4,8,chin);
      if(mask||wolf){
-       band(3,0,5,6,3,8,deep);band(5,0,-1,7,3,6,deep);
+       band(3,0,5,6,3,8,deep);
+       if(wolf){
+         // A tapered ochre cheek leaves a narrow tear stripe, with a
+         // single catchlight visible in profile as the wolf laps.
+         band(5,0,-1,7,3,3,fur);band(5,1,3,7,3,6,dark);
+         band(5,0,3,7,1,6,light);band(5,0,5,7,2,7,deep);
+         band(4,3,4,6,4,7,cream)
+       }else band(5,0,-1,7,3,6,deep);
        band(1,-2,7,3,2,9,mask?deep:fur);
      }
      if(cat){
@@ -143,9 +150,9 @@ function muzzle(head,kind,id,c){
        if(kind==='lynx')band(5,-6,-1,7,-2,3,cream,1);
      }
    }
-   const eye=group(head,'Eye'+s,s*(cat?3.83:4.49),1.76,7.43);
-   eye.rotation.set(0,s*(cat?.42:.68),s*.15,'YXZ');
-   const iris=vox(eye,'Iris',0,0,0,.42),gold=kind==='leopard'?'a2eacc':'ffbf49';
+   const eye=group(head,'Eye'+s,s*(cat?3.83:wolf?5.63:4.49),1.76,wolf?7.48:7.43);
+   eye.rotation.set(0,s*(cat?.42:wolf?.946:.68),s*.15,'YXZ');
+   const iris=vox(eye,'Iris',0,0,0,wolf?.482:.42),gold=kind==='leopard'?'a2eacc':'ffbf49';
    iris.b(-3,-3,-2,3,3,2,black,1).b(-2,-2,1,2,2,3,cat||wolf?gold:deep)
      .b(-1,-2,2,1,2,3,black).at(-1,1,3,white).build();
    if(tiger){

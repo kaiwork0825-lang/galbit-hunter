@@ -27,7 +27,7 @@ function fieldSound(layer){
  const wash=layer(true),song=layer(true),owl=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
  const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound(),wood=hearthSound(fire);
- const stems=foliageSound(),ford=fordSound();
+ const stems=foliageSound(),ford=fordSound(),spring=springSound(null,layer,right);
  let nextCall=0,nextGust=0,occupied=0,nextSplash=0,nextHoof=0;
  let heading=0,land,scene,listener,canopy=0,perch=null,quietUntil=0,lastSong=-1;
  const nearby=[],trees=[];
@@ -401,6 +401,7 @@ function fieldSound(layer){
    // The same advected wind front bends the blades in sunlight.mjs.
    const phase=u*.63+v*.21-.94*w.cloud-time*1.33;
    const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
+   spring.update(s.springAt?.(),u,v);
    zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble,falls,pan);
    fade(sky,(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
    fade(forest,canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
@@ -574,7 +575,7 @@ module.exports=function environmentSound(s,patch,edit){
       bytes.length!==begin+8+length)throw Error('Invalid field recording '+file);
    return "'"+bytes.subarray(begin+8).toString('base64')+"'"
  }
- const sounds=[require('./field-recordings.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),
+ const sounds=[require('./field-recordings.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),
     require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
     require('./boot-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  let field=fieldSound.toString().replaceAll('\r\n','\n');
@@ -582,6 +583,7 @@ module.exports=function environmentSound(s,patch,edit){
  field=patch(field,'wood=hearthSound(fire)','wood=hearthSound('+recording('hearth',20000,445800)+',fire)');
  field=patch(field,'stems=foliageSound()','stems=foliageSound('+recording('foliage',24000,12*14400)+')');
  field=patch(field,'ford=fordSound()','ford=fordSound('+recording('ford',20000,9*12000)+')');
+ field=patch(field,'springSound(null,','springSound('+recording('spring',20000,302400)+',');
  sounds.push(field);
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.

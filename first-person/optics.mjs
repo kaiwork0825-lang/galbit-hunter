@@ -1,3 +1,4 @@
+import {lapping} from './wolf-spring.mjs';
 import {wolfVoice} from './wolf-calls.mjs';
 import {localTime} from './field-hud.mjs';
 import {round,min,clamp,abs,angle} from './land.mjs';
@@ -16,6 +17,7 @@ function behavior(a){
  const howl=wolfVoice(a);
  if(howl)return howl==='wolfWarn'?'경계음을 내는 중':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
  if(a.warning>0||a.state==='alert')return '경계 중';
+ if(lapping(a))return '샘물을 마시는 중';
  if(a.activity==='drink'&&a.state==='graze')return '물을 마시는 중';
  if(a.activity==='rest'&&a.state==='idle')return '쉬는 중';
  if(a.activity==='flee')return '달아나는 중';

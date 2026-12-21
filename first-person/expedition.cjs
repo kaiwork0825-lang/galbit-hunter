@@ -433,6 +433,8 @@ module.exports=(source,read)=>{
     s=patch(s,'if(!passable(a,x,y))return false;', 'if(!passable(a,x,y)||!io.clearTrunk(a,x,y))return false;')
   }
   if(file==='roaming.js'){
+    s=patch(s,'function advance(a,dt,live){',`function advance(a,dt,live){
+      if(live&&a.id===10033&&s.followSpring?.(a,dt,headFor,halt,good))return;`);
     s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',
       'const encounter={fx,walk,ripple,burst,halt,clearTrunk:(a,x,y)=>!s.grovePaths||s.grovePaths.clear(a,x,y)};');
     // Reject roots only after placement. The original census, home sites,

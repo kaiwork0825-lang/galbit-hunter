@@ -34,6 +34,7 @@ export function hunt(view,core){
   s.cone=c.tutorial||c.lens?.glass?0:Armory.spread(c,s.rifleId)*motion/10000
  }
  function reset(){
+  photos.reset();
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,

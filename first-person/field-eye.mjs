@@ -26,7 +26,8 @@ function answer(q,f){
      return f.favor?'오른쪽 뒷발이요. '+(way?'디디자마자 다시 들었어요.':'그 발에 무게를 싣지 않았어요.'):
        '어느 발을 저는지까지는 보이지 않았어요.';
    case 'wolf':
-     return here+'에서 '+(f.drink?'고개를 숙이고 물을 마셨어요.':
+     return f.spring?here+'쯤 가면 이끼 낀 돌 틈에 샘이 있어요. 거기서 물을 핥아 마셨어요.':
+       here+'에서 '+(f.drink?'고개를 숙이고 물을 마셨어요.':
        f.water?'물에 들어가 있었어요. 마시는 건 못 봤어요.':'봤어요. 물을 마시지는 않았어요.');
    case 'swan':
      return f.wings?'네. 양쪽 날개를 한껏 펴는 걸 봤어요.':f.flight?'두 날개를 펴고 나는 건 봤어요.':
@@ -89,14 +90,15 @@ function facts(c,q,b,entry,phase){
  if(length(origin,b)>.39)f.travel=bearingTo(origin,b);
  if(b.state==='run'||b.state==='flee')f.fast=true;
  if(b.flight>.48)f.flight=true;
- if(b.state==='graze'){
+ if(f.spring)f.drink=true;
+ else if(b.state==='graze'&&q.kind!=='wolf'){
     if(b.activity==='drink')f.drink=true;
     else f.feeding=true
  }
  return f
 }
 function quality(b,p){
- return p.fish?5:p.wings||p.leap||b.flight>.48?4:p.dive?2:p.unfold||p.favor||b.activity==='drink'&&b.state==='graze'?3:1
+ return p.fish||p.spring?5:p.wings||p.leap||b.flight>.48?4:p.dive?2:p.unfold||p.favor||b.kind!=='wolf'&&b.activity==='drink'&&b.state==='graze'?3:1
 }
 
 // Requests owns the two-second timer. A look through the wrong glass,
@@ -133,7 +135,7 @@ export function fieldEye(v,game){
    if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
    live.next=live.elapsed+(a.fulfilled?.71:.436);
    const view=viewOf(v,game,b);
-   if(view&&(phase.fish||phase.leap||phase.dive)){
+   if(view&&(phase.fish||phase.leap||phase.dive||phase.spring)){
       phase=game.animals.observed(b,view);
       score=quality(b,phase)+moved;
       if(score<live.quality)return

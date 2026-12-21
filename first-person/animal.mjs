@@ -1,3 +1,5 @@
+import {springSite} from './spring-site.mjs';
+import {wolfSpring,approachSpring,lapSpring,springPhoto} from './wolf-spring.mjs';
 import {antlerPatch,settleStag,rubRack,barkTouch} from './antler-rub.mjs';
 import {fishing,otterPhoto} from './otter-catch.mjs';
 import {dig} from './rooting.mjs';
@@ -94,7 +96,7 @@ export function wildlife(view,scene){
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
- const river=riverHunt(view,splash),wolves=wolfCalls(scene);
+ const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view);
  const animals={update,sight,center,front(a){
    const d=active.get(key(a));
    if(d?.a!==a)return Infinity;
@@ -117,12 +119,14 @@ export function wildlife(view,scene){
    // The near hind leg is only identifiable from the injured side.
    // The rig faces local +Z, so its own right side is local -X.
    const favor=rig.userData.sparing>.48&&rig.worldToLocal(view.eye.position.clone()).x<0;
-   const action=a.kind==='otter'?otterPhoto(a,view,bounds):null;
-   return {favor,wings:rig.userData.display>.76,unfold:rig.userData.display>.095,
+   const action=a.kind==='otter'?otterPhoto(a,view,bounds):a.kind==='wolf'?springPhoto(a,view,bounds):null;
+   return {...action==='spring'?{spring:true}:{},favor,wings:rig.userData.display>.76,unfold:rig.userData.display>.095,
      fish:action==='held',...action==='leap'?{leap:true}:action==='dip'?{dive:true}:{}}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
  },onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ if(__DEBUG__)animals.springSite=springSite;
+ if(__DEBUG__)animals.spring=a=>a?active.get(key(a))?.seep:seep.site;
  if(__DEBUG__)animals.rubbing=a=>active.get(key(a))?.rub;
  if(__DEBUG__)animals.antlerPatch=a=>{
    const d=active.get(key(a));
@@ -336,6 +340,7 @@ export function wildlife(view,scene){
        !rig.userData.bend&&d.alert<.125&&d.walk<.082&&ds<.02&&!a.storyAnimal;
      settleStag(d,t,dt,y,allowed,animals.onHoof)
    }
+   if(a.kind==='wolf'&&a.id===10033)approachSpring(d,t,dt,seep);
    rig.rotation.set(.061*fold,d.yaw,1.56*drop*d.side,'YXZ');
    if(a.kind==='swan'){
      rig.userData.subject=a.uid;
@@ -345,7 +350,8 @@ export function wildlife(view,scene){
    if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.seep?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   if(d.seep)lapSpring(d,dt,view,animals.onDrop);
    if(d.rub)rubRack(d);
    const fishNear=!dead&&range<28**2;
    if(a.kind==='otter'&&(d.fishing||fishNear&&rig.userData.dart!=null)){
@@ -412,7 +418,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin(dt);wolves.update();
+   river.begin(dt);wolves.update();seep.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

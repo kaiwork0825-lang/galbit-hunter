@@ -71,7 +71,8 @@ const frag=air+shadowing+`
  varying vec3 paint,nor;varying float kind;
  uniform sampler2D shade;
  uniform vec3 lodge,bonfire;
- uniform vec4 stove,cabin;
+ uniform vec4 stove,cabin,spring;
+ uniform vec3 springRing;
  uniform float lantern,firelight;
  void main(){
   if(mirror>.5&&world.y<.015)discard;
@@ -146,6 +147,28 @@ const frag=air+shadowing+`
       color+=vec3(.31,.38,.43)*fleck*rim*min(1.,dew+dampness.x);
     }
   }
+  if(blade&&distance(world.xz,spring.xy)<.693)discard;
+  if(k>12.5&&k<14.5){
+    // The spout and the tongue leave separate expanding fronts. Centre
+    // the second one on the true point of contact, even on a hillside.
+    vec2 p=world.xz-spring.xy;
+    float flash=.5+.5*sin(43.*world.y+clock*17.+13.*dot(p,spring.zw));
+    if(k>13.5){
+      color=mix(color,skyColor,.38+flash*.37);
+    }else{
+      float d=length(p-.14*spring.zw);
+      float age=max(0.,clock-springRing.z);
+      float ring=length(world.xz-springRing.xy);
+      float surge=(1.-smoothstep(.001,.48,d))*pow(.5+.5*cos(d*57.-clock*9.),6.);
+      float life=1.-smoothstep(.17,.94,age);
+      float arc=1.-smoothstep(.004,.031,abs(ring-.444*age));
+      float wake=1.-smoothstep(.004,.025,abs(ring-.444*(age+.296)));
+      float gloss=1.-smoothstep(.07,.89,dot(nor,normalize(toEye)));
+      float shade=rand(floor(world.xz*24.));
+      color*=.84+.24*shade;
+      color=mix(color,skyColor,clamp(.12+gloss*.334+surge*.48+life*(arc*.68+wake*.36),0.,.92));
+    }
+  }
   if(stove.w>0.&&range<2.5){
     vec2 delta=world.xz-stove.xy;
     float r=length(delta);
@@ -213,6 +236,7 @@ export function renderer(canvas){
  shadowCanvas.scale(shade.width/width,shade.height/depth);shadowCanvas.translate(maskX,maskZ);
  const maskTex=new T.CanvasTexture(shade);maskTex.flipY=false;maskTex.generateMipmaps=false;maskTex.minFilter=T.LinearFilter;maskTex.magFilter=T.NearestFilter;
  const uniforms={
+   spring:{value:new T.Vector4(880,880,0,0)},springRing:{value:new T.Vector3(0,0,-10)},
   clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},optics:{value:0},
   weather:{value:new T.Vector4(0,0,0,0)},dampness:{value:new T.Vector2()},
   jetty:{value:new T.Vector4(0,0,0,0)},stove:{value:new T.Vector4(0,0,0,0)},cabin:{value:new T.Vector4()},
