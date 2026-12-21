@@ -123,6 +123,12 @@ function fieldSound(layer){
    const out=channel(.92*right(dx,dz)/hypot(d,1.17),outdoors);
    nextHoof=t+.08;
    const f=random(.91,1.12)/Math.sqrt(weight);
+   if(ground==='mud'){
+     rustle(out,t,.139,363*f,89*f,.094*amp,.006);
+     tone(out,t,.084,127*f,64*f,.016*amp,'sine',.004);
+     boot.imprint(out,t+.012,amp,weight,pace);
+     return
+   }
    rustle(out,t,.13,404*f,97*f,(snow?.068:.127)*amp,.005);
    tone(out,t,.092,(wood?234:139)*f,72*f,(wood?.037:snow?.009:.021)*amp,'sine',.004);
    rustle(out,t+.013,wood?.073:.116,(wood?1460:742)*f,328,.069*amp,.003);
@@ -539,7 +545,7 @@ function fieldSound(layer){
    ease(song.bus.gain,0,.085);ease(owl.bus.gain,0,.085);perch=null
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
- const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil);
+ const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
  return {stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 

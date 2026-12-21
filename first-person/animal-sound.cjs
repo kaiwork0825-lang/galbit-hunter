@@ -1,6 +1,6 @@
 // Embedded in the audio closure so all animal sounds follow the in-game
 // volume, outdoor mix, focus filter and mute controls, including offline.
-module.exports=function animalSound(right,scene,quietUntil){
+module.exports=function animalSound(right,scene,quietUntil,imprint){
  const {sin,cos,PI,max,min,hypot,sqrt}=Math;
  const next=Object.create(null);
  let player;
@@ -35,7 +35,8 @@ module.exports=function animalSound(right,scene,quietUntil){
    const pitch=random(.92,1.12)/sqrt(mass);
    rustle(out,t,.13,365*pitch,116*pitch,.102*k,.009);
    if(wood||claw)tone(out,t,.076,(wood?185:108)*pitch,74*pitch,k*(wood?.019:.011),'sine',.004);
-   if(wood||earth)rustle(out,t+.009,.081,claw?1610:920,384,.068*k,.004);
+   if(ground==='mud')imprint(out,t+.01,.86*k,mass,pace);
+   else if(wood||earth)rustle(out,t+.009,.081,claw?1610:920,384,.068*k,.004);
    else rustle(out,t+.008,.183,snow?1078:2490,821,k*(snow?.07:.056),.018);
    if(hop||claw)rustle(out,t+(hop?.064:.029),.105,hop?1840:1004,516,k*.058,.013)
  }

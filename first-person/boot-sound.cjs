@@ -20,7 +20,7 @@ module.exports=function bootSound(encoded){
    amp.gain.value=level*(soft?.429:run?1.18:1)*weight*random(.856,1.049)*(1-.113*damp);
    foot.connect(amp);amp.connect(room||channel(side*random(.061,.172),outdoors));foot.start(t)
  }
- return (material,t,side,soft,run,damp,weight=1,room)=>{
+ function boot(material,t,side,soft,run,damp,weight=1,room){
    play(material,t,side,soft,run,damp,weight,room);
    if(room)return;
    // Needles and grains slide on top of softer soil. Keep both contacts
@@ -30,4 +30,23 @@ module.exports=function bootSound(encoded){
    if(material==='gravel')play('earth',t,side,soft,run,damp,weight*.53);
    if(material==='deck')play('grass',t+.045,side,soft,run,damp,weight*.116)
  }
+ // Only the wet compression near the peak belongs to an animal track.
+ // Keep the boot scuff out, and select independently of the hunter's feet.
+ const onset=[.072,.104,.129,.071,.125,.089];
+ let pad=-1;
+ boot.imprint=(out,t,level,mass,pace)=>{
+   if(level<.025)return;
+   pad=(pad+1+Math.floor(random(0,pad<0?6:5)))%6;
+   const toe=ctx.createBufferSource(),amp=ctx.createGain();
+   toe.buffer=take(bank.mud[0]+pad);
+   const rate=toe.playbackRate.value=(1.19+.18*pace)*random(.959,1.046)/Math.sqrt(Math.max(.59,mass));
+   const end=t+.196/rate;
+   amp.gain.setValueAtTime(0,t);
+   amp.gain.linearRampToValueAtTime(.052*level,t+.012);
+   amp.gain.setValueAtTime(.052*level,t+.071/rate);
+   amp.gain.exponentialRampToValueAtTime(.00004,end);
+   toe.connect(amp);amp.connect(out);
+   toe.start(t,onset[pad],.198)
+ };
+ return boot
 };

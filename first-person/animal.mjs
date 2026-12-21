@@ -117,7 +117,7 @@ export function wildlife(view,scene){
      fish:a.kind==='otter'&&rig.getObjectByName('Silver fry')?.visible}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
- },onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ },onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
@@ -195,8 +195,13 @@ export function wildlife(view,scene){
    toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
    const {x,z}=toe;
    if(!wet(x,z)||height(x,z)>0||floorY(x,z)>0){
-     if(shape[d.kind][0]===stag||d.kind==='buffalo')animals.onHoof?.(x,z,min(5,ds/dt),d.length);
-     else animals.onPaw?.(d.kind,x,z,min(5,ds/dt),d.length);
+     // Local -X is the animal's right side in the rig, irrespective
+     // of where the hunter or the camera happens to be.
+     const right=cos(d.yaw)*(x-d.rig.position.x)-sin(d.yaw)*(z-d.rig.position.z)<0;
+     const speed=min(5,ds/dt);
+     const soil=animals.onPlant?.(d.a,x,z,d.yaw,right,speed);
+     if(shape[d.kind][0]===stag||d.kind==='buffalo')animals.onHoof?.(x,z,speed,d.length,soil);
+     else animals.onPaw?.(d.kind,x,z,speed,d.length,soil);
      return
    }
    const paddling=draft[d.kind]&&d.kind!=='crane'||d.depth>d.h*.68;

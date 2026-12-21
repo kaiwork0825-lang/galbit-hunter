@@ -1,3 +1,4 @@
+import {softTracks} from './soft-tracks.mjs';
 import {passingStems} from './stems.mjs';
 import {marshBats} from './marsh-bats.mjs';
 import {mapleFall} from './leaf-fall.mjs';
@@ -42,6 +43,8 @@ export function breeze(view,game){
  frost.name='전나무에서 떨어지는 눈';white.name='흰 입김과 눈가루';
  swarms.push(frost,white);
  const maple=mapleFall(view,game);
+ const chips=swarm(48,.89);chips.name='발굽 아래 눈가루와 흙';swarms.push(chips);
+ const traces=softTracks(view,game,cube,chips);
  const ice=powder(view,game,cube,frost,white);
  const droplets=swarm(36,.64);
  swarms.push(droplets);
@@ -62,8 +65,8 @@ export function breeze(view,game){
  }
  game.animals.onSplash=(x,z,k,kind)=>{if(k>.2)splash(x,z,k);MarshAudio.wade(x,z,k,kind)};
  const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
- game.animals.onHoof=(x,z,speed,size)=>MarshAudio.hoof(x,z,speed,size,underfoot(x,z));
- game.animals.onPaw=(kind,x,z,speed,size)=>MarshAudio.paw(kind,x,z,speed,size,underfoot(x,z));
+ game.animals.onHoof=(x,z,speed,size,soil)=>MarshAudio.hoof(x,z,speed,size,soil||underfoot(x,z));
+ game.animals.onPaw=(kind,x,z,speed,size,soil)=>MarshAudio.paw(kind,x,z,speed,size,soil||underfoot(x,z));
  game.animals.onWild=(cue,kind,x,z,size,y,yaw,alert)=>{
    MarshAudio.wild(cue,kind,x,z,alert);
    if((cue==='snuffle'||cue==='grunt'||cue==='bark')&&size>.38&&y>.09)
@@ -296,7 +299,7 @@ export function breeze(view,game){
   for(const m of swarms)m.count=0;
   const darkness=skyState(stage||game.c).night;
   if(weather){
-    contact(t,weather,night,stage);
+    contact(t,weather,night,stage);traces(t,weather,night,stage);
     duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night)
