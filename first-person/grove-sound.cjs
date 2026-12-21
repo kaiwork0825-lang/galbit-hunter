@@ -7,6 +7,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    rimeBreath:[19,.81,.126,1.23],fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
+   tailContact:[18,1.25,.031,.638],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
    drake:[45,.614,.056],henOverWater:[62,1.013,.091],henClose:[49,.761,.059],lowQuack:[44,.659,.046],
    swanUp:[59,.195,.088],lonelySwan:[56,.388,.081],swanFeet:[36,.023,.143],
@@ -511,6 +512,23 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        const t=random(.016,.313),f=random(473,2477);
        grain(t,.124,f,0,.197,.006,random(.125,.79));
        grain(t,.173,f,773,.386,.021)
+     }
+   }else if(name==='tailContact'){
+     // A softer, connected call while settling, with an airy tail.
+     const offset=random(-44,54)+36*(variant-1);
+     for(const [at,len,f,level,up] of [[.001,.105,3156,.538,-.21],[.128,.208,2587,1,.135]]){
+       let phase=0,dust=0,breath=0;
+       const n=floor(len*rate);
+       for(let i=0;i<n;i++){
+         const u=i/n,k=i+floor(at*rate);
+         const r=random(-1,1);
+         dust+=.602*(r-dust);breath+=.052*(r-breath);
+         const bend=.982+up*u+.126*sin(PI*u)-.069*u*u+.019*sin(11*u+.4)+.046*breath;
+         phase+=tau*(f+offset)*bend/rate;
+         const env=level*sin(PI*u)**1.688*(1-.379*u)*(.93+.07*sin(39*u));
+         const note=env*(sin(phase)+.117*sin(2*phase)+.34*(dust-breath));
+         a[k]+=note;a[k+1128]+=.111*note;a[k+3131]+=.054*note
+       }
      }
    }else if(name==='tailCall'){
      // A double contact note over the broadband noise of falling water.

@@ -1,3 +1,4 @@
+import {stillStone,stonePlan,stonePage} from './still-stone.mjs';
 import {takeReed,reedNote} from './dry-reed.mjs';
 import {leafRace,floatPage} from './leaf-race.mjs';
 import {notebookGlass} from './lake-glass.mjs';
@@ -13,16 +14,16 @@ import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
 function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  if(m.asking&&m.node?.test==='pair')return comparePages(g,c,t,m,{cut,rect,label,panel,btn});
  if(!m.closeView)return false;
- if(floatPage(c,m,{g,cut,label}))return true;
+ if(stonePage(c,m,{g,cut,label,btn})||floatPage(c,m,{g,cut,label}))return true;
  const n=m.node,asking=m.asking,touch=c.pointer.touch;
  const gold='#ffd176',paper='#ffeac0',mint='#b1dfbb',ink='#35241b';
  const x=570,w=365,l=x+19,r=x+w-19,mid=x+w/2;
  const rows=asking?m.test[1].length:0;
- const straw=reedNote(c,m);
+ const straw=reedNote(c,m),pool=n.id==='water'&&m.at===0;
  const story=asking?[]:MenuArt.wrap(g,straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
- const h=asking?207+rows*86:(straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
+ const h=asking?207+rows*86:(pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -135,6 +136,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
        }
      }
    }
+   if(pool)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.sawAlarm?'할미새 다시 기다리기':'숨죽이고 기다리기'),38);
    if(straw&&!straw.done){
      const line=straw.search?straw.title:straw.placing?'수첩으로 돌아가기':'도로 내려놓기';
      btn(l,y+h-115,w-38,38,(touch?'':'F   ')+line,37)
@@ -148,7 +150,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
 }
 
 export function investigation(view,c){
- notebookGlass(c);
+ notebookGlass(c);c.stillStone=stillStone;
  c.takeReed=takeReed;c.fieldNotes=notes;c.fenAtlas=fenAtlas(c);
  const race=leafRace(view,c);
  let previous,shot,age=0;
@@ -167,7 +169,7 @@ export function investigation(view,c){
    const i=Math.min(plans.length-1,m.asking?0:m.at+(m.solved?1:0));
    if(i!==shot){shot=i;age=0}
    age+=dt;
-   const p=plans[i],e=view.eye;
+   const p=stonePlan(m,plans[i]),e=view.eye;
    if(p.press)view.uniforms.pressed.value.set(p.x,p.y-.015,p.z,p.press*p.press);
    // Cut on interaction, followed by a very short lean. No change to the
    // character, aim or simulation. The lens stays level, including mirrors.

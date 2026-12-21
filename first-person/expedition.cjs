@@ -301,10 +301,12 @@ module.exports=(source,read)=>{
     s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
       s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
+      if(s.stillStone?.(m,code))return;
       if(s.takeReed?.(m,code))return;
       if(s.floatLeaf?.(m,code))return;
       if(s.inspectPair?.(m,code))return;`);
     s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
+      if(s.stillStone?.(m,over?.i))return;
       if(s.takeReed?.(m,over?.i))return;
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);

@@ -1,3 +1,4 @@
+import {waitForFlock} from './still-stone.mjs';
 import {WOOD,WET,GRASS,tint} from './blocks.mjs';
 import {bed} from './earth-signs.mjs';
 import {wagtail,flightFeather} from './wagtail.mjs';
@@ -58,7 +59,8 @@ export function splashStones(b,x,z,r){
    const voice={x:mark.x*8,y:mark.z*8,ambient:true};
    return {p:mark,delay:[.17,0,.114,.281,.382][i],phase,pose:wagtail(b,mark,phase,yaw),feather,voice}
  });
- let started=null,heading=0,before=-1,distant=false;
+ const wait=waitForFlock(b,birds);
+ let started=null,heading=0,before=-1,distant=false,still=false;
  const state=b.node.userData.pool={departure:0,airborne:0,landed:0};
  return (c,t)=>{
    const plans=b.node.userData.inspect;
@@ -80,8 +82,14 @@ export function splashStones(b,x,z,r){
        MarshAudio.grove('tailCall',bird.p.x,bird.p.z,1.05,bird.voice)
      }
    }
+   const watch=!!c.tale.modal?.rockSeat;
+   if(watch&&started!==null)started=min(started,t-6);
    const age=started===null?-1:t-started;
-   if(before>5&&age>5)return;
+   if(before>5&&age>5&&still===watch){
+      if(watch)wait(c.tale.modal,t);
+      return
+   }
+   still=watch;
    state.airborne=0;state.landed=0;
    for(let i=0;i<birds.length;i++){
      const {p,phase,pose,delay,feather,voice}=birds[i];
@@ -112,6 +120,7 @@ export function splashStones(b,x,z,r){
      feather.position.y=p.y+.011+.437*(1-w)+.472*flit+.072*flit*sin(17*w);
      feather.rotation.set(.307*flit*sin(w*19), (i?2.346:1.045)+4.3*(1-w),.92*sweep,'YXZ')
    }
+   wait(c.tale.modal,t);
    before=age
  }
 }

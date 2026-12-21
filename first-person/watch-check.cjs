@@ -87,7 +87,36 @@ module.exports=async function watch({page,ev,key,step}){
  await fast(2.46);
  assert.equal((await state())[0].landed,2);
  assert(await ev(()=>review.heard.filter(k=>k==='tailCall').length===1),'one audible launch');
- await press('e');await press('e',.6);
+ await press('e');
+ const alarm=()=>ev(()=>{
+   const {c,v}=review,r=v.scene.getObjectByName('폭포 아래의 바위'),m=c.tale.modal;
+   const birds=r.children.filter(x=>x.name==='물가 할미새'&&x.visible&&Math.hypot(x.position.x-m.closeView[0].x,x.position.z-m.closeView[0].z)<3);
+   return [m.at,!!m.rockSeat,birds.length,!!m.sawAlarm,!!r.getObjectByName('젖은 돌 위의 날벌레')?.visible,
+      birds.map(b=>+(b.rotation.y+b.getObjectByName('고개').rotation.y).toFixed(2)),c.hero.x,c.hero.y]
+ });
+ const original=await alarm();assert.deepEqual(original.slice(0,5),[0,false,0,false,false]);
+ await tap(38);await fast(2.332);
+ const returned=await alarm();assert.deepEqual(returned.slice(0,5),[0,true,2,false,true]);
+ await tap(-1);
+ assert.deepEqual(await alarm(),original,'cancelling the vigil puts the notebook back without advancing');
+ await press('f');await fast(4.09);
+ const settled=await alarm();
+ assert.deepEqual(settled.slice(0,5),[0,true,2,false,false]);
+ assert(settled[5].every(y=>y>.35),'heads initially to the right '+settled);
+ await fast(1.285);const stagger=await alarm();
+ assert(stagger[5][0]>.1&&stagger[5][1]<-.3,'the higher perch reacts first '+stagger);
+ await fast(.694);const heard=await alarm();
+ assert.deepEqual(heard.slice(0,5),[0,true,2,true,false]);
+ assert(heard[5].every(y=>y<-1.15),'both face the noise at the flag '+heard);
+ await fast(.956);
+ assert.equal((await alarm())[2],2);
+ await fast(3.468);
+ assert.equal((await alarm())[2],0,'both out of the frame');
+ assert.deepEqual((await alarm()).slice(-2),original.slice(-2));
+ assert(await ev(()=>review.heard.includes('tailContact')),'separate gentle greeting');
+ await press('Escape');assert.deepEqual((await alarm()).slice(0,5),[0,false,0,true,false]);
+ await press('Escape');assert(await ev(()=>!review.c.tale.modal&&review.c.tale.current.id==='water'));
+ await press('e');await press('f');await fast(.27);await tap(0);await fast(.6);
  assert(await ev(()=>{
    const {c,v,e}=review,m=c.tale.modal,p=m.closeView[1],a=c.tale.places.watch;
    const pc=e.position.clone().set(p.x,p.y,p.z).project(e);

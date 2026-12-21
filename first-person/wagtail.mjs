@@ -64,16 +64,18 @@ export function wagtail(b,p,phase,yaw){
    });
    return {j,shoulder,tips}
  });
- return function pose(t,x,y,z,size,launch,turn,bank,alarm){
+ return function pose(t,x,y,z,size,launch,turn,bank,alarm,action){
    feet.visible=size>.014;
    if(!feet.visible)return;
    const fly=smooth(-.042,.146,launch),still=1-fly;
    const beat=t*(36+1.56*sin(phase))+phase;
    const breath=.5+.5*sin(4.19*t+phase),u=(t*.78+phase)%1;
-   const bob=smooth(0,.074,u)*smooth(.36,.074,u)*still;
+   const attentive=action?.hush||0,peck=action?.peck||0;
+   const bob=smooth(0,.074,u)*smooth(.36,.074,u)*still*(1-attentive)*(1-peck);
    const gather=smooth(-.174,-.051,launch)*smooth(.056,-.051,launch);
    feet.position.set(x,y,z);feet.scale.setScalar(size);
-   feet.rotation.y=yaw+angle(turn-yaw)*fly;
+   const facing=action?.facing??yaw;
+   feet.rotation.y=facing+angle(turn-facing)*fly;
    body.rotation.set(-.137-.37*fly+.22*bob+.26*gather+.07*fly*sin(beat),0,fly*bank,'YXZ');
    body.position.y=.117+.005*breath-.039*gather+.021*fly*sin(beat);
    // Fold the legs up into the belly during flight.
@@ -83,6 +85,18 @@ export function wagtail(b,p,phase,yaw){
    head.rotation.x=-.27*alarm+.31*fly+.138*breath;
    tail.rotation.x=-.128-.458*bob+.17*breath-.214*fly;
    tail.rotation.y=.132*sin(3.71*t+phase)*fly;
+   if(action){
+     const {look,swallow=0,hop=0}=action;
+     // The rump lifts while the beak drops. Unfold the legs again
+     // after landing, then leave the tail still on the first alarm.
+     body.position.y+=.009*attentive-.022*peck-.018*hop;
+     body.rotation.x+=.713*peck-.121*attentive-.105*swallow;
+     head.rotation.y=still*(head.rotation.y*(1-attentive)*(1-peck)*.49+look);
+     head.rotation.x+=.267*peck-.236*swallow;
+     head.rotation.z=still*(.182*attentive+.053*swallow);
+     tail.rotation.x+=.235*hop-.089*peck-.168*attentive;
+     legs.scale.y-=.287*peck+.184*hop
+   }else head.rotation.z=0;
    for(const {j,shoulder,tips} of wings){
      shoulder.rotation.set(-.329*still,j*1.554*still,j*(-1.16*still+fly*(.16+1.08*sin(beat))),'YXZ');
      tips.rotation.z=j*fly*(.53*cos(beat)-.23)
