@@ -1,3 +1,4 @@
+import {hisView} from './last-night/his-view.mjs';
 import {walkingMemory} from './winter-memory/control.mjs';
 import {extraStep} from './forest-step.mjs';
 import {mentor} from './mentor.mjs';
@@ -66,6 +67,7 @@ function run(){
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
  const title=frontPage(p,v,game,ui,air,village);
+ c.hisView=hisView(c);
  const early=c.trailMemory=walkingMemory(c,v);
  let stove;
  let last=0;
@@ -74,6 +76,7 @@ function run(){
   if(ui.mode==='ready'){
    title.draw(refresh,dt);ui.dirty=false;return
   }
+  c.hisView.prepare(dt);
   const together=early.prepare(dt),recalled=memory.prepare(),ending=farewell.prepare();
   const {night,amber}=skyState(c);
   const sky=night>.56?2:amber>.35?1:0;

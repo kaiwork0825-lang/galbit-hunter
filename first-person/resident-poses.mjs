@@ -1,3 +1,4 @@
+import {mend} from './last-night/loose-thread.mjs';
 import {herbalist} from './herbalist.mjs';
 import {guideSteps} from './guide-steps.mjs';
 import {footing,plantStaff} from './resident-turn.mjs';
@@ -113,6 +114,7 @@ export function guide(c,view){
  const h=companion(),{rig,head,eyes,pelvis}=h,sample=transition(rig);
  rig.scale.set(.036,.038,.036);
  head.scale.set(.91,.87,.91);
+ mend(h);
  const boots=guideSteps(h,c,view);
  const rise=eyeLevel/rig.scale.y-head.position.y-eyes.position.y*head.scale.y;
  function animate(now,dt,yaw,b){

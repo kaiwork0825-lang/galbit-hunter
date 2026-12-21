@@ -1,3 +1,4 @@
+import {keepThread} from './last-night/kept-thread.mjs';
 import {keepsake} from './river-fold.mjs';
 import {T,group,V} from '../art/hunter/voxel.mjs';
 import {sin,cos,PI,mix,smooth,rng} from './land.mjs';
@@ -56,7 +57,7 @@ export function rubbing(q,kind,targets){
  return g.canvas
 }
 function heel(){
- const g=ink(254,271);
+ const g=ink(508,542);g.scale(2,2);
  g.fillText('돌아온 길',127,27);
  g.fillStyle='#915634';g.fillRect(25,50,204,2);
  g.save();g.translate(127,145);g.scale(6.91,6.91);
@@ -161,7 +162,14 @@ function create(ctx,c,key){
     const hold=glove(ctx,node,1);hold(.026,-.081,.005,1,-.046,.504);
     return {node,w:.187,h:.274}
   }
-  case '겹쳐진 발자국':return mount(ctx,key,heel(),.291,.31);
+  case '겹쳐진 발자국':{
+    const item=mount(ctx,key,heel(),.291,.31);
+    if(q.missedSleeve){
+       const tug=keepThread(ctx,item.node,c);
+       item.update=(t,still,tilt)=>tug(t,tilt)
+    }
+    return item
+  }
   case '여울강 쪽지':return keepsake(ctx,q,false);
   case '다시 펼친 여울강 쪽지':return keepsake(ctx,q,true);
   case '마지막 장':{
@@ -216,7 +224,7 @@ export function articleRenderer(view,c){
    const o=cache.get(key)||assemble(key);
    if(previous&&previous!==o)previous.stage.visible=false;
    previous=o;o.stage.visible=true;
-   o.update?.(t,still);
+   o.update?.(t,still,tilt);
    const scale=Math.min(mix(.739,1.139,close)/o.w,mix(.477,.604,close)/o.h);
    o.stage.scale.setScalar(scale);
    const drop=1-rise,breath=sin(t*1.769),night=view.uniforms.night.value;

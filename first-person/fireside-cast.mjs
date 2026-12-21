@@ -1,3 +1,4 @@
+import {mend} from './last-night/loose-thread.mjs';
 import {grassEdge} from './fireside-grass.mjs';
 import {group,V} from '../art/hunter/voxel.mjs';
 import {companion,pose} from '../art/hunter/doyun.mjs';
@@ -15,7 +16,7 @@ export function seated(root,x,y,z,meal){
  head.scale.set(.91,.87,.91);
  const rise=1.61/rig.scale.y-head.position.y-eyes.position.y*head.scale.y;
  const reachTo=V();
- root.add(rig);
+ mend(h);root.add(rig);
  return (t,empty)=>{
    rig.visible=!empty;
    if(empty)return;
@@ -121,8 +122,8 @@ export function crossing(view,root,x,z){
    return count
  }
  root.userData.burst={x:u,z:w,base,voice,flush};
- return (t,eye)=>{
-   sway(t);
+ return (t,eye,clock=t)=>{
+   sway(clock);
    const visible=smooth(16.39,17.842,t)*(1-smooth(19.09,19.48,t));
    shine.visible=visible>.016;
    shine.scale.setScalar(visible*(.184+.834*smooth(.0,.061,abs(t-18.627))));

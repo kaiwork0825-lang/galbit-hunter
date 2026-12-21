@@ -1,3 +1,4 @@
+import {oldShoulder} from './last-night/old-shoulder.mjs';
 import {dinner} from './supper-cast.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
 import {sin,mix,smooth,rememberCamp} from './land.mjs';
@@ -7,14 +8,14 @@ import {oldCamp} from './old-camp.mjs';
 
 export function fireside(view,c){
  const {eye}=view,target=V();
- let sharing,fade;
+ let sharing,fade,friendView;
  function hush(){if(fade){fade();fade=null}}
  let session,stage,root,home,friend,cat,ruin;
  function close(){
    if(!session)return;
    hush();view.fireBirds?.();
    delete session.clearing;
-   sharing=null;
+   sharing=null;friendView=null;
    if(ruin)ruin.visible=true;
    view.scene.remove(root);
    root.traverse(o=>{
@@ -24,9 +25,9 @@ export function fireside(view,c){
    stage=session=root=home=friend=cat=ruin=null
  }
  function prepare(){
-   const t=c.tale,m=c.collection?.supper||t.modal;
-   const showing=m?.film==='prologue'||m?.film==='cabin'&&m.memory||!!m?.supper;
-   if(session&&(!showing||m!==session))close();
+   const t=c.tale,m=c.hisView?.page||c.collection?.supper||t.modal;
+   const showing=m?.film==='prologue'||m?.film==='cabin'&&m.memory||!!m?.supper||!!m?.behind;
+   if(session&&(!showing||m!==session||!!friendView!==!!m.behind))close();
    if(!showing)return false;
    if(!session){
      const node=Storyline.chapters[0].steps.find(n=>n.id==='pages');
@@ -38,8 +39,13 @@ export function fireside(view,c){
      home=oldCamp(view,root,p);
      const {x,z,guest}=home;
      if(m.supper)sharing=dinner(view,root,home,m);
-     friend=seated(root,guest.x,guest.y,guest.z,sharing?.pose);
-     if(m.film==='prologue')cat=crossing(view,root,x,z);
+     if(m.behind){
+       cat=crossing(view,root,x,z);
+       friendView=oldShoulder(root,home)
+     }else{
+       friend=seated(root,guest.x,guest.y,guest.z,sharing?.pose);
+       if(m.film==='prologue')cat=crossing(view,root,x,z)
+     }
      const weather={...c.weather,rain:0,wet:0,snow:0,cover:.106,wind:.16,fog:.063,pulse:0};
      stage=Object.create(c);
      stage.hero={...c.hero,x:p.x,y:p.y,moving:false,running:false};
@@ -64,7 +70,23 @@ export function fireside(view,c){
    }
    return true
  }
+ // Hold the animal at the edge of the reeds until the player looks.
+ // Keep the fire, vapour and breeze alive while both people are still.
+ function nightFrame(refresh){
+   const a=session.behind,step=a.stepped>=0?a.age-a.stepped:-1;
+   const t=a.ownAt!=null?18.442+1.877*smooth(1.87,3.149,a.other)+.136*smooth(3.151,6.824,a.other)
+       :16.22+1.96*smooth(.021,1.695,a.age)+1.995*smooth(.13,1.54,step);
+   const clock=17+a.age,w=stage.weather;
+   friendView(a,eye,a.age);cat(t,eye,clock);
+   stage.sun=Daylight.path(1.029);stage.sun.skyDay=0;
+   if(view.mode!==2)view.light(2);
+   w.fall=2+clock;w.drift=1.947+6.121*clock;w.cloud=.61+.59*clock;
+   stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
+   home.frame(clock,eye,false,0,undefined,0,clock);
+   view.paint(24.64+a.age,refresh,w,stage)
+ }
  function frame(refresh){
+   if(friendView){nightFrame(refresh);return}
    view.fireBirds?.(session);
    if(sharing){sharing.frame(stage,friend,refresh);return}
    const m=session,{x,y,z,guest}=home;

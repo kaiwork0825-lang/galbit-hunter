@@ -31,8 +31,9 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const story=asking?[]:MenuArt.wrap(g,trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
+ const earlier=c.hisView?.offered(m);
  const winter=n.id==='drift'&&!m.at&&!asking;
- const h=asking?207+rows*86:(winter?49:0)+(dinnerLink(m)?49:0)+(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
+ const h=asking?207+rows*86:(winter||earlier?49:0)+(dinnerLink(m)?49:0)+(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -153,6 +154,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
      const line=straw.search?straw.title:straw.placing?'수첩으로 돌아가기':'도로 내려놓기';
      btn(l,y+h-115,w-38,38,(touch?'':'F   ')+line,37)
    }
+   if(earlier)btn(l,y+h-115,w-38,38,(touch?'':'Q   ')+(m.pushedAway?'그날 밤 다시 보기':'도윤의 눈으로 보기'),84);
    if(winter){
      if(m.coldTrail)label('눈길이 끊겨 있다. 산막으로 가자.',l,y+h-96,17,'#ffdc99','left');
      else btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.front?'다시 걷기':'도윤과 걷던 눈길'),26)

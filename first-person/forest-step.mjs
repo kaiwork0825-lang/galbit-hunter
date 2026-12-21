@@ -42,7 +42,7 @@ export function extraStep(c,s){
           turned=q.turnedAtKiln=true;c.saveRequested=true
        }
      }
-     if(!reply&&age>=2.14)reply=turned&&q.sawWhiteBreath?'눈밭에서도 내가 서면 놈도 멈췄어.':
+     if(!reply&&age>=2.14)reply=q.snowWalk?'…도윤아?':turned&&q.sawWhiteBreath?'눈밭에서도 내가 서면 놈도 멈췄어.':
        turned?'돌아보니까 멎었어.':'도윤아, 나도 들었어.';
      return
    }

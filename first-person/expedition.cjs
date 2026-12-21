@@ -120,6 +120,13 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js'){
+    s=patch(s,"  canvas.addEventListener('pointermove',e=>{",`  canvas.addEventListener('pointermove',e=>{
+    if(scene.tale.modal?.behind||scene.hisView?.page){
+      scene.pointer.touch=e.pointerType==='touch'||e.pointerType==='pen';
+      if(scene.hisView?.page&&!scene.pointer.touch)scene.hisView.move(scene.hisView.page,...guiPoint(e))
+    }`);
+    s=patch(s,'      if(e.button===2)scene.book.close();else scene.book.press',`      if(e.button===2&&scene.hisView?.page){scene.hisView.dismiss();return}
+      if(e.button===2)scene.book.close();else scene.book.press`);
     s=simulation(s);
     s=patch(s,'      expedition={state:{...scene}', '      scene.mentor?.practice(first);\n      expedition={state:{...scene}');
     s=patch(s,'    if(first||scene.arriving){','    scene.mentor?.returnToField(first);\n    if(first||scene.arriving){')
@@ -308,7 +315,14 @@ module.exports=(source,read)=>{
         return {...n,lines:['이 작은 것까지 그려 오셨네요. 어미 자국 안에 쏙 들어갔네. 도윤 씨가 찾던 범은 어느 쪽이었죠?',
           '맞아요. 귀가 패이고 오른발에 발가락이 셋. 새끼를 데리고 있던 범은 네 개가 다 있었죠. 끝까지 살펴봐 주셔서 고마워요.',n.lines[1]]}
       }`);
-    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='lake'&&q.printRead)return {...n,lines:[q.showedBook?
+    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='echo'&&q.snowWalk)return {...n,lines:[
+        '내가 멈춘 뒤에 딱 한 걸음. 네가 따라온 줄 알았어. 눈길에서 내 자국만 골라 밟던 그때처럼.',
+        n.lines[1]
+      ]};
+      if(n.id==='charcoal'&&q.joinedHands)return {...n,lines:[
+        '내가 멈추고 한 발 더. 눈길에서 내 손을 잡아 주던 네가 꼭 저렇게 따라왔잖아.',n.lines[1]
+      ]};
+      if(n.id==='lake'&&q.printRead)return {...n,lines:[q.showedBook?
         '여기까진 도윤 씨 그림이고… 이쪽부터 직접 그리셨군요. 습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.':
         '도윤 씨 그림대로 발가락이 셋이네요. 그런데 습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.',n.lines[1]
       ]};
@@ -333,13 +347,16 @@ module.exports=(source,read)=>{
       if(t.current.id==='charcoal'&&a&&Math.hypot(s.hero.x-a.x,s.hero.y-a.y+16.856)<29.6)return a;`);
     s=patch(s,'function tickModal(dt){\n      const m=t.modal;',`function tickModal(dt){
       const m=t.modal;
-      if(s.trailMemory?.tick(m,dt))return;`);
+      if(s.trailMemory?.tick(m,dt))return;
+      if(s.hisView?.tick(m,dt))return;`);
     s=patch(s,'      if(m.film)StoryFilm.render(g,s,t,m,d);',`      if(s.trailMemory?.draw(g,m,d))return;
+      if(s.hisView?.draw(g,m,d))return;
       if(m.film)StoryFilm.render(g,s,t,m,d);`);
     s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
       s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
       if(s.trailMemory?.key(m,code))return;
+      if(s.hisView?.key(m,code))return;
       if(s.supperInput?.(m,code))return;
       if(s.bankInput?.(m,code))return;
       if(s.listenWest?.(m,code))return;
@@ -349,6 +366,7 @@ module.exports=(source,read)=>{
       if(s.inspectPair?.(m,code))return;`);
     s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
       if(s.trailMemory?.press(m,over))return;
+      if(s.hisView?.press(m,over))return;
       if(s.supperInput?.(m,over?.i))return;
       if(s.bankInput?.(m,over?.i,true))return;
       if(s.listenWest?.(m,over?.i))return;
@@ -356,8 +374,8 @@ module.exports=(source,read)=>{
       if(s.takeReed?.(m,over?.i))return;
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);
-    s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
-    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='drift'&&modal?.front){q.snowWalk=modal.front;if(modal.heldGlove)q.joinedHands=true;if(modal.sawTitPair)q.sawTitPair=true}\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
+    s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.behind&&!s.pointer.touch)s.hisView?.move(m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
+    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='echo'&&modal?.pushedAway){q.pushedAway=true;if(modal.missedSleeve&&q.joinedHands)q.missedSleeve=true}\n      if(node.id==='drift'&&modal?.front){q.snowWalk=modal.front;if(modal.heldGlove)q.joinedHands=true;if(modal.sawTitPair)q.sawTitPair=true}\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){
