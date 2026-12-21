@@ -115,6 +115,14 @@ function hollow(ctx,root,x,y,z,r,post){
  }
  box(.015,.566,.308,.362,.083,.118,0x96572a);
  box(.014,.642,.316,.328,.012,.11,0xbd8049);
+ // Two split tips sit just above the hollow. The feet in reed-birds
+ // use these exact top faces, including the raised ground at the tree.
+ box(.008,1.784,-.085,.165,.112,.164,0x704124);
+ for(const side of [-1,1]){
+   box(side*.105,1.852,-.094,.194,.065,.107,0x774529);
+   box(side*.143,1.879,-.096,.108,.229,.086,0x935f32);
+   box(side*.143,2.102,-.096,.099,.015,.091,0xc7914f)
+ }
  finish()
 }
 function parcel(ctx,root,x,y,z){
@@ -229,6 +237,11 @@ export function abandoned(b,x,z,r,post){
  hollow(ctx,root,ux,y,vz,r,post);scattered(ctx,root,x,z,r);
  const tin=cups(ctx,root,x,z,r),book=parcel(ctx,root,ux,y,vz);
  root.userData.inspect=[tin.plan,book.plan];
+ root.userData.perches=[
+  {x:x-1.39,y:max(.018,height(x-1.39,z-1.82))+17*.112+.17,z:z-.36},
+  {x:ux-.143,y:y+2.117,z:vz-.096},
+  {x:ux+.143,y:y+2.117,z:vz-.096}
+ ];
  return s=>{
    const t=s.tale,m=t.modal?.node?.id==='pages'?t.modal:null;
    tin.frame(m);book.frame(m,t.q.read.includes('pages'))

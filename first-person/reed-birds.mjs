@@ -1,3 +1,4 @@
+import {oldPerch} from './buntings.mjs';
 import {T} from '../art/hunter/voxel.mjs';
 import {PI,tau,cos,sin,hypot,atan2,angle,mix,hash,floor,round,min,max,clamp,smooth,damp,
   height,bank,track,blocked,protectedSite,bridges,bridgeY,snowy} from './land.mjs';
@@ -55,9 +56,9 @@ function foragers(i,j){
 // One instanced draw, including the articulated wings. These small
 // passers-by never enter the hunt's target, evidence or collision lists.
 export function reedBirds(view,game){
- const {s,c}=game,rails=bridgeFlocks();
+ const {s,c}=game,rails=bridgeFlocks(),pair=oldPerch(view,game);
  let patches=new Map();
- const parts=28;
+ const parts=29;
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),parts*24);
  mesh.name='갈대숲 멧새';mesh.frustumCulled=false;mesh.count=0;
  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);view.scene.add(mesh);
@@ -76,13 +77,14 @@ export function reedBirds(view,game){
  }
  function paint(b,x,y,z,k,t,fly,banking,climb){
    const p=b.phase,u=(t*(.31+.05*sin(p))+p)%1;
-   const hop=sin(PI*clamp((u-.35)/.074))*(1-fly);
+   const still=1-(b.watch||0),offer=b.offer||0;
+   const hop=sin(PI*clamp((u-.35)/.074))*(1-fly)*still;
    const age=t-b.sang;
    const note=(o,l)=>sin(PI*clamp((age-o)/l));
-   const singing=age>=0&&age<.5?(note(0,.119)+note(.142,.194)+note(.386,.084))*(1-fly):0;
-   const peck=sin(PI*clamp((u-.64)/.11))*(1-fly)*(1-singing);
+   const singing=age>=0&&age<.5?(b.reply?note(0,.161)+note(.227,.224):note(0,.119)+note(.142,.194)+note(.386,.084))*(1-fly):0;
+   const peck=sin(PI*clamp((u-.64)/.11))*(1-fly)*(1-singing)*still;
    const stroke=t*(43+4*cos(p))+p,beat=sin(stroke);
-   const roll=banking*fly,bob=hop*(b.perched?.031:.092)+.002*sin(t*4+p);
+   const roll=banking*fly,bob=hop*(b.perched?.031:.092);
    const stride=(b.perched?.018:.095)*hop;
    transform(x+stride*sin(b.facing),y+bob*k,z+stride*cos(b.facing),k,k,k,0,b.facing,0);
    body.copy(pose.matrix);
@@ -96,20 +98,24 @@ export function reedBirds(view,game){
    }
    // The body rises between downstrokes. Pivot the neck separately to
    // get a short, quick peck and a longer look around before each hop.
-   part(0,.095+.014*fly*beat,0,.49*peck-.16*(1-fly)-climb*fly,0,roll);
+   part(0,.095+.014*fly*beat+.002*sin(t*4+p),0,.49*peck-.16*(1-fly)-climb*fly,0,roll);
    body.copy(joint);
    box(0,0,0,.095,.081,.134,0xb17b47);
    box(0,-.026,.019,.083,.047,.106,0xf1d194);
    box(0,.027,-.017,.086,.041,.108,wing);
    box(0,.008,-.092,.056+.028*fly,.019,.109,dark,.18+.15*sin(t*5+p));
    box(0,.021,-.083,.043,.012,.096,wing,.18);
-   const look=(smooth(-.22,.2,sin(t*2.1+p))-.5)*1.46*(1-fly);
-   part(0,.046-.031*peck+.006*singing,.053+.018*peck,.64*peck+.26*fly-.19*singing,look);
+   const look=(smooth(-.22,.2,sin(t*2.1+p))-.5)*1.46*(1-fly)*still;
+   part(0,.046-.031*peck+.006*singing,.053+.018*peck+.022*offer,.64*peck+.26*fly-.19*singing+.133*offer,look);
    box(0,0,0,.077,.068,.075,0xe8cc9d);
    box(0,.025,-.004,.079,.032,.077,0x99461f);
    box(0,-.021,.035,.035,.032,.014,dark);
    box(0,.007,.052,.028,.011,.034,0x362b29);
-   box(0,-.002-.008*singing,.05,.024,.009,.03,0x67442e,.39*singing);
+   box(0,-.002-.008*singing-.004*offer,.05,.024,.009,.03,0x67442e,.39*singing+.267*offer);
+   if(b.grain>.01){
+     const g=b.grain;
+     box(0,.001,.059+.011*g,.017*g,.021*g,.018*g,0xffb02f,.042,0,.46)
+   }
    for(const sign of [-1,1]){
      box(sign*.039,.004,.003,.008,.015,.063,dark);
      box(sign*.043,.007,.021,.009,.017,.016,0x150f18);
@@ -221,6 +227,7 @@ export function reedBirds(view,game){
    }
    const light=smooth(.68,.19,darkness)*smooth(.58,.1,weather.rain+weather.snow);
    mesh.count=0;
+   if(pair(mesh,paint,t,dt,light,shot,reset))nextSong=t+3.455;
    disturbed(t);
    for(const f of rails)update(f,t,dt,shot,light);
    for(const f of patches.values())if(f)update(f,t,dt,shot,light);

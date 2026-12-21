@@ -4,7 +4,7 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
  const {min,max,hypot,sin,PI}=Math;
  const next=Object.create(null),calls=new Map();
  const limits={
-   bunting:[13,1.16],fisher:[19,.67],flutter:[12,.084],rush:[15,.14],
+   bunting:[13,1.16],buntingReply:[13,1.16],fisher:[19,.67],flutter:[12,.084],rush:[15,.14],
    litter:[6.8,.148],rise:[12,.12],plunge:[14,.12]
  };
  // Store the two kinds of call as short, band-limited slurs. A bunting
@@ -13,7 +13,8 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
    if(calls.has(kind))return calls.get(kind);
    const fisher=kind==='fisher',rate=24000;
    const b=ctx.createBuffer(1,Math.floor(rate*.71),rate),a=b.getChannelData(0);
-   const phrase=fisher?[[0,.307,3010,4060,2520,1]]:
+   const phrase=fisher?[[0,.307,3010,4060,2520,1]]:kind==='buntingReply'?
+      [[0,.161,2900,3260,2430,.77],[.227,.224,2360,2950,3220,.94]]:
       [[0,.119,3220,4150,2860,1],[.142,.194,2710,3470,2490,.76],[.386,.084,2860,3810,3260,.53]];
    for(const [at,span,start,top,end,level] of phrase){
      let phase=0;
@@ -35,14 +36,14 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
    if(!s||!active||menu||s.awaitDeparture||s.journey.busy||!limits[kind])return;
    const now=ctx.currentTime,[reach,pause]=limits[kind];
    const dx=x-s.hero.x/8,dz=z-s.hero.y/8,d=hypot(dx,dz);
-   const call=kind==='bunting'||kind==='fisher';
+   const call=kind==='bunting'||kind==='buntingReply'||kind==='fisher';
    if(now<next[kind]||call&&now<quietUntil()||d>=reach||strength<=0)return;
    const t=now+.008,k=unit((reach-d)/(reach-1))**1.36*min(1.25,strength)*(1-.4*damp);
    if(k<.025)return;
    next[kind]=now+pause;
    const out=channel(.88*right(dx,dz)/hypot(d,1.09),outdoors);
    if(call){
-     next.fisher=next.bunting=t+1.43;
+     next.fisher=next.bunting=next.buntingReply=t+1.43;
      occupy(t+1.43);
      const src=ctx.createBufferSource(),gain=ctx.createGain();
      src.buffer=voice(kind);src.playbackRate.value=random(.923,1.054);

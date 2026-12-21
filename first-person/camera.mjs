@@ -30,7 +30,8 @@ export function subject(v,c,s,limit=.68){
      if(ndc.z<0||ndc.z>=1)continue;
      const r=Math.hypot(ndc.x,ndc.y*.82);
      if(r>=best||obstacleBetween(v.eye.position,p)!==Infinity)continue;
-     best=r;subject={label,kind:label,action:node.userData.state,range:p.distanceTo(v.eye.position)}
+     const pair=i<node.userData.pairCount?node.userData.pairState:null;
+     best=r;subject={label,kind:label,action:pair||node.userData.state,range:p.distanceTo(v.eye.position)}
    }
  }
  return subject
@@ -51,7 +52,9 @@ function caption(v,c,s){
  else if(Math.hypot(x-c.camp.x,y-c.camp.y)<66)site='남쪽 본부';
  else if(Crossings.at(x,y,5))site='나무다리';
  if(site===place)site='야외';
- const note={wolfCall:'고개를 들고 길게 우는 순간',wolfReply:'멀리서 들린 울음에 답하는 중',wolfWarn:'짧게 경계음을 내는 순간',stretch:'물 위에서 양 날개를 활짝 편 순간',drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
+ if(kind==='멧새'&&['reply','joining','feeding','perched','leaving'].includes(action))site='낡은 야영지';
+ const note={reply:'낡은 천막과 나무 사이에서 짝을 부르는 중',joining:'짝이 부르는 나무로 날아가는 중',feeding:'짝에게 풀씨 한 알을 건네는 순간',
+   perched:'오래된 나무 위에서 쉬는 중',leaving:'낡은 야영지에서 날아오르는 순간',wolfCall:'고개를 들고 길게 우는 순간',wolfReply:'멀리서 들린 울음에 답하는 중',wolfWarn:'짧게 경계음을 내는 순간',stretch:'물 위에서 양 날개를 활짝 편 순간',drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
    cling:'나무에 매달려 쉬는 중',descend:'나무에서 내려오는 중',swim:'물 위를 헤엄치는 중',feed:'물속에서 먹이를 찾는 중',
    flee:'물살을 가르는 중',glide:'바람을 타고 활공하는 중',fly:'날개를 펴고 나는 중'}[action];
  return {title:label||sky,animal:kind,place,site,note,direction,

@@ -23,7 +23,7 @@ function groveSound(right,listener,quietUntil,occupy){
    mooring:[18,2.9,.135,1.21],lash:[6,.324,.047,.456],takeFood:[6,.713,.057,.556],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
    nibbleNut:[8,.28,.052,.32],claw:[10,.12,.048,.21],scold:[21,2.1,.048,.61],
    hen:[25,1.5,.071,.57],peep:[17,.45,.018,.52],dabble:[14,.4,.041,.48],
-   geese:[160,2.8,.045,1.81],shutter:[0,.23,.103,.34]
+   geese:[160,2.8,.045,1.81],shutter:[0,.23,.035,.34]
  };
  const next=Object.create(null),clips=new Map();
  function render(name,variant){
@@ -659,12 +659,12 @@ function groveSound(right,listener,quietUntil,occupy){
      }
    }else if(name==='shutter'){
      // Release, curtain and a quieter spring returning into the body.
-     for(const [at,g,f] of [[0,.48,1150],[.024,1,360],[.101,.69,515],[.143,.26,870]]){
-       grain(at,.079,2010,1550,g);
-       grain(at+.004,.139,f,313,g,.004);
-       grain(at,.1,f*1.13,0,.36*g,.002,-.11)
+     for(const [at,g,f] of [[0,.49,1241],[.018,1,587],[.103,.71,752],[.137,.23,983]]){
+       grain(at,.059,2327,1630,.89*g);
+       grain(at+.003,.093,f,418,.84*g,.003);
+       grain(at,.084,f*1.17,0,.29*g,.002,-.091)
      }
-     grain(.06,.189,1030,291,.17,.028)
+     grain(.032,.154,1463,414,.17,.029)
    }else if(name==='hen')call(0,.181+variant*.024,299-variant*14,1);
    else if(name==='scold'){
      call(0,.121,1230,1);call(.143,.097,1140,.72);

@@ -160,6 +160,7 @@ async function main(){
     assert.deepEqual(errors,[]);return
   }
   if(ruin){
+    await require('./bunting-check.cjs')({ev,step,key,page});
     await page.close();
     await require('./ruin-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
