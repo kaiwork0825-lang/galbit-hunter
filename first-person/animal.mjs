@@ -1,3 +1,4 @@
+import {dig} from './rooting.mjs';
 import {lowerDeer,drinkContact} from './bank-drink.mjs';
 import {wolfCalls} from './wolf-calls.mjs';
 import {riverHunt} from './river-hunt.mjs';
@@ -118,7 +119,7 @@ export function wildlife(view,scene){
      fish:a.kind==='otter'&&rig.getObjectByName('Silver fry')?.visible}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
- },onSip:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ },onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
  const muzzle=V();
  const key=a=>a.coat==='halfear'?'halfear':a.uid??a;
  const glimpse=glint(view);
@@ -333,6 +334,10 @@ export function wildlife(view,scene){
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    rig.updateMatrixWorld(true);
+   if((a.kind==='boar'||a.kind==='badger')&&(d.dig||cue==='root')){
+     const allowed=!dead&&behavior==='graze'&&!(a.warning>0)&&d.alert<.21&&swim<.03&&range<24**2;
+     dig(d,t,dt,cue==='root',allowed,scene.weather.wet,animals.onDig)
+   }
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
    if(!dead){
      if(d.rest&&anatomy[a.kind])d.at.y-=h*k*.46*d.rest;

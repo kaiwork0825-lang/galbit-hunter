@@ -1,3 +1,4 @@
+import {turnedSoil} from './root-soil.mjs';
 import {drinkingWater} from './bank-drink.mjs';
 import {softTracks} from './soft-tracks.mjs';
 import {passingStems} from './stems.mjs';
@@ -54,6 +55,7 @@ export function breeze(view,game){
  const contact=passingStems(view,game,wisps,cube);
  const drip=throughfall(view,game,droplets,cube);
  const chin=drinkingWater(view,game,swarm,cube);
+ const gouge=turnedSoil(view,game,swarm,cube,swarms);
  // A toe pushing through the surface throws a short, low fan of water.
  // Directions and initial speeds stay fixed throughout a droplet's arc.
  const splashes=Array.from({length:8},()=>({time:-10}));
@@ -301,7 +303,7 @@ export function breeze(view,game){
   for(const m of swarms)m.count=0;
   const darkness=skyState(stage||game.c).night;
   if(weather){
-    contact(t,weather,night,stage);traces(t,weather,night,stage);
+    contact(t,weather,night,stage);traces(t,weather,night,stage);gouge(t,weather,night,stage);
     duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
     riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night)

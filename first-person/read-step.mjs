@@ -43,9 +43,11 @@ export function stepReader(v,game,marks,wear){
    v.eye.getWorldDirection(dir);
    if(dir.y>-.236)return;
    let found,best=1;
-   for(let i=marks.length-1;i>=0;i--){
-     const m=marks[i],x=m.x-eye.x,z=m.z-eye.z;
-     if(x*x+z*z>3.18**2||wear[m.snow?0:1]-m.born>.739)continue;
+   const digs=game.digs;
+   for(let i=marks.length+digs.length-1;i>=0;i--){
+     const m=i>=marks.length?digs[i-marks.length]:marks[i],x=m.x-eye.x,z=m.z-eye.z;
+     if(x*x+z*z>3.18**2||(m.surface?m.wear:wear[m.snow?0:1]-m.born)>.739)continue;
+     if(m.surface&&s.time-m.when<.68)continue;
      const y=height(m.x,m.z)+.018-eye.y;
      const along=x*dir.x+y*dir.y+z*dir.z;
      if(along<=0)continue;
@@ -61,19 +63,20 @@ export function stepReader(v,game,marks,wear){
    return found
  }
  return allowed=>{
-   const m=allowed&&marks.length&&s.pitch<-.165&&!c.hero.moving&&s.walk<.25&&nearest();
+   const m=allowed&&(marks.length||game.digs.length)&&s.pitch<-.165&&!c.hero.moving&&s.walk<.25&&nearest();
    if(!m||m!==held||last>s.time||s.time-last>.325){held=m;since=s.time}
    last=s.time;
    if(!m)return;
    const look=s.time-since,tracking=c.tracking;
    const fade=tracking?smooth(.28,.61,look):smooth(.73,1.09,look);
    if(!fade)return;
-   if(!tracking)return {fade};
-   const age=s.time-m.when,old=wear[m.snow?0:1]-m.born>.42;
+   if(!tracking)return {fade,dig:!!m.surface};
+   const age=s.time-m.when,old=(m.surface?m.wear:wear[m.snow?0:1]-m.born)>.42;
    const when=old?(m.snow?'눈에 덮이는 중':'흐려지는 중'):age<14?'방금 전':age<58?'조금 전':'한참 전';
    const key=m.kind==='moon'?'tiger':m.kind;
    const where=bearing(atan2(m.dx,-m.dz))+'쪽';
    const name=c.species[key].name;
+   if(m.surface)return {fade,m,name,when,where:'먹이 찾은 자리',line:m.boar?'코로 흙을 넓게 들춰 옆으로 밀었다.':'앞발로 긁은 골이 뒤로 길게 나 있다.'};
    return {fade,m,name,when,where,line:shapes[m.kind]}
  }
 }
@@ -86,8 +89,9 @@ export function readStep(p,record,mobile,context){
  if(!m){
    const y=context?372:mobile?391:471;
    bevel(400,y,160,31,'#1c1511ce',5);
-   if(mobile)text('추적  ·  발자국 읽기',480,y+16,14,paper,'center',false,1);
-   else{key('Q',425,y+16);text('발자국 읽기',450,y+16,14,paper,'left',false,1)}
+   const label=record.dig?'파헤친 흙 읽기':'발자국 읽기';
+   if(mobile)text('추적  ·  '+label,480,y+16,14,paper,'center',false,1);
+   else{key('Q',425,y+16);text(label,450,y+16,14,paper,'left',false,1)}
  }else{
    g.font='14px Galmuri,monospace';
    const w=min(mobile?356:387,max(321,round(g.measureText(line).width)+83));
