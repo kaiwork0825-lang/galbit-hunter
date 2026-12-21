@@ -1,3 +1,4 @@
+import {observingBank,bankEyes,ambushBearing} from './bank-eyes.mjs';
 import {mallardPair} from './marsh-pair.mjs';
 import {journey,flutter,skimming} from './mallard-flight.mjs';
 import {inlet} from './mallard-reach.mjs';
@@ -201,7 +202,7 @@ export function wildlife(view,scene){
    const shade=new T.Mesh(circle,shadow);
    shade.rotation.set(-PI/2,0,0,'YXZ');
    view.scene.add(rig,shade);
-   const yaw=(a.face||1)*1.32;
+   const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
    return {kind,coat,hen,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
@@ -310,7 +311,7 @@ export function wildlife(view,scene){
    }
    const id=key(a);
    let d=active.get(id);
-   if(!d||d.kind!==a.kind||d.coat!==a.coat||a.kind==='duck'&&d.hen!==ducks.hen(a)){
+   if(!d||!dead&&d.a!==a||d.kind!==a.kind||d.coat!==a.coat||a.kind==='duck'&&d.hen!==ducks.hen(a)){
      if(d)remove(d);
      d=create(a);active.set(id,d);
    }
@@ -476,6 +477,7 @@ export function wildlife(view,scene){
    }
    if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
    if(a.kind==='croc'){
+     if(observingBank(panel))bankEyes(view,panel,d,dt,splash,animals.onDrop,active);
      const stage=a.pursuit?.stage;
      if(dt>0&&dt<.26&&range<22**2&&d.strike==='rush'&&stage==='recover'){
        muzzle.set(0,0,20).applyMatrix4(d.mouth.matrixWorld);
@@ -512,6 +514,8 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
+   const m=scene.tale.modal,bankView=observingBank(m);
+   if(bankView)m.bankOffer=null;
    river.begin(dt);wolves.update();seep.update();lake.update(dt);ducks.update(dt);herd.update(dt);apiary.update(dt);crossing.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
@@ -521,6 +525,7 @@ export function wildlife(view,scene){
    const fallen=scene.tale?.q?.fallen;
    if(fallen&&!scene.tale.q.closed)show(fallen,dt,true);
    river.finish();glimpse(scene.tale,clock);
+   if(bankView&&!m.bankOffer&&m.tide){m.tide=null;m.buttons=[];m.cursor=0}
    for(const [id,d] of active)if(d.frame!==frame){remove(d);active.delete(id)}
  }
  function center(a){

@@ -291,8 +291,15 @@ module.exports=(source,read)=>{
   }
   if(file==='tutorial.js')s=patch(s,'사슴 옆으로 다가가고 있어요.','사슴이 쓰러지면 무두질을 시작해요.');
   if(file==='storyfield.js')s=patch(s,"t.events.fx('howl',a.x);","s.wolfSignal(a);");
-  if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
-    "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
+  if(file==='threats.js'){
+    s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
+      "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
+    // Only the ambush by the dragged stag. The hunter can stay up on
+    // the bank and creep into view. A pursuit already in flight, noise
+    // from a shot, wading or getting within a body length still matter.
+    s=patch(s,'if(d<reach&&(!croc||bank<17)){',`const low=croc&&a.id===8711&&water&&bank>2&&d>26&&p.sneak&&!p.running&&!s.meals.action;
+        if(!low&&d<reach&&(!croc||bank<17)){`);
+  }
   if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
     s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='boat'&&q.sawPass)return {...n,lines:[
@@ -306,19 +313,21 @@ module.exports=(source,read)=>{
     s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
       s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
+      if(s.bankInput?.(m,code))return;
       if(s.listenWest?.(m,code))return;
       if(s.stillStone?.(m,code))return;
       if(s.takeReed?.(m,code))return;
       if(s.floatLeaf?.(m,code))return;
       if(s.inspectPair?.(m,code))return;`);
     s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
+      if(s.bankInput?.(m,over?.i,true))return;
       if(s.listenWest?.(m,over?.i))return;
       if(s.stillStone?.(m,over?.i))return;
       if(s.takeReed?.(m,over?.i))return;
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);
     s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
-    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
+    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){

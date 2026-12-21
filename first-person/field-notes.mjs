@@ -1,3 +1,4 @@
+import {bankInput,bankView,bankPage} from './bank-listen.mjs';
 import {listenWest,westPage,westView,traceSite,westMouse} from './west-listen.mjs';
 import {stillStone,stonePlan,stonePage} from './still-stone.mjs';
 import {takeReed,reedNote} from './dry-reed.mjs';
@@ -15,6 +16,7 @@ import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
 function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  if(m.asking&&m.node?.test==='pair')return comparePages(g,c,t,m,{cut,rect,label,panel,btn});
  if(!m.closeView)return false;
+ if(bankPage(c,m,{g,cut,label,btn}))return true;
  if(westPage(c,m,{g,cut,label,btn}))return true;
  if(stonePage(c,m,{g,cut,label,btn})||floatPage(c,m,{g,cut,label}))return true;
  const n=m.node,asking=m.asking,touch=c.pointer.touch;
@@ -22,12 +24,12 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const x=570,w=365,l=x+19,r=x+w-19,mid=x+w/2;
  const rows=asking?m.test[1].length:0;
  const straw=reedNote(c,m),pool=n.id==='water'&&m.at===0;
- const west=traceSite(m);
- const trace=west?m.sawPass?'풀이 갈라진 자리가 여울강으로 이어진다. 그물을 걷는 어부에게 물어보자.':'서쪽에서 풀 스치는 소리가 들린다. 저 너머가 여울강 하류다. 어부들이 봤을지도 모른다.':null;
+ const west=traceSite(m),water=n.id==='bank'&&m.bankOffer;
+ const trace=m.sawEyes?'수면 위의 두 눈이 줄곧 이쪽을 보고 있었다. 기슭을 따라가며 건너편의 누운 갈대를 찾자.':west?m.sawPass?'풀이 갈라진 자리가 여울강으로 이어진다. 그물을 걷는 어부에게 물어보자.':'서쪽에서 풀 스치는 소리가 들린다. 저 너머가 여울강 하류다. 어부들이 봤을지도 모른다.':null;
  const story=asking?[]:MenuArt.wrap(g,trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
- const h=asking?207+rows*86:(west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
+ const h=asking?207+rows*86:(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -140,6 +142,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
        }
      }
    }
+   if(water)btn(l,y+h-115,w-38,38,(touch?'':'Q   ')+(m.sawEyes?'물결 다시 보기':'몸을 낮춰 수면 살피기'),42);
    if(west)btn(l,y+h-115,w-38,38,(touch?'':'Q   ')+(m.sawPass?'다시 살펴보기':'고개 들어 소리 따라가기'),39);
    if(pool)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.sawAlarm?'할미새 다시 기다리기':'숨죽이고 기다리기'),38);
    if(straw&&!straw.done){
@@ -156,6 +159,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
 
 export function investigation(view,c){
  notebookGlass(c);c.stillStone=stillStone;
+ c.bankInput=bankInput;
  c.listenWest=listenWest;c.westMouse=westMouse;
  c.takeReed=takeReed;c.fieldNotes=notes;c.fenAtlas=fenAtlas(c);
  const race=leafRace(view,c);
@@ -189,6 +193,7 @@ export function investigation(view,c){
    e.position.set(x,p.y+h,z);
    e.rotation.set(-atan2(h,radius*cos(shift)),p.yaw-shift,0,'YXZ');
    e.fov=fov;e.updateProjectionMatrix();e.updateMatrixWorld();
+   if(m.tide)bankView(m,e);
    if(m.west)westView(m,e,dt);
    if(p.cuts)m.cutAge=age;
    if(p.cuts&&age<2.84)view.inspectTool={time:age,points:p.cuts,eye:e};

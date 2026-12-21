@@ -35,6 +35,9 @@ const pages={
 };
 
 export function recap(id,q){
+ if(id==='reedbed'&&q?.sawEyes)return q.sawPass?
+   '풀이 갈라지던 게 생각나 뛰어들 뻔했다. 꽃잎 사이로 악어의 눈이 솟았다. 기슭을 따라 누운 갈대를 찾자.':
+   '악어였다. 물 위로 눈만 내밀고 나를 보고 있었다. 기슭을 돌아 건너편에 누운 갈대를 찾자.';
  if(id==='boat'&&q?.sawPass)return '발소리를 따라 고개를 들자 풀이 쫙 갈라졌다. 여울강에서 그물을 걷는 복만도 봤을까?';
  if(id==='first'&&q?.grassMark)return q.words?.[0]===2?
    '내 젖은 양말을 말려 주려 했다니. 네가 둔 풀 한 줄기를 속표지에 끼웠어. 서쪽 진흙길에서 그림을 맞춰 보자.':
@@ -66,6 +69,12 @@ export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[
 export function direction(c,point){
  const t=c.tale,n=t.current,near=point&&Ecology.dist(c.hero,point);
  if(point?.village&&near<32&&c.tracking)return (c.pointer.touch?'추적 끄고 ':'Q로 추적 끄고 ')+point.name+'에게 말 걸기';
+ if(n.id==='bank'&&point&&near<194&&!Fauna.night(c)){
+    const a=c.marks.find(a=>a.id===8711&&a.alive&&a.state==='submerged');
+    if(a?.pursuit)return '물가를 벗어나 높은 둑으로';
+    if(a&&!c.hero.sneak&&near>=27)return (c.pointer.touch?'은신':'C')+'  ·  몸을 낮추고 마른 둑 따라가기';
+    if(a&&near<27&&t.near())return c.pointer.touch?'사슴을 살피고 수면 보기':'E로 사슴 조사 후 수면 살피기'
+ }
  if(n.id==='charcoal'&&near<46&&t.q.shadow){
     if(!c.extraStep?.heard)return c.hero.moving?'숯가마 앞에 멈추기':'발소리에 귀 기울이기';
     return t.near()?(c.pointer.touch?'숯가마 조사하기':'E로 숯가마 조사하기'):'숯가마 입구 살피기'

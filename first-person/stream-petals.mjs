@@ -57,6 +57,46 @@ function drifting(root,material,k){
  for(const m of b.flush())m.castShadow=false;
  return node
 }
+// Water bends around a projecting snout. Follow the local stream tangent
+// around the two nostrils and both eyes, then drift back into the lane.
+function bow(f,w,x,z,path,u){
+ const b=w.nose,root=f.node;
+ const dx=b.x-x,dz=b.z-z;
+ const close=dx*dx+dz*dz;
+ if(close>2.9||b.y<-.076){f.side=0;return}
+ if(!f.side){
+    const p=path(u-.145),q=path(u+.145),h=hypot(q[0]-p[0],q[1]-p[1]);
+    if(h<.01)return;
+    f.nx=(p[1]-q[1])/h;f.nz=(q[0]-p[0])/h;
+    const normal=f.nx*dx+f.nz*dz;
+    const clear=side=>open(b.x+side*f.nx*.519,b.z+side*f.nz*.519);
+    f.side=normal>0?-1:1;
+    if(!clear(f.side)&&clear(-f.side))f.side*=-1
+ }
+ const nx=f.nx*f.side,nz=f.nz*f.side;
+ const height=smooth(-.076,.052,b.y),r=f.phase===.013?.528:.486;
+ const h=(w.right.x+w.left.x)*.5-b.x,k=(w.right.z+w.left.z)*.5-b.z;
+ let shift=0;
+ for(let i=0;i<=6;i++){
+    const offset=i*.213;
+    const ax=dx+h*offset,az=dz+k*offset;
+    const along=az*nx-ax*nz;
+    if(Math.abs(along)>=1.193)continue;
+    const width=r*(.887+.164*offset);
+    const away=(ax*nx+az*nz+width)*smooth(1.193,.178,Math.abs(along));
+    shift=Math.max(shift,away)
+ }
+ const push=height*shift;
+ // A drifting blossom can briefly catch against the bank but cannot
+ // cross it, or end up on a boardwalk as the head rises.
+ let travel=push;
+ for(let i=1;i<=5;i++){
+    if(!open(x+nx*push*i/5,z+nz*push*i/5)){travel=push*(i-1)/5;break}
+ }
+ root.position.x+=travel*nx;root.position.z+=travel*nz;
+ root.position.y+=.023*travel;
+ root.rotation.y+=travel*f.side*1.77
+}
 export function petals(b,shore){
  const {a,at,len}=shore,track=channel(at,len,a);
  if(!track)return ()=>{};
@@ -71,7 +111,9 @@ export function petals(b,shore){
  return (c,t)=>{
    root.visible=hypot(c.hero.x/8-cx,c.hero.y/8-cz)<14;
    if(!root.visible)return;
-   for(const {phase,node,pace} of fleet){
+   const watch=c.tale?.modal?.tide;
+   for(const flower of fleet){
+     const {phase,node,pace}=flower;
      const f=(phase+(t*.787+pace*sin(t*.712))/span)%1,u=f*span;
      const [x,z]=path(lo+u);
      const w=.056*sin(2.379*t+11*phase);
@@ -80,7 +122,9 @@ export function petals(b,shore){
      const scale=smooth(0,min(.731,span*.22),min(u,span-u));
      node.visible=scale>.03;
      const race=c.tale?.modal?.race;
-     node.scale.setScalar(scale*(race?.468:1.234))
+     node.scale.setScalar(scale*(race?.468:watch?.894:1.234));
+     if(watch&&node.visible)bow(flower,watch,node.position.x,node.position.z,path,lo+u);
+     else flower.side=0
    }
  }
 }
