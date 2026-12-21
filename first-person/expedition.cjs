@@ -302,7 +302,11 @@ module.exports=(source,read)=>{
   }
   if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
-    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='den'&&q.sawReturn)return {...n,lines:[
+    s=patch(s,"      if(n.test)return {...n,lines:n.lines};",`      if(n.id==='lake'&&q.printRead)return {...n,lines:[q.showedBook?
+        '여기까진 도윤 씨 그림이고… 이쪽부터 직접 그리셨군요. 습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.':
+        '도윤 씨 그림대로 발가락이 셋이네요. 그런데 습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.',n.lines[1]
+      ]};
+      if(n.id==='den'&&q.sawReturn)return {...n,lines:[
         '돌아온 늑대가 쓰러진 놈의 귀에 코를 댔다. 나도 그날 네 이름을 부르고 한참 기다렸어, 도윤아.',
         '내 키보다 높은 곳에 세 줄. 칼집에 간격을 새겼다. 이 숲에서 오래 일한 한솔에게 보여 주자.'
       ]};

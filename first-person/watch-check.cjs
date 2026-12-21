@@ -273,7 +273,8 @@ module.exports=async function watch({page,ev,key,step}){
    const y=(.5-p.y/face.geometry.parameters.height)*pic.height;
    return [board.visible,stick.visible,...target.map(a=>Math.hypot(x-a.x,y-a.y)),c.tale.modal?.at]
  });
- await press('e');await fast(1.389);
+ const clear=await require('./reports-check.cjs')({ev,fast,press});
+ await fast(1.097);await clear();
  const p1=await research();assert(p1[0]&&p1[1]&&p1[2]<13&&p1[3]>125&&p1[4]===1,'north first '+p1);
  await fast(2.256);const p2=await research();assert(p2[3]<13&&p2[2]>125,'pointing at east '+p2);
  await press('Escape');await fast(.882);

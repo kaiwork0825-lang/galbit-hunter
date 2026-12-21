@@ -87,7 +87,7 @@ export function fieldBoard(waist,name,w=16.16,h=10.66){
  }
  function calcTip(){
    const p=card.point;
-   tip.set((p.x/card.canvas.width-.5)*w,(.5-p.y/card.canvas.height)*h,.21);
+   tip.set((p.x/card.canvas.width-.5)*w,(.5-p.y/card.canvas.height)*h,.21+(card.liftTip||0));
    tip.add(board.position).applyQuaternion(palm.quaternion).add(palm.position)
  }
  function pose(t,dt,session,source,build,focus){
@@ -118,10 +118,11 @@ export function fieldBoard(waist,name,w=16.16,h=10.66){
    // lower edge. The far bank is reached with the stick, not the sleeve.
    const east=smooth(-4.8,5.76,tip.x);
    const x=clamp(-11.18+east*2.01+.151*tip.x,-12.1,-7.84);
-   const y=clamp(tip.y-4.1+3.49*east,4.03,8.68);
+   const tuck=card.lowerHand||0;
+   const y=clamp(tip.y-4.1+3.49*east,4.03,8.68)-tuck;
    const zHand=clamp(tip.z+2.93-.49*east,14.38,16.441);
    move(0,mix(-11.952,x,r),mix(2.89,y,r),mix(11.836,zHand,r),-.114,.103,.156);
    return {press:r,tip,lean,age}
  }
- return {pose,rig}
+ return {pose,rig,board}
 }
