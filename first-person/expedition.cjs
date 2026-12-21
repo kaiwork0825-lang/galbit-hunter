@@ -183,6 +183,10 @@ module.exports=(source,read)=>{
   }
   if(file==='weather.js')s=weather(s);
   if(file==='moontrail.js'){
+    s=patch(s,"if(pursuit())return [n==='echo'",`if(n==='charcoal'&&s.extraStep?.heard)return [
+        q.turnedAtKiln?'돌아보니 멎은 소리':'마지막 한 걸음',
+        t.near()?(s.pointer.touch?'숯가마 조사하기':'E로 숯가마 조사하기'):'숯가마 입구로 다가가기'];
+      if(pursuit())return [n==='echo'`);
     // Keep the 2D patrol clock, territory, wind, earshot and tracks. Feed
     // the original stride routine only walkable segments in the 3D grove.
     s=patch(s,"    function walk(a,to,speed,dt,style='walk'){",`    function walk(a,to,speed,dt,style='walk'){
@@ -208,6 +212,7 @@ module.exports=(source,read)=>{
       get reading(){return live()&&t.guided&&examining?progress:0}`);
     s=patch(s,'    function rustle(a){',`    function pursuitSound(name,a){
       if(!a)return;
+      if((name==='pad'||name==='prowl')&&s.extraStep?.quiet(a))return;
       if(name==='pad'&&Marsh.wet(a.x,a.y))name='squelch';
       if(name==='squelch'&&a.kind==='tiger'&&Marsh.shore(a.x,a.y)<-13)name='bowWater';
       window.MarshAudio?.grove?.(name,a.x/8,a.y/8,1,a)
@@ -217,6 +222,8 @@ module.exports=(source,read)=>{
       ['step','q.shadow?','pad'],['wings','a','flush'],['step','shadow','pad'],['rustle','shadow','prowl'],
       ['growl','shadow','rumble'],['rustle','a','prowl'],['growl','a','rumble'],['growl','a','rumble'],['snarl','a','snarl']
     ])s=patch(s,"io.fx('"+cue+"',"+point+".x)","pursuitSound('"+name+"',"+point.replace('?','')+")");
+    s=patch(s,"pursuitSound('pad',q.shadow);glimmer=1.5;",`if(!s.extraStep?.heard&&!s.extraStep?.land())pursuitSound('pad',q.shadow);
+        glimmer=1.5;`);
     s=patch(s,"io.fx(wet?'splash':walking?'rustle':'growl',actor.x)","pursuitSound(wet?'squelch':walking?'prowl':'rumble',actor)")
   }
   s=mealRules(file,s,patch,edit);
@@ -284,6 +291,8 @@ module.exports=(source,read)=>{
   if(file==='threats.js')s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
     "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
   if(file==='story.js'){
+    s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
+      s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
       if(s.inspectPair?.(m,code))return;`);
     s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}

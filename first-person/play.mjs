@@ -1,3 +1,4 @@
+import {extraStep} from './forest-step.mjs';
 import {mentor} from './mentor.mjs';
 import {chapterPath} from './chapter-path.mjs';
 import {grovePaths} from './grove-paths.mjs';
@@ -43,6 +44,7 @@ function run(){
  Atlas.survey=survey(e);
  c.trailEar=hearing(c);c.waypost=waypost(c);
  c.fieldEye=fieldEye(v,game);
+ c.extraStep=extraStep(c,s);
  c.reports=reports(c);c.recap=recap;
  c.chapterPath=chapterPath(c);
  c.mentor=mentor(c,game);
@@ -123,7 +125,7 @@ function run(){
   }else if(vista.wide&&ui.playing){
    vista.overlay(p,ui)
   }else{
-   overlay(p,v,game,ui);danger(p,c,s,ui);panels(p,v,game,ui)
+   overlay(p,v,game,ui);c.extraStep.street(p,ui);danger(p,c,s,ui);panels(p,v,game,ui)
   }
   ui.dirty=false
  }
@@ -135,6 +137,7 @@ function run(){
    else if(ui.mode==='panel')core.update(dt/steps);
    sync()
   }
+  c.extraStep.update(dt,ui);
   if(ui.playing)c.waypost.tick();
   c.mentor.update(dt,ui);
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);

@@ -121,12 +121,35 @@ module.exports=async function maple({page,ev,key,step}){
      step(.105);
      if(!t.near())throw Error('route stopped '+[pt.x,pt.y,h.x,h.y])
    };
-   review.walkTo(p,23.5)
+   review.walkTo(p,23.5);
+   const a=t.q.shadow;
+   if(!a||c.extraStep.heard)throw Error('premature contact or no pursuit');
+   s.yaw=Math.atan2(a.x-h.x,h.y-a.y)+2.72
  });
+ await step(.54);
+ const contacts=()=>ev(()=>review.cues.filter(k=>k==='storyPaw').length);
+ assert.equal(await contacts(),0,'allow the last bootfall to finish');
+ await step(.24);
+ assert.equal(await contacts(),1);
+ await ev(()=>{
+   const {s,c}=review,a=c.tale.q.shadow,h=c.hero;
+   if(c.extraStep.turned||!c.extraStep.origin)throw Error('no direction to follow');
+   s.yaw=Math.atan2(a.x-h.x,h.y-a.y)
+ });
+ await step(.473);
+ assert(await ev(()=>{
+   const {c,v}=review;
+   const leaves=v.scene.getObjectsByProperty('name','밟힌 낙엽이 튀어 오른 자리');
+   Expedition.save(c);
+   return leaves.some(l=>l.visible&&l.position.y>0)&&c.tale.q.turnedAtKiln&&
+       Expedition.read().frontier.story.turnedAtKiln
+ }),'look back at falling leaves, remember the sound in the journal');
+ await press('e',.264);await press('Escape');
  await press('e',.163);await step(1.045);
  assert(await ev(()=>review.find('숯을 긁던 쇠갈퀴')&&review.c.tale.modal.cinder));
  await press('e');
  assert(await ev(()=>review.c.tale.modal.showTracks));
+ assert.equal(await contacts(),1,'reopening the charcoal kiln should not repeat the last contact');
  await press('e');
  const crossing=await ev(()=>{
    const {c,game,walkTo}=review,t=c.tale,q=t.q;
@@ -165,12 +188,12 @@ module.exports=async function maple({page,ev,key,step}){
  await press('e');await press('e');
  assert(await ev(()=>{
    const {c,v,find}=review,q=c.tale.q;
-   return !c.paused&&!c.tale.modal&&q.chapter===7&&c.frontier.permit===7&&c.frontier.profile.aid===1&&
+   return !c.paused&&!c.tale.modal&&!c.extraStep.origin&&q.chapter===7&&c.frontier.permit===7&&c.frontier.profile.aid===1&&
     !find('단풍 사이로 낮아지는 두 눈')&&!q.overlap&&q.boots.length===0&&v.uniforms.pressed.value.w===0&&
     q.relics.includes('겹쳐진 발자국')&&!v.gpu.getContext().getError()&&
     localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'
  }),'one reward, no lost prints on retry or leaked effects');
  const cues=await ev(()=>[...new Set(review.cues)]);
  for(const name of ['mapFold','oilWipe','reedGust','flockRise','prowl','rumble','seal'])assert(cues.includes(name),name);
- console.log('단풍령 · 매듭 취소 · 여섯 멧새 · 숯가마 · 도보로 돌아와 대조 · 터치 오답과 재시도 · 늪 허가',cues)
+ console.log('단풍령 · 매듭 취소 · 여섯 멧새 · 뒤늦은 한 걸음과 돌아보기 · 숯가마 · 도보로 돌아와 대조 · 터치 오답과 재시도 · 늪 허가',cues)
 }

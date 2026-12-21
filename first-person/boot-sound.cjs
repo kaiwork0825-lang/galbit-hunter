@@ -30,8 +30,18 @@ module.exports=function bootSound(encoded){
    if(material==='gravel')play('earth',t,side,soft,run,damp,weight*.53);
    if(material==='deck')play('grass',t+.045,side,soft,run,damp,weight*.116)
  }
- // Only the wet compression near the peak belongs to an animal track.
- // Keep the boot scuff out, and select independently of the hunter's feet.
+ // A single slow compression under the leaves after the hunter stops.
+ boot.leaf=(t,out)=>{
+   const leaf=ctx.createBufferSource(),amp=ctx.createGain(),moss=ctx.createBiquadFilter();
+   leaf.buffer=take(43);leaf.playbackRate.value=.764;
+   moss.type='lowpass';moss.frequency.value=4722;moss.Q.value=.28;
+   amp.gain.setValueAtTime(.001,t);
+   amp.gain.linearRampToValueAtTime(.117,t+.053);
+   amp.gain.exponentialRampToValueAtTime(.079,t+.36);
+   amp.gain.exponentialRampToValueAtTime(.0001,t+.547);
+   leaf.connect(moss);moss.connect(amp);amp.connect(out);leaf.start(t)
+ };
+ // Keep the boot scuff out of mud contacts and select independently.
  const onset=[.072,.104,.129,.071,.125,.089];
  let pad=-1;
  boot.imprint=(out,t,level,mass,pace)=>{

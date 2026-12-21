@@ -47,9 +47,10 @@ module.exports=async function listen({ev,key}){
      ok(words.includes('귀 기울이는 중')&&!sounds.length,'listening');
      s.yaw=-.275;frames(.571);
      ok(!sounds.length,'early cue');
+     c.alert='물안개 호숫가 발견  ·  지도에 기록했습니다.';c.hintTime=.294;
      frames(.084);
      const cue=c.trailGuide.ear;
-     ok(cue.bearing==='동쪽'&&words.includes(cue.heard)&&words.includes('오른쪽으로 돌아보기')&&sounds.length===1,'east');
+     ok(cue.bearing==='동쪽'&&words.includes(cue.heard)&&words.includes('오른쪽으로 돌아보기')&&sounds.length===1&&words.includes(c.alert),'east and discovery');
      const captured=sounds[0],at=captured.target.x;
      set(-103,0);s.yaw=Math.PI/2;frames(.081);
      ok(captured.target.x===at&&cue.bearing==='동쪽'&&words.includes('앞쪽을 천천히 살피세요'),'fixed octant');

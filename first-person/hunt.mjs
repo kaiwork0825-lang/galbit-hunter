@@ -132,7 +132,7 @@ export function hunt(view,core){
   if(!['KeyE','KeyQ','KeyL','KeyN','KeyJ','KeyB','KeyV','KeyX','KeyY','KeyF','KeyG','KeyT','KeyI',
        'KeyM','AltLeft','AltRight','Enter'].includes(code))return;
   if(c.lens&&code!=='KeyY')lower();
-  if(code==='KeyQ')sound(c.tracking?'rustle':'trailStep');
+  if(code==='KeyQ')sound(c.tracking?'trailDown':'trailUp');
   if(code==='KeyX'&&!c.tutorial)return core.returnHome();
   if(code==='KeyY'&&!c.tutorial){
    if(!c.tale.q.closed){

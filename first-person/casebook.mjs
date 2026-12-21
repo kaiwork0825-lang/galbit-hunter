@@ -34,6 +34,12 @@ const pages={
 };
 
 export function recap(id,q){
+ if(q?.turnedAtKiln){
+   if(id==='echo')return q.sawWhiteBreath?
+     '눈밭에서처럼 내가 서자 놈도 멈췄다. 숯가마로 온 길에 세 발가락이 찍혀 있을 거다.':
+     '내가 돌아보자 낙엽 밟는 소리도 멎었다. 내 장화 위에 겹친 자국을 찾아보자.';
+   if(id==='marsh')return '숯가마에서 내 뒤에 있던 놈이다. 도윤아, 그날은 네가 먼저 소리를 들었지. 이번엔 내가 갈게.'
+ }
  if(q?.sawWhiteBreath){
    if(id==='cabin')return '돌아보니 흰 숨이 흩어졌다. 내 등 뒤에 발가락 셋. 도윤도 마지막에 이 소리를 들었을까.';
    if(id==='ridge')return '눈밭에서 돌아섰을 때 놈은 이미 내 뒤에 있었다. 도윤이 지도에 그린 화살표도 내 뒤를 가리킨다.'
@@ -46,6 +52,10 @@ export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[
 export function direction(c,point){
  const t=c.tale,n=t.current,near=point&&Ecology.dist(c.hero,point);
  if(point?.village&&near<32&&c.tracking)return (c.pointer.touch?'추적 끄고 ':'Q로 추적 끄고 ')+point.name+'에게 말 걸기';
+ if(n.id==='charcoal'&&near<46&&t.q.shadow){
+    if(!c.extraStep?.heard)return c.hero.moving?'숯가마 앞에 멈추기':'발소리에 귀 기울이기';
+    return t.near()?(c.pointer.touch?'숯가마 조사하기':'E로 숯가마 조사하기'):'숯가마 입구 살피기'
+ }
  if(point?.search&&near<point.radius)return c.hero.moving?'붉은 흔적 가까이에서 멈추기':'붉은 흔적 옆에 잠시 머물기';
  if(n.id==='cabin'&&t.q.room?.length)return '산막에 남은 유품 확인  '+t.q.room.length+' / 5';
  if(n.id==='hunt'&&point)return (Number.isInteger(t.q.pin)?'표시한 곳  ·  ':t.q.last?'':'조사한 곳  ·  ')+(point.name||'흔적')+'  ·  '+Quests.bearing(c.hero,point);

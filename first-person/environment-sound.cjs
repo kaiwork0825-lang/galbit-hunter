@@ -567,7 +567,7 @@ function fieldSound(layer){
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
- return {canteen,stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -649,7 +649,25 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'rustle(out,t+.10,.14,2250,755,.088,.023);','rustle(out,t+.122,.187,2032,624,.027,.049);');
  s=patch(s,'rustle(out,t,.42,1150,2700,.11,.073);','rustle(out,t,.562,1078,2508,.052,.123);');
  s=patch(s,'rustle(out,t+.27,.39,2600,920,.074,.057);','rustle(out,t+.293,.528,2360,828,.037,.097);');
- s=patch(s,"      case 'step':",`      case 'boardStep':{
+ s=patch(s,"      case 'step':",`      // A sleeve brushes against the stock. An interface change should
+      // never imitate an animal's footfall, especially on the back trail.
+      case 'trailUp':
+        rustle(out,t,.346,538,788,.022,.096);
+        rustle(out,t+.074,.283,1248,601,.013,.136);
+        break;
+      case 'trailDown':
+        rustle(out,t,.277,877,478,.022,.067);
+        rustle(out,t+.081,.189,1816,781,.01,.076);
+        break;
+      case 'storyPaw':{
+        surroundings.leaf(t,out);
+        rustle(out,t+.039,.218,446,162,.045,.041);
+        rustle(out,t+.112,.374,1816,811,.029,.078);
+        tone(out,t+.059,.21,92,63,.018,'sine',.046);
+        for(const d of [.153,.201,.258,.351])rustle(out,t+d,.086,2640,1559,.013,.023);
+        break
+      }
+      case 'boardStep':{
         surroundings.board(t,out);
         const hz=random(121,157);
         rustle(out,t+.027,.206,510,119,.021,.018);

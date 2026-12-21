@@ -153,7 +153,14 @@ export function overlay(p,v,game,ui){
  else if(c.reward){
   const item=c.reward;
   message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
- }else if(c.hintTime>0)message(c.alert,390);
+ }else if(c.hintTime>0){
+  // A place can be discovered on the very frame a hoof lands. Keep
+  // both the discovery and the turn prompt, including on a muted phone.
+  const listen=heard?.ear&&(heard.ear.heard||heard.ear.ready);
+  message(c.alert,listen||back?347:390);
+  if(listen)earLine(p,heard.ear,s.yaw,s.near?376:mobile?391:467);
+  else if(back)tracking(p,...back,s.near?374:mobile?391:467)
+ }
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
  else if(back)tracking(p,...back,s.near?374:mobile?391:467);
  else if(heard?.ear&&(heard.ear.ready||heard.ear.heard)){

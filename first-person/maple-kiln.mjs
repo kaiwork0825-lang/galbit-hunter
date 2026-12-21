@@ -1,3 +1,4 @@
+import {kilnLeaves} from './kiln-leaves.mjs';
 import {earth,bed} from './earth-signs.mjs';
 import {WOOD,GRASS,tint} from './blocks.mjs';
 import {fieldBrush} from './field-hands.mjs';
@@ -132,8 +133,10 @@ export function charcoalKiln(b,x,z,r,post){
  const back={};
  b.node.userData.inspect=[first,back];
  b.reset();
+ const wave=kilnLeaves(ctx,b.node);
  let drifting=false;
  return c=>{
+   wave(c.extraStep);
    const m=c.tale.modal;
    if(drifting&&(m?.node?.id!=='charcoal'||m.at)){
      for(const {mesh,a,x,y,z} of pile){mesh.position.set(x,y,z);mesh.rotation.set(0,a,0)}
@@ -146,7 +149,10 @@ export function charcoalKiln(b,x,z,r,post){
      if(!m.cinder&&t>.933){
        m.cinder=true;
        const a=q.shadow;
-       if(a)MarshAudio.grove('prowl',a.x/8,a.y/8,.95,a);
+       if(a){
+         const echo=c.extraStep;
+         if(!echo.heard&&!echo.land())MarshAudio.grove('prowl',a.x/8,a.y/8,.95,a)
+       }
        else MarshAudio.play('reedGust',.616)
      }
      for(const {mesh,a,x,y,z,lag,span} of pile){
