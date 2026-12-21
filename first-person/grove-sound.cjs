@@ -4,7 +4,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
-   fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
+   rimeBreath:[19,.81,.126,1.23],fieldSnow:[65,1.38,.086,1.52],fieldHooves:[83,.936,.186,1.49],fieldPads:[79,.923,.166,1.41],fieldGrass:[84,.95,.143,1.57],
    fieldWater:[85,.911,.155,1.52],fieldWings:[86,.911,.169,1.41],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
@@ -451,6 +451,16 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
        grain(at,.104,f,0,.126*(1.25-u),.006,.43);
        grain(at,.132,f*1.18,736,.412*(1.32-u),.008)
      }
+   }else if(name==='rimeBreath'){
+     // A breath across cold ground. The lower part loses air first.
+     for(let j=0;j<18;j++){
+       const u=j/17,t=.024+.827*u,breath=sin(PI*u**.66);
+       const center=461-181*u+variant*17+21*sin(j*.67);
+       grain(t,.295,center,171,.51*breath,.078);
+       grain(t,.27,center*2.72,561,.284*breath,.064);
+       grain(t+.049,.24,3163-1146*u,1363,.082*breath,.061)
+     }
+     grain(.048,.176,97,.0,.084,.028,-.311)
    }else if(name==='caribou'||name==='snowHoof'){
      // Short tendon snap inside the foot. Less pitched and much shorter
      // than the sound of two hooves knocking together.

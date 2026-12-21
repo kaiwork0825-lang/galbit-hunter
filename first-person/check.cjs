@@ -191,7 +191,10 @@ async function main(){
   }
   if(lodge){
     await page.close();
-    await require('./lodge-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
+    const shelter=await open({hasTouch:true,viewport:{width:844,height:390}});
+    await require('./lodge-check.cjs')(shelter);
+    await shelter.page.close();
+    await require('./rear-check.cjs')(await open());
     assert.deepEqual(errors,[]);return
   }
   if(watch){

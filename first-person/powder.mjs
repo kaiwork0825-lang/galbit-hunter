@@ -29,6 +29,13 @@ export function powder(view,game,cube,frost,mist){
      }
    }
    if(!source)return false;
+   return scatter(source,t,w,alarm)
+ }
+ c.looseSnow=(tree,mark)=>{
+   const nearest=tree.powder.reduce((a,b)=>hypot(a.x-mark.x,a.z-mark.z)<hypot(b.x-mark.x,b.z-mark.z)?a:b);
+   scatter(nearest,s.time,c.weather,true)
+ };
+ function scatter(source,t,w,alarm){
    const {x,y,z,dx,dz}=source;
    const burst={x,y,z,t,granules:[],settled:0};
    for(let i=0;i<39;i++){
@@ -41,6 +48,23 @@ export function powder(view,game,cube,frost,mist){
    flurries.push(burst);
    MarshAudio.grove('bough',x,z,alarm?1:.72+w.wind*.41);
    return true
+ }
+ function visitor(t,night){
+   const a=c.backSnow;
+   if(!a?.awake)return;
+   const time=t-a.started;
+   if(time<0||time>2.78)return;
+   const wind=Moontrail.wind(c),yaw=a.turn;
+   for(let j=0;j<16;j++){
+     const age=(time-.033*j)/1.963;
+     if(age<=0||age>=1)continue;
+     const arc=.18+.58*age;
+     const x=a.x+sin(yaw)*arc+.148*cos(j*2.4)*age+wind.x*age*.51;
+     const z=a.z-cos(yaw)*arc+.155*sin(j*1.72)*age+wind.y*age*.51;
+     const y=a.y+.736+.29*age**2+.036*sin(j*.834)+.053*cos(age*7+j*.67);
+     const d=(.154+.329*age)*sin(PI*age)**.69*(.84+.23*cos(j*3.56));
+     cube(mist,x,y,z,d,d*.72,d*.89,night?0xc9d9ea:0xf6f6ef,.38*age,j,.42*age)
+   }
  }
  function bloom(t,night,w){
    const snow=night?0x8696c4:0xf4f9ff;
@@ -80,11 +104,12 @@ export function powder(view,game,cube,frost,mist){
    if(s.x<91||s.z> -189||!snowy(Land.region(s.x*8,s.z*8),s.x,s.z)){
      frost.visible=mist.visible=false;return
    }
-   if(shot||t>=scan){
+   const hushed=c.backSnow&&(c.backSnow.age<3.14||c.backSnow.awake&&t-c.backSnow.started<3.31);
+   if(shot||t>=scan&&!hushed){
      const triggered=shed(t,w,shot);
      scan=t+(triggered?9.1+6.8*r()-4.6*w.wind:1.64)
    }
-   bloom(t,night,w);
+   bloom(t,night,w);visitor(t,night);
    if(c.lens||s.aim>.09||c.meals.consuming||s.kneel>.03||c.journey.busy||c.meals.cook||c.conversation.active){
      exhales.length=0;exhale=t+.64;return
    }

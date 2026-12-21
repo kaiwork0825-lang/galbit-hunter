@@ -5,7 +5,7 @@ import {direction,recap} from './casebook.mjs';
 const {min,max,round}=Math;
 const length=r=>round(r.metres).toLocaleString('ko-KR')+' m';
 const gold='#ffd176',paper='#ffeac0',mint='#b4e3b7';
-function nextLine(i,p){
+function nextLine(i,p,q){
  const steps=Storyline.chapters[i].steps;
  if(p.length===4)return [
     '어두워지면 녀석은 이 굴을 비운다.',
@@ -15,7 +15,7 @@ function nextLine(i,p){
     '깊은 밤이면 놈은 이 경계를 따라 돈다.'
  ][p[3]];
  const next=steps[p[2]+1]||Storyline.chapters[i+1]?.steps[0];
- return next?recap(next.id):'도윤의 그림 곁에 마지막 한 장을 그렸다. 이제 집으로 돌아갈 시간이다.'
+ return next?recap(next.id,q):'도윤의 그림 곁에 마지막 한 장을 그렸다. 이제 집으로 돌아갈 시간이다.'
 }
 
 export function chapterPath(c){
@@ -108,7 +108,7 @@ export function chapterPath(c){
    rule(518,347,342);
    if(pins[pick]){
      text('그때 알게 된 것',519,373,15,green);
-     lines(nextLine(i,pins[pick].p),519,404,338,17,23,ink)
+     lines(nextLine(i,pins[pick].p,c.tale.q),519,404,338,17,23,ink)
    }
    if(!touch&&pins.length>1)text('↑  ↓    기록 고르기',859,477,14,dull,'right',203,'ui');
    return true
@@ -140,7 +140,7 @@ export function chapterPath(c){
    label((m.chapter+1)+'장  '+t.chapter.title,510,93,21,gold,'left',233,'journal');
    label(Districts.areas[m.chapter].name,851,93,16,mint,'right',111);
    StoryUI.vignette(g,m.chapter,509,123,m.time);
-   const rows=MenuArt.wrap(g,recap(n.id)||t.chapter.lead,338,17,'journal');
+   const rows=MenuArt.wrap(g,recap(n.id,t.q)||t.chapter.lead,338,17,'journal');
    rows.forEach((line,j)=>label(line,510,227+j*23,17,paper,'left',341,'journal'));
    let x=510;
    if(p){

@@ -1,3 +1,4 @@
+import {watchRear} from './white-breath.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD} from './blocks.mjs';
 import {sin,cos,abs,max,min,smooth,height,lodgeSeat,treesNear} from './land.mjs';
@@ -5,7 +6,7 @@ import {impression,earth} from './earth-signs.mjs';
 
 // The last stride is a turn back toward the viewer. Use the actual snow
 // terraces so the three toes remain legible even on a sloping seed.
-export function snowTrack(b,x,z,r){
+export function snowTrack(b,x,z,r,v){
  const path=[
    [-2.01,1.29,.25],[-2.064,.153,.33],[-1.25,-.663,.901],
    [-.62,-1.232,1.33],[.106,-.985,2.025],[.504,-.497,2.677],
@@ -58,18 +59,7 @@ export function snowTrack(b,x,z,r){
  b.node.userData.inspect=[{
     x:p.x-.39*dx+.44*dz,z:p.z-.44*dx-.39*dz,y:p.y+.012,yaw:-a+.186,radius:1.74,h:1.74,fov:48
  }];
- let next=0,phase=-1;
- return (s,t)=>{
-   if(s.tale.current.id!=='drift'||!s.tale.guided)return;
-   const d=(s.hero.x/8-x)**2+(s.hero.y/8-z)**2;
-   const reading=s.tale.modal?.node?.id==='drift';
-   if(phase===-1&&d<9.8**2&&!(s.tale.modal&&!reading)){phase=0;next=t+.197}
-   if(phase<0||phase>2||t<next)return;
-   if(d>14**2||reading&&s.tale.modal.at){phase=3;return}
-   // Heavy tracks come to an uneven stop beside the player's trail.
-   MarshAudio.play('snowProwl',[-.63,-.39,.211][phase],phase===2);
-   next=t+[.672,.976,0][phase++]
- }
+ return watchRear(b,{x,z},v)
 }
 
 // Cue the real house only when the text first mentions seeing its roof.

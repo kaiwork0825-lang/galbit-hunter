@@ -33,7 +33,13 @@ const pages={
  farewell:['마지막 장','반달귀 곁에서 도윤의 수첩 펼치기','추적이 끝났다. 도윤의 그림 옆에 오늘 내가 본 얼굴을 그려 주고 싶다.']
 };
 
-export function recap(id){return pages[id]?.[2]}
+export function recap(id,q){
+ if(q?.sawWhiteBreath){
+   if(id==='cabin')return '돌아보니 흰 숨이 흩어졌다. 내 등 뒤에 발가락 셋. 도윤도 마지막에 이 소리를 들었을까.';
+   if(id==='ridge')return '눈밭에서 돌아섰을 때 놈은 이미 내 뒤에 있었다. 도윤이 지도에 그린 화살표도 내 뒤를 가리킨다.'
+ }
+ return pages[id]?.[2]
+}
 export function chapterName(t){return (t.q.chapter+1)+'장  ·  '+t.chapter.title}
 export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[0]||t.current.name)}
 

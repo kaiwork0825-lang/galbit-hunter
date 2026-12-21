@@ -1,3 +1,4 @@
+import {rearWords} from './white-breath.mjs';
 import {traceBark} from './tree-study.mjs';
 import {readStep} from './read-step.mjs';
 import {nameInView} from './field-names.mjs';
@@ -140,7 +141,8 @@ export function overlay(p,v,game,ui){
    !c.reading&&!prog&&q.readTime<=0&&!heard?.sound&&!heard?.ear&&!c.compared&&
    !c.tale.modal&&!c.tale.near()&&!(guided&&t.cat?.listen)&&
    !(c.track&&c.explanation>0)&&c.trace?.sign==null&&c.trace?.site==null;
- const fieldPrint=game.stepReader(free);
+ const back=rearWords(c);
+ const fieldPrint=game.stepReader(free&&!back);
  if(__DEBUG__)v.stepSeen=fieldPrint;
  if(fieldPrint){
    if(fieldPrint.m?.surface==='bark'&&fieldPrint.fade>=1)traceBark(c,fieldPrint.m);
@@ -153,6 +155,7 @@ export function overlay(p,v,game,ui){
   message(c.species[item.kind].name+' 가죽  ·  '+Pelts.grade(item.damage)+'등급  '+Pelts.price(item)+' G'+(item.meat?'   + 생고기 1점':''),390,gold)
  }else if(c.hintTime>0)message(c.alert,390);
  else if(c.saveError)message('탐험을 저장하지 못했어요. 브라우저의 저장 공간을 확인하세요.',390,red);
+ else if(back)tracking(p,...back,s.near?374:mobile?391:467);
  else if(heard?.ear&&(heard.ear.ready||heard.ear.heard)){
   earLine(p,heard.ear,s.yaw,s.near?376:mobile?391:467)
  }

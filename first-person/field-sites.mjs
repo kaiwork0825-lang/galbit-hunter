@@ -70,7 +70,7 @@ export function fieldSites(view,s,kit){
      const node=group(view.scene,name),b=new Blocks(node,view.material,name,0),bodies=[];
      const block=body=>{obstacle.push(body);bodies.push(body)};
      const update=art==='bed'?restingPlace(b,p,kind,rng(Math.round(p.x*81+p.y*119)),block,s):
-       build(b,p,art,kind,kit,block,view.touchWater);
+       build(b,p,art,kind,kit,block,view.touchWater,view);
      b.flush();
      live.set(key,site={node,bodies,update});
      if(art==='bed'&&bodies.length)dens.add(site)
@@ -118,6 +118,7 @@ export function fieldSites(view,s,kit){
        const i=obstacle.indexOf(b);
        if(i>=0)obstacle.splice(i,1)
      }
+     site.update?.leave?.(s);
      view.scene.remove(site.node);
      kit.destroy(site.node);
      live.delete(key);
@@ -140,7 +141,7 @@ function fallen(node,x,z,wolf){
  node.add(rig);return rig
 }
 
-function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
+function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater,view){
  const x=p.x/8,z=p.y/8,y=ground(x,z),r=rng(Math.round(p.x*81+p.y*119));
  const box=(x,y,z,w,h,d,c,k=WOOD,wind=0)=>b.brick(x,y,z,w,h,d,c,k,true,wind);
  const at=(u=0,v=0,a=0)=>b.local(x+u,ground(x+u,z+v),z+v,a);
@@ -232,7 +233,7 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater){
  case 'water':return splashStones(b,x,z,r);
  case 'cache':return foodCache(fenSigns(b,x,z,r,post));
  case 'pack':return packTrail(b,x,z,r);
- case 'drift':return snowTrack(b,x,z,r);
+ case 'drift':return snowTrack(b,x,z,r,view);
  case 'drink':return drinkingPool(fenSigns(b,x,z,r,post),touchWater);
  }
 }

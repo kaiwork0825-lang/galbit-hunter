@@ -104,8 +104,11 @@ export function glasses(p,v,c,s,ui,hidden){
  const place=Districts.at(c.hero.x,c.hero.y).name+'    ·    '+localTime(c)+'    ·    '+c.weather.name;
  const sails=animal?.kind==='swan'&&watch&&job.fulfilled;
  const more=sails&&!job.sighting?.wings&&Requests.able(c,Contracts.jobs[40]);
- const sub=more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
-   sails&&job.sighting?.wings?'양쪽 날개 확인   ·   유림에게 사진 전달':watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place;
+ const print=c.backSnow;
+ const detail=!label&&print?.awake&&print.held>0&&print.distance<9.83?
+   (print.found?'발가락이 셋이다. 내 뒤를 따라왔다.':'눈에 눌린 자국을 살펴보는 중'):'';
+ const sub=detail||(more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
+   sails&&job.sighting?.wings?'양쪽 날개 확인   ·   유림에게 사진 전달':watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place);
  text(c.hintTime>0?c.alert:sub,480,525,13,c.hintTime>0?gold:muted,'center',false,1,640);
  g.restore()
 }
