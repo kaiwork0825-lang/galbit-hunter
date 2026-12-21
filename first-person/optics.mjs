@@ -91,7 +91,7 @@ export function glasses(p,v,c,s,ui,hidden){
    const x=mobile?480:874,y=mobile?109:212;
    if(mobile)p.bevel(x-132,y-14,264,28,'#151512c9');
    text(mobile?label+'   '+round(range)+' m':label,x,y,17,ivory,'center',true,1,mobile?249:145);
-   const act=animal?behavior(animal):habits[found.action];
+   const act=animal?(c.fordActivity?.(animal)||behavior(animal)):habits[found.action];
    if(!mobile){
      text(round(range)+' m',x,242,17,gold,'center');
      divider(p,x,263,89,muted);
@@ -111,9 +111,12 @@ export function glasses(p,v,c,s,ui,hidden){
  const seen=bear&&job.sighting;
  const honey=bear&&(seen?.incoming?seen.incoming+' 숲에서 벌통으로'+(seen.honey?'   ·   앞발로 받침을 짚고 꿀을 핥았다':'   ·   종달에게 이동 방향 전달'):
     '관찰 완료   ·   어느 쪽에서 오는지 더 지켜볼 수 있습니다');
- const sub=detail||honey||(more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
+ const ford=animal?.id===10070&&watch&&job.fulfilled&&
+   (job.sighting?.ford?'돌 사이에 드러난 콧등   ·   선화에게 사진 전달':
+     c.fordActivity?.(animal)?'관찰 완료   ·   물 위로 고개를 들 때까지 더 볼 수 있습니다':'');
+ const sub=detail||honey||ford||(more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
    sails&&job.sighting?.wings?'양쪽 날개 확인   ·   유림에게 사진 전달':watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place);
- text(c.hintTime>0&&!honey?c.alert:sub,480,525,13,c.hintTime>0||honey?gold:muted,'center',false,1,640);
+ text(c.hintTime>0&&!honey&&!ford?c.alert:sub,480,525,13,c.hintTime>0||honey||ford?gold:muted,'center',false,1,640);
  g.restore()
 }
 

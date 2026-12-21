@@ -1,3 +1,6 @@
+import {swimRoute} from './ford-route.mjs';
+import {marshFord} from './marsh-ford.mjs';
+import {fordSite} from './ford-site.mjs';
 import {bearVisit,atHive,honeyFrame} from './bear-visit.mjs';
 import {hiveSite} from './maple-hive.mjs';
 import {ridgeHerd} from './ridge-herd.mjs';
@@ -103,8 +106,11 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
- const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view);
- const animals={update,sight,center,front(a){
+ const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view),crossing=marshFord(scene,view);
+ const animals={update,sight,center,fordLook(){
+   const a=crossing.actor;
+   return a&&crossing.glimpse(active.get(key(a)))
+ },front(a){
    const d=active.get(key(a));
    if(d?.a!==a)return Infinity;
    // Depth is measured on the view axis, not along the ray. A bear's
@@ -120,6 +126,9 @@ export function wildlife(view,scene){
      near=min(near,-box.max.z)
    });
    return near
+ },fordFrame(a,lens,box){
+   const d=active.get(key(a));
+   return a===d?.a&&!d.dead&&crossing.snapshot(d,lens,box)
  },honeyFrame(a,lens,box){
    const d=active.get(key(a));
    if(a===d?.a&&!d.dead)return honeyFrame(apiary,d,view,lens,box)
@@ -137,6 +146,9 @@ export function wildlife(view,scene){
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
  },onDrive:null,onRub:null,onSip:null,onDig:null,onDrop:null,onPlant:null,onFrost:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
+ if(__DEBUG__)animals.ford=crossing.info;
+ if(__DEBUG__)animals.fordSite=fordSite;
+ if(__DEBUG__)animals.swimRoute=swimRoute;
  if(__DEBUG__)animals.honey=apiary.info;
  if(__DEBUG__)animals.hiveSite=hiveSite;
  if(__DEBUG__)animals.lake=lake;
@@ -304,6 +316,7 @@ export function wildlife(view,scene){
    const altitude=dead?(a.altitude||0)*(1-fall*fall):a.flight||0;
    const flight=smooth(0,7,altitude);
    const charging=['rush','attack'].includes(a.state);
+   const fordSwim=a.kind==='croc'&&!dead&&a.id===10070&&crossing.live(a);
    const moving=charging||['walk','run','fly','stalk','flee'].includes(a.state)||
      a.state==='submerged'&&!!(a.vx||a.vy);
    const ds=hypot(x-d.x,z-d.z);
@@ -312,7 +325,10 @@ export function wildlife(view,scene){
      a.state==='idle'&&a.activity==='rest'?'rest':a.state;
    if(!dead){
      const growl=a.state==='snarl';
-     if(growl||moving&&(a.vx||a.vy)){
+     if(fordSwim&&fordSwim.state==='turn'){
+       const rate=dt*3.916;
+       d.yaw+=clamp(angle(crossing.site.yaw-d.yaw),-rate,rate)
+     }else if(growl||moving&&(a.vx||a.vy)){
        // The source attack has a fixed bearing after its warning starts.
        // Keep the shoulders committed to that line if the hunter sidesteps.
        const fixed=a.kind==='croc'&&a.pursuit&&['warn','rush','recover'].includes(a.pursuit.stage);
@@ -340,7 +356,7 @@ export function wildlife(view,scene){
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
-   const limit=inWater&&!ground&&!flight?waterline(a):0;
+   const limit=inWater&&!ground&&!flight?(fordSwim?15.134-3.09*fordSwim.breath:waterline(a)):0;
    const immersion=limit?depth(a,x,z,k,limit):0;
    const native=!!draft[a.kind],afloat=native?!!limit:immersion>.54*limit;
    d.depth=d.depth===null||ds>2.1||dt>.322?immersion:damp(d.depth,immersion,native?9:14,dt);
@@ -388,7 +404,8 @@ export function wildlife(view,scene){
    if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.seep?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':fordSwim?'submerged':d.seep?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
    if(a.id===10063&&a.kind==='bear')atHive(d,apiary,dt);
    if(d.seep)lapSpring(d,dt,view,animals.onDrop);
    if(d.rub)rubRack(d);
@@ -413,6 +430,7 @@ export function wildlife(view,scene){
      if(d.rest&&anatomy[a.kind])d.at.y-=h*k*.46*d.rest;
      d.at.y=max(d.at.y,ground+.022);
    }
+   if(fordSwim&&afloat)d.at.set(0,5.84,5.53).applyMatrix4(d.mouth.matrixWorld);
    shade.position.set(x,ground+.019,z);
    shade.rotation.y=d.yaw;
    shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
@@ -439,7 +457,7 @@ export function wildlife(view,scene){
      d.strike=stage
    }
    if(afloat&&!native&&d.length>.67&&range<64**2)river.crossing(d,range,ds,dt,swim);
-   else if(afloat&&a.kind!=='crane'&&ground<=0&&range<17**2){
+   else if(afloat&&a.kind!=='crane'&&ground<=0&&(range<17**2||fordSwim&&range<38**2)){
      if(a.kind==='croc')river.trace(d,range,ds,dt);
      else{
        if(d.trailX==null||ds>1.35||dt>.25){d.trailX=x;d.trailZ=z}
@@ -467,7 +485,7 @@ export function wildlife(view,scene){
  }
  function update(dt=0){
    frame++;clock+=dt;
-   river.begin(dt);wolves.update();seep.update();lake.update(dt);herd.update(dt);apiary.update(dt);
+   river.begin(dt);wolves.update();seep.update();lake.update(dt);herd.update(dt);apiary.update(dt);crossing.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;
@@ -501,7 +519,7 @@ export function wildlife(view,scene){
      const span=max(1.75,d.length*2.4);
      if(u<0||delta.lengthSq()-u*u>span*span||closest&&u>closest.distance+span)continue;
      const hit=ray.intersectObjects(d.body,false)[0];
-     if(hit&&hit.point.y>=0&&(!closest||hit.distance<closest.distance)){
+     if(hit&&hit.point.y>=0&&!(d.a.id===10070&&crossing.blocks(hit.point))&&(!closest||hit.distance<closest.distance)){
        closest={a:d.a,point:hit.point,distance:hit.distance};
        if(d.a.storyAnimal){
          // Moontrail.resolve uses the original side profile. Keep the heart

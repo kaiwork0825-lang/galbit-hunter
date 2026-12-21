@@ -230,7 +230,7 @@ export function hunt(view,core){
  }
 
  function target(){
-  const hit=animals.sight();
+  const hit=animals.sight()||(c.lens?.glass&&!c.lens.photo&&animals.fordLook());
   c.hover=hit?.a||null;c.band=c.hover?core.bandFor(c.hover,hit.distance):null;
   s.hit=!!hit;s.range=hit?.distance||0;
   s.label=c.hover?Quests.title(c,c.hover):'';

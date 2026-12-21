@@ -20,7 +20,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
    bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
    soilScrape:[8,.89,.108,.937],bramble:[10,1.07,.081,.866],looseWing:[9,.85,.071,.825],
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
-   float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],jawClap:[24,.31,.163,.62],
+   float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],fordBreath:[36,2.75,.121,1.33],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    millGrind:[10,.65,.081,.81],millTick:[8,.522,.045,.491],mapTap:[6,.432,.071,.392],silkWind:[14,1.5,.083,.781],pinFeather:[6,.573,.044,.489],openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
    mooring:[18,2.9,.135,1.21],lash:[6,.324,.047,.456],takeFood:[6,.713,.057,.556],drawCord:[9,.75,.031,.627],corkTap:[8,.829,.039,.413],
@@ -670,7 +670,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans){
      grain(.007,.146,1387,1045,.63,.007);
      grain(.057,.439,277,193,.25,.042);
      grain(.028,.47,1443,1123,.42,.062)
-   }else if(name==='surfaceBreath'){
+   }else if(name==='surfaceBreath'||name==='fordBreath'){
      // A low air release with a few bubbles reaching the surface.
      grain(.006,.69,237+variant*24,131,.71,.09);
      grain(.04,.78,738,635,.53,.117);

@@ -451,6 +451,7 @@ module.exports=(source,read)=>{
     s=patch(s,'function advance(a,dt,live){',`function advance(a,dt,live){
       if(a.kind==='swan'&&s.followSails?.(a,dt,live,now,leave,halt,headFor,good))return;
       if(live&&a.kind==='reindeer'&&s.followHerd?.(a,dt,headFor,halt,good))return;
+      if(live&&a.id===10070&&s.followFord?.(a,dt,walk,halt,good))return;
       if(live&&a.id===10063&&s.followHoney?.(a,dt,headFor,halt,good))return;
       if(live&&a.id===10033&&s.followSpring?.(a,dt,headFor,halt,good))return;`);
     s=patch(s,'const encounter={fx,walk,ripple,burst,halt};',

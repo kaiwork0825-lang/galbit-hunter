@@ -44,7 +44,8 @@ function answer(q,f){
      return way?way+'으로 걷는 건 봤는데, 어디서 왔는지는 놓쳤어요.':
         here+'에서 쉬고 있었어요. 어느 쪽에서 왔는지는 못 봤어요.';
    case 'croc':
-     return here+'에서 봤어요. '+(f.water?'물 위로 등이 길게 나와 있었어요.':'물 밖에 나와 있었어요.')
+     if(f.ford)return '징검돌 사이로 콧등을 내밀었어요. 오늘은 나무다리로 건너세요.';
+     return here+'에서 봤어요. '+(f.water?'수면에 바짝 붙어 있었어요.':'물 밖에 나와 있었어요.')
  }
 }
 const images=new WeakMap();
@@ -158,10 +159,13 @@ export function fieldEye(v,game){
    // A returning player can wait for another approach without having to
    // undo the watch, pay for the binoculars twice or discard an old print.
    const bear=c.lens&&c.hover?.id===10063&&c.hover.kind==='bear'&&Requests.owner(c,c.hover);
+   const croc=c.lens&&c.hover?.id===10070&&c.hover.kind==='croc'&&Requests.owner(c,c.hover);
+   if(croc?.fulfilled&&croc.sighting?.ford)return;
+   const repeat=croc||bear;
    if(bear?.fulfilled&&bear.sighting?.honey&&bear.sighting?.incoming)return;
-   if(bear?.fulfilled&&(!live||live.ticket!==bear||live.subject!==c.hover)){
-     live={ticket:bear,subject:c.hover,q:Requests.job(c,bear),origin:{x:c.hover.x,y:c.hover.y},next:.3,
-       elapsed:0,quality:bear.sighting?.fieldPlate?1:0,cover:1,facts:bear.sighting}
+   if(repeat?.fulfilled&&(!live||live.ticket!==repeat||live.subject!==c.hover)){
+     live={ticket:repeat,subject:c.hover,q:Requests.job(c,repeat),origin:{x:c.hover.x,y:c.hover.y},next:.3,
+       elapsed:0,quality:repeat.sighting?.fieldPlate?1:0,cover:1,facts:repeat.sighting}
    }
    const a=live?.ticket,b=live?.subject;
    if(live?.bearFrom&&!bear)live.bearFrom=null;
@@ -181,7 +185,12 @@ export function fieldEye(v,game){
    let score=quality(b,phase)+moved;
    const herd=b.kind==='reindeer'&&moved&&b.state==='walk';
    const aiming=!!bear&&b===c.hover;
-   const wider=herd||aiming?viewOf(v,game,b):null;
+   const wider=herd||aiming||croc?viewOf(v,game,b):null;
+   if(croc){
+     live.next=live.elapsed+.26;
+     if(game.animals.fordFrame(b,c.lens,wider)){phase.ford=true;score=9}
+     else if(a.fulfilled&&a.sighting?.fieldPlate)return
+   }
    if(aiming){
       live.next=live.elapsed+.215;
       const frame=game.animals.honeyFrame(b,c.lens,wider);
@@ -207,7 +216,7 @@ export function fieldEye(v,game){
    if(number){phase.followers=number;score+=number*1.56}
    if(herd)live.next=live.elapsed+.364;
    if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
-   live.next=live.elapsed+(aiming?.215:herd?.364:a.fulfilled?.71:.436);
+   live.next=live.elapsed+((aiming||croc)?.215:herd?.364:a.fulfilled?.71:.436);
    const view=wider||viewOf(v,game,b);
    if(view&&b.kind==='swan')view.lens=c.lens;
    if(view&&(phase.fish||phase.leap||phase.dive||phase.spring||phase.wings)){

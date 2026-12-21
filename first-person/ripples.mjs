@@ -59,7 +59,7 @@ export const waterSurface=`
  uniform vec2 bedCenter,sprayLine[6];
  uniform vec3 lip;
  uniform mat4 toMirror;
- uniform vec4 impulses[8];
+ uniform vec4 impulses[8],fordNose;
  uniform vec4 swimmers[2];
  ${riverWave}
  uniform float rainfall;
@@ -212,12 +212,28 @@ export const waterSurface=`
      for(int i=0;i<2;i++)swell+=bowWave(p,swimmers[i],detail);
      swell+=fish(p)*.78*(1.-rainfall);
      swell.z*=.31+.24*w2+.23*abs(r);
-     for(int i=0;i<2;i++)swell+=riverWake(p,riverLanes[i],detail);
      if(rainfall>.015){
        swell+=drops(a*1.17)*(.69*rainfall);
        if(rainfall>.51)swell+=drops(a.yx*1.42+12.5)*((rainfall-.51)*1.33);
      }
      swell*=1.-smoothstep(10.,17.,range);
+   }
+   // At the ford a hunter on the far bank sees the same bow wave
+   // through the glass. Limit the extra samples to the animal's wake.
+   if(range<38.&&riverLanes[0].w>.01){
+     vec2 p=floor(a*64.+.5)/64.+vec2(w2-.5,r)*.025;
+     float strength=1.-smoothstep(24.,38.,range);
+     for(int i=0;i<2;i++)swell+=strength*riverWake(p,riverLanes[i],detail);
+   }
+   if(range<38.&&fordNose.w>.001){
+     vec2 dp=a-fordNose.xy;
+     if(dot(dp,dp)<4.){
+       vec2 d=floor(dp*56.+.5)/56.+vec2(w2-.5,r)*.014;
+       float t=fordNose.z;
+       vec3 rim=rings(d,t/2.12,1.69,1.45);
+       if(t>.319)rim+=.57*rings(d+vec2(.076,-.031),(t-.319)/1.84,1.375,1.29);
+       swell+=rim*fordNose.w*(1.-smoothstep(28.,38.,range));
+     }
    }
    if(breastWave.w>.025&&range<64.){
      swell+=animalWake(floor(a*48.+.5)/48.,detail,w2)*(1.-smoothstep(32.,64.,range));

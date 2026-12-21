@@ -1,3 +1,4 @@
+import {stoneLevel} from './stepping-stones.mjs';
 import {barLevel} from './sandbars.mjs';
 // One metre in the field is one world unit. North is -Z.
 export const {sin,cos,PI,abs,min,max,floor,round,ceil,hypot,atan2,sqrt,exp,pow}=Math;
@@ -364,6 +365,8 @@ export function floorY(x,z){
      return mix(ground(x,z),y+.21,side<1.09?step:step*(1-smooth(2.94,3.13,side)))
    }
  }
+ const stone=stoneLevel(x,z);
+ if(stone!==undefined)return stone;
  const sand=barLevel(x,z);
  if(sand!==undefined)return sand;
  if(onLanding(x*scale,z*scale))return max(.025,height(mooring.x/scale,mooring.y/scale))+.187;

@@ -13,7 +13,7 @@ export function riverHunt(view,splash){
  const path=swimTrack(view);
  function begin(dt){
    path.begin(dt);
-   nearest=next=17*17;
+   nearest=next=38*38;
    across=64**2;front.w=0;
    for(const lane of lanes)lane.w=0
  }
