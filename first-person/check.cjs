@@ -123,7 +123,7 @@ async function main(){
   }
   if(history){
     await page.close();
-    for(const test of ['report-check','watch-report-check']){
+    for(const test of ['report-check','watch-report-check','otter-report-check']){
       const pad=await open({hasTouch:true,viewport:{width:844,height:390}});
       await require('./'+test+'.cjs')(pad);
       await pad.page.close()
@@ -262,6 +262,7 @@ async function main(){
     await require('./nature-check.cjs')({ev,key,step});
     await require('./fauna-check.cjs')(ev);
     await require('./bank-check.cjs')(ev);
+    await require('./otter-check.cjs')(ev);
     await require('./root-check.cjs')(ev);
     await require('./habitat-check.cjs')(ev);
     await page.close();

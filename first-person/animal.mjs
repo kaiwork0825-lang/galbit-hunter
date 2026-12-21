@@ -1,3 +1,4 @@
+import {fishing,otterPhoto} from './otter-catch.mjs';
 import {dig} from './rooting.mjs';
 import {lowerDeer,drinkContact} from './bank-drink.mjs';
 import {wolfCalls} from './wolf-calls.mjs';
@@ -109,14 +110,15 @@ export function wildlife(view,scene){
      near=min(near,-box.max.z)
    });
    return near
- },observed(a){
+ },observed(a,bounds){
    const d=active.get(key(a)),rig=d?.a===a&&d.rig;
    if(!rig||d.dead)return {};
    // The near hind leg is only identifiable from the injured side.
    // The rig faces local +Z, so its own right side is local -X.
    const favor=rig.userData.sparing>.48&&rig.worldToLocal(view.eye.position.clone()).x<0;
+   const action=a.kind==='otter'?otterPhoto(a,view,bounds):null;
    return {favor,wings:rig.userData.display>.76,unfold:rig.userData.display>.095,
-     fish:a.kind==='otter'&&rig.getObjectByName('Silver fry')?.visible}
+     fish:action==='held',...action==='leap'?{leap:true}:action==='dip'?{dive:true}:{}}
  },head(a){
    const d=active.get(key(a));return d?.a===a?d.mouth.getWorldPosition(V()):center(a)
  },onSip:null,onDig:null,onDrop:null,onPlant:null,onSplash:null,onForage:null,onHoof:null,onPaw:null,onWild:null};
@@ -155,7 +157,7 @@ export function wildlife(view,scene){
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
-   view.scene.remove(d.rig,d.shade);d.soak?.dispose();
+   view.scene.remove(d.rig,d.shade);d.soak?.dispose();d.fishing?.dispose();
  }
  // A single material per wet rig keeps its coat damp as it climbs
  // back ashore. The dry master and every other animal stay untouched.
@@ -333,7 +335,13 @@ export function wildlife(view,scene){
    const cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   const fishNear=!dead&&range<28**2;
+   if(a.kind==='otter'&&(d.fishing||fishNear&&rig.userData.dart!=null)){
+     d.fishing??=fishing(view,d);
+     d.fishing.pose(rig.userData.dart,fishNear);
+   }
    rig.updateMatrixWorld(true);
+   if(d.fishing)d.fishing.tick(rig.userData.dart,dt,fishNear,splash,animals.onDrop);
    if((a.kind==='boar'||a.kind==='badger')&&(d.dig||cue==='root')){
      const allowed=!dead&&behavior==='graze'&&!(a.warning>0)&&d.alert<.21&&swim<.03&&range<24**2;
      dig(d,t,dt,cue==='root',allowed,scene.weather.wet,animals.onDig)

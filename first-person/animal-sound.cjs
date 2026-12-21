@@ -60,7 +60,20 @@ module.exports=function animalSound(right,scene,quietUntil,imprint){
    if(!q)return;
    const {out,t,amp}=q;
    const k=amp*(tiny?.79:1);
-   if(cue==='nibble'){
+   if(kind==='otter'&&cue==='nibble'){
+     // Short wet exhalation, two small jaw closures and a swallow.
+     // Keep the familiar dry four-beat gnaw for the rodents.
+     rustle(out,t,.219,1463,3374,.052*k,.034);
+     rustle(out,t+.016,.155,673,281,.064*k,.079);
+     for(const beat of [.065,.337]){
+       const f=random(821,1240);
+       rustle(out,t+beat,.069,2164,716,.06*k,.004);
+       rustle(out,t+beat+.009,.121,443,1251,.052*k,.011);
+       tone(out,t+beat+.027,.043,f,f*1.316,.013*k,'sine',.003)
+     }
+     rustle(out,t+.551,.127,323,152,.069*k,.035);
+     tone(out,t+.576,.086,181,295,.018*k,'sine',.016)
+   }else if(cue==='nibble'){
      const f=tiny?1.32:kind==='beaver'?.78:1;
      for(const beat of [0,.136,.287,.56]){
        const g=k*random(.69,1.12),p=f*random(.84,1.14);

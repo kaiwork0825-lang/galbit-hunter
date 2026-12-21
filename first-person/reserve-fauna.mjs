@@ -118,8 +118,11 @@ function muzzle(head,kind,id,c){
    const fry=vox(catchNode,'Minnow',0,0,0,.51);
    fry.b(-11,-2,-2,10,3,2,'88aaa4',1).b(-9,2,-1,8,4,2,'426d72',1)
      .b(-9,-3,-1,10,-1,2,'f2eacc',1).b(8,-1,-1,13,3,2,'b7c5b9')
-     .b(-14,-1,-1,-9,2,2,'628a8c').b(-17,-3,0,-13,4,2,'849e90',1)
+     .b(7,-2,-2,8,2,2,'c99060').b(-5,-1,2,8,0,3,'c5d9c3')
      .b(9,0,1,11,2,3,black).b(9,0,-2,11,2,0,black).build();
+   vox(catchNode,'Minnow tail',-9*.51,0,0,.51)
+     .b(-5,-1,-1,0,2,2,'628a8c').b(-8,-2,0,-4,3,2,'849e90',1)
+     .b(-9,-3,0,-7,-1,2,'d19e6c').b(-9,2,0,-7,4,2,'87b3b3').build();
    catchNode.visible=false
  }
  if(rodent(kind))f.b(-1,-6,end-1,1,-3,end,kind==='beaver'?'eda94c':white);
@@ -362,7 +365,7 @@ export function poseBeast(rig){
  }));
  let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
  let lapping=0,prowl=0,low=0;
- const fry=otter&&get('Silver fry');
+ const fry=otter&&get('Silver fry'),fin=otter&&get('Minnow tail');
  let mouth=-Infinity,startle=-Infinity,submerge=-Infinity,catchAt=-Infinity,wait=1.75;
 
  return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state,pursuit,howl)=>{
@@ -425,11 +428,16 @@ export function poseBeast(rig){
    const liftCatch=otter?pulse(fish,1.36,.65)+.63*pulse(fish,2,.51):0;
    const chewFish=otter&&fish>1&&fish<2.33?liftCatch*(.56+.44*sin(18*fish)):0;
    if(otter){
+     rig.userData.dart=!reset&&swim&&alert<=.29&&w<=.42?
+       (fish<2.586?fish:wait<=.989?-wait:null):null;
      fry.visible=fish>.53&&fish<2.25;
      if(fry.visible){
+       fin.rotation.y=.49*sin(fish*32)*min(1,(2.25-fish)*1.42);
        fry.rotation.set(.11*sin(7*t),.075, .19*sin(17*t)+.085*sin(29*t));
        fry.scale.set(max(.01,min(1,(2.25-fish)*1.63)),.93,.97);
        fry.position.z=9.6-4.52*min(1,max(0,fish-1.38))
+     }else{
+       fry.position.z=9.6
      }
    }
    const eat=t-mouth,alarm=t-startle;

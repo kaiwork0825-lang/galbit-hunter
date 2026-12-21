@@ -19,7 +19,8 @@ function answer(q,f){
        f.water?way?way+'으로 헤엄쳤어요.':'물 위에 떠 있었어요.':
        way?way+'으로 걸어갔어요.':'뭍에서 쉬고 있었어요.');
    case 'otter':
-     return '여기서 '+here+'쯤 가니 '+(f.fish?'작은 물고기를 물고 있었어요.':
+     return '여기서 '+here+'쯤 가니 '+(f.fish?'피라미를 물고 물 위로 올라왔어요.':
+       f.leap?'피라미가 튄 쪽으로 고개를 돌렸어요.':f.dive?'물속으로 머리를 쑥 집어넣었어요.':
        f.water?'물살 사이로 머리를 내밀고 있었어요.':'물 밖에 나와 있었어요.');
    case 'lynx':
      return f.favor?'오른쪽 뒷발이요. '+(way?'디디자마자 다시 들었어요.':'그 발에 무게를 싣지 않았어요.'):
@@ -95,7 +96,7 @@ function facts(c,q,b,entry,phase){
  return f
 }
 function quality(b,p){
- return p.wings||p.fish||b.flight>.48?4:p.unfold||p.favor||b.activity==='drink'&&b.state==='graze'?3:1
+ return p.fish?5:p.wings||p.leap||b.flight>.48?4:p.dive?2:p.unfold||p.favor||b.activity==='drink'&&b.state==='graze'?3:1
 }
 
 // Requests owns the two-second timer. A look through the wrong glass,
@@ -126,10 +127,17 @@ export function fieldEye(v,game){
      if(!Requests.able(c,q))return
    }
    if(dt<=0||live.elapsed<live.next)return;
-   const phase=game.animals.observed(b),score=quality(b,phase)+(length(live.origin,b)>.39?.25:0);
+   let phase=game.animals.observed(b);
+   const moved=length(live.origin,b)>.39?.25:0;
+   let score=quality(b,phase)+moved;
    if(live.quality>score||live.quality===score&&(live.cover<.145||a.fulfilled))return;
    live.next=live.elapsed+(a.fulfilled?.71:.436);
    const view=viewOf(v,game,b);
+   if(view&&(phase.fish||phase.leap||phase.dive)){
+      phase=game.animals.observed(b,view);
+      score=quality(b,phase)+moved;
+      if(score<live.quality)return
+   }
    live.blocked=!view||view.cover>(live.blocked?.203:.251);
    if(live.blocked||score===live.quality&&view.cover>=live.cover-.051)return;
    const f=facts(c,q,b,live,phase);
