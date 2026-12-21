@@ -1,3 +1,4 @@
+import {departure} from './last-evening.mjs';
 import {PI,sin,cos} from './land.mjs';
 import {gold,paper,ivory} from './paint.mjs';
 
@@ -9,6 +10,7 @@ export function frontPage(p,v,game,ui,air,village){
 
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const breeze={...c.weather,wind:.228,rain:0,cover:.061,fog:.051,wet:0,snow:0,pulse:0};
+ const leaf=departure(p,ui,c,still);
  const stage={...c,sun:Daylight.path(.812),weather:breeze,paused:false,awaitDeparture:false,
    hero:{...c.hero,x:264,y:418,moving:false},frontier:{...c.frontier,days:0}};
  function line(x,y,w,shadow){
@@ -37,6 +39,7 @@ export function frontPage(p,v,game,ui,air,village){
    ui.buttons.length=0;
    g.clearRect(0,0,960,540);
    p.vignette(.39,158,624,'#211023');
+   if(ui.lastEvening){leaf.spread(dt);return}
    const fade=g.createLinearGradient(0,283,0,540);
    fade.addColorStop(0,'#1a0e1600');fade.addColorStop(.77,'#1a0e1677');fade.addColorStop(1,'#160d16cc');
    rect(0,283,960,257,fade);
@@ -83,6 +86,7 @@ export function frontPage(p,v,game,ui,air,village){
    const key=ui.touch?'화면 터치':'클릭  또는  Enter';
    const progress=c.resuming?area.name+'   ·   '+(c.tale?.q?.closed?'자유 탐사':Math.min(8,chapter+1)+'장'):'';
    if(progress)lettering(progress,center,y-45,16,'#ffdc93');
+   if(c.resuming)leaf.bookmark();
    text(key,center,490,15,paper,'center',false,2)
  }
  return {draw,stage}

@@ -19,6 +19,7 @@ export function controls(field,v,game){
    try{localStorage.setItem(preference,JSON.stringify({sens:ui.sens,quality:v.quality,simple:ui.simple}))}catch{}
  }
  game.photos.bind(ui);
+ ui.onDeparture=()=>start();
  const active=()=>ui.mode==='play',locked=()=>document.pointerLockElement===field;
  // Capture on the start gesture, before the opening film can outlast
  // browser activation. All interactive panels need their ordinary cursor.
@@ -170,6 +171,7 @@ export function controls(field,v,game){
    ev.preventDefault();
    if(ev.repeat)return;
    if(ui.mode==='ready'){
+    if(ui.eveningAction?.(k))return;
     if(k==='KeyV'){core.toggleSound();ui.dirty=true}
     if(k==='Enter'||k==='Space'||k==='KeyW')start();
     return
@@ -258,6 +260,7 @@ export function controls(field,v,game){
     return
    }
    if(ui.mode==='ready'){
+     if(ui.eveningAction?.(find(at(ev))))return;
      if(find(at(ev))==='titleSound'){core.toggleSound();ui.dirty=true}
      else start();
      return

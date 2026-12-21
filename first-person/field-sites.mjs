@@ -112,7 +112,9 @@ export function fieldSites(view,s,kit){
  }
  function tick(){
    frame++;
-   if(!s.tutorial)populate();
+   // The title looks out over the landing. Asking for the current story
+   // prop there can select the cabin and write it into a suspended run.
+   if(!s.tutorial&&!s.awaitDeparture)populate();
    for(const [key,site] of live){
      if(site.frame===frame)continue;
      for(const b of site.bodies){
