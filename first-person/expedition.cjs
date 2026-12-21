@@ -403,7 +403,14 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Afterword={start','window.Afterword={engraving,notebook,start');
     s=patch(s,"'Esc  기록 후 건너뛰기'","document.pointerLockElement?'Enter  기록 후 건너뛰기':'Esc  기록 후 건너뛰기'");
   }
-  if(file==='doyun.js')s=patch(s,'window.Doyun={draw,tick,prompt,append,arrival};','window.Doyun={draw,tick,prompt,append,arrival,lines,memories};');
+  if(file==='doyun.js'){
+    s=edit(s,'    const d=hypot(h.x-b.x,h.y-b.y);','    const reading=s.reading',
+      '    const path=s.mentor.follow(b,h,dt);');
+    s=patch(s,"if(part===1||part===7)MarshAudio.play('whistledown',-.18);","b.call=part===1||part===7;b.blowing=false;");
+    s=patch(s,'clamp(min((4.6-b.time)*3.5,(b.time-3.15)*3.5));',
+      'clamp(min(((b.call?3.16:4.6)-b.time)*3.5,(b.time-(b.call?1.69:3.15))*3.5));');
+    s=patch(s,'window.Doyun={draw,tick,prompt,append,arrival};','window.Doyun={draw,tick,prompt,append,arrival,lines,memories};')
+  }
   if(file==='storyfilm.js'){
     s=patch(s,'t.close();t.events.returnAlone();return;','s.mentor?.alone(t.q);t.close();t.events.returnAlone();return;');
     s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");

@@ -273,7 +273,8 @@ async function main(){
   }
   if(lesson){
     const replay=await open();
-    await require('./mentor-check.cjs')(replay);await replay.page.close();
+    await require('./mentor-check.cjs')(replay);
+    await require('./alongside-check.cjs')(replay.ev);await replay.page.close();
     const touch=await open({hasTouch:true,viewport:{width:844,height:390}});
     await require('./mentor-check.cjs')(touch,true);await touch.page.close()
   }

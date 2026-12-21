@@ -1,3 +1,4 @@
+import {guideSteps} from './guide-steps.mjs';
 import {footing,plantStaff} from './resident-turn.mjs';
 import {fenKeeper} from './fen-keeper.mjs';
 import {mapleGuide} from './maple-guide.mjs';
@@ -10,9 +11,7 @@ import {ferryKeeper} from './boatman.mjs';
 import {fishingNet} from './net-mending.mjs';
 import {resident} from '../art/hunter/residents.mjs';
 import {companion,pose} from '../art/hunter/doyun.mjs';
-import {V} from '../art/hunter/voxel.mjs';
-import {reach} from '../art/hunter/model.mjs';
-import {angle,clamp,smooth,mix,sin,cos,PI,abs,floorY,height,deck,damp,steps} from './land.mjs';
+import {angle,clamp,smooth,mix,sin,cos,PI,abs,damp} from './land.mjs';
 
 const eyeLevel=1.61;
 const turn=(rig,target,dt)=>{
@@ -106,34 +105,24 @@ export function villager(a,c,material){
  return {rig,animate}
 }
 
-export function guide(){
+export function guide(c,view){
  const h=companion(),{rig,head,eyes,pelvis}=h,sample=transition(rig);
  rig.scale.set(.036,.038,.036);
  head.scale.set(.91,.87,.91);
+ const boots=guideSteps(h,c,view);
  const rise=eyeLevel/rig.scale.y-head.position.y-eyes.position.y*head.scale.y;
  function animate(now,dt,yaw,b){
    const row=b.moving?5:b.kneel?15:b.point?10:0;
    const phase=b.moving?b.stride*8/PI%16:row?(b.kneel||b.point)*15:now*16/3%16;
+   if(rig.userData.guide!==b){rig.userData.guide=b;rig.rotation.y=yaw}
    turn(rig,yaw,dt);
    sample(row,now,()=>{
      pose(h,row,phase);
      // Raise the hips while keeping each ankle on its original walking path.
      const low=b.kneel||0,offset=rise*(1-low);
      pelvis.position.y+=offset;
-     for(const leg of h.legs){
-       const {s,shoe,thigh,shin}=leg;
-       shoe.position.y-=offset;
-       // Fit each planted ankle to the visible voxel step below its boot.
-       const sole=shoe.position.clone().add(pelvis.position).multiply(rig.scale)
-         .applyQuaternion(rig.quaternion).add(rig.position);
-       const crossing=deck(sole.x,sole.z)||steps.some(p=>(p.x-sole.x)**2+(p.z-sole.z)**2<p.r**2);
-       const y=crossing?floorY(sole.x,sole.z):height(sole.x,sole.z);
-       const lift=clamp(y-rig.position.y,-.12,.12);
-       leg.lift=damp(leg.lift??lift,lift,23,dt);
-       shoe.position.y+=leg.lift/rig.scale.y;
-       reach(thigh,shin,V(s*4.38,14.35,.35*s),shoe.position,
-         V(s*.16,low*(s<0?-1.96:.74),1),6.15+offset*.53,5.55+offset*.47,6.1,5.35)
-     }
+     boots.gait(b,dt,offset);
+     boots.signal(b,dt)
    });
    blink(eyes,now,3.71)
  }

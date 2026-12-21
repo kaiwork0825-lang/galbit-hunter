@@ -41,11 +41,11 @@ function actors(view,s){
    }
    const b=s.tutorial?.buddy;
    if(!b){if(friend)friend.rig.visible=false;return}
-   if(!friend){friend=guide();view.scene.add(friend.rig)}
+   if(!friend){friend=guide(s,view);view.scene.add(friend.rig)}
    const rig=friend.rig,x=b.x/8,z=b.y/8;
    rig.visible=!s.arriving;rig.position.set(x,floorY(x,z),z);
    const to=(b.point||b.kneel)&&Tutorial.goal(s)||hero;
-   friend.animate(now,dt,atan2(to.x-b.x,to.y-b.y),b)
+   friend.animate(now,dt,b.moving?b.heading:atan2(to.x-b.x,to.y-b.y),b)
  }
 }
 

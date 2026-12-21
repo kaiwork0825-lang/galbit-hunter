@@ -77,11 +77,15 @@ export function breeze(view,game){
      puff(x,y,z,yaw,size)
  };
  // Share the four wildlife rings, leaving the first four for the hunter.
- function impact(x,z,k,sound){
+ function wave(x,z,k){
    const waves=view.uniforms.impulses.value;
    let slot=4;
    for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
    waves[slot].set(x,z,s.time,k);
+ }
+ view.guideWade=(x,z,k)=>{wave(x,z,k);splash(x,z,k)};
+ function impact(x,z,k,sound){
+   wave(x,z,k);
    if(sound){
      splash(x,z,k);
      MarshAudio.habitat(sound,x,z,k+.37)

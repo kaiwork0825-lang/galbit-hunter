@@ -1,18 +1,22 @@
+import {alongside} from './alongside.mjs';
 import {clamp,round,smooth} from './land.mjs';
 import {gold,mint,paper} from './paint.mjs';
 
 // First practice takes place after the loss. Only the optional replay
 // has a living companion. Share the source lines and its two clocks.
 export function mentor(c,game){
+ const company=alongside();
  let pending=null,elapsed=0,part=-1,record=null;
  let field=null;
  // A voluntary lesson is a flashback. The simulation restores the real
  // backpack and hero, and the 3D layer must restore the same sightline,
  // magazine and posture, including a half-finished reload.
  function practice(first){
+   company.clear();
    field=first?null:{...game.s}
  }
  function returnToField(first){
+   company.clear();
    const s=game.s,{yaw,pitch}=s;
    game.reset();
    if(!first&&field){
@@ -83,5 +87,5 @@ export function mentor(c,game){
    g.fillStyle=paper;g.fillText(line,480,y+26,422);
    g.restore();return true
  }
- return {alone,update,recollect,vow,practice,returnToField}
+ return {follow:company.follow,alone,update,recollect,vow,practice,returnToField}
 }

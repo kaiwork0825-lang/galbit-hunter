@@ -438,6 +438,21 @@ function fieldSound(layer){
    src.buffer=snowSteps[i];src.playbackRate.value=random(.87,1.14);
    g.gain.value=amp;src.connect(g);g.connect(out);src.start(t)
  }
+ // Use the very same boot recordings as the hunter. Each sound follows
+ // the planted foot, even if the listener is standing still or facing away.
+ function companion(material,x,z,speed){
+   if(!active||menu||!scene?.tutorial?.buddy||!land)return;
+   const u=x-scene.hero.x/8,w=z-scene.hero.y/8,d=hypot(u,w);
+   if(d>13)return;
+   const pan=.89*right(u,w)/hypot(u,w,1.3);
+   if(material==='call'){play('whistleup',pan);return}
+   const kind=material==='leaves'?'pine':material==='lodge'?'deck':material;
+   const gain=.71*unit((13-d)/11)**1.74;
+   if(!gain)return;
+   const out=channel(pan,outdoors);
+   if(kind==='snow')crunch(out,ctx.currentTime,.119*gain);
+   else boot(kind,ctx.currentTime,0,speed<1.56,speed>3.78,damp,gain,out)
+ }
  function brush(t,soft){
    if(menu||!scene||!land||!scene.hero.moving)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
@@ -546,7 +561,7 @@ function fieldSound(layer){
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
  const {wild,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
- return {stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {stems,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch,call,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -583,6 +598,7 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(-.48, 430, .054, .205, lake.bus, .94);','breeze(-.48,370,.028,.151,lake.bus,.68);');
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
  s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
+   companion:(...args)=>surroundings?.companion(...args),
    forage:(cue,x,z,kind)=>surroundings?.forage(cue,x,z,kind),frog:(x,z,k)=>surroundings?.frog(x,z,k),
    habitat:(...args)=>surroundings?.habitat(...args),stems:(...args)=>surroundings?.stems(...args),
    wild:(...args)=>surroundings?.wild(...args),paw:(...args)=>surroundings?.paw(...args),
