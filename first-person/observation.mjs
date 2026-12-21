@@ -1,3 +1,4 @@
+import {eastBank,perchCamera} from './waterside-gift.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,mix,smooth} from './land.mjs';
 import {waterWatch,watchBank,shore} from './watch-bank.mjs';
@@ -8,13 +9,14 @@ import {watchGlass} from './watch-glass.mjs';
 // input. Only the optical projection and journal layout live here.
 export function observation(view,c){
  c.watchOverlay=watchGlass;
+ c.eastBank=eastBank;
  const eye=view.eye,at=V(),origin=V();
- let session,bank,cat,listener;
+ let session,bank,cat,listener,perch;
  function close(){
    if(!session)return;
    view.scene.remove(bank.root);
    bank.root.traverse(o=>o.geometry?.dispose());
-   session=bank=cat=listener=undefined
+   session=bank=cat=listener=perch=undefined
  }
  function prepare(){
    const m=c.tale.modal;
@@ -24,6 +26,7 @@ export function observation(view,c){
      session=m;
      bank=watchBank(view,m);
      cat=watchCat(view,c,m,bank);
+     perch=perchCamera(view,c,m,bank);
      // Replaying a memory at a distant camp still hears its own shore.
      if(m.replay){
        const zone=m.film==='falls'?3:4;
@@ -57,6 +60,7 @@ export function observation(view,c){
    origin.set(aimX+.081*w+.147*follow+shift,1.185+1.247*follow+hold,4.764-3.221*follow).applyMatrix4(root.matrixWorld);
    eye.position.copy(origin);eye.lookAt(at);
    eye.fov=mix(34.4-5.29*settle,16.64,follow)+note*3.77;
+   perch?.(t);
    eye.updateProjectionMatrix();eye.updateMatrixWorld(true);
    cat.aim(eye,pose);
    m.observation.place=place

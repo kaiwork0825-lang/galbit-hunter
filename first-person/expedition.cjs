@@ -479,6 +479,9 @@ module.exports=(source,read)=>{
     s=patch(s,'window.Doyun={draw,tick,prompt,append,arrival};','window.Doyun={draw,tick,prompt,append,arrival,lines,memories};')
   }
   if(file==='storyfilm.js'){
+    s=patch(s,'}else director(m).key(s,t,m,code);','}else if(!s.eastBank?.key(m,code))director(m).key(s,t,m,code);');
+    s=patch(s,'    director(m).press(s,t,m,x,y,b);','    if(!s.eastBank?.press(m,b))director(m).press(s,t,m,x,y,b);');
+    s=patch(s,'director(m).tick(s,t,m,dt);return','director(m).tick(s,t,m,dt);s.eastBank?.tick(m);return');
     s=patch(s,'t.close();t.events.returnAlone();return;','s.mentor?.alone(t.q);t.close();t.events.returnAlone();return;');
     s=patch(s,"[.28,'kindle'],[2.7,'leaves']","[.28,'hearthHiss',-.21],[2.7,'reedGust',.28]");
     s=patch(s,"'Esc  건너뛰기'","document.pointerLockElement?'클릭 · Enter  건너뛰기':'Esc  건너뛰기'");

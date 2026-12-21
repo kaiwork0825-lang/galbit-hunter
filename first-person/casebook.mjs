@@ -40,6 +40,7 @@ export function recap(id,q){
  if(id==='reedbed'&&q?.sawEyes)return q.sawPass?
    '풀이 갈라지던 게 생각나 뛰어들 뻔했다. 꽃잎 사이로 악어의 눈이 솟았다. 기슭을 따라 누운 갈대를 찾자.':
    '악어였다. 물 위로 눈만 내밀고 나를 보고 있었다. 기슭을 돌아 건너편에 누운 갈대를 찾자.';
+ if(id==='compare'&&q?.sawGift)return '고기 한 점이 남으면 내 밥 위에 슬쩍 올려놓던 네 손이 떠올랐다. 유림에게 두 탁본을 가져가자.';
  if(id==='boat'&&q?.sawPass)return '발소리를 따라 고개를 들자 풀이 쫙 갈라졌다. 여울강에서 그물을 걷는 복만도 봤을까?';
  if(id==='first'&&q?.grassMark)return q.words?.[0]===2?
    '내 젖은 양말을 말려 주려 했다니. 네가 둔 풀 한 줄기를 속표지에 끼웠어. 서쪽 진흙길에서 그림을 맞춰 보자.':

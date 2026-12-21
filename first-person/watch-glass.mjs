@@ -1,3 +1,4 @@
+import {watchPerch,perchOffer} from './waterside-gift.mjs';
 import {study} from './watercolours.mjs';
 import {binocularRim} from './optics.mjs';
 import {PI,cos,sin,round,min,max} from './land.mjs';
@@ -65,10 +66,11 @@ function focusRing(g,m,rect){
 }
 export function watchGlass(g,c,t,m,d){
  if(!m.observation)return false;
+ if(watchPerch(g,c,m,d))return true;
  const {rect,cut,word}=d,touch=c.pointer.touch;
  g.save();
  if(m.step===2){
-   rect(0,0,960,540,'#201a111c');card(g,c,t,m,d)
+   rect(0,0,960,540,'#201a111c');card(g,c,t,m,d);perchOffer(g,c,m,d)
  }else{
    binocularRim(g);
    const step=m.step;
