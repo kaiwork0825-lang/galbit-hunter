@@ -133,6 +133,7 @@ module.exports=async function maple({page,ev,key,step}){
  assert.equal(await contacts(),1);
  await ev(()=>{
    const {s,c}=review,a=c.tale.q.shadow,h=c.hero;
+   if(!c.extraStep.speaking)throw Error('no room reserved for the direction cue');
    if(c.extraStep.turned||!c.extraStep.origin)throw Error('no direction to follow');
    s.yaw=Math.atan2(a.x-h.x,h.y-a.y)
  });
@@ -201,6 +202,7 @@ module.exports=async function maple({page,ev,key,step}){
  await press('e',.52);await step(.722);
  assert.deepEqual(await ev(()=>{
    const {c,find,v}=review;
+   if(c.extraStep.speaking)throw Error('stale caption covers the overprint');
    const mark=find('나를 쫓는 발자국').userData.crossed;
    return [c.tale.modal.asking&&c.tale.modal.brushed&&v.uniforms.pressed.value.w>0,mark.x,mark.y]
  }),crossing);

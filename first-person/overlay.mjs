@@ -86,7 +86,11 @@ export function overlay(p,v,game,ui){
  const guided=t.guided;
  const brief=ui.simple&&!c.tutorial&&!s.track;
  const seeking=!c.tutorial&&s.time<s.findUntil;
- const heard=!seeking&&c.trailEar?.view();
+ // During the extra footfall, keep the task in the corner and E by
+ // the hand. A floating label across the leaves hides the only cue
+ // that tells a player without sound which way to turn.
+ const footfall=c.extraStep?.speaking;
+ const heard=!seeking&&!footfall&&c.trailEar?.view();
  if(__DEBUG__)v.listenReview=heard;
  const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:heard||objective(c,guided,job,ticket);
  const point=world(goal.point);
@@ -98,8 +102,8 @@ export function overlay(p,v,game,ui){
   }else windStrip(p,c,s.yaw,827,70)
  }
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
- nameInView(p,v,game,ui,goal,seeking);
- if(!seeking&&point&&!c.hover&&!goal.point.village&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
+ if(!footfall)nameInView(p,v,game,ui,goal,seeking);
+ if(!footfall&&!seeking&&point&&!c.hover&&!goal.point.village&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,.56);
  const section=seeking?'market':c.fieldDone?'finish':c.returning?'return':guided?'story':
    job||Requests.pin(c)?'job':c.frontier.settled?'free':'hunt';
@@ -135,7 +139,7 @@ export function overlay(p,v,game,ui){
  // A glance at last night's trail must never replace an interaction,
  // a timed clue, or the quiet interval in which a sound is expected.
  const context=s.near==='흔적 살피기'&&Ecology.signs[c.trace?.type];
- const free=(s.pitch<-.165||game.rubs.length&&s.pitch<.433)&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
+ const free=!footfall&&(s.pitch<-.165||game.rubs.length&&s.pitch<.433)&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
    !c.tutorial&&!c.fieldDone&&!c.returning&&!c.approach&&!c.saveError&&!c.threat?.alive&&
    !c.hover&&!c.reward&&c.hintTime<=0&&!c.meals.action&&c.meals.noticeTime<=0&&
    !c.reading&&!prog&&q.readTime<=0&&!heard?.sound&&!heard?.ear&&!c.compared&&

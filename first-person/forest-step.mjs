@@ -26,7 +26,12 @@ export function extraStep(c,s){
    const t=c.tale,q=t.q,m=t.modal;
    if(q!==owner)reset(q);
    if(!active()||c.tutorial||c.paused)return;
-   if(m&&m.node?.id!=='charcoal')return;
+   if(m&&m.node?.id!=='charcoal'){
+     // After uncovering the overprint, do not resume an interrupted
+     // direction prompt back at the kiln when the notebook closes.
+     if(heard&&m.node?.id==='echo')age=Infinity;
+     return
+   }
    if(!m&&ui.mode!=='play')return;
    age+=dt;breath=Math.max(0,breath-dt*.724);
    if(heard){
@@ -48,8 +53,9 @@ export function extraStep(c,s){
    still+=dt;
    if(still>=.772||m?.time>=.93)land()
  }
+ const speaking=()=>heard&&age<4.43&&active();
  function caption(g,rect,word,x,y){
-   if(!heard||age>=4.43||!active())return;
+   if(!speaking())return;
    const fade=reply?smooth(2.14,2.33,age)*smooth(4.43,3.95,age):smooth(0,.157,age)*smooth(2.14,1.95,age);
    if(fade<=0)return;
    const message=reply||line;
@@ -71,5 +77,5 @@ export function extraStep(c,s){
     if(heard)return age<2.71;
     return !c.hero.moving&&Ecology.dist(c.hero,c.tale.mark())<46
  }
- return {land,quiet,update,get origin(){return active()?origin:null},panel,street,get heard(){return heard},get turned(){return turned},get age(){return age},get still(){return still}}
+ return {land,quiet,update,get speaking(){return speaking()},get origin(){return active()?origin:null},panel,street,get heard(){return heard},get turned(){return turned},get age(){return age},get still(){return still}}
 }
