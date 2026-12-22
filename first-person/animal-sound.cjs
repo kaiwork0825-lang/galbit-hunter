@@ -28,11 +28,21 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
    const claw=kind==='boar'||kind==='badger'||kind==='bear';
    const soft=kind==='lynx'||kind==='tiger'||kind==='leopard';
    const pace=unit(speed/4),mass=min(kind==='bear'?1.42:1.18,max(.28,size));
-   const q=space(impact?'landing':'foot',x,z,(impact?9.7:3.9)+7.6*mass+2.7*pace,.069);
+   const drive=impact==='push';
+   const q=space(impact&&!drive?'landing':'foot',x,z,(impact?9.7:3.9)+7.6*mass+2.7*pace,drive?.122:.069);
    if(!q)return;
    const {out,t,amp}=q,wood=ground==='wood',earth=ground==='earth',snow=ground==='snow';
    const k=amp*(.44+.62*mass+.45*pace)*(soft?.63:1);
    const pitch=(impact?random(.953,1.034):random(.92,1.12))/sqrt(mass);
+   if(drive){
+     // One quick scrape at the braced hind paw. Leave room for the
+     // moving forefeet and for any pack member still calling.
+     rustle(out,t,.173,426*pitch,152*pitch,.087*k,.022);
+     if(snow)powder(out,t+.008,.061*k);
+     else if(ground==='mud')imprint(out,t+.012,.84*k,mass,pace);
+     else rustle(out,t+.027,.194,wood?1370:1889,631,k*.063,.021);
+     return
+   }
    if(impact){
      // Two slightly offset forelegs compress the ground, then the
      // surface scatters. Keep the ordinary walking mix untouched.
@@ -47,7 +57,14 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
      else rustle(out,t+.049,.218,earth?1157:1889,384,k*.082,.016);
      return
    }
-   rustle(out,t,.13,365*pitch,116*pitch,.102*k,.009);
+   if(snow&&(kind==='wolf'||kind==='bear')){
+     // A short compression of loose crystals rather than the ringing
+     // low impact of claws on a board. No second impact at toe-off.
+     rustle(out,t,.148,341*pitch,132*pitch,.033*k,.021);
+     powder(out,t+.004,k*(.061+.024*pace));
+     return
+   }
+   rustle(out,t,.13,365*pitch,116*pitch,k*(wood?.102:.079),.012);
    if(wood||claw)tone(out,t,.076,(wood?185:108)*pitch,74*pitch,k*(wood?.019:.011),'sine',.004);
    if(ground==='mud')imprint(out,t+.01,.86*k,mass,pace);
    else if(wood||earth)rustle(out,t+.009,.081,claw?1610:920,384,.068*k,.004);

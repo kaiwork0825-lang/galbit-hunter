@@ -157,7 +157,9 @@ function territory(){
     }else if(b.stage==='warn'){
       if((b.t-=dt)<=0){
         b.stage='rush';a.state='rush';a.vx=b.dx;a.vy=b.dy;b.burst=0;
-        io.fx(croc?'splash':'scatter',a.x)
+        // A running animal's pads are already voiced in the 3D scene.
+        // Keep only the water impact here.
+        if(croc)io.fx('splash',a.x)
       }
     }else if(b.stage==='rush'){
       b.burst=(b.burst||0)+dt;

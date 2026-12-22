@@ -124,7 +124,61 @@ module.exports=async function paws({ev,key,step}){
      }
      rear.ankle=round(rear.ankle);(level?flat:pairs).push(rear)
    }
-   return {samples,walking,pairs,flat}
+   // The guard must pivot on planted pads. Measure the visible centres
+   // and compare every landing with the two field callbacks, even if a
+   // frame passes the exact instant that divides one stride from the next.
+   const turns={samples:0,atRest:0,maxSlide:0,falls:0,clock:{}};
+   const oldPlant=game.animals.onPlant,oldPaw=game.animals.onPaw;
+   try{
+     for(const fps of [60,30,24,15])for(const id of [5021,5121,2619,3459,2630,2606])
+     for(const hill of [false,true])for(const side of [-1,1]){
+       const a=stage(subjects.find(o=>o.id===id),'alert'),dt=1/fps;
+       a.activity='stalk';
+       const x=hill?a.x/8:265/8,z=hill?a.y/8:221/8;
+       const yaw=side<0?PI/2:0,want=yaw+side*3.131;
+       Object.assign(c.hero,{x:8*(x+9.5*sin(want)),y:8*(z+9.5*cos(want))});
+       const d=place(a,x,z,yaw,dt),marks=[],sounds=[],drag=[0,0,0,0];
+       let last=contact(d),pair=0,lastStep=0,lift=0;
+       game.animals.onPlant=(actor,u,v,q,right)=>{if(actor===a)marks.push([u,v,right]);return 'snow'};
+       game.animals.onPaw=(kind,u,v,speed,len,soil)=>sounds.push([u,v,soil]);
+       a.pursuit={stage:'guard',t:0};
+       for(let i=0;i<3*fps;i++){
+         const n=marks.length;
+         a.pursuit.t=i*dt;game.animals.update(dt);
+         const feet=contact(d);
+         const on=feet.filter(p=>p.miss<.035);
+         if(on.length<2)throw Error('no support '+[id,fps,i,side]);
+         if(on.length===2&&on[0].s!==on[1].s&&on[0].e!==on[1].e)pair++;
+         for(let j=0;j<4;j++){
+           const p=feet[j],q=last[j];
+           lift=max(lift,p.miss);
+           if(p.miss<.035&&q.miss<.035)drag[j]+=hypot(p.x-q.x,p.z-q.z);
+           if(p.y<p.soil-.015)throw Error('below stair '+[id,i,side,fps,p.y-p.soil])
+         }
+         if(n!==marks.length){
+           const [u,v,right]=marks[n],noise=sounds[n],toe=feet[right?1:0];
+           if(!noise||noise[0]!==u||noise[1]!==v||noise[2]!=='snow'||
+              hypot(toe.x-u,toe.z-v)>.001||toe.miss>.021)throw Error('late paw '+[id,i,fps,right,toe.miss]);
+           lastStep=i*dt
+         }
+         last=feet
+       }
+       if(pair<.46*fps||lift<.088||marks.length!==10||sounds.length!==10||
+          a.x!==x*8||a.y!==z*8||abs(d.yaw-want)>.002)throw Error('guard '+[fps,id,pair,lift,marks.length,sounds.length,d.yaw,want]);
+       turns.samples++;turns.falls+=sounds.length;
+       turns.maxSlide=max(turns.maxSlide,...drag);
+       if(!hill)turns.atRest=max(turns.atRest,...drag);
+       if(!hill&&fps===60)turns.clock[id]=round(lastStep);
+       // Step sideways during the display. The neck can still follow,
+       // while the planted feet and hips must not swivel in place.
+       a.pursuit={stage:'challenge',t:1};
+       c.hero.x=a.x-68;c.hero.y=a.y;
+       for(let i=0;i<fps;i++){game.animals.update(dt);a.pursuit.t+=dt}
+       if(abs(d.yaw-want)>.002||marks.length!==10)throw Error('sliding through display '+id)
+     }
+   }finally{game.animals.onPlant=oldPlant;game.animals.onPaw=oldPaw}
+   turns.maxSlide=round(turns.maxSlide);turns.atRest=round(turns.atRest);
+   return {samples,walking,pairs,flat,turns}
  });
  console.log('고개를 들고 선 동물과 접지 오차(m)',data);
  for(const [species,row] of Object.entries(data.samples)){
@@ -132,6 +186,9 @@ module.exports=async function paws({ev,key,step}){
  }
  const w=data.walking;
  assert(w.load>5340&&w.routes===12&&w.miss<.009&&w.skid<.003&&w.highStep<.185&&w.pitch>.495&&w.maxError<.061,JSON.stringify(w));
+ const t=data.turns;
+ assert(t.samples===96&&t.falls===960&&t.atRest<.01&&t.maxSlide<.08&&
+   t.clock[5021]>t.clock[5121]&&t.clock[5121]>t.clock[3459],JSON.stringify(t));
  const [small,big]=data.pairs;
  assert(big.kg>small.kg&&big.height>small.height+.53&&data.flat[1].lift>data.flat[0].lift+.18);
  for(const b of [...data.pairs,...data.flat])assert(b.ankle<.015&&b.lift>.68&&b.landed<.036,JSON.stringify(b))

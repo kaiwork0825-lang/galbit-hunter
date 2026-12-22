@@ -1,3 +1,4 @@
+import {bindBranches} from './fir-arms.mjs';
 import {outcrop} from './scarps.mjs';
 import {sandbanks} from './watch-bank.mjs';
 import {ferryWreck,wreckPerch} from './ferry-wreck.mjs';
@@ -133,6 +134,7 @@ function trees(view,plot){
  // Batch a whole grove, including branches that extend into the next tile.
  const trunk=new Blocks(view.scene,view.material,'grove',0),leaf=trunk;
  let r;
+ const groups=[];
  const pineColors=palette('212f22 263927 34432a 425431 526239 5e733c 6b7e3e');
  const range=(a,b)=>mix(a,b,r());
  const bark=palette('38262a 523128 674124 804b2b 905f36');
@@ -141,6 +143,8 @@ function trees(view,plot){
  // Keep even the lowest hanging tips above the hunter's line of sight.
  function fir(x,y,z,h,frost,tree){
   if(frost)tree.powder=[];
+  const vertices=leaf.chunk(x,z).pos,limbs=[];
+  groups.push({tree,start:vertices.length,limbs});
   const first=max(2.48,h*range(.24,.35)),n=5+floor(r()*3);
   const dy=(h-first)/n,reach=h*range(.18,.241),twist=r()*tau;
   const colors=frost?spruce:pineColors;
@@ -148,8 +152,10 @@ function trees(view,plot){
    const t=j/n,w=reach*(1-.97*t)*range(.86,1.06),level=y+first+j*dy;
    const c=pick(colors,.13+.6*t+r()*.21),radius=w*range(.48,.6);
    leaf.brick(x,level,z,2*radius,dy*1.07,radius*1.87,c,CROWN,true,.02);
+   if(j<2)limbs.push({end:vertices.length});
    const count=5+j%2;
    for(let k=0;k<count;k++){
+    const powderBefore=tree.powder?.length;
     const a=twist+2.4*j+tau*k/count+range(-.15,.15),dx=cos(a),dz=sin(a);
     const l=w*range(.52,.76),u=x+dx*l,v=z+dz*l,span=w*range(.57,.85);
     const bottom=level-dy*range(.03,.22),height=dy*range(.38,.72);
@@ -166,7 +172,8 @@ function trees(view,plot){
     }
     const tip=span*range(.28,.59),xx=u+dx*.46*span,zz=v+dz*.43*span;
     leaf.brick(xx,bottom-.09,zz,tip,height*.72,tip,tint(c,range(.83,1.31)),CROWN,true,.045);
-    leaf.blade(xx,bottom+.09,zz,tip,-.17,a+PI*.5,dx*.16,dz*.16,c,.072,CROWN,.41,.045)
+    leaf.blade(xx,bottom+.09,zz,tip,-.17,a+PI*.5,dx*.16,dz*.16,c,.072,CROWN,.41,.045);
+    if(j<2)limbs.push({end:vertices.length,snow:tree.powder?.length>powderBefore?tree.powder.at(-1):null})
    }
   }
   const tip=h*.037;
@@ -255,7 +262,9 @@ function trees(view,plot){
   }
  }
  for(const p of plot)if(!p.hidden)tree(p);
- return trunk.flush()
+ const grove=trunk.flush();
+ if(grove.length)bindBranches(grove[0],groups);
+ return grove
 }
 function basePale(pale,bark,birch){return pale?birch:bark}
 function grasses(view,left,north,plot,cover,stems,heights){

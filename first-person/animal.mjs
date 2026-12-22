@@ -1,3 +1,5 @@
+import {underFirs} from './fir-arms.mjs';
+import {stepAround,turnTracks} from './turn-paws.mjs';
 import {groundPaws} from './paws.mjs';
 import {anatomyFor,zoneAt} from './shot-zones.mjs';
 import {otterLeaves} from './otter-leaf.mjs';
@@ -109,6 +111,8 @@ function glint(view){
 }
 
 export function wildlife(view,scene){
+ const firs=underFirs(scene);
+ if(__DEBUG__)view.firs=firs;
  const masters=new Map(),active=new Map(),ray=new T.Raycaster(),look=V(),delta=V();
  const circle=new T.CircleGeometry(1,14);
  const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
@@ -340,6 +344,9 @@ export function wildlife(view,scene){
    const moving=charging||['walk','run','fly','stalk','flee'].includes(a.state)||
      a.state==='submerged'&&!!(a.vx||a.vy);
    const ds=hypot(x-d.x,z-d.z);
+   const attention=!dead&&a.pursuit&&(a.kind==='bear'||a.kind==='wolf')&&!a.storyAnimal;
+   const pivot=attention&&a.pursuit.stage==='guard'&&ds<.047&&dt<.203&&!wet(x,z);
+   if(!pivot)d.pivot=null;
    const stalking=a.activity==='stalk'&&(a.state==='walk'||a.state==='run');
    const behavior=stalking?'stalk':a.state==='graze'&&a.activity==='drink'?'drink':
      a.state==='idle'&&a.activity==='rest'?'rest':a.state;
@@ -354,7 +361,9 @@ export function wildlife(view,scene){
        // Keep the shoulders committed to that line if the hunter sidesteps.
          const dir=fixed?atan2(a.pursuit.dx,a.pursuit.dy):growl||guard?atan2(scene.hero.x-a.x,scene.hero.y-a.y):atan2(a.vx,a.vy);
        const rate=dt*(guard?(a.kind==='croc'?1.91:a.kind==='bear'?2.81:3.63):growl||charging?9:6.5);
-       d.yaw+=clamp(angle(dir-d.yaw),-rate,rate);
+       const braced=attention&&a.pursuit.stage==='challenge'&&a.pursuit.t>.195&&a.pursuit.t<(a.kind==='bear'?2.9:3.047);
+       if(pivot)stepAround(d,dir,dt);
+       else if(!braced)d.yaw+=clamp(angle(dir-d.yaw),-rate,rate);
      }
      if(a.storyAnimal)scene.lastSignal?.face(a,d,dt);
      const listening=guard||a.warning>0||a.state==='alert'||growl||charging;
@@ -499,6 +508,17 @@ export function wildlife(view,scene){
      if(overlap)shade.visible=false
    }
    if(dead)return;
+   if(d.kind==='bear'&&range<34**2)firs.touch(d);
+   if(d.pivot)turnTracks(d,animals,toe);
+   const attack=a.pursuit?.stage;
+   if(attack==='rush'&&d.previousAttack==='warn'&&d.support&&!inWater&&dt>0&&dt<.25){
+     const hip=rig.getObjectByName('Hip'+(a.pursuit.swivel===1?1:-1)+'/-1');
+     const rear=hip.getObjectByName('Paw'),box=rear.geometry.boundingBox;
+     box.getCenter(toe);toe.y=box.min.y;toe.applyMatrix4(rear.matrixWorld);
+     const soil=animals.onPlant?.(a,toe.x,toe.z,d.yaw,hip.position.x<0,3.8);
+     animals.onPaw?.(a.kind,toe.x,toe.z,3.8,d.length,soil,'push')
+   }
+   d.previousAttack=attack;
    if(d.kind==='bear'){
      const age=a.pursuit?.stage==='challenge'?a.pursuit.t:-1;
      if(dt>0&&dt<=.25&&d.display>.1&&d.display<2.882&&age>=2.882){
@@ -570,7 +590,7 @@ export function wildlife(view,scene){
    for(const b of scene.bodies)show(b,dt,true);
    const fallen=scene.tale?.q?.fallen;
    if(fallen&&!scene.tale.q.closed)show(fallen,dt,true);
-   river.finish();glimpse(scene.tale,clock);
+   firs.finish(dt);river.finish();glimpse(scene.tale,clock);
    if(bankView&&!m.bankOffer&&m.tide){m.tide=null;m.buttons=[];m.cursor=0}
    for(const [id,d] of active)if(d.frame!==frame){remove(d);active.delete(id)}
  }

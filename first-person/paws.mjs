@@ -1,3 +1,4 @@
+import {pivotChest} from './turn-paws.mjs';
 // Keep the gait authored in reserve-fauna, including a lifted toe, a
 // lame hind foot and the front paws of a rearing bear. Only land contact
 // is solved here. Distances inside a joint are voxels, floor samples metres.
@@ -27,7 +28,7 @@ function stone(l,x,z){
 const sole=V();
 function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
  const {hip,foot,paw,pad,knee,shin}=l;
- const a=hip.rotation.x,b=foot.rotation.x,r=hip.rotation.z,q=a+b+paw.rotation.x;
+ const a=hip.rotation.x,b=foot.rotation.x,r=hip.rotation.z,curl=a+b+paw.rotation.x;
  const stride=d.pace||d.stride;
  const motion=knee*sin(a)+shin*sin(a+b),reach=knee*cos(a)+shin*cos(a+b);
  const drop=reach*cos(r);
@@ -49,8 +50,17 @@ function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
  let cx=d.x+(px*dz+pz*dx)*k,cz=d.z+(pz*dz-px*dx)*k;
  // As cadence changes on a grade keep a loaded paw on the same
  // snow block. Release on a turn, at a gallop, or just after toe-off.
- if(reset||effort<.92||flight>.22)l.set=false;
- if(effort>=.92&&flight<.22){
+ const q=d.pivot,step=q?.[l.s*l.e*q.span>0?0:1];
+ if(step){
+   // Aim the whole sole to its landing, not just the ankle. Both the
+   // shoulder and the swing travel on arcs about the same centre.
+   const a=px-sole.x,b=pz-sole.z;
+   side=a*step.v+b*step.u-hip.position.x;
+   along=hip.position.z-b*step.v+a*step.u;
+   cx=d.x+(px*step.z+pz*step.x)*k;cz=d.z+(pz*step.z-px*step.x)*k;
+ }
+ if(step||reset||effort<.92||flight>.22)l.set=false;
+ if(!step&&effort>=.92&&flight<.22){
    if(!l.set&&!flight){l.cx=cx;l.cz=cz;l.set=true}
    if(l.set){
      const ex=l.cx-cx,ez=l.cz-cz;
@@ -65,7 +75,21 @@ function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
  const floor=stone(l,cx,cz);
  const air=hip.position.y-drop+sole.y;
  let y=floor;
- if(flight>0&&effort>.016){
+ if(step&&step.arc>.00001){
+   if(l.pivot!==q){
+     l.pivot=q;
+     // Check the path of the pad before lifting it. The step between
+     // the two placements is sometimes higher than either landing.
+     const at=f=>{
+       const x=sin(q.start+q.span*f),z=cos(q.start+q.span*f);
+       return stone(l.arc??={},d.x+k*(px*z+pz*x),d.z+k*(pz*z-px*x))
+     };
+     l.from=at(0);l.to=at(1);
+     const lift=(d.kind==='bear'?.149:.103)*(.54+.46*q.reach);
+     l.high=max(max(l.from,l.to,at(.125),at(.389),at(.611),at(.875))+.046,(l.from+l.to)*.5+lift)
+   }
+   y=max(y,mix(step.t<.5?l.from:l.to,l.high,step.arc))
+ }else if(!step&&flight>0&&effort>.016){
    // Move along a continuous arc between the last and next planted
    // positions. Sample the next stair before the toe reaches its edge.
    const sx=(l.x+(knee+shin)*sin(r))*k;
@@ -78,7 +102,7 @@ function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
    const arc=mix(from,to,f);
    y=mix(y,arc,effort)
  }
- if(reset||l.level===undefined)l.level=y;
+ if(step||reset||l.level===undefined)l.level=y;
  else{
    l.level=damp(l.level,y,air>.23?44:53,dt);
    l.level=max(y-.007-max(0,air)*k,l.level)
@@ -98,7 +122,11 @@ function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
  const j=mix(b,bend,weight);
  hip.rotation.x=mix(a,theta,weight);hip.rotation.z=mix(r,angle,weight);
  foot.rotation.x=j;
- paw.rotation.x=q-hip.rotation.x-j;paw.rotation.z=-hip.rotation.z*weight;
+ paw.rotation.x=curl-hip.rotation.x-j;paw.rotation.z=-hip.rotation.z*weight;
+ if(step){
+    paw.rotateY(step.turn);
+    if(l.e>0){paw.userData.setDown=step.land;paw.userData.toeTurn=step.turn}
+ }
  // Slide the shoulder only by the remainder beyond the knee's reach.
  const dy=(knee*cos(hip.rotation.x)+shin*cos(hip.rotation.x+j))*cos(hip.rotation.z)-drop;
  hip.position.y+=clamp(delta+dy,socket-d.h*.379,socket+d.h*.343)
@@ -142,6 +170,7 @@ export function groundPaws(rig){
    d.pace=reset?pace:damp(d.pace,pace,8.5,dt);
    rig.position.y=mix(rig.position.y,level+.005-.093*d.h*k*steep*(1-rise),w);
    const tilt=pitch*w*(1-rise),lean=roll*w*(1-.89*rise);
+   if(d.pivot)pivotChest(d,spine,head);
    spine.rotation.x+=tilt;spine.rotation.z+=lean;
    head.rotation.x-=tilt*(.32+.37*d.alert);head.rotation.z-=lean*.749;
    for(const l of legs){

@@ -268,6 +268,10 @@ export function refreshClues(){
   }
   reserveSite({x:-1552,y:-2404},2.67,2.44,0);
   for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
+  // On the first frame the local dens may have been built before the
+  // forest remaps its clearings. Preserve those openings on either path.
+  for(const a of scene.marks||[])if(a.lair)reserveSite(a.lair,3,3,0);
+  for(const p of scene.frontier?.dens||[])reserveSite(p,3,3,0)
  }
  if(actual&&actual!==cabin){
   cabin=actual;lodgeSeat(actual);reserveSite(cabin,5.6,7.832,-1.08)
