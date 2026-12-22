@@ -189,7 +189,7 @@ export function hunt(view,core){
   }
   const b=Requests.near(c,h.x,h.y,26)||Quests.near(c,h.x,h.y,26);
   if(b)return '단서 조사';
-  if(near&&!c.tracking)return near.name||'야영지';
+  if(near&&!c.tracking)return near.trailFire?'모닥불 · 시간 보내기':near.name||'야영지';
   if(c.trace||c.compared)return '흔적 살피기';
   return c.outdoors?.wood.focus()?'나뭇가지 줍기':''
  }

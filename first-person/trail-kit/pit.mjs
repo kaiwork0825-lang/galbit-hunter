@@ -131,9 +131,14 @@ export function pitched(view,c,game){
    const base=sample.reduce((top,[dx,dz])=>max(top,height(pit.x+dx,pit.z+dz)),height(pit.x,pit.z));
    node.position.set(pit.x,base,pit.z);node.scale.setScalar(scale);
    for(const piece of parts)node.add(piece.clone());
-   const p={x:pit.x*8,y:pit.z*8,name:'여행자의 모닥불'};
+   const p={x:pit.x*8,y:pit.z*8,name:'여행자의 모닥불',trailFire:true,built:true,
+     get remaining(){return max(0,pit.end-clock(c))}};
    const a={node,p,pit,base,level:1,lit:false,portable:true,scale};
    active.set(pit,a);c.fires.all.push(a);return a
+ }
+ function camp(){
+   const a=c.fires?.near();
+   if(a?.portable&&a.p.remaining>0&&c.frontier.kit.pits.includes(a.pit))return a.p
  }
  function tick(){
    const k=c.frontier.kit,time=clock(c);
@@ -152,7 +157,7 @@ export function pitched(view,c,game){
    let closest=22;
    for(const a of active.values())if(!outside||!k.pits.includes(a.pit))remove(a);
    if(!outside){ring.visible=false;return}
-   const t=clock(c);
+   const t=c.journey.rest?.trailTime??clock(c);
    for(const pit of k.pits){
      const remaining=pit.end-t;
      const a=active.get(pit)||add(pit);
@@ -200,5 +205,5 @@ export function pitched(view,c,game){
    s.spot=choosing?locate():null;
    s.craft=c.meals.action?.type==='kindle'?c.meals.action:null
  }
- return {prepare,cancel,confirm,update,tick,draw,locate,get choosing(){return choosing}}
+ return {prepare,cancel,confirm,update,tick,draw,locate,camp,get choosing(){return choosing}}
 }

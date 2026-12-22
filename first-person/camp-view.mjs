@@ -1,4 +1,4 @@
-import {sin,cos,smooth,mix,floorY,atan2,hypot,height,max} from './land.mjs';
+import {sin,cos,smooth,mix,floorY,atan2,hypot,height,max,treesNear,obstacleBetween} from './land.mjs';
 import {ivory,gold} from './paint.mjs';
 import {construction,upgradePhase} from './upgrade-view.mjs';
 
@@ -46,6 +46,7 @@ export function drift(c,previous,dt,rest){
  // Once the sky reaches its target only wind, wildlife and the fire move.
  const hour=mix(started,trip.to+(trip.newDay?Outposts.cycle:0),progress(rest));
  const tomorrow=trip.newDay&&hour>=Outposts.cycle;
+ rest.trailTime=((c.frontier.days-(trip.newDay&&rest.switched?1:0))*Outposts.cycle+hour)*c.dayLength;
  c.sun=Daylight.path(tomorrow?hour-Outposts.cycle:hour);
  // Journey commits the new day at 3.1s. The sky crosses it on its own
  // timeline, whether before or after that transaction.
@@ -53,6 +54,41 @@ export function drift(c,previous,dt,rest){
  w.fall=previous.fall+dt;
  w.drift=previous.drift+dt*42*w.wind;
  w.cloud=previous.cloud+dt*(.42+2.46*w.wind+8*smooth(0,1.7,t)*smooth(arrival,3.6,t))
+}
+
+// Placed fires have no authored camera path. Prefer the sun or moon's
+// azimuth, then find a nearby arc outside the trunks and above the ground.
+// This is evaluated once, so the camera cannot change paths as it drifts.
+function trailView(o,preferred){
+ const x=o.x/8,z=o.y/8,y=floorY(x,z);
+ const trees=[];
+ treesNear(x,z,18,trees);
+ let best=Infinity,route;
+ for(const radius of [14,10.6,7.8]){
+   for(let i=0;i<32;i++){
+     const delta=Math.ceil(i/2)*(i%2?1:-1)*Math.PI/16;
+     let cost=Math.abs(delta)*.68+(14-radius)*.31;
+     if(cost>=best)continue;
+     const end=preferred[1]+delta,start=end+preferred[0]-preferred[1];
+     for(let j=0;j<=15&&cost<best;j++){
+       const u=j/15,a=mix(start,end,u),d=mix(3.9,radius,u);
+       const px=x-d*sin(a),pz=z+d*cos(a),h=y+mix(1.65,7.65,u);
+       if(height(px,pz)>h-1.34)cost+=150;
+       for(const b of trees){
+         const rr=(px-b.x)**2+(pz-b.z)**2;
+         if(rr>10)continue;
+         const safe=(h-b.floor>2.65?2.55:1.21)+b.r;
+         if(rr<safe*safe)cost+=(safe*safe-rr)*(j>12?9:3);
+       }
+       if(j%5===0){
+         const hit=obstacleBetween({x:px,y:h,z:pz},{x,y:y+.31,z});
+         if(hit<d-.4)cost+=j===15?12:5
+       }
+     }
+     if(cost<best){best=cost;route=[start,end,radius]}
+   }
+ }
+ return route
 }
 
 export function campView(view){
@@ -84,7 +120,7 @@ export function campView(view){
    if(r.pitch)return setup(r.pitch);
    const {o}=r;
    const views=nightView(r)?east:Math.abs(r.trip.to-.82)<.001?west:shots;
-   const [start,end,radius]=views[o.id]||views.home;
+   const [start,end,radius]=o.trailFire?(r.arc??=trailView(o,views.home)):views[o.id]||views.home;
    const rise=progress(r);
    const angle=mix(start,end,rise),distance=mix(3.9,radius,rise);
    const x=o.x/8,z=o.y/8;
