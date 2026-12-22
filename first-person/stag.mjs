@@ -367,7 +367,9 @@ export function poseStag(rig){
   if(!crop||g<.6)feeding=false;
   if(a<.24)listening=false;
   if(hear&&!listening&&a>=.55){
-   listening=true;sniff=t;
+   listening=true;
+   if(mountain&&t-sniff<7.71)return;
+   sniff=t;
    return 'sniff'
   }
   if(crop&&!feeding&&g>=.82){
@@ -420,6 +422,17 @@ export function poseStag(rig){
   nose.position.set(0,.15*inhale+.043*breathIn*live,.22*inhale+.08*pull);
   nose.scale.x=1+.056*inhale+.011*live*breathIn;
   bib.scale.x=1+.016*live*breathIn+.019*inhale;
+  if(mountain){
+    // The ears turn first. A short breath lifts the nose and then
+    // tips the horns forward as the animal shifts its weight.
+    const blow=live*focus*ease(alarm/.082)*pulse(alarm,.146,.113);
+    const settle=live*focus*ease(alarm/.17)*pulse(alarm,.354,.139);
+    neck.rotation.x-=.064*blow-.038*settle;
+    skull.rotation.x-=(ram?.085:.119)*blow-.067*settle;
+    nose.scale.x+=.117*blow;
+    jaw.rotation.x+=.045*blow;
+    bib.scale.x+=.036*blow
+  }
   // Separate clocks keep a tail sweep independent of a fly at one ear.
   const q=t*pace%7.31;
   const blink=max(pulse(q,1.79,.077),pulse(q,5.93,.085),.64*pulse(q,6.23,.049));

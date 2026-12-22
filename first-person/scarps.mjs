@@ -2,7 +2,7 @@ import {tint,BARK,SOIL,palette,choose} from './blocks.mjs';
 import {min,max,grid,hash,noise,protectedSite} from './land.mjs';
 
 const slate=palette('535d61 69727b 78818b 878e95 8f9698 999fa1');
-const granite=palette('4e4940 5e594c 696457 75715d 84806c 8e8872');
+export const granite=palette('4e4940 5e594c 696457 75715d 84806c 8e8872');
 const shale=palette('594138 654f41 70584b 806956 846e5a 95826a');
 
 // The snow line breaks into islands on a steep face. All the exposed

@@ -137,6 +137,12 @@ export function bootAt(x,z,heading,stride,damp=0){
  const deep=kind==='water'?smooth(.012,.35,-floorY(u,v)):0;
  return {x:u,z:v,side,kind,deep}
 }
+// Exposed bands in Cloud Falls. Hooves and boots use the same half
+// metre cells as the visible rock, including grass between the shelves.
+export function rockBand(x,z){
+ const u=cell(x),v=cell(z);
+ return .71*noise(.191*u+.071*v+7.7,.287*v-.092*u+31.55)+.29*noise(.42*u,.32*v)
+}
 export function footing(x,z,water,damp=0){
  if(deck(x,z))return 'deck';
  if(onLodgeWood(x,z))return 'lodge';
@@ -147,7 +153,7 @@ export function footing(x,z,water,damp=0){
  const edge=bank(x,z),zone=Districts.index(x*scale,z*scale),gravel=hash(u,v);
  const stain=noise(a*.55,b*.55),road=onTrack(track(a,b),stain,gravel);
  if(edge<.75+.64*(stain-.5)||zone===7&&!road&&edge<1.22+.56*stain||road&&damp>.79)return 'mud';
- if(zone===3&&!road&&edge>1.37)return 'stone';
+ if(zone===3&&!road&&edge>1.37&&rockBand(x,z)>.608)return 'stone';
  if(road&&gravel>.8)return 'gravel';
  if(road||protectedSite(x,z))return 'earth';
  if(zone===6)return 'leaves';

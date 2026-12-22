@@ -1,5 +1,5 @@
 import {bindBranches} from './fir-arms.mjs';
-import {outcrop} from './scarps.mjs';
+import {outcrop,granite} from './scarps.mjs';
 import {sandbanks} from './watch-bank.mjs';
 import {ferryWreck,wreckPerch} from './ferry-wreck.mjs';
 import {swampCrown,fenMargin,peat,fenGrass,silt as wetSilt,darkWood,isAlder} from './swamp-wood.mjs';
@@ -10,7 +10,7 @@ import {Blocks,palette,choose,tint,SOIL,BARK,CROWN,GRASS,WOOD,PINE} from './bloc
 import {pineTop,pineLitter,pineBark,pineDuff,pineGrass} from './pine-wood.mjs';
 import {riverWillow,lowerBank} from './riverbank.mjs';
 import {understory,sprig} from './understory.mjs';
-import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,bank,track,onTrack,bridges,boardwalkExit,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
+import {mix,PI,tau,clamp,min,max,abs,floor,round,cos,sin,hypot,rng,hash,noise,smooth,grid,unit,height,ground,rockBand,bank,track,onTrack,bridges,boardwalkExit,approaches,bridgeY,falls,steps,obstacle,protectedSite,limit,registerTree,refreshClues,clueSite,size,tileId,snowy,wreck} from './land.mjs';
 const seed=(x,z)=>Math.imul(x*8,73856093)^Math.imul(z*8,19349663)^735903;
 const biome={
  pine:palette('394231 424d33 4d5a36 56613d 626938 737940 828147 8e9150 999951'),
@@ -61,6 +61,7 @@ function terrain(view,left,north){
    if(b<.75+.64*(stain-.5))pal=b<.3?silt:edge;
    if(x>=300&&z>=-55&&!way)pal=b<1.22+.56*stain?wetSilt:peat;
    if(x<-180&&z>=-67.5&&!way&&b>.26&&b<1.61&&noise(x*.24,z*.24)>.47)pal=edge;
+   if(zone===3&&!way&&b>1.37&&rockBand(x,z)>.608)pal=granite;
    if(snowy(region,x,z))pal=b<.43?ice:way?snowTrack:powder;
    const col=pick(pal,value*.91+.04);
    land.face(x,y,z,grid,0,grid,2,col,SOIL);
@@ -406,6 +407,7 @@ function grasses(view,left,north,plot,cover,stems,heights){
      // Trade a few grass blades for the shrubs and ferns under trees.
      // Sample first so the original wildflower locations remain exact.
      if(j===3&&plot?.length&&(region==='pine'||region==='maple'||i%2===0))continue;
+     if(zone===3&&!winter&&!open&&bank(u,v)>1.37&&rockBand(u,v)>(j===0?.717:.608))continue;
      if(h>tallest){tallest=h;sx=u+dx*.57;sz=v+dz*.57}
      if(winter)snowStalks.push(grass.chunk(u,v).pos.length/3);
      const base=zone?surface(u,v):y;

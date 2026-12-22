@@ -50,7 +50,7 @@ export function breeze(view,game){
  frost.name='전나무에서 떨어지는 눈';white.name='흰 입김과 눈가루';
  swarms.push(frost,white);
  const maple=mapleFall(view,game);
- const chips=swarm(48,.89);chips.name='발굽 아래 눈가루와 흙';swarms.push(chips);
+ const chips=swarm(60,.89);chips.name='발굽 아래 눈가루와 흙, 자갈';swarms.push(chips);
  const traces=softTracks(view,game,cube,chips);
  const ice=powder(view,game,cube,frost,white);
  const droplets=swarm(36,.64);
@@ -75,7 +75,7 @@ export function breeze(view,game){
  }
  game.animals.onSplash=(x,z,k,kind)=>{if(k>.2)splash(x,z,k);MarshAudio.wade(x,z,k,kind)};
  const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
- game.animals.onHoof=(x,z,speed,size,soil)=>MarshAudio.hoof(x,z,speed,size,soil||underfoot(x,z));
+ game.animals.onHoof=(x,z,speed,size,soil,rear)=>MarshAudio.hoof(x,z,speed,size,soil||underfoot(x,z),rear);
  game.animals.onPaw=(kind,x,z,speed,size,soil,impact)=>MarshAudio.paw(kind,x,z,speed,size,soil||underfoot(x,z),impact);
  game.animals.onWild=(cue,kind,x,z,size,y,yaw,alert,actor)=>{
    MarshAudio.wild(cue,kind,x,z,alert,actor);

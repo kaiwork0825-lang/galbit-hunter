@@ -88,6 +88,39 @@ function fieldSound(layer){
  lapping(-.48,16.41);lapping(.51,19.73);
  const splashes=[];
  let lastMeal=-1,lastSnort=-1;
+ const whistles=[];
+ let lastCry=-10;
+ function ridgeCall(out,t,volume,ram){
+   if(t-lastCry<2.9)return;
+   lastCry=t;
+   const variant=Math.floor(random(0,3)),key=variant+(ram?3:0);
+   let note=whistles[key];
+   if(!note){
+     const rate=24000,tau=2*PI,n=Math.round(rate*(ram?.518:.451));
+     note=whistles[key]=ctx.createBuffer(1,n,rate);
+     const a=note.getChannelData(0);
+     let low=0,high=0,reed=0,hiss=0,phase=0,peak=.01;
+     const pitch=(ram?1060:1780)*(.897+.073*variant);
+     for(let i=0;i<n;i++){
+       const u=i/n,at=i/rate,air=random(-1,1);
+       high+=.68*(air-high);low+=.144*(high-low);hiss+=.018*(air-hiss);
+       const push=1-Math.exp(-u*18);
+       const f=pitch*(.757+.388*push-.352*u**1.49+.024*sin(33*at)+.137*hiss);
+       phase+=f*tau/rate;
+       const grain=(high-low)*(.75+.23*sin(104*at)+.11*sin(337*at));
+       reed+=.022*(high-reed);
+       const tone=(sin(phase)+.16*sin(phase*2+.39))*(.64+.36*sin(57*at)+reed);
+       const edge=push**2*(1-u)**1.69;
+       a[i]=edge*((ram?.8:.477)*grain+.768*low+.51*hiss+(ram?.142:.63)*tone*push*Math.exp(-14.7*(u-.376)**2));
+       peak=max(peak,Math.abs(a[i]))
+     }
+     for(let i=0;i<n;i++)a[i]/=peak
+   }
+   const src=ctx.createBufferSource(),gain=ctx.createGain();
+   src.buffer=note;src.playbackRate.value=random(.94,1.06);
+   gain.gain.value=volume*(ram?.058:.049);
+   src.connect(gain);gain.connect(out);src.start(t+.049)
+ }
  function forage(cue,x,z,kind){
    if(!active||menu||!scene||ctx.currentTime<quietUntil)return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
@@ -97,6 +130,10 @@ function fieldSound(layer){
    const k=unit((reach-d)/(reach-2))*(1-.53*damp)*(kind==='moose'?1.25:kind==='ibex'?.84:1);
    if(sniff){
      lastSnort=t;
+     if(kind==='ibex'||kind==='mouflon'){
+       ridgeCall(out,t,k,kind==='mouflon');
+       return
+     }
      for(const offset of [0,.319]){
        const a=t+offset,g=offset?.62*k:k;
        rustle(out,a,.32,430,870,.122*g,.085);
@@ -116,17 +153,70 @@ function fieldSound(layer){
  }
  // One contact per planted forefoot. A soft heel thump and a shorter
  // toe scrape share the same position, including as a herd passes by.
- function hoof(x,z,speed,size,ground){
+ // A hoof on rock has a hard edge and a much quieter loaded centre.
+ // A loose chip only makes a sound when it hits the next step.
+ const taps=[];
+ let pick=0,nextChip=0;
+ function rockTap(out,t,pitch,amp,chip){
+   pick=(pick+1+Math.floor(4*random(0,1)))%5;
+   const key=(chip?5:0)+pick;
+   let sound=taps[key];
+   if(!sound){
+     const rate=24000,n=chip?2736:4176,tau=2*PI;
+     sound=taps[key]=ctx.createBuffer(1,n,rate);
+     const a=sound.getChannelData(0);
+     const rim=random(1428,2190)*(chip?1.29:1),wall=random(617,893)*(chip?1.92:1);
+     const body=random(248,352),split=chip?0:random(.011,.027);
+     for(let j=0;j<(chip?1:2);j++){
+       const start=Math.round(j*split*rate),scale=j?.59:1;
+       let last=0,mid=0,low=0;
+       for(let i=start;i<n;i++){
+         const u=(i-start)/rate,edge=1-Math.exp(-u*2450);
+         const t=u*(1+.115*j),r=random(-1,1);
+         last+=.639*(r-last);mid+=.31*(last-mid);low+=.051*(mid-low);
+         const fine=(last-mid)*1.36+.226*sin(tau*t*rim)+.134*sin(tau*t*rim*1.676);
+         const tap=(mid-low)*.85+.29*sin(tau*t*wall);
+         const pad=chip?0:(.29*sin(tau*t*body*(1-.73*u))+1.74*low)*Math.exp(-u*34);
+         a[i]+=edge*scale*(fine*Math.exp(-u*(chip?106:179))+tap*Math.exp(-u*(chip?68:93))+pad)
+       }
+     }
+     let peak=.02;
+     for(const v of a)peak=max(peak,Math.abs(v));
+     for(let j=0;j<n;j++)a[j]*=min(1,(n-j)/215)/peak
+   }
+   const source=ctx.createBufferSource(),level=ctx.createGain();
+   source.buffer=sound;source.playbackRate.value=pitch;
+   level.gain.value=amp;
+   source.connect(level);level.connect(out);source.start(t)
+ }
+ function scree(x,z,force){
+   if(!active||menu||!scene||scene.awaitDeparture||scene.journey.busy||ctx.currentTime<nextChip)return;
+   const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
+   if(d>10.4)return;
+   const amp=unit(1-d/10.4)**1.35*force*(1-.51*damp);
+   if(amp<.019)return;
+   const out=channel(.95*right(dx,dz)/hypot(d,1),outdoors);
+   nextChip=ctx.currentTime+.044;
+   rockTap(out,ctx.currentTime+.008,random(.817,1.24),.027*amp,true)
+ }
+ function hoof(x,z,speed,size,ground,rear){
    if(!active||menu||!scene||ctx.currentTime<nextHoof||speed<.14)return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
-   const pace=unit(speed/4),reach=9+5*pace;
+   const stone=ground==='stone',gravel=ground==='gravel';
+   const pace=unit(speed/4),reach=(rear?6.7:stone?12:9)+5*pace;
    if(d>=reach)return;
    const wood=ground==='wood',grass=ground==='grass',snow=ground==='snow';
    const t=ctx.currentTime+.009,weight=min(1.45,max(.57,size));
-   const amp=(.69+.68*pace)*weight*random(.8,1.11)*unit((reach-d)/(reach-1))**1.42;
+   const amp=(rear?.409:1)*(.69+.68*pace)*weight*(stone?random(.568,1.087):random(.8,1.11))*unit((reach-d)/(reach-1))**1.42;
    const out=channel(.92*right(dx,dz)/hypot(d,1.17),outdoors);
-   nextHoof=t+.08;
+   nextHoof=t+(rear?.039:.08);
    const f=random(.91,1.12)/Math.sqrt(weight);
+   if(stone||gravel){
+     rockTap(out,t,f,amp*(gravel?.041:.049)*(1-.29*damp),false);
+     rustle(out,t+.004,.113,473*f,124*f,.068*amp,.012);
+     if(gravel)rustle(out,t+.026,.174,2161,552,.085*amp,.017);
+     return
+   }
    if(ground==='mud'){
      rustle(out,t,.139,363*f,89*f,.094*amp,.006);
      tone(out,t,.084,127*f,64*f,.016*amp,'sine',.004);
@@ -576,7 +666,7 @@ function fieldSound(layer){
    if(!end)return false;
    occupied=end+.68;return true
  }
- return {bankBird,sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt,grove),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {bankBird,sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt,grove),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,scree,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -666,7 +756,8 @@ module.exports=function environmentSound(s,patch,edit){
    forage:(cue,x,z,kind)=>surroundings?.forage(cue,x,z,kind),frog:(x,z,k)=>surroundings?.frog(x,z,k),
    habitat:(...args)=>surroundings?.habitat(...args),stems:(...args)=>surroundings?.stems(...args),
    wild:(...args)=>surroundings?.wild(...args),paw:(...args)=>surroundings?.paw(...args),
-   hoof:(x,z,speed,size,ground)=>surroundings?.hoof(x,z,speed,size,ground),
+   hoof:(x,z,speed,size,ground,rear)=>surroundings?.hoof(x,z,speed,size,ground,rear),
+   scree:(x,z,force)=>surroundings?.scree(x,z,force),
    wade:(x,z,k,kind)=>surroundings?.wade(x,z,k,kind),drip:(x,z,w)=>surroundings?.drip(x,z,w),
    crackle:k=>surroundings?.crackle(k),unlock,`);
  s=patch(s,'function setNight(darkness, warmth = 0) {',`function setNight(darkness,scene,yaw=0) {

@@ -12,7 +12,7 @@ module.exports=async function hooves({ev,key,step}){
    const fail=(ok,why)=>{if(!ok)throw Error(why)};
    const round=x=>Math.round(x*10000)/10000;
    c.runSeed=917;c.frontier.permit=7;c.roaming.settle();
-   const routes=[[3490,31],[6638,25],[5040,37],[3474,49],[4205,57],[5013,1]];
+   const routes=[[3490,31],[6638,25],[5040,37],[3474,49],[3436,28],[3451,39],[4205,57],[5013,1]];
    const all=c.marks.slice(),animals=game.animals,eye=v.eye.position;
    const ground=(x,z)=>max(g.height(x,z),g.deck(x,z)?g.bridgeY:0);
    const toe=f=>{
@@ -34,6 +34,7 @@ module.exports=async function hooves({ev,key,step}){
    const rows=[];
    for(const [id,axis] of routes){
      const base=all.find(b=>b.id===id),x=base.x/8,z=base.y/8,kind=base.kind;
+     let rims=0,rimGap=0;
      let contacts=0,step=0,miss=0,drift=0,standing=0,prints=0,beats=0,fore=0,rear=0,air=0,peak=0,sound=0;
      animals.onPlant=(a,u,w)=>{
        const d=animals.ridgeStag(a);
@@ -72,6 +73,17 @@ module.exports=async function hooves({ev,key,step}){
              for(let j=0;j<feet.length;j++){
                const f=feet[j],q=(d.cycle+(j%2?.5:0)+(j>=2?.19:0))%1;
                if(q>=.62)continue;
+               if(kind==='ibex'||kind==='mouflon'){
+                 // Both toes must fit. A centred pad alone can still put
+                 // half a hoof through a vertical rock face.
+                 const {mesh,pad}=d.soles[j],bb=mesh.geometry.boundingBox;
+                 for(const a of [-.414,.414])for(const b of [-.43,.43]){
+                   const p=pad.clone();
+                   p.x+=a*(bb.max.x-bb.min.x);p.z+=b*(bb.max.z-bb.min.z);
+                   mesh.localToWorld(p);rims++;
+                   rimGap=max(rimGap,abs(p.y-ground(p.x,p.z)))
+                 }
+               }
                contacts++;miss=max(miss,abs(f.dy));planted++;
                if(q>1.27/rate/(d.pace||d.stride)+.022&&q<.59){
                  const before=last[j];drift=max(drift,hypot(f.x-before.x,f.z-before.z))
@@ -83,15 +95,57 @@ module.exports=async function hooves({ev,key,step}){
          last=feet
        }
      }
-     rows.push({kind,standing,contacts,grade:round(step),miss:round(miss),drift:round(drift),prints,beats,fore,rear,air,sound:round(sound),stretch:round(peak)})
+     rows.push({kind,id,rims,rimGap:round(rimGap),standing,contacts,grade:round(step),miss:round(miss),drift:round(drift),prints,beats,fore,rear,air,sound:round(sound),stretch:round(peak)})
    }
    return rows
  });
  console.table(rows);
  assert.equal(new Set(rows.map(r=>r.kind)).size,6);
  for(const r of rows){
+   if(r.kind==='ibex'||r.kind==='mouflon')assert(r.rims===4*r.contacts&&r.rimGap<.01,JSON.stringify(r));
    assert(r.standing===64&&r.contacts>2500&&r.grade>.08,r.kind);
    assert(r.miss<.009&&r.drift<.02&&r.stretch<1.55,r.kind);
    assert(r.sound<.028&&r.beats===r.prints&&r.fore&&r.rear&&r.air,r.kind)
  }
+ const slips=await ev(()=>{
+   const {s,v,ground}=review,{grit,contact}=v.trackTest;
+   const a={alive:true,kind:'ibex',scale:1},events=[];
+   const original=MarshAudio.scree;
+   const sample={stones:0,pieces:0,hits:0,low:0,near:0};
+   const {height}=ground;
+   MarshAudio.scree=(x,z,amount)=>events.push({x,z,amount});
+   try{
+     for(const fps of [12,24,60]){
+       grit.clear();
+       for(let i=0;i<60;i++){
+         const x=-129.75+.5*(i%6),z=-246.25+.5*Math.floor(i/6);
+         s.time+=1.7;s.x=x;s.z=z;
+         const material=contact(a,x,z,-1.74,true,4.7);
+         if(material==='stone')sample.stones++;
+         const count=grit.chips.length;
+         if(!count)continue;
+         if(!['stone','gravel'].includes(material))throw Error('loose stones off rock');
+         sample.pieces+=count;
+         const h=height(x,z);
+         const seen=events.length;
+         for(let frame=1;frame<fps*1.35;frame++){
+           grit.update(1/fps,false,()=>{},null);
+           for(const bit of grit.chips){
+             if(bit.y<height(bit.x,bit.z)-.0001)throw Error('chip inside a stair')
+           }
+         }
+         if(grit.chips.length||events.length-seen>count)throw Error('stone replay');
+         for(const m of events.slice(seen)){
+           if(height(m.x,m.z)<h-.08)sample.low++;
+           if(Math.hypot(m.x-x,m.z-z)<.01)throw Error('bounce at toe');
+           if(m.amount>0&&m.amount<=1)sample.near++
+         }
+       }
+     }
+     sample.hits=events.length;
+     return sample
+   }finally{grit.clear();MarshAudio.scree=original}
+ });
+ console.log('구름 폭포 바위와 굴러간 자갈',slips);
+ assert(slips.stones>30&&slips.pieces>36&&slips.low>10&&slips.hits===slips.near&&slips.hits===slips.pieces);
 };

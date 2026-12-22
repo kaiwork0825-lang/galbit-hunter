@@ -1,3 +1,4 @@
+import {looseStone} from './hoof-grit.mjs';
 import {lengths,printLength} from './print-size.mjs';
 import {stepReader} from './read-step.mjs';
 import {T} from '../art/hunter/voxel.mjs';
@@ -96,6 +97,7 @@ function groundLayer(v){
 }
 
 export function softTracks(v,game,cube,spray){
+ const grit=looseStone();
  const {s,c}=game,wear=[0,0],marks=[],particles=[],r=rng(78921);
  let dirty=false,paint,seed,day,time=-1,px=0,pz=0;
  function scatter(x,y,z,dx,dz,snow,size,speed){
@@ -114,6 +116,10 @@ export function softTracks(v,game,cube,spray){
  function contact(a,x,z,yaw,right,speed){
    if(!a.alive||a.flight||!lengths[a.kind]||wet(x,z))return;
    const soil=footing(x,z,false,c.weather.wet);
+   if(soil==='stone'||soil==='gravel'){
+     if((a.kind==='ibex'||a.kind==='mouflon')&&hypot(x-s.x,z-s.z)<10.5)grit.kick(x,z,speed,s.time);
+     return soil
+   }
    const snow=soil==='snow',mud=soil==='mud';
    if(!snow&&!mud&&(soil!=='earth'||c.weather.wet<.46))return;
    // A mountainside can rise farther across half a voxel than the
@@ -146,11 +152,11 @@ export function softTracks(v,game,cube,spray){
  }
  game.animals.onPlant=contact;
  game.stepReader=stepReader(v,game,marks,wear);
- if(__DEBUG__)v.trackTest={marks,particles,wear,contact};
+ if(__DEBUG__)v.trackTest={marks,particles,wear,contact,grit};
  return (t,w,night,stage)=>{
    const dt=t-time;
    if(seed!==c.runSeed||time<0||dt<0||dt>2||day!==c.frontier.days||hypot(s.x-px,s.z-pz)>8||stage){
-     marks.length=particles.length=0;wear[0]=wear[1]=0;dirty=true
+     grit.clear();marks.length=particles.length=0;wear[0]=wear[1]=0;dirty=true
    }else{
      wear[0]+=dt*(.0028+.082*w.snow+.0041*w.wind);
      wear[1]+=dt*(.006+.087*w.rain+.012*w.snow);
@@ -164,6 +170,7 @@ export function softTracks(v,game,cube,spray){
    seed=c.runSeed;time=t;day=c.frontier.days;px=s.x;pz=s.z;
    if(!paint&&marks.length)paint=groundLayer(v);
    paint?.(marks,wear,dirty);dirty=false;
+   if(grit.chips.length)grit.update(dt,night,cube,spray);
    for(let i=particles.length-1;i>=0;i--){
      const p=particles[i],a=p.age;
      const x=p.x+p.vx*a,z=p.z+p.vz*a,y=p.y+.018+p.vy*a-4.905*a*a;

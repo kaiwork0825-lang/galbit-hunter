@@ -1,6 +1,6 @@
 // A split hoof lands on one stair. Shoulders span several steps
 // and carry the weight more gradually than a planted ankle.
-import {sin,cos,max,min,abs,hypot,mix,smooth,clamp,damp,cell,deck,bridgeY,height} from './land.mjs';
+import {sin,cos,max,min,abs,hypot,mix,smooth,clamp,damp,cell,grid,deck,bridgeY,height} from './land.mjs';
 function sample(slot,x,z){
  const u=cell(x),v=cell(z);
  if(u!==slot.x||v!==slot.z){
@@ -28,7 +28,13 @@ export function advanceStag(d,ds,dt){
  d.cycle+=min(ds/length,dt*mix(2.55,3.91,run))
 }
 export function hoofBeat(d,previous){
- const run=d.rig.userData.slope?.run;
+ const slope=d.rig.userData.slope,run=slope?.run;
+ if(slope?.alpine&&run<=.038&&d.walk>.86&&!slope.bend){
+   // A softer rear contact falls just before each forehoof at a walk.
+   const hit=Math.floor((d.cycle+.19)*2);
+   if(hit!==Math.floor((previous+.19)*2)&&Math.floor(d.cycle*2)===Math.floor(previous*2))
+     return hit%2?3:2
+ }
  if(!(run>.6))return;
  // Index 0 is the right forefoot. Index 3 is the left hind.
  const cycle=d.cycle,down=.31+.245*run;
@@ -52,7 +58,12 @@ export function supportStag(d,dt,ds,range,swim){
  const cant=clamp(.52*Math.atan(roll/(2*b)),-.198,.198);
  const home=rig.position.y,run=(d.gallop||0)*d.walk;
  const phase=d.cycle%1;
- p.run=run;p.stance=.62-.384*run;p.bound=d.bound||d.stride;
+ // Retain one frame on the ground when a fast stride is longer
+ // than the entire stance interval on a low frame rate display.
+ const advance=dt>0?d.cycle-(p.previous??d.cycle):0;
+ p.alpine=d.kind==='ibex'||d.kind==='mouflon';
+ if(dt>0||!p.stance)p.stance=max(.62-.384*run,p.alpine?min(.397,advance+.002):0);
+ p.run=run;p.bound=d.bound||d.stride;
  const anticipate=clamp(ds/max(dt,.001),0,6.4)*.076;
  const floor=mix(home,(fl+fr+bl+br)*.25+.009,.82)-anticipate*pitch;
  const step=clamp(floor,home-3.77*k,home+3.58*k);
@@ -73,6 +84,23 @@ export function supportStag(d,dt,ds,range,swim){
  p.pitch=p.tilt*(1-bend);p.roll=p.cant*(1-bend);
  rig.position.y=mix(p.y+run*k*(5.43*air-.74),home,bend);
  p.root=rig.position.y;p.x=x;p.z=z
+}
+
+// The toes of the alpine species span several centimetres. Find
+// room for both halves on this step before committing to the landing.
+function ledge(x,z,p,s){
+ const cx=cell(x),cz=cell(z),edge=grid*.5;
+ const u=abs(p.u*cos(.08)+s*p.v*sin(.08)),v=abs(p.v*cos(.08)-s*p.u*sin(.08));
+ const reachX=p.k*(2*v+2.5*u)+.002,reachZ=p.k*(2*u+2.5*v)+.002;
+ const sx=x<cx?-1:1,sz=z<cz?-1:1;
+ const overX=abs(x-cx)+reachX>edge,overZ=abs(z-cz)+reachZ>edge;
+ if(overX||overZ){
+   const y=height(cx,cz);
+   const lipX=overX&&height(cx+sx*grid,cz)!==y,lipZ=overZ&&height(cx,cz+sz*grid)!==y;
+   if(lipX||overX&&overZ&&!lipZ&&height(cx+sx*grid,cz+sz*grid)!==y)x=cx+sx*(edge-reachX);
+   if(lipZ)z=cz+sz*(edge-reachZ)
+ }
+ return [x,z]
 }
 
 export function landHoof(leg,p,px,z,hip,w,q,swing){
@@ -99,6 +127,10 @@ export function landHoof(leg,p,px,z,hip,w,q,swing){
      y=sample(h.here,x,b);
      if(abs((y-p.root)/k-lean*m)<limit)break
    }
+ }
+ if(p.alpine&&p.run<=.038&&!p.bend&&(p.init||w<.86||!swing&&!h.fixed&&!h.travel)){
+   [x,b]=ledge(x,b,p,s);
+   y=sample(h.here,x,b)
  }
  if(p.init||w<.86||p.run>.038)h.fixed=h.travel=false;
  if(p.init||p.run<=.038){h.flight=0;h.last=null}
@@ -140,7 +172,8 @@ export function landHoof(leg,p,px,z,hip,w,q,swing){
      if(!h.travel){
        const sx=(px+ox)*k,sz=((rear?-13.25:12.42)+oz)*k+(.31+1-q)*p.length;
        const stride=p.length;
-       const xx=p.x+sx*v+sz*u,zz=p.z+sz*v-sx*u;
+       let xx=p.x+sx*v+sz*u,zz=p.z+sz*v-sx*u;
+       if(p.alpine&&!p.bend)[xx,zz]=ledge(xx,zz,p,s);
        h.fromX=h.fixed?h.x:xx-stride*u;h.fromZ=h.fixed?h.z:zz-stride*v;
        h.start=sample(h.from,h.fromX,h.fromZ);
        h.endX=xx;h.endZ=zz;h.end=sample(h.to,xx,zz);

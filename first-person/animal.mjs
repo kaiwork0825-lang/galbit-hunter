@@ -303,7 +303,7 @@ export function wildlife(view,scene){
        const snow=soil==='snow',level=(snow?.81:.67)*(.9+.14*sin(d.phase+2.77*beat));
        MarshAudio.grove(snow?'snowHoof':'caribou',x,z,level*min(1.27,.71+.23*speed))
      }
-     if(shape[d.kind][0]===stag||d.kind==='buffalo')animals.onHoof?.(x,z,speed,d.length,soil);
+     if(shape[d.kind][0]===stag||d.kind==='buffalo')animals.onHoof?.(x,z,speed,d.length,soil,pair>=2&&d.rig.userData.slope?.run<=.038);
      else animals.onPaw?.(d.kind,x,z,speed,d.length,soil);
      return
    }
