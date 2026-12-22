@@ -298,7 +298,7 @@ function grasses(view,left,north,plot,cover,stems,heights){
  }
  function rockery(x,z,w,frost=false){
    const y=max(-.22,height(x,z)),h=w*range(.34,.71),co=pick(stone);
-   cover.push({x,z,w:w*.5,d:w*.385,top:y+h*(frost?1.19:.98)});
+   cover.push({x,z,w:w*.5,d:w*.385,top:y+h*(frost?1.19:.98),stone:true});
 
    const bottom=Districts.index(x*8,z*8)?min(y,
      height(x-w*.49,z-w*.38),height(x+w*.49,z-w*.38),

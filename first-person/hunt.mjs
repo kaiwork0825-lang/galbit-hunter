@@ -1,3 +1,4 @@
+import {jumping} from './jump.mjs';
 import {chill,unsteady} from './cold.mjs';
 import {inspectTin} from './last-cup/keepsake.mjs';
 import {signalHunt} from './last-signal/whistle.mjs';
@@ -8,7 +9,7 @@ import {sampling} from './sampling.mjs';
 import {villageTalk} from './village-talk.mjs';
 import {backStone} from './spring-site.mjs';
 import {filling,refillView,cupAtSpring} from './refill.mjs';
-import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floor,floorY,bootAt,blocked} from './land.mjs';
+import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floor,floorY,bootAt,blocked,closingOnRail} from './land.mjs';
 import {wildlife} from './animal.mjs';
 import {drift} from './camp-view.mjs';
 import {cookingSite} from './grilling.mjs';
@@ -21,6 +22,7 @@ export function hunt(view,core){
  const c=core.scene,eye=view.eye,s={};
  eye.rotation.order='YXZ';
  const sound=name=>MarshAudio.play(name),notice=core.hint;
+ const leap=jumping(view,c,s,sound,lower);
  const animals=wildlife(view,c),wind=readWind(c,s,view);
  const notes=c.lastSignal=signalHunt(c,s,view,animals);
  const compose=villageTalk(c);
@@ -47,10 +49,12 @@ export function hunt(view,core){
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
    placing:0,craft:null,spot:null,skin:null,meal:null,specimen:null,wrap:null,fill:null,standUp:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,recordBanner:null,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
-  s.y=floorY(s.x,s.z);loadout();camera(0)
+  leap.reset();s.y=floorY(s.x,s.z);loadout();camera(0)
  }
  c.collider=(x,z)=>{
-   if(blocked(x,z)&&!blocked(c.hero.x/8,c.hero.y/8))return true;
+   const feet=c.onRail?Infinity:s.air?s.air.y+.012:-Infinity;
+   const px=c.hero.x/8,pz=c.hero.y/8;
+   if(blocked(x,z,.29,feet)&&(!blocked(px,pz,.29,feet)||closingOnRail(x,z,px,pz,feet)))return true;
    const p=c.springAt?.();
    return !!p&&backStone(p,x,z)&&!backStone(p,c.hero.x/8,c.hero.y/8)
  };
@@ -125,6 +129,8 @@ export function hunt(view,core){
   if(notes.input(code))return;
   if(s.scatter&&['aim','fire','Space','Tab','Enter','KeyC','KeyK','KeyZ','KeyF','KeyU','KeyQ','KeyT','KeyR',
      'KeyX','KeyY','KeyV','KeyJ','KeyL','KeyM','KeyG','KeyN','KeyB','KeyI','AltLeft','AltRight'].includes(code))wind.cancel();
+  if(code==='Space')return c.lens?.photo?shoot():leap.jump();
+  if(s.air&&['KeyE','KeyG','KeyT','KeyF','KeyJ','KeyX','aim','KeyZ','KeyK','Enter'].includes(code))return;
   if(code==='KeyE'&&prompt()==='귀 기울이기')return c.trailEar.begin();
   if(code==='KeyE'&&prompt()==='나뭇가지 줍기')return c.outdoors.wood.take();
   if(code==='KeyE'&&prompt()===testWind)return wind.begin();
@@ -136,7 +142,7 @@ export function hunt(view,core){
   if(code==='KeyE'&&inspectTin(c,s))return c.lastCup.open();
   if(code==='KeyE'&&!c.near&&!c.tale.near()&&stall.nearby())return stall.open();
   if(code==='aim'||code==='KeyZ')return pressAim(code==='KeyZ');
-  if(code==='fire'||code==='Space')return shoot();
+  if(code==='fire'||code==='Enter'&&c.lens)return shoot();
   if(code==='KeyR')return reload();
   if(code==='KeyC'){s.crouch=!s.crouch;sound('rustle');return}
   if(code==='KeyF'&&!c.meals.source||code==='KeyU'){lower();s.stowed=!s.stowed;sound('rustle');return}
@@ -208,14 +214,14 @@ export function hunt(view,core){
   // a moving target happens to pass under the reticle this frame.
   const steady=c.lens?.glass?1:mix(1,(1-.08*s.optic)*480/c.range,smooth(2,4,s.zoom));
   const sway=steady*Gear.power(c,"scope")*(1-s.focus*.967)*(.0039+.0048*s.walk+.005*(1-s.stamina))*(s.crouch?.7:1);
-  const wiggle=s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track||s.meal ? .5:1);
+  const wiggle=s.air?0:s.walk*(1-zoom*.86)*(1-s.creep*.6)*(s.track||s.meal ? .5:1);
   const bob=wiggle*(.026+.027*s.run)*sin(2*s.stride);
   s.kneel=damp(s.kneel,s.skin?1:0,7,dt);
   s.zoom=damp(s.zoom,s.lens,13,dt);
   if(abs(s.zoom-s.lens)<.0001)s.zoom=s.lens;
   const aMeal=s.meal;
   const scoop=aMeal?.type==='drink'?smooth(0,.23,aMeal.time)*smooth(.82,.26,aMeal.time):0;
-  eye.position.set(s.x,s.y+mix(1.61-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
+  eye.position.set(s.x,s.y+s.spring+mix(1.61-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
   const frost=s.chill&&!c.lens?.glass&&!s.wasGlass?unsteady(s.chill,s.focus,s.aim,s.creep):null;
   const a=s.aim*sway*(1+1.09*(frost?.cold||0));
   const pitch=s.pitch+(frost?.pitch||0)+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
@@ -296,6 +302,7 @@ export function hunt(view,core){
   for(const [k,on] of [['ShiftLeft',input.shift&&!c.tracking],['KeyC',s.crouch]]){
    if(on)c.keys.add(k);else c.keys.delete(k)
   }
+  leap.steer(dt);
   const rest=c.journey.rest,previous=c.weather,strideBefore=c.hero.stride;
   core.update(dt);
   if(rest?.sleep)drift(c,previous,dt,rest);
@@ -308,18 +315,18 @@ export function hunt(view,core){
   Object.assign(s,world(h));
   const dist=hypot(prev-s.x,old-s.z);
   c.chapterPath?.walk(prev,old,dist);
-  if(dist>6){s.y=floorY(s.x,s.z);s.walk=s.run=0}
+  if(dist>6)s.walk=s.run=0;
   else{
    s.travel+=dist;s.stride=h.stride;
    const walk=h.moving?clamp(dist/(travelTime*1.72||1)):0;
    s.walk=damp(s.walk,walk,9,travelTime);
    // Match the original animation's heel contacts even on a quiet stalk.
-   if(h.moving&&floor(h.stride/PI+.5)!==floor(strideBefore/PI+.5)){
+   if(!s.air&&!c.onRail&&h.moving&&floor(h.stride/PI+.5)!==floor(strideBefore/PI+.5)){
      const foot=bootAt(s.x,s.z,s.yaw,h.stride,c.weather.wet);
      if(foot.kind==='water')s.splash={...foot,time:s.time}
    }
   }
-  s.y=damp(s.y,floorY(s.x,s.z),14,dt);
+  leap.move(dt,dist>6);
   s.stamina=h.stamina;s.tired=h.exhausted;s.track=c.tracking;
   s.run=damp(s.run,h.running?1:0,7,travelTime);s.creep=damp(s.creep,h.sneak?1:0,8.3,travelTime);
   if(c.returning&&dist>.001)s.yaw+=angle(atan2(s.x-prev,old-s.z)-s.yaw)*clamp(dt*6);

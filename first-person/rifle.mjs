@@ -93,6 +93,13 @@ export function rifle(view){
    mix(-.564+.016*walk*sin(stride),-.273,f)+.083*kick);
   g.rotation.set(-.049+tilt+.026*walk*sin(stride)-.28*cycle,PI/2+yaw*(1-f),
     (.009+.012*walk*cos(stride)-.103*run-.16*cycle-.29*down)*(1-f)+kick*.119,'YXZ');
+  if(s.lift){
+    const travel=s.lift*(1-f);
+    g.position.y-=travel*.033;
+    g.position.z+=Math.abs(travel)*.024;
+    g.rotation.z-=travel*.092;
+    g.rotation.y+=travel*.054
+  }
   handle.position.x=-1.45-2.93*cycle;handle.rotation.x=-cycle*1.14;
   right.position.set(-.8-1.7*cycle,-1.12+4.13*cycle,cycle*2.6);
   flash.intensity=kick*kick*2;

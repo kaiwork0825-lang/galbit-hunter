@@ -6,6 +6,7 @@ const capacity=54;
 // of each half-metre cell and trim it to that cell in the fragment pass.
 export function snowpack(view,game){
  const {s,c}=game,u=view.uniforms;
+ let lastLeap;
  const g=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(.5,.5));
  const cell=new T.InstancedBufferAttribute(new Float32Array(capacity*16),4);
  const foot=new T.InstancedBufferAttribute(new Float32Array(capacity*16),4);
@@ -93,11 +94,16 @@ export function snowpack(view,game){
        stamp(px+(x-px)*f,pz+(z-pz)*f,yaw,i%2?1:-1)
      }
    }
+   const landingPrint=s.land&&lastLeap!==s.land&&s.land.kind==='snow'&&here(x,z);
+   if(landingPrint){
+     const a=lastLeap=s.land;
+     for(const side of [-1,1])stamp(a.x,a.z,a.yaw,side)
+   }
    const old=prints.length;
    if(dt>0&&!cut)mass+=dt*(.0028+.082*weather.snow+.0041*weather.wind);
    while(prints.length&&mass-prints[0].fresh>=1)prints.shift();
    trail.visible=prints.length>0;
-   if(trail.visible&&(cut||step!==landing||prints.length!==old||!g.instanceCount)){
+   if(trail.visible&&(landingPrint||cut||step!==landing||prints.length!==old||!g.instanceCount)){
      let n=0;
      for(const p of prints)for(const patch of p.cells){
        cell.setXYZW(n,...patch);foot.setXYZW(n++,p.x,p.z,p.yaw,p.fresh)

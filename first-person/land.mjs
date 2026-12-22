@@ -440,15 +440,36 @@ export function treesNear(x,z,r,list){
    }
  }
 }
-export function blocked(x,z,r=.29){
- if(Terrain.wall(x*scale,z*scale))return true;
+// A span has the same spacing, sag and open bays as the visible timber.
+// Keep the original footprint for grounded walkers. A jumping boot can
+// land on a cap or on the length of rope between two supports.
+export function railTop(x,z,r=.29){
  const span=Crossings.at(x*scale,z*scale,r*scale);
- if(span&&!span.approach){
-  const u=x*scale-span.x,v=z*scale-span.y;
-  const along=u*span.dx+v*span.dy,side=abs(v*span.dx-u*span.dy);
-  if(along>2&&along<span.length-2&&abs(side-span.r+1)<.65+r*scale&&
-     !boardwalkExit(span,u*span.dy-v*span.dx,along/scale,r))return true;
+ if(!span||span.approach)return -Infinity;
+ const u=x*scale-span.x,v=z*scale-span.y;
+ const along=(u*span.dx+v*span.dy)/scale,side=u*span.dy-v*span.dx;
+ const length=span.length/scale;
+ if(along<=.25||along>=length-.25||abs(abs(side)-span.r+1)>=.65+r*scale||
+    boardwalkExit(span,side,along,r))return -Infinity;
+ const posts=max(2,round((length-.6)/2.8)),gap=(length-.6)/posts;
+ const q=(along-.3)/gap,post=round(q);
+ if(abs(q-post)*gap<.12+r*.47){
+   const frost=snowy(Land.region(span.x,span.y),span.x/scale,span.y/scale);
+   return bridgeY+(frost?.839:post===0||post===posts?.791:.755)
  }
+ return bridgeY+.472-.135*sin(PI*(q-floor(q)))
+}
+// A descending foot can brush the side of a post without landing on it.
+// Permit sliding away from the edge, never walking through it from there.
+export function closingOnRail(x,z,px,pz,feet){
+ if(railTop(x,z)<=feet)return false;
+ const b=Crossings.at(x*scale,z*scale,.29*scale);
+ const distance=(u,v)=>abs(abs((u*scale-b.x)*b.dy-(v*scale-b.y)*b.dx)-b.r+1);
+ return distance(x,z)+1e-6<distance(px,pz)
+}
+export function blocked(x,z,r=.29,feet=-Infinity){
+ if(Terrain.wall(x*scale,z*scale))return true;
+ if(railTop(x,z,r)>feet)return true;
  if(r<=.5){
    const near=trunks.get(tileId(x,z));
    if(near)for(const b of near)if(!b.hidden&&(b.x-x)**2+(b.z-z)**2<(b.r+r)**2)return true;

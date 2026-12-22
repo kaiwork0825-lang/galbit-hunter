@@ -52,6 +52,7 @@ function fingers(p,v,game,ui){
  zone('shift',101,291,s.aiming?'호흡':'달리기',ui.shift,35);
  if(!s.aiming){zone('KeyC',209,468,'은신',s.crouch);zone('KeyQ',225,392,'추적',s.track)}
  zone('aim',877,442,s.aiming?'해제':'조준',s.aiming,46);
+ if(!s.aiming&&!game.c.meals.action&&!s.cook)zone('Space',885,344,'점프',!!s.air,35);
  if(s.aiming&&!glasses)zone('fire',786,358,camera?'촬영':'사격',true,44);
  if(s.near&&!s.aiming){
    zone('KeyE',783,454,s.near==='나뭇가지 줍기'?'줍기':'조사',true,37);

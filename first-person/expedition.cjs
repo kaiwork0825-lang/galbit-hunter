@@ -65,6 +65,8 @@ function simulation(s){
     const stride=run?1.18:careful?.72:.89;
     let speed=scene.returning?65*(water?.69:1):8*pace*(water?.67:1);
  `);
+ // A boot only advances to the next footfall on contact.
+ s=patch(s,'p.stride+=hypot(p.x-px,p.y-py)', 'if(!scene.airborne)p.stride+=hypot(p.x-px,p.y-py)');
  s=patch(s,'*(run?.206:.245);','*Math.PI/(8*stride);');
  s=patch(s,"if(!p.sneak)fx(wet?'splash':'step',p.x,tracking);","fx(wet?'splash':'step',undefined,!!(careful||aiming));");
  s=edit(s,'  // Rest starts after a short delay.', '  function moveDir()',`

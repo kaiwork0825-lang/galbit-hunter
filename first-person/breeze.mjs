@@ -283,7 +283,7 @@ export function breeze(view,game){
  function surface(t){
    if(s.splash&&s.splash!==foot){
      foot=s.splash;touchWater(foot.x,foot.z,foot.time);
-     splash(foot.x,foot.z,(s.crouch||s.track?.37:s.run>.2?.97:.61)*(.74+.42*foot.deep))
+     splash(foot.x,foot.z,(foot.force?.51+.67*foot.force:s.crouch||s.track?.37:s.run>.2?.97:.61)*(.74+.42*foot.deep))
    }
    if(s.fill?.spot){
      const f=s.fill,{x,z}=f.spot;

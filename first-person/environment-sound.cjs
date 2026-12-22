@@ -489,10 +489,11 @@ function fieldSound(layer){
    if(kind==='snow')crunch(out,ctx.currentTime,(scene.walkingMemory?.182:.119)*gain,packed);
    else boot(kind,ctx.currentTime,0,speed<1.56,speed>3.78,damp,gain,out)
  }
- function brush(t,soft){
-   if(menu||!scene||!land||!scene.hero.moving)return;
+ function brush(t,soft,landing=false){
+   if(menu||!scene||!land||!scene.hero.moving&&!landing)return;
    const x=scene.hero.x/8,z=scene.hero.y/8;
-   const {kind:at,side,deep,x:heelX=x,z:heelZ=z}=land.bootAt(x,z,heading,scene.hero.stride,scene.weather.wet);
+   const {kind,side,deep,x:heelX=x,z:heelZ=z}=land.bootAt(x,z,heading,scene.hero.stride,scene.weather.wet);
+   const at=landing&&scene.touchMaterial||scene.onRail&&'deck'||kind;
    const contact=(type,level=1)=>{boot(type,t,side,soft,scene.hero.running,damp,level);return true};
    if(at==='deck')return contact(at,1.08);
    if(at==='water'){
@@ -706,6 +707,16 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'rustle(out,t+.27,.39,2600,920,.074,.057);','rustle(out,t+.293,.528,2360,828,.037,.097);');
  s=patch(s,"      case 'step':",`      // A sleeve brushes against the stock. An interface change should
       // never imitate an animal's footfall, especially on the back trail.
+      case 'leap':
+        rustle(out,t,.16,780,312,.046,.041);
+        rustle(out,t+.054,.224,2480,1320,.033,.053);
+        break;
+      case 'bootsDown':
+        surroundings.brush(t,false,true);
+        tone(out,t+.013,.174,98,49,.042,'sine',.018);
+        rustle(out,t+.046,.131,618,276,.052,.026);
+        rustle(out,t+.105,.193,1620,709,.017,.039);
+        break;
       case 'seedHush':
         rustle(out,t,.382,1617,814,.019,.077);
         rustle(out,t+.117,.289,2672,1767,.011,.074);

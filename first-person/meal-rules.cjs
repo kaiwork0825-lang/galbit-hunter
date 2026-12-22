@@ -23,6 +23,7 @@ module.exports=function mealRules(file,s,patch,edit){
   // Use the same eligibility test for HUD, keyboard, touch and waterAction.
   s=patch(s,'  function source(p){',`  const springs=new WeakMap();
   function source(p){
+    if(p.aloft)return '';
     if(springs.get(p)?.())return '옹달샘';`);
   s=patch(s,'window.Supplies={create,', 'window.Supplies={bindSpring:(p,read)=>springs.set(p,read),create,');
   // A single water track follows the actual progress of the hands.
