@@ -805,6 +805,19 @@ module.exports=function environmentSound(s,patch,edit){
         }
         break
       }
+      case 'tinToast':{
+        // Two enamel rims. The shorter, lower second voice is the
+        // almost-full cup, damped by the palm around its handle.
+        rustle(out,t,.047,3262,1248,.039,.0015);
+        rustle(out,t+.012,.087,1431,593,.032,.005);
+        for(const [at,f,g] of [[0,883,1],[.005,746,.81]]){
+           for(const [r,k,len] of [[1,.019,.35],[1.43,.013,.31],[2.317,.012,.247],[4.06,.006,.126]]){
+             tone(out,t+at,len*g,f*r*1.004,f*r,k*g,'sine',.0011)
+           }
+        }
+        rustle(out,t+.071,.273,583,2240,.017,.054);
+        break
+      }
       case 'tinLift':case 'tinSet':{
         const place=name==='tinSet',f=place?536:878;
         rustle(out,t,.113,place?823:3468,place?217:832,place?.084:.056,.005);

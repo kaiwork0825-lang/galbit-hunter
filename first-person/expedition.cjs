@@ -399,7 +399,7 @@ module.exports=(source,read)=>{
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);
     s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.behind&&!s.pointer.touch)s.hisView?.move(m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
-    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='echo'&&modal?.pushedAway){q.pushedAway=true;if(modal.missedSleeve&&q.joinedHands)q.missedSleeve=true}\n      if(node.id==='drift'&&modal?.front){q.snowWalk=modal.front;if(modal.readHeel)q.readHeel=modal.readHeel;if(modal.heldGlove)q.joinedHands=true;if(modal.sawTitPair)q.sawTitPair=true}\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
+    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.howFound&&!modal.replay)q.firstSignal=modal.howFound;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='echo'&&modal?.pushedAway){q.pushedAway=true;if(modal.missedSleeve&&q.joinedHands)q.missedSleeve=true}\n      if(node.id==='drift'&&modal?.front){q.snowWalk=modal.front;if(modal.readHeel)q.readHeel=modal.readHeel;if(modal.heldGlove)q.joinedHands=true;if(modal.sawTitPair)q.sawTitPair=true}\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){
@@ -560,6 +560,9 @@ module.exports=(source,read)=>{
     s=patch(s,"m.follow=false;MarshAudio.play('identify');","m.follow=false;if(m.step===1)MarshAudio.play('sketchMatch');");
   }
   if(file==='afterword.js'){
+    s=patch(s,'    StoryFilm.caption(g,d,captions.find(([a,b])=>u>=a&&u<b),u);',`    let caption=captions.find(([a,b])=>u>=a&&u<b);
+    if(caption?.[0]===15.18&&s.trailMemory?.coffee)caption=[caption[0],caption[1],'나',s.trailMemory.coffee];
+    StoryFilm.caption(g,d,caption,u);`);
     // The field director supplies the live scene beneath the original
     // script, letterbox, page art, credits and replay/skip hit areas.
     s=patch(s,'}else if(u<35){','}else if(u<35&&!m.clearing){');

@@ -1,13 +1,15 @@
+import {cupPath,path as cupTrail} from '../first-night/cup-path.mjs';
+import {drawCup} from '../first-night/cup-ink.mjs';
 import {winterWalk} from './winter-walk.mjs';
 import {drawWinter} from './winter-dialogue.mjs';
 import {windPath} from './wind-path.mjs';
-import {clamp} from '../land.mjs';
+import {clamp,angle,abs,min} from '../land.mjs';
 
-const available=m=>m?.node?.id==='drift'&&!m.at&&!m.asking;
+const available=m=>!m?.supper&&['pages','drift'].includes(m?.node?.id)&&!m.at&&!m.asking;
 export function walkingMemory(c,view){
  let scene,memory,pad,drag,events,dx=0,dy=0,down=new Set();
  const keys=['KeyA','KeyS','KeyD','KeyW','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
- const acts=['Escape','Enter','Space','KeyE','KeyF','KeyR','KeyQ'];
+ const acts=['KeyO','Escape','Enter','Space','KeyE','KeyF','KeyR','KeyQ'];
  const point=ev=>{
    const r=document.querySelector('#game').getBoundingClientRect();
    return {x:(ev.clientX-r.x)*960/r.width,y:(ev.clientY-r.y)*540/r.height}
@@ -23,7 +25,8 @@ export function walkingMemory(c,view){
  }
  function act(code){
    const {a}=scene;
-   if(scene.heel.key(code))return;
+   if(!scene.winter)return cupInput(code);
+   if(code==='KeyO'||scene.heel.key(code))return;
    if(code==='KeyQ'){
      if(a.perch&&!a.started&&a.age<10.621){
        a.peeking=!a.peeking;a.follow=false;a.manual=-1;
@@ -36,6 +39,27 @@ export function walkingMemory(c,view){
    else if(code==='KeyF'){a.follow=true;a.manual=-1}
    else if(code==='KeyR'){a.follow=false;a.manual=-1}
    else if(scene.cue())close(true)
+ }
+ function cupInput(code){
+   const {a}=scene;
+   if(code==='KeyO'&&a.meet!==Infinity)return;
+   if(code==='KeyQ')return;
+   if(code==='Escape'){
+     close(isFinite(a.toast)&&a.age-a.toast>=.857);return
+   }
+   if(isFinite(a.toast)){
+     if(a.age-a.toast>=1.47)close(true);
+     return
+   }
+   if(code==='KeyR'&&a.meet===Infinity){
+     a.x=scene.plan.x;a.z=scene.plan.z;a.face=.78;a.speed=0;clear();return
+   }
+   if(code==='KeyF'){
+     if(a.meet===Infinity)a.face=.79;
+     return
+   }
+   if(a.meet===Infinity)scene.call();
+   else if(a.age-a.meet>5.23){a.toast=a.age;MarshAudio.play('glovePick',.14)}
  }
  function listen(){
    const ctl=events=new AbortController();
@@ -72,7 +96,7 @@ export function walkingMemory(c,view){
       }else if(e.pointerType==='mouse'){
          const hover=memory.buttons.find(b=>x>=b.x&&y>=b.y&&x<b.x+b.w&&y<b.y+b.h);
          memory.hot=hover?.i??-1;
-         if(hover||scene.a.age<.22)return;
+         if(hover||!scene.winter&&scene.a.meet!==Infinity||scene.a.age<.22)return;
          const {movementX:u,movementY:w}=e;
          if(Math.abs(u)<275&&Math.abs(w)<210){dx+=u*.0037;dy-=w*.00281}
       }
@@ -85,21 +109,25 @@ export function walkingMemory(c,view){
  }
  function enter(m){
    if(scene||!available(m))return false;
-   scene=winterWalk(c,view,m);
-   if(!scene){m.coldTrail=true;return true}
+   const snow=m.node.id==='drift';
+   scene=snow?winterWalk(c,view,m):cupPath(c,view,m);
+   if(!scene){if(snow)m.coldTrail=true;else m.noCupTrail=true;return true}
    memory=m;memory.buttons=[];memory.hot=-1;
-   listen();MarshAudio.play('glovePick',-.143);return true
+   listen();MarshAudio.play(snow?'glovePick':'tinLift',-.143);return true
  }
  function recall(){
-   if(scene||!c.collection?.active||c.collection.item!=='황동 열쇠'||!c.tale.q.read.includes('drift'))return;
-   const node=Storyline.chapters[5].steps.find(n=>n.id==='drift');
-   const page={node,at:0,time:0,buttons:[],fromBook:true};
+   if(scene||!c.collection?.active)return;
+   const item=c.collection.item;
+   const id=item==='황동 열쇠'?'drift':item==='기름종이 수첩'||item==='찌그러진 양철잔'?'pages':null;
+   if(!id||!c.tale.q.read.includes(id))return;
+   const node=Storyline.chapters[id==='pages'?0:5].steps.find(n=>n.id===id);
+   const page={node,at:0,time:0,buttons:[],fromBook:true,item};
    enter(page);
    return !!scene
  }
  function key(m,code){
    if(scene&&m===memory){if(acts.includes(code))act(code);return true}
-   return code==='KeyF'&&enter(m)
+   return code===(m.node?.id==='pages'?'KeyQ':'KeyF')&&enter(m)
  }
  function press(m,b){
    if(!scene)return b?.i===26&&enter(m);
@@ -109,7 +137,7 @@ export function walkingMemory(c,view){
  }
  function prepare(dt){
    if(scene&&memory.fromBook){
-     if(!c.collection?.active||c.collection.item!=='황동 열쇠'||c.tale.modal)close();
+     if(!c.collection?.active||c.collection.item!==memory.item||c.tale.modal)close();
      else if(dt>0){
        const n=Math.max(1,Math.ceil(dt*60));
        for(let i=0;i<n&&scene;i++)tick(memory,dt/n)
@@ -123,21 +151,36 @@ export function walkingMemory(c,view){
    const k=name=>down.has(name)?1:0;
    const tx=k('ArrowRight')-k('ArrowLeft'),ty=k('ArrowUp')-k('ArrowDown');
    let turn=dx+tx*dt*2.15,look=dy+ty*dt*1.37;
+   if(!scene.winter){
+     if(tx||ty||abs(dx)+abs(dy)>.018)a.face=0;
+     if(a.face>0){
+       a.face-=dt;
+       turn=angle(scene.goal()-a.yaw)*min(1,dt*7.32);
+       look=(-.117-a.pitch)*min(1,dt*7.32)
+     }
+   }
    dx=dy=0;
    scene.tick(dt,k('KeyD')-k('KeyA')+(pad?.u||0),k('KeyW')-k('KeyS')+(pad?.w||0),turn,look);
-   if(a.winterHand?a.age-a.take>6.937:a.age-a.finish>4.872)close(true);
+   if(!scene.winter?a.age-a.toast>5.49:a.winterHand?a.age-a.take>6.937:a.age-a.finish>4.872)close(true);
    return true
  }
  function draw(g,m,d){
    if(!scene||m!==memory)return false;
    m.buttons=[];
-   drawWinter(c,g,d,m,scene,pad);
+   if(scene.winter)drawWinter(c,g,d,m,scene,pad);
+   else drawCup(c,g,d,m,scene,pad);
    return true
  }
- const api={recall,get fromBook(){return !!memory?.fromBook},
+ const api={recall,
+   get coffee(){
+     const first=c.tale.q.firstSignal;
+     return first==='me'?'그날 내가 먼저 불었지. 밀린 커피값이야.':
+       first==='him'?'그땐 네가 먼저 불었지. 오늘은 내가 살게.':null
+   },
+   get fromBook(){return !!memory?.fromBook},
    paintBook:(g,d)=>memory?.fromBook&&draw(g,memory,d),
    dismiss:()=>{if(memory?.fromBook)close()},
    owns:code=>!!scene&&(keys.includes(code)||acts.includes(code)),key,tick,press,draw,prepare,frame:(dt,refresh)=>scene?.frame(dt,refresh),get listener(){return scene?.stage}};
- if(__DEBUG__){api.inspect=()=>scene;api.windPath=windPath}
+ if(__DEBUG__){api.inspect=()=>scene;api.windPath=windPath;api.cupTrail=cupTrail}
  return api
 }

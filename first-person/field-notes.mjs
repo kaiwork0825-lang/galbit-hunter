@@ -28,12 +28,13 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const straw=reedNote(c,m),pool=n.id==='water'&&m.at===0;
  const west=traceSite(m),water=n.id==='bank'&&m.bankOffer;
  const trace=m.sawEyes?'수면 위의 두 눈이 줄곧 이쪽을 보고 있었다. 기슭을 따라가며 건너편의 누운 갈대를 찾자.':west?m.sawPass?'풀이 갈라진 자리가 여울강으로 이어진다. 그물을 걷는 어부에게 물어보자.':'서쪽에서 풀 스치는 소리가 들린다. 저 너머가 여울강 하류다. 어부들이 봤을지도 모른다.':null;
- const story=asking?[]:MenuArt.wrap(g,trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
+ const quiet=n.id==='pages'&&!m.at&&m.howFound?(m.howFound==='me'?'먼저 부른 사람이 사는 거였지. 내일부터라고 우겼는데. 나 아직 너한테 한 잔 빚졌다.':'그날 네가 먼저 불었잖아. 내일부터라며 웃더니. 도윤아, 네 잔은 내가 가져갈게.'):null;
+ const story=asking?[]:MenuArt.wrap(g,quiet||trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
  const earlier=c.hisView?.offered(m);
  const winter=n.id==='drift'&&!m.at&&!asking;
- const h=asking?207+rows*86:(winter||earlier?49:0)+(dinnerLink(m)?49:0)+(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
+ const h=asking?207+rows*86:(winter||earlier?49:0)+(dinnerLink(m)?98:0)+(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -146,7 +147,11 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
        }
      }
    }
-   if(dinnerLink(m))offerSupper(m,touch,btn,l,y+h-115,w-38);
+   if(dinnerLink(m)){
+     if(m.noCupTrail)label('길이 잠겼다. 수첩을 먼저 챙기자.',l,y+h-145,16,'#ffdc99','left');
+     else btn(l,y+h-164,w-38,38,(touch?'':'Q   ')+(m.howFound?'첫 약속 다시 걷기':'두 번의 신호  ·  첫 사냥'),26);
+     offerSupper(m,touch,btn,l,y+h-115,w-38)
+   }
    if(water)btn(l,y+h-115,w-38,38,(touch?'':'Q   ')+(m.sawEyes?'물결 다시 보기':'몸을 낮춰 수면 살피기'),42);
    if(west)btn(l,y+h-115,w-38,38,(touch?'':'Q   ')+(m.sawPass?'다시 살펴보기':'고개 들어 소리 따라가기'),39);
    if(pool)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.sawAlarm?'할미새 다시 기다리기':'숨죽이고 기다리기'),38);

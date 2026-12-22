@@ -54,9 +54,9 @@ function dusk(root,x,y,z){
    }
  }
 }
-function steam(bag){
+export function steam(bag,opacity=.187){
  const n=28,geometry=new T.BoxGeometry(1,1,1);
- const material=new T.MeshBasicMaterial({color:0xf6e1c4,transparent:true,opacity:.187,depthWrite:false});
+ const material=new T.MeshBasicMaterial({color:0xf6e1c4,transparent:true,opacity,depthWrite:false});
  const vapour=new T.InstancedMesh(geometry,material,n),dummy=new T.Object3D();
  vapour.name='두 잔의 김';vapour.frustumCulled=false;bag.add(vapour);
  vapour.instanceMatrix.setUsage(T.DynamicDrawUsage);

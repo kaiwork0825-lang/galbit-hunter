@@ -50,6 +50,8 @@ export function collection(view,c){
  }
  const echo=()=>selected==='겹쳐진 발자국'&&c.tale.q.read.includes('echo');
  const night=()=>{if(!pending&&echo())c.hisView.recall()};
+ const firstHunt=()=>c.trailMemory&&dinnerItem(selected)&&c.tale.q.read.includes('pages');
+ const cups=()=>{if(!pending&&firstHunt())c.trailMemory.recall()};
  const snow=()=>c.trailMemory&&selected==='황동 열쇠'&&c.tale.q.read.includes('drift');
  const winter=()=>{if(!pending&&snow())c.trailMemory.recall()};
  const pairing=()=>selected==='호숫가의 탁본 두 장';
@@ -105,6 +107,7 @@ export function collection(view,c){
    if(code==='KeyQ'&&echo()){night();return true}
    if(code==='KeyQ'&&snow()){winter();return true}
    if(dinner.page){dinner.press(code);return true}
+   if(code==='KeyR'&&firstHunt()){cups();return true}
    if(code==='KeyQ'&&dinnerItem(selected)&&!pending){dinner.start();return true}
    if(slip){
      if(['KeyQ','Escape','KeyE','Enter','Space','KeyF','Backspace'].includes(code))unfold();
@@ -212,6 +215,7 @@ export function collection(view,c){
    if(echo())button(510,26,250,(touch?'':'Q   ')+'도윤의 눈으로 보기',night);
    if(snow())button(510,26,250,(touch?'':'Q   ')+'도윤과 눈길 걷기',winter);
    if(river())button(517,26,243,(touch?'':'Q   ')+(selected==='마지막 장'?'여울강 쪽지 다시 보기':'여울강 쪽지 펼치기'),unfold);
+   if(firstHunt())button(272,26,219,(touch?'':'R   ')+'두 사람의 첫 사냥',cups);
    if(dinnerItem(k))button(510,26,250,(touch?'':'Q   ')+(c.tale.q.lastBite?'둘이 먹던 저녁 다시 보기':'둘이 나눠 먹던 저녁'),()=>{if(!pending)dinner.start()});
    if(pairing())button(538,26,222,(touch?'':'Q   ')+'돋보기로 대조',inspect);
    button(779,26,155,(touch?'':'Esc  ')+(enlarged?'작게 보기':'수첩으로'),()=>enlarged?zoom():hide());
