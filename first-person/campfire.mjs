@@ -161,7 +161,7 @@ export function campfires(view){
    }
  }
  function burn(c,t,w,dist){
-   x=c.p.x/8+2.25;z=c.p.y/8-.49;y=max(.018,height(x,z));
+   x=c.pit?.x??c.p.x/8+2.25;z=c.pit?.z??c.p.y/8-.49;y=c.base??max(.018,height(x,z));
    phase=t+hash(floor(x),floor(z))*13;wind=w;heat=c.heat??1;
    const pot=c.level<2?0:c.upgrade?.level===2?smooth(2.31,2.78,c.upgrade.time):1;
    if(dist>25){
@@ -199,7 +199,8 @@ export function campfires(view){
    let nearest=Infinity,porch=Infinity;
    for(const c of camps){
      if(!c.node.visible||!c.lit&&c.level!==5)continue;
-     const dx=c.p.x/8+2.25-view.eye.position.x,dz=c.p.y/8-.49-view.eye.position.z;
+     const dx=(c.pit?.x??c.p.x/8+2.25)-view.eye.position.x;
+     const dz=(c.pit?.z??c.p.y/8-.49)-view.eye.position.z;
      const d=hypot(dx,dz);
      if(d>62)continue;
      if(c.level===5){

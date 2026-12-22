@@ -120,6 +120,7 @@ module.exports=(source,read)=>{
   if(['opening.js','titlevista.js'].includes(file))continue;
   let s=read('../'+file).replaceAll('\r\n','\n');
   if(file==='game.js'){
+    s=patch(s,'if(near||journey.shelter)scene.warmth=', 'if(near||journey.shelter||scene.fires?.near())scene.warmth=');
     s=patch(s,"  canvas.addEventListener('pointermove',e=>{",`  canvas.addEventListener('pointermove',e=>{
     if(scene.tale.modal?.behind||scene.hisView?.page){
       scene.pointer.touch=e.pointerType==='touch'||e.pointerType==='pen';

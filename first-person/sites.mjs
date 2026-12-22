@@ -1,3 +1,4 @@
+import {wayside} from './wayside.mjs';
 import {homeTin} from './last-cup/keepsake.mjs';
 import {hearth,campfires} from './campfire.mjs';
 import {group} from '../art/hunter/voxel.mjs';
@@ -166,6 +167,7 @@ function display(b,x,z,key){
 }
 export function sites(view,s,lodge){
  const turn=vane(view),burn=campfires(view),tin=homeTin(view,s);
+ const fires=wayside(view,s);
  view.storyFlame=burn;
  const visit=landmarks(view,s,lantern,pennant);
  const field=fieldSites(view,s,{lodge,canvas,hearth,destroy,lantern});
@@ -234,6 +236,7 @@ export function sites(view,s,lodge){
      if(pitch)c.raise(pitch.time);
      c.lit=c.node.visible&&(home||o.fire>0)
    }
-   burn(camps,t,s.weather?.wind||0,s.pitching);
+   fires.update();
+   burn([...camps,...fires.all],t,s.weather?.wind||0,s.pitching);
  }
 }

@@ -51,7 +51,7 @@ module.exports=async function(page){
   const c=s.frontier,jobs=Contracts.jobs;
   const base=s.wallet.gold;
   assert(!c.permit&&jobs.length===80&&!Requests.available(s,jobs[9]),'legend starts locked');
-  let clues=0,regionalClues,localGold;
+  let clues=0,regionalClues,localGold,withdrawals=0;
   function investigate(b,zone=0){
    assert(b&&Districts.index(b.x,b.y)===zone,'missing evidence in district '+zone);
    place(b);
@@ -136,8 +136,19 @@ module.exports=async function(page){
      assert(ticket.caught,'capture '+q.id);
      if(q.type==='pelt'){
       assert(!Requests.pelt(s,{uid:'wrong'})&&!Requests.ready(s),'unrelated hide');
-      place(body,-14,1);use();tick(5);
-      assert(s.work?.body===body,'dressing');
+      place(body,-14,1);tick(3);
+      use();tick(5);
+      // On some maps a second predator is already watching the hide.
+      // Withdraw beyond its range before returning to the same carcass.
+      for(let n=0;n<3&&!s.work&&s.threat?.alive;n++){
+        const other=s.threat;
+        assert(!ticket.hide&&!Requests.ready(s,q),'rewarded during encounter '+q.id);
+        place(Villagers.spot(q),2,12);tick(12);
+        assert(!other.pursuit,'did not disengage '+other.id);
+        withdrawals++;
+        place(body,-14,1);tick(2);use();tick(5)
+      }
+      assert(s.work?.body===body,'dressing '+q.id+' '+[s.alert,s.threat?.kind,s.near?.uid]);
       for(let i=0;s.work&&i<720;i++){
        const check=s.work.active;
        if(check&&check.pos>=check.center)use();
@@ -226,7 +237,7 @@ module.exports=async function(page){
   }
   const saved=Expedition.read();
   assert(saved?.frontier.settled&&saved.frontier.cleared.length===jobs.length&&saved.frontier.permit===7&&saved.done,'final save');
-  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
+  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,withdrawals,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
  });
  console.log('황금 습지 1장 · 전 지역 의뢰',report);
  return report;

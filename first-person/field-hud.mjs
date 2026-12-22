@@ -151,7 +151,8 @@ function gauge(p,x,y,w,f,tint){
 // camp provisions in the opposite corner. Leave open ground around the sight.
 export function vitals(p,c,s,mobile,brief){
  const {text,rect,bevel,g}=p,m=c.meals,hp=c.frontier.health;
- const wound=wounded(c),hurt=wound||hp<100||c.warmth<.955||c.threat?.alive;
+ const thaw=c.warmth<1&&(c.home||c.journey.shelter||c.fires?.near());
+ const wound=wounded(c),hurt=wound||hp<100||c.warmth<.955||thaw||c.threat?.alive;
  const x=16,w=mobile?195:222;
  const available=m.available&&!c.tutorial?.result&&(!brief||s.meal||m.fullness<=25||m.hydration<=25);
  const full=!brief&&!mobile&&available&&!s.track&&!s.crouch&&!s.meal;
@@ -187,7 +188,12 @@ export function vitals(p,c,s,mobile,brief){
      sprite(p,'heart',x+17,yy+13,1);
      text('체력 '+round(hp),x+31,yy+12,12,hp<42?red:pale);
      sprite(p,'flame',x+half+17,yy+13,1);
-     text('체온 '+round(c.warmth*100),x+half+31,yy+12,12,c.warmth<.39?water:pale)
+     text('체온 '+round(c.warmth*100),x+half+31,yy+12,12,thaw?gold:c.warmth<.39?water:pale);
+     if(thaw){
+       const u=x+w-15,v=yy+13-round(1.3*sin(c.now*4.3));
+       rect(u-1,v-6,3,10,gold);
+       for(let j=0;j<3;j++)rect(u-j-1,v+j-6,3+2*j,2,gold)
+     }
    }
  }
  if(!mobile){

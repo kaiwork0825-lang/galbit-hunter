@@ -220,6 +220,11 @@ function fieldSound(layer){
      const u=site.x-x,v=site.y-y,r2=u*u+v*v;
      if(r2<d2){dx=u;dz=v;d2=r2}
    }
+   const extra=s.fires?.near(s.hero.x,s.hero.y,12);
+   if(extra){
+     const u=8*extra.pit.x-s.hero.x,v=8*extra.pit.z-s.hero.y,r2=u*u+v*v;
+     if(r2<d2){dx=u;dz=v;d2=r2}
+   }
    if(d2>=96*96)return 0;
    // Soften the left/right transition underfoot. Keep the occasional
    // crisp pop distinct up close, folding it back into the wind by 12 m.
