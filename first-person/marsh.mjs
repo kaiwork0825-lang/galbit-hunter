@@ -591,6 +591,13 @@ export function marsh(view){
  crossings(view,r);waterfalls(view,r);
  view.maskTex.needsUpdate=true;
  const tiles=new Map(),pending=[];
+ // Reuse the rendered stair tops for small, moving ground shadows.
+ view.cellTop=(x,z)=>{
+    const t=tiles.get(tileId(x,z));
+    if(!t)return height(x,z);
+    const i=floor((x-t.left)/grid)+1,j=floor((z-t.north)/grid)+1;
+    return t.heights[i+j*(size/grid+2)]
+ };
  let lastX=Infinity,lastZ=Infinity,lastYaw=null,wasLong=false;
  function release(meshes){
   for(const mesh of meshes){

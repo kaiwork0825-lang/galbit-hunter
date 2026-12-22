@@ -1,3 +1,4 @@
+import {contactShade} from './contact-shade.mjs';
 import {underFirs} from './fir-arms.mjs';
 import {stepAround,turnTracks} from './turn-paws.mjs';
 import {groundPaws} from './paws.mjs';
@@ -114,8 +115,7 @@ export function wildlife(view,scene){
  const firs=underFirs(scene);
  if(__DEBUG__)view.firs=firs;
  const masters=new Map(),active=new Map(),ray=new T.Raycaster(),look=V(),delta=V();
- const circle=new T.CircleGeometry(1,14);
- const shadow=new T.MeshBasicMaterial({color:0x241926,transparent:true,opacity:.4,depthWrite:false});
+ const shade=contactShade(view);
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
@@ -193,7 +193,7 @@ export function wildlife(view,scene){
    const hen=kind==='duck'&&ducks.hen(a);
    const variant=kind+'/'+(hen?'partner':coat||'');
    if(!masters.has(variant))masters.set(variant,hen?build(kind,coat,true):build(kind,coat));
-   const rig=masters.get(variant).clone(),body=[],feet=[],size=a.scale||1;
+   const rig=masters.get(variant).clone(),body=[],feet=[],soles=[],size=a.scale||1;
    const k=voxel*size;
    rig.scale.setScalar(k);
    rig.traverse(o=>{
@@ -202,25 +202,26 @@ export function wildlife(view,scene){
      else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw|Horn|Minnow|Whiskers/.test(o.name))body.push(o);
      // Follow toes after posing, including any scale applied to juveniles.
      // The rigs build the right foot first, then the left.
-     if(o.name==='Webbing'||o.name.startsWith('Split_hoof_Fore')||
-        o.name==='Paw'&&o.parent.parent.position.z>0){
+     if(o.name==='Webbing'||o.name.startsWith('Split_hoof_')||o.name==='Paw'){
        if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
-       const box=o.geometry.boundingBox,pad=box.getCenter(V());
-       pad.y=box.min.y;feet.push({mesh:o,pad})
+       const box=o.geometry.boundingBox,pad=box.getCenter(V());pad.y=box.min.y;
+       const f={mesh:o,pad,rad:max(.052,.027+(box.max.x-box.min.x)*k*.973),
+         span:max(.062,.034+(box.max.z-box.min.z)*k*.836)};
+       soles.push(f);
+       if(o.name==='Webbing'||o.name.startsWith('Split_hoof_Fore')||
+          o.name==='Paw'&&o.parent.parent.position.z>0)feet.push(f)
      }
    });
-   const shade=new T.Mesh(circle,shadow);
-   shade.rotation.set(-PI/2,0,0,'YXZ');
-   rig.userData.presentDay=shade.userData.presentDay=true;view.scene.add(rig,shade);
+   rig.userData.presentDay=true;view.scene.add(rig);
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'||kind==='bear'||kind==='wolf'?stride*size:stride,
+   return {kind,coat,hen,rig,soles,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'||kind==='bear'||kind==='wolf'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
-   view.scene.remove(d.rig,d.shade);d.soak?.dispose();d.fishing?.dispose();eddy.remove(d);
+   view.scene.remove(d.rig);d.soak?.dispose();d.fishing?.dispose();eddy.remove(d);
  }
  // A single material per wet rig keeps its coat damp as it climbs
  // back ashore. The dry master and every other animal stay untouched.
@@ -327,7 +328,7 @@ export function wildlife(view,scene){
      d=create(a);active.set(id,d);
    }
    d.frame=frame;
-   const {rig,shade,k,h,r,length,cycle}=d;
+   const {rig,k,h,r,length,cycle}=d;
    if(dead&&!d.dead){
      d.side=sin(atan2(eye.x-x,eye.z-z)-d.yaw)>0?1:-1;
      d.still=clock;
@@ -489,10 +490,6 @@ export function wildlife(view,scene){
      d.at.y=max(d.at.y,ground+.022);
    }
    if(fordSwim&&afloat)d.at.set(0,5.84,5.53).applyMatrix4(d.mouth.matrixWorld);
-   shade.position.set(x,ground+.019,z);
-   shade.rotation.y=d.yaw;
-   shade.scale.set(k*(1.39*r+.4*h*drop),length,1);
-   shade.visible=!inWater&&altitude<7;
    // A nearby actor pauses with the notebook. Clip its model only if
    // it fills the gap between this inspection camera and the sedge.
    const panel=scene.tale?.modal;
@@ -505,8 +502,8 @@ export function wildlife(view,scene){
         overlap=altitude<2&&ahead>-.86&&ahead<4.25&&Math.abs(side)<1.37+ahead*1.04
      }
      d.covering=overlap;rig.visible=!overlap;
-     if(overlap)shade.visible=false
    }
+   shade.draw(d,range,drop,altitude,inWater);
    if(dead)return;
    if(d.kind==='bear'&&range<34**2)firs.touch(d);
    if(d.pivot)turnTracks(d,animals,toe);
@@ -590,7 +587,7 @@ export function wildlife(view,scene){
    for(const b of scene.bodies)show(b,dt,true);
    const fallen=scene.tale?.q?.fallen;
    if(fallen&&!scene.tale.q.closed)show(fallen,dt,true);
-   firs.finish(dt);river.finish();glimpse(scene.tale,clock);
+   shade.end();firs.finish(dt);river.finish();glimpse(scene.tale,clock);
    if(bankView&&!m.bankOffer&&m.tide){m.tide=null;m.buttons=[];m.cursor=0}
    for(const [id,d] of active)if(d.frame!==frame){remove(d);active.delete(id)}
  }
