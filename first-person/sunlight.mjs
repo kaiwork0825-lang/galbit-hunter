@@ -335,10 +335,14 @@ export function sunlight(gpu,scene,eye,u){
      shader.fragmentShader=shader.fragmentShader.replace('#include <colorspace_fragment>',
        'gl_FragColor=sRGBTransferOETF(gl_FragColor);');
      if(!mat.isMeshStandardMaterial)return;
-     Object.assign(shader.uniforms,common,{inWorld});
+     // Submerged feet must not project into the skyward half of
+     // a swimmer's reflection. Share the terrain mirror pass flag.
+     Object.assign(shader.uniforms,common,{inWorld,lakeMirror:u.mirror});
      shader.vertexShader='varying vec3 sunPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
        '#include <project_vertex>\nsunPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
-     shader.fragmentShader='varying vec3 sunPoint; uniform float inWorld;\n'+shadowing+'\n'+shader.fragmentShader
+     shader.fragmentShader='varying vec3 sunPoint; uniform float inWorld,lakeMirror;\n'+shadowing+'\n'+shader.fragmentShader
+       .replace('#include <clipping_planes_fragment>',
+         '#include <clipping_planes_fragment>\nif(lakeMirror>.5&&sunPoint.y<.001)discard;')
        .replace('#include <fog_fragment>',`if(inWorld>.5)gl_FragColor.rgb*=1.-shadowAt(sunPoint)*vec3(.26,.23,.14);
        #include <fog_fragment>`)
    };

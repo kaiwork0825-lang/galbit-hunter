@@ -617,6 +617,7 @@ async function main(){
   if(nature){
     await require('./nature-check.cjs')({ev,key,step});
     await require('./fauna-check.cjs')(ev);
+    await require('./beaver-check.cjs')({ev});
     await require('./bank-check.cjs')(ev);
     await require('./otter-check.cjs')(ev);
     await require('./root-check.cjs')(ev);

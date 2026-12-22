@@ -231,22 +231,71 @@ function fieldSound(layer){
      rustle(out,t+.066,.163,909,grass?2370:390,amp*.041,.038)
    }else if(!wood)rustle(out,t+.033,.089,1878,606,.058*amp,.007)
  }
+ // A single, broad pressure front, followed by the two edges of the
+ // paddle and the later patter as the spray lands. Strokes under water
+ // are softer, less regular and carry none of that initial crack.
+ const blades=[];
+ let lastHit=0,lastPull=0,nextBeaver=0;
+ function beaverWater(dx,dz,d,slap){
+   const now=ctx.currentTime;
+   if(d>=(slap?21:10.6)||!slap&&now<nextBeaver)return;
+   nextBeaver=now+(slap?.717:random(.299,.612));
+   const k=slap?lastHit=(lastHit+Math.floor(random(1,3)))%3:
+     3+(lastPull=(lastPull+Math.floor(random(1,4)))%4);
+   const rate=24000;
+   let buf=blades[k];
+   if(!buf){
+     const len=slap?20208:8112;
+     buf=blades[k]=ctx.createBuffer(1,len,rate);
+     const a=buf.getChannelData(0);
+     let seed=(23179+5387*k)>>>0;
+     const pick=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+     const weight=104+pick()*48;
+     let hi=0,mid=0,lo=0,deep=0,ph=0;
+     for(let i=0;i<len;i++){
+       const u=i/rate;
+       hi+=.793*(2*pick()-1-hi);mid+=.32*(hi-mid);lo+=.104*(mid-lo);deep+=.036*(lo-deep);
+       if(slap){
+         ph+=2*PI*(weight*.71+(143+weight)*Math.exp(-u*83))/rate;
+         const edge=(1-Math.exp(-u*1217))*Math.exp(-u*117);
+         const front=(1-Math.exp(-u*520))*Math.exp(-u*32);
+         a[i]=edge*(.34*(hi-mid)+.37*(mid-lo))+
+           front*(.149*sin(ph)+.046*sin(ph*1.712)+1.36*(lo-deep)+.431*mid);
+         a[i]+=(1-Math.exp(-u*46))*Math.exp(-u*9.2)*(.17*hi+.51*mid+1.09*lo);
+         const fall=min(1,max(0,u-.181)*4.63);
+         a[i]+=fall*Math.exp(-max(0,u-.391)*8.5)*(.055*(hi-mid)+.11*lo)
+       }else{
+         a[i]=min(1,u*27)*Math.exp(-u*12)*(.41*(mid-lo)+.69*lo+.191*deep)
+       }
+     }
+     for(let j=0;j<(slap?116:11);j++){
+       const back=j<36&&slap;
+       const delay=back?.291+.44*pick():.021+(slap?.333:.207)*pick()**1.62;
+       const hz=(back?860:316)+pick()*(back?1790:1176);
+       bubble(a,rate,delay,hz,(back?.091:.178)*(.26+.74*pick()))
+     }
+     let peak=.01;
+     for(const v of a)peak=max(peak,Math.abs(v));
+     for(let i=0;i<len;i++)a[i]*=min(1,(len-i)/640)/peak
+   }
+   const pan=.923*right(dx,dz)/hypot(d,1.44);
+   const out=channel(pan,outdoors),level=ctx.createGain(),src=ctx.createBufferSource();
+   src.buffer=buf;src.playbackRate.value=random(.943,1.054);
+   const head=slap?.083:.011;
+   level.gain.value=head*(1-d/(slap?21:10.6))**1.56*(1-.16*damp);
+   src.connect(level);level.connect(out);src.start(now+.006+d/343)
+ }
  function wade(x,z,strength,kind){
    // The crocodile's exposed snout and tail carry their own water sounds.
    if(kind==='croc')return;
-   const slap=kind==='beaver'&&strength>.9,paddle=strength<=.2;
-   if(!active||menu||!scene||!land||(!slap&&ctx.currentTime<nextSplash))return;
+   const paddle=strength<=.2;
+   if(!active||menu||!scene||!land||!strength)return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
-   if(d>13||!strength)return;
+   if(kind==='beaver'){beaverWater(dx,dz,d,strength>.9);return}
+   if(d>13||ctx.currentTime<nextSplash)return;
    nextSplash=ctx.currentTime+random(.19,.34);
    const t=ctx.currentTime+.01,amp=(paddle?.265:.41+.79*strength)*(1-d/14)**1.5;
    const out=channel(.84*right(dx,dz)/hypot(d,1.4),outdoors);
-   if(slap){
-     rustle(out,t,.155,782,126,.217*amp,.003);
-     rustle(out,t+.01,.213,2968,913,.107*amp,.007);
-     tone(out,t+.002,.117,178,61,.051*amp,'sine',.005);
-     rustle(out,t+.11,.47,1436,574,.061*amp,.081)
-   }
    const k=Math.floor(random(0,4)),rate=16000;
    if(!splashes[k]){
      const clip=splashes[k]=ctx.createBuffer(1,Math.ceil(.36*rate),rate);

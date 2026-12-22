@@ -213,6 +213,12 @@ module.exports=function encounters(file,s,patch,edit){
    s=patch(s,'if(!a.goal){\n        a.time-=dt;',`if(live&&a.goal&&a.kind==='croc'&&a.velocity>6.36){
         a.time*=a.velocity/6.36;a.velocity=6.36
       }
+      // Keep the original refuge and the time allowed to reach it.
+      // Day scaling used to push a swimming beaver faster than a sprint.
+      if(live&&a.goal&&a.kind==='beaver'){
+        const pace=a.state==='run'?18.24:6.8;
+        if(a.velocity>pace){a.time*=a.velocity/pace;a.velocity=pace}
+      }
       if(!a.goal){
         a.time-=dt;`);
  }

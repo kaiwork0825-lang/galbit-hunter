@@ -1,3 +1,4 @@
+import {beaverPaddle,swimBeaver} from './beaver-wake.mjs';
 import {riverScales,broadJaw,paddleScales,webFoot} from './scutes.mjs';
 import {wolfCoat,raiseRuff,wolfSide,wolfBrush,wolfLeg} from './wolf-coat.mjs';
 import {bearCoat,bearFace,bearEar,bearLimbs} from './bear-coat.mjs';
@@ -126,6 +127,17 @@ function muzzle(head,kind,id,c,frame){
  for(const s of sides){
    const band=(x,y,z,X,Y,Z,col,b=0)=>f.b(s<0?-X:x,y,z,s<0?-x:X,Y,Z,col,b);
    if(bear)bearFace(f,s,frame,c);
+   if(kind==='beaver'){
+     band(3,-3,7,5,0,10,cream,1);band(4,1,3,6,3,6,dark);
+     band(2,3,5,5,4,7,light);
+     band(1,-2,11,2,-1,12,'15141a');
+     const whiskers=vox(head,'Whiskers',s*3,-1.7,10,.23);
+     for(let j=0;j<3;j++)for(let i=0;i<6;i++){
+       const y=j*3-4+round((j-1)*i*.66);
+       whiskers.b(i*s*4-2,y,1-i,i*s*4+3,y+1,2-i,j===2?'e8c79f':'b78c6e')
+     }
+     whiskers.build()
+   }
    if(cat||wolf||mask){
      band(4,-4,-2,7,2,6,chin,1);band(5,-3,-3,8,1,3,chin,1);
      band(5,0,-1,7,4,5,light,1);band(3,3,5,6,4,8,chin);
@@ -168,7 +180,11 @@ function muzzle(head,kind,id,c,frame){
    }
    const ear=group(head,'Ear'+s,s*(bull?6:4),bull?2:4,0),e=vox(ear,'Pinna',0,0,0,tiger?.536:bear?.54:1);
    const pointed=wolf||kind==='lynx'||kind==='squirrel',torn=id==='halfear'&&s>0;
-   if(bear)bearEar(e,c);
+   if(kind==='beaver'){
+     ear.position.set(s*4.8,4.4,.7);
+     e.b(-2,-1,-1,2,3,1,dark).b(-1,3,-1,1,4,1,deep)
+      .b(-1,0,1,1,3,2,'9f6043').b(-1,0,1,1,1,2,'62372b')
+   }else if(bear)bearEar(e,c);
    else if(bull)e.b(-2,-1,-1,2,6,2,fur,1).b(-1,0,1,1,5,2,dark);
    else if(pointed){
      for(let j=0;j<3;j++)e.b(j-3,j*2,-2,3-j,j*2+3,1,j>1?deep:fur)
@@ -226,11 +242,7 @@ function brush(body,kind,id,c,frame){
    }
    v.build();return;
  }
- if(kind==='beaver'){
-   v.b(-3,-1,-20,3,2,2,c[1],2).b(-5,-1,-21,5,1,-5,c[0],3);
-   for(let z=-19;z<-6;z+=2)for(let x=-4;x<4;x+=2)v.at(x+z%3,0,z,c[1]);
-   v.build();return;
- }
+ if(kind==='beaver'){beaverPaddle(v,c);return}
  const widths={
   tiger:[2,2,2,2,2],leopard:[3,3,3,3,2],lynx:[2,2],wolf:[3,4,4,2],raccoon:[3,4,3,2],
   bear:[2],buffalo:[1,1,1,2],otter:[4,3,3,2,1],croc:[6,5,4,3,2,1]
@@ -312,6 +324,13 @@ export function beast(kind,id,frame=1){
    if(kind!=='wolf')shin.b(-t,1-a,-t,t,1,t,c[paws?2:1],1);
    const paw=vox(foot,'Paw',0,1-a,0);
    paw.b(-t,-1,-t,t,1,t+2,paws?c[4]:c[0],1);
+   if(kind==='beaver'&&e<0){
+     paw.b(-3,-1,-3,3,1,6,'402c27',2);
+     for(let i=-2;i<=2;i++){
+       const toe=8-abs(i);
+       paw.b(i,-1,3,i+1,1,toe,'583931').at(i,0,toe-1,'987456')
+     }
+   }
    if(paws||kind==='bear'){
      for(let j=-t;j<t;j++)
        paw.b(j,-1,t+1,j+1,0,t+3+(j===0||j===-1?1:0),c[0]);
@@ -342,7 +361,8 @@ export function poseBeast(rig){
  }));
  const neck=head.position.z,bristle=wolf?raiseRuff(rig,ears,tail):null;
  const display=bear||wolf?threatPose(rig,body,head,jaw,ears,limbs):null;
- let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
+ const pond=beaver&&swimBeaver(body,head,tail[0],ears,eyes,limbs);
+ let last,feeding=false,listening=false,water=0,resting=0,immersed=false;
  let lapping=0,prowl=0,low=0;
  const fry=otter&&get('Silver fry'),fin=otter&&get('Minnow tail');
  let mouth=-Infinity,startle=-Infinity,submerge=-Infinity,catchAt=-Infinity,wait=1.75;
@@ -355,7 +375,7 @@ export function poseBeast(rig){
    const reset=!(dt>=0&&dt<=.3)||state==='dead'||fold;
    let cue;
    if(reset){
-     feeding=feedingNow;listening=alert>.5;pending=false;
+     feeding=feedingNow;listening=alert>.5;
      mouth=startle=submerge=-Infinity;
      water=swim;resting=calm?1:0;immersed=below;low=below&&swim?1:0;
      lapping=drinking?1:0;prowl=stalking?1:0;
@@ -370,11 +390,10 @@ export function poseBeast(rig){
      if(alert<.23)listening=false;
      // Snarls, rushes and attacks already have cues in the pursuit system.
      if(pursuit?.stage==='guard'||snarl>.07||state==='snarl'||state==='rush'||state==='attack'||state==='stalk'){
-       listening=true;pending=false
+       listening=true
      }else if(!listening&&alert>.52&&state!=='run'&&state!=='flee'){
        startle=t;listening=true;
-       if(beaver&&swim)pending=true;
-       else if(!croc)cue=wolf?'bark':heavy?'grunt':'snuffle'
+       if(!croc&&!(beaver&&swim))cue=wolf?'bark':heavy?'grunt':'snuffle'
      }else if(!feeding&&feedingNow){
        feeding=true;mouth=t;
        if(drinking||otter&&swim)cue='dip';
@@ -383,16 +402,16 @@ export function poseBeast(rig){
        submerge=t;cue='dip'
      }
      immersed=below;
-     if(pending&&t-startle>=.208){
-       pending=false;
-       if(swim)cue='slap'
-     }
    }
    // Let calm otters probe for fish between strokes. Use the actual animal
    // from the census, so the field camera, sight and watch request follow it.
    if(otter){
      if(reset||!swim||alert>.29||w>.42){
-       catchAt=-Infinity;wait=1.69+.67*sin(.68*t)
+       // A time skip cuts off the pursuit. Leave a quiet second before
+       // another fish can approach, even at the shortest feeding interval.
+       catchAt=-Infinity;
+       const rest=1.69+.67*sin(.68*t);
+       wait=dt>.3?max(2.04,rest):rest
      }else if(dt){
        if(!rig.userData.pendingLeaf)wait-=dt;
        if(wait<=0){
@@ -525,9 +544,7 @@ export function poseBeast(rig){
        (1-sleepy*(.09+.71*pulse(clock%7.4,4.59,1.04)));
    }
    if(croc){rig.userData.bankTime=t;return cue}
-   // The beaver lifts the paddle, strikes once, and lets it trail again.
    // In swimmers the bend travels down the tail as a delayed lateral wave.
-   const slap=beaver?water*(.63*pulse(alarm,.117,.117)-.35*pulse(alarm,.234,.091)):0;
    const flick=pulse(clock%5.43,2.13,.48);
    for(let i=0;i<tail.length;i++){
      const delayed=t-i*.143,stroke=step-i*.72;
@@ -540,7 +557,7 @@ export function poseBeast(rig){
        pitch=.127*breath+.14*flick-.23*watch+.16*w*sin(step);
        yaw*=1.47
      }else if(otter||beaver){
-       pitch=(i?.06:-.37)*land+slap+(otter?.092:.022)*paddle*sin(stroke+.8);
+       pitch=(i?.06:-.37)*land+(otter?.092:.022)*paddle*sin(stroke+.8);
        yaw+=water*(otter?.186:.091)*w*sin(stroke);
        if(otter)pitch+=.115*pulse(fish,.43+.065*i,.46)-.08*liftCatch
      }else if(cat){
@@ -578,6 +595,7 @@ export function poseBeast(rig){
      const reach=(cos(a)*knee+cos(a+b)*(h-knee-1)+1)*cos(roll);
      hip.position.y=anchor*(reach+rise*h*.213+guard*h*.142)+(1-anchor)*body.position.y;
    }
+   if(pond&&pond(t,dt,reset,swim,water,alert,cycle,w))cue='slap';
    if(display?.(pursuit,dt,look,fold))cue=null;
    bristle?.(pursuit,dt,t,fold,water,w,rest);
    return cue

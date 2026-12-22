@@ -68,12 +68,15 @@ export function breeze(view,game){
  const beads=swarm(8*13,.79);
  beads.name='여울 물보라';swarms.push(beads);
  let splashSlot=0;
- function splash(x,z,k,dx=0,dz=0){
-   if(hypot(s.x-x,s.z-z)>(dx||dz?32:11))return;
+ function splash(x,z,k,dx=0,dz=0,fan){
+   if(hypot(s.x-x,s.z-z)>(fan?20:dx||dz?32:11))return;
    const event=splashes[splashSlot++%splashes.length];
-   Object.assign(event,{time:s.time,x,z,k,dx,dz,seed:floor(s.time*79+x*12-z*3)})
+   Object.assign(event,{time:s.time,x,z,k,dx,dz,fan,seed:floor(s.time*79+x*12-z*3)})
  }
- game.animals.onSplash=(x,z,k,kind)=>{if(k>.2)splash(x,z,k);MarshAudio.wade(x,z,k,kind)};
+ game.animals.onSplash=(x,z,k,kind,fan)=>{
+   if(k>.2)splash(x,z,k,0,0,fan);
+   MarshAudio.wade(x,z,k,kind)
+ };
  const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
  game.animals.onHoof=(x,z,speed,size,soil,rear)=>MarshAudio.hoof(x,z,speed,size,soil||underfoot(x,z),rear);
  game.animals.onPaw=(kind,x,z,speed,size,soil,impact)=>MarshAudio.paw(kind,x,z,speed,size,soil||underfoot(x,z),impact);
@@ -187,10 +190,38 @@ export function breeze(view,game){
      }
    }
  }
+ // Trouble at the lake. The edge of the paddle sends two thin curtains
+ // across the animal's path before they separate into individual beads.
+ const curtains=swarm(8*40,.826);
+ curtains.name='넓적한 꼬리 끝에서 갈라지는 물보라';swarms.push(curtains);
+ function spread(a,age,dark){
+   if(age>.735)return;
+   const {dx,dz,size}=a.fan,zoom=smooth(20,6,hypot(s.x-a.x,s.z-a.z));
+   if(!zoom)return;
+   const yaw=atan2(-dz,dx);
+   for(let i=0;i<40;i++){
+     const side=i%2?1:-1,seed=a.seed;
+     const u=age-.037*hash(seed+5,i);
+     if(u<=0)continue;
+     const sheet=i<16;
+     const span=sheet?(floor(i/2)-3.5)/4:2*hash(seed,i)-1;
+     const vy=(sheet?1.74-.46*span*span:1.87+hash(i,seed-6)*1.37)*(.83+.17*size);
+     const y=u*(vy-4.905*u);
+     if(y<=0)continue;
+     const lateral=side*(.082*size+u*(sheet?.69:1.03*hash(i,seed)+.52));
+     const forward=span*(size*.104+u*(sheet?.39:.69))+.254*u;
+     const x=a.x+dx*lateral+dz*forward,z=a.z+dz*lateral-dx*forward;
+     const r=(sheet?.049:.014+.022*hash(seed-3,i))*zoom*smooth(0,.035,y);
+     if(r<.005)continue;
+     const col=dark>.51?0x96bace:sheet?0x99ced1:i%3?0xc1e5dc:0xfff2d7;
+     cube(curtains,x,.009+y,z,r,r*(sheet?1.68:1+.52*Math.abs(vy-9.81*u)),r,col,0,yaw,-side*.46)
+   }
+ }
  function airborne(t,darkness){
    for(const a of splashes){
      const age=t-a.time;
      if(age<0){a.time=-10;continue}
+     if(a.fan){spread(a,age,darkness);continue}
      if(age>.56)continue;
      const drive=a.dx||a.dz;
      const size=(.24+.76*a.k)*smooth(drive?32:11,drive?14:4,hypot(s.x-a.x,s.z-a.z));

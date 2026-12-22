@@ -77,6 +77,12 @@ module.exports=async function riverMeal(ev){
        seen.length=0;
        for(let i=0;i<11;i++)animals.update(stop==='pause'&&i===0?3:.05);
        ensure(!spawned().some(o=>o.visible)&&!root.getObjectByName('Silver fry').visible&&!count('meal'),'interrupted '+stop);
+       if(stop==='pause'){
+         for(let n=0;n<9;n++)animals.update(.05);
+         ensure(!spawned().some(o=>o.visible),'another fry appeared in the first second');
+         for(let n=0;n<26&&!spawned().some(f=>f.visible);n++)animals.update(.05);
+         ensure(spawned().some(f=>f.visible),'fishing never resumes after the pause')
+       }
        c.bodies=[];cleanup()
      }
    }finally{

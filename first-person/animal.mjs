@@ -252,13 +252,13 @@ export function wildlife(view,scene){
    d.soak.color.copy(d.original.color).multiplyScalar(1-.269*d.soaked);
    d.soak.roughness=d.original.roughness-.315*d.soaked
  }
- function splash(x,z,strength,kind,quiet=false){
+ function splash(x,z,strength,kind,quiet=false,fan){
    const now=view.uniforms.clock.value;
    let first=wakes[0];
    for(const wave of wakes)if(wave.z<first.z)first=wave;
-   if(now-first.z<.53)return;
+   if(!fan&&now-first.z<.53)return;
    first.set(x,z,now,strength);
-   if(!quiet)animals.onSplash?.(x,z,strength,kind)
+   if(!quiet)animals.onSplash?.(x,z,strength,kind,fan)
  }
  // Sample each crane toe in world space. A fast push can cover a
  // quarter metre between frames, so interpolate back to the waterline.
@@ -284,12 +284,13 @@ export function wildlife(view,scene){
    if(!dt||dt>.25||ds<.0001||ds>1.35)return;
    // Waders sweep their feet backwards after the first quarter-turn.
    // Swimmers trail the same rings from alternating paddles.
-   const bird=d.feet[0]?.mesh.name==='Webbing',offset=bird?.32:0;
+   const rear=d.kind==='beaver'&&d.depth>9;
+   const bird=d.feet[0]?.mesh.name==='Webbing',offset=rear?-.39:bird?.32:0;
    const frequency=jump?1:2;
    const beat=Math.floor(d.cycle*frequency+offset);
    const pair=d.pawRun?boundBeat(d,toe):d.mouth.name==='Poll'?hoofBeat(d,previous):undefined;
    if(pair===-1||pair===undefined&&beat===Math.floor(previous*frequency+offset))return;
-   const foot=pair===undefined?d.feet[(beat+(bird?1:0))%2]:d.soles[pair];
+   const foot=rear?d.soles[(beat%2)*2]:pair===undefined?d.feet[(beat+(bird?1:0))%2]:d.soles[pair];
    if(!foot)return;
    toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
    const {x,z}=toe;
@@ -323,7 +324,7 @@ export function wildlife(view,scene){
      cue='wing'
    }
    if(cue==='wing'||cue==='preen')muzzle.copy(d.at);
-   else if(cue==='slap'&&tail)muzzle.set(0,0,-17).applyMatrix4(tail.matrixWorld);
+   else if(cue==='slap'&&tail)muzzle.set(0,-1,-17).applyMatrix4(tail.matrixWorld);
    else if(mouth.name==='Skull')muzzle.set(0,-2,muzzleLength[kind]||11).applyMatrix4(mouth.matrixWorld);
    else if(mouth.name==='Poll')muzzle.set(0,-2.5,14).applyMatrix4(mouth.matrixWorld);
    else muzzle.setFromMatrixPosition(mouth.matrixWorld);
@@ -335,7 +336,11 @@ export function wildlife(view,scene){
    }
    if(cue==='dip'||cue==='slap'||cue==='surface'){
      if(wet(x,z)&&height(x,z)<=0&&floorY(x,z)<=0){
-       splash(x,z,cue==='slap'?.98:kind==='croc'?.55:cue==='surface'?.51:kind==='otter'?.34:.23,kind);
+       if(cue==='slap'){
+         const blade=tail.matrixWorld.elements,len=hypot(blade[0],blade[2]);
+         if(len>.001&&abs(y)<.002)
+           splash(x,z,.98,kind,false,{dx:blade[0]/len,dz:blade[2]/len,size:d.size})
+       }else splash(x,z,kind==='croc'?.55:cue==='surface'?.51:kind==='otter'?.34:.23,kind);
        return
      }
      // Only birds can turn a missed dip into a peck on a dry bank.
@@ -417,7 +422,10 @@ export function wildlife(view,scene){
      d.snarl=damp(d.snarl,snap?0:growl||charging?1:0,snap?28:9,dt);
      d.rest=damp(d.rest,a.state==='rest'?1:0,3,dt);
      if(d.mouth.name==='Poll')advanceStag(d,ds,dt);
-     else d.cycle+=min(ds/(d.pace||d.stride),dt*(a.state==='run'||charging?3.8:2.5));
+     else if(a.kind==='beaver'&&d.depth>9){
+       d.cycle+=min(ds/(1.14*d.size),dt*2.35);
+       if(range<9**2&&(ds>.006||listening))view.waterMotion(view.uniforms.clock.value)
+     }else d.cycle+=min(ds/(d.pace||d.stride),dt*(a.state==='run'||charging?3.8:2.5));
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
@@ -428,7 +436,7 @@ export function wildlife(view,scene){
    // Debris, sandbars and deck planks carry the animal above the water.
    if(!native&&ground>0)d.depth=0;
    const swim=native?Number(afloat):limit?smooth(.49,.938,d.depth/limit):0;
-   if(!native&&!dead)wetCoat(d,swim,dt);
+   if((!native||a.kind==='beaver')&&!dead)wetCoat(d,swim,dt);
    const skip=joining?skimming(d,joining,t):a.kind==='swan'&&!dead?skipHeight(d,t):null;
    const dip=skip??(-d.depth*k+(native?.008:.014)*swim*sin(3.8*t));
    const jump=a.kind==='rabbit'||a.kind==='snowhare'||a.kind==='squirrel';
