@@ -117,6 +117,9 @@ export function powder(view,game,cube,frost,mist){
      exhales.length=0;exhale=t+.64;return
    }
    const e=view.eye.position;
+   // Keep the last puff on the wind. Heavy breathing takes over the
+   // rhythm until the hunter has warmed up.
+   if(s.chill)exhale=t+1.26;
    if(t>=exhale){
      exhales.push({t,x:e.x,y:e.y-.126,z:e.z,dx:sin(s.yaw),dz:-cos(s.yaw),rise:sin(s.pitch)*.49,
        scale:.84+.42*s.run+.28*r()});

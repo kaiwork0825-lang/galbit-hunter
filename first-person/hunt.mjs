@@ -1,3 +1,4 @@
+import {chill,unsteady} from './cold.mjs';
 import {inspectTin} from './last-cup/keepsake.mjs';
 import {signalHunt} from './last-signal/whistle.mjs';
 import {readWind,testWind} from './seed-wind.mjs';
@@ -42,7 +43,7 @@ export function hunt(view,core){
   c.outdoors?.fire.cancel();
   photos.reset();wind.leave();notes.reset();
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
-   tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
+   tracking:0,t:0,time:0,chill:null,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
    placing:0,craft:null,spot:null,skin:null,meal:null,specimen:null,wrap:null,fill:null,standUp:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,recordBanner:null,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
@@ -215,9 +216,10 @@ export function hunt(view,core){
   const aMeal=s.meal;
   const scoop=aMeal?.type==='drink'?smooth(0,.23,aMeal.time)*smooth(.82,.26,aMeal.time):0;
   eye.position.set(s.x,s.y+mix(1.61-.53*s.creep,s.skinHeight,s.kneel)+.006*breath+bob-.22*scoop,s.z);
-  const a=s.aim*sway;
-  const pitch=s.pitch+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
-  const turn=s.yaw+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
+  const frost=s.chill&&!c.lens?.glass&&!s.wasGlass?unsteady(s.chill,s.focus,s.aim,s.creep):null;
+  const a=s.aim*sway*(1+1.09*(frost?.cold||0));
+  const pitch=s.pitch+(frost?.pitch||0)+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
+  const turn=s.yaw+(frost?.turn||0)+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
   let pitchView=mix(pitch,s.skinPitch,s.kneel),yawView=turn+angle(s.skinYaw-turn)*s.kneel;
   const placing=!!s.spot||!!s.craft;
   s.placing=damp(s.placing,placing?1:0,10,dt);
@@ -372,6 +374,7 @@ export function hunt(view,core){
    if(!s.reload){s.ammo=5;sound('bolt')}
   }
   s.cycle=s.reload?sin(PI*s.reload/1.68):s.bolt<.88?sin(PI*s.bolt/.88):0;
+  chill(s,c,dt,hold,sound);
   loadout();s.near=prompt();camera(dt)
  }
  reset();

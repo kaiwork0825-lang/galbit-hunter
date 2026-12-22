@@ -1,3 +1,4 @@
+import {coldAir} from './cold.mjs';
 import {riverCrow} from './river-crow.mjs';
 import {crossings as bridgeWings} from './bridge-wings.mjs';
 import {pineBirds} from './pine-nuthatch.mjs';
@@ -148,6 +149,8 @@ export function breeze(view,game){
      }
    }
  }
+ const airways=coldAir(view,game,swarm,cube);
+ swarms.push(airways.mesh);
  const breath=swarm(24,.104);
  breath.name='동물 입김';swarms.push(breath);
  const air=Array.from({length:4},()=>({born:-10}));
@@ -332,7 +335,7 @@ export function breeze(view,game){
     contact(t,weather,night,stage);traces(t,weather,night,stage);gouge(t,weather,night,stage);bark(t,weather,night,stage);
     duskBats(weather,darkness);maple(t,weather);ice(t,weather,night);precipitation(weather,night);drip(t,weather,night);
     skimmers(t,weather);fisher(weather,darkness);flock(weather,darkness);butterflies(weather,darkness);
-    riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night)
+    riverFrogs(weather,darkness);silver(weather,darkness);litter(weather,darkness);snort(t,night);frostVoices(t,night);airways.draw(night)
   }
   surface(t);airborne(t,darkness);chin(t,night);
   for(const a of flakes){

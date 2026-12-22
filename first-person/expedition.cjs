@@ -739,6 +739,7 @@ module.exports=(source,read)=>{
   s=require('./trail-kit/rules.cjs')(file,s,patch);
   s=require('./trail-kit/rest.cjs')(file,s,patch);
   s=require('./trail-kit/quick.cjs')(file,s,patch,edit);
+  s=require('./cold-sound.cjs')(file,s,patch);
   s=require('./quarry.cjs')(file,s,patch);
   scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }

@@ -92,10 +92,12 @@ async function main(){
  const plates=process.argv.includes('--plates');
  const voices=process.argv.includes('--voices');
  const quick=process.argv.includes('--quick');
- const reserves=quick||quarry||bivouac||grill||scutes||ruff||rill||calves||coats||hooves||contact||boughs||plates||voices||paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const chill=process.argv.includes('--chill');
+ const reserves=chill||quick||quarry||bivouac||grill||scutes||ruff||rill||calves||coats||hooves||contact||boughs||plates||voices||paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
- const virtualLock=process.argv.includes('--simulated-lock');
+ const virtualLock=process.argv.includes('--simulated-lock')||
+  (!nature&&!field&&!reserves&&!lesson&&!process.argv.includes('--browser-lock'));
  const browser=await chromium.launch({headless:true,channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves||lesson||virtualLock?
       ['--use-angle=swiftshader','--disable-gpu-compositing','--renderer-process-limit=1']:[])]});
@@ -158,6 +160,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open(plates||supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(chill){
+    await require('./chill-check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(quick){
     await require('./trail-kit/quick-check.cjs')({page,ev,key,step},open);
     assert.deepEqual(errors,[]);return
@@ -770,8 +776,18 @@ async function main(){
   await key('f');await gesture('drink','drink');await key('t');await step(2.1);
   assert(await ev(()=>review.c.tutorial.filled),'river');
   await page.keyboard.down('Alt');await step(.1);
-  const pt=await ev(()=>review.c.meals.wheel.points.find(p=>p.key==='water'));
-  await page.mouse.move(pt.x*4/3,pt.y*4/3);await page.keyboard.up('Alt');await gesture('water','sip');
+  const pt=await ev(()=>{
+    const w=review.c.meals.wheel,p=w.points.find(p=>p.key==='water');
+    if(!w.relative)return p;
+    // When the game owns the pointer there is no absolute cursor on the wheel.
+    const k=document.getElementById('field').getBoundingClientRect().width/960;
+    document.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,
+      movementX:Math.round((p.x-w.x-w.dx)*k),movementY:Math.round((p.y-w.y-w.dy)*k)}));
+    return null
+  });
+  if(pt)await page.mouse.move(pt.x*4/3,pt.y*4/3);
+  assert.equal(await ev(()=>review.c.meals.wheel.selected),'water');
+  await page.keyboard.up('Alt');await gesture('water','sip');
   assert(await ev(()=>!!review.c.tutorial.result),'water wheel');
   await key('Enter');await step(.2);
   assert(await ev(()=>!review.c.tutorial&&review.c.hero.x===230&&review.c.tale.guided&&review.c.wallet.items.length===0),'practice isolated');

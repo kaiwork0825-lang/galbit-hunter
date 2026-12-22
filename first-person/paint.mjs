@@ -1,3 +1,4 @@
+import {coldRim} from './cold.mjs';
 import {clamp,round,cos,sin,tau} from './land.mjs';
 
 export const paper='#ffefd0',ivory='#fff7dc',gold='#ffcd69',brass='#c28545',muted='#d8b384',
@@ -65,6 +66,7 @@ export function lens(p,s,hitColor,mobile,far){
  g.save();g.globalAlpha*=opacity;
  g.beginPath();g.rect(-1,-1,962,542);g.arc(x,y,R,0,tau,true);g.fillStyle='#0e0d12';g.fill('evenodd');
  vignette(.94,144,R+5,'#100f14');
+ if(s.chill)coldRim(g,s);
  for(const [r,w,c] of [[R+20,2,'#2a2222'],[R+13,11,'#251e1e'],[R+12,2,'#5f432d'],[R+9,1,'#ac8048'],[R+4,7,'#100e12'],[R,2,'#08090e']])ring(x,y,r,w,0,tau,c);
  ring(x,y,R+13,2,3.37,4.67,'#d0a96c');ring(x,y,R+11,1,3.52,4.82,'#7b5836');
  ring(x,y,R-8,2,3.36,4.63,'#fff3c535');

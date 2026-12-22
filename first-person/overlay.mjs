@@ -1,3 +1,4 @@
+import {frost} from './cold.mjs';
 import {rearWords} from './white-breath.mjs';
 import {traceBark} from './tree-study.mjs';
 import {readStep} from './read-step.mjs';
@@ -55,6 +56,7 @@ export function overlay(p,v,game,ui){
  if(s.tracking>.01)rect(0,0,960,540,'rgba(24,15,24,'+.16*s.tracking+')');
  if(s.pop>.04)rect(0,0,960,540,'rgba(255,211,117,'+.72*s.pop+')');
  if(ui.mode!=='play')return;
+ if(s.chill)frost(g,s);
  if(c.lens?.photo){game.photos.finder(p);return}
  if(s.wasPhoto&&s.aim>.05)return;
  if(c.work){
