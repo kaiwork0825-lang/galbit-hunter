@@ -132,7 +132,7 @@ export function overlay(p,v,game,ui){
    if(c.hintTime>0)message(s.recordBanner?.line||c.alert,mobile?142:113,gold);
    return
  }
- if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range)+(c.hover.warning>0?'  ·  경계 중':''),219,gold);
+ if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range),219,gold);
  const note=heard?.ear?.heard?null:slipState(c,s);
  if(__DEBUG__)v.lastSlip=note;
  if(note&&c.meals.noticeTime<=0&&!c.saveError&&(c.hintTime<=0||note.progress!==undefined)){

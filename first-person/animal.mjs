@@ -117,7 +117,7 @@ export function wildlife(view,scene){
  const eddy=scene.eddy=otterLeaves(scene,view,splash);
  const ducks=mallardPair(scene,view),den=denReturn(scene,view),scatter=packFlight(scene,view);
  const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view),crossing=marshFord(scene,view);
- const animals={update,sight,center,pond:ducks.pond,duckSubject:ducks.reframe,duckFrame(a,lens,box){
+ const animals={risks:[],update,sight,center,pond:ducks.pond,duckSubject:ducks.reframe,duckFrame(a,lens,box){
    const mate=ducks.mate;
    return mate&&ducks.frame(a,active.get(key(a)),active.get(key(mate)),lens,box)
  },fordLook(){
@@ -210,7 +210,7 @@ export function wildlife(view,scene){
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
+   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'||kind==='bear'||kind==='wolf'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -327,6 +327,7 @@ export function wildlife(view,scene){
      d.still=clock;
    }
    d.dead=dead;d.a=a;
+   if(!dead&&(a.pursuit||a.storyAnimal))animals.risks.push(d);
    const fall=dead?clamp(a.fall??1):0,drop=smooth(.13,.88,fall);
    const fold=smooth(.02,.68,fall),t=(dead?d.still+fall:clock)+d.phase;
    const altitude=dead?(a.altitude||0)*(1-fall*fall):a.flight||0;
@@ -341,7 +342,7 @@ export function wildlife(view,scene){
    const behavior=stalking?'stalk':a.state==='graze'&&a.activity==='drink'?'drink':
      a.state==='idle'&&a.activity==='rest'?'rest':a.state;
    if(!dead){
-     const growl=a.state==='snarl',guard=a.pursuit?.stage==='guard';
+     const growl=a.state==='snarl',guard=a.pursuit?.stage==='guard'||a.pursuit?.stage==='challenge';
      const fixed=a.pursuit&&['warn','rush','recover'].includes(a.pursuit.stage);
      if(fordSwim&&fordSwim.state==='turn'){
        const rate=dt*3.916;
@@ -467,6 +468,7 @@ export function wildlife(view,scene){
      dig(d,t,dt,cue==='root',allowed,scene.weather.wet,animals.onDig)
    }
    d.at.set(0,h,0).applyMatrix4(rig.matrixWorld);
+   if(rig.userData.reared>0)d.at.lerp(d.zones.chest.getWorldPosition(toe),rig.userData.reared);
    if(!dead){
      if(d.rest&&anatomy[a.kind])d.at.y-=h*k*.46*d.rest;
      d.at.y=max(d.at.y,ground+.022);
@@ -491,6 +493,17 @@ export function wildlife(view,scene){
      if(overlap)shade.visible=false
    }
    if(dead)return;
+   if(d.kind==='bear'){
+     const age=a.pursuit?.stage==='challenge'?a.pursuit.t:-1;
+     if(dt>0&&dt<=.25&&d.display>.1&&d.display<2.882&&age>=2.882){
+       for(const [i,foot] of d.feet.entries()){
+         toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
+         const soil=animals.onPlant?.(a,toe.x,toe.z,d.yaw,!i,5);
+         if(!i)animals.onPaw?.('bear',toe.x,toe.z,5,d.length*1.36,soil)
+       }
+     }
+     d.display=age
+   }
    if(rig.userData.bend)drinkContact(d,t,range,dt,animals.onSip,animals.onDrop);
    if(a.kind==='swan')splashFeet(d,dt,animals.onDrive);
    if(a.kind==='reindeer'&&range<31**2){
@@ -540,7 +553,7 @@ export function wildlife(view,scene){
    }
  }
  function update(dt=0){
-   frame++;clock+=dt;
+   frame++;clock+=dt;animals.risks.length=0;
    const m=scene.tale.modal,bankView=observingBank(m);
    if(bankView)m.bankOffer=null;
    eddy.begin(dt);river.begin(dt);wolves.update();seep.update();lake.update(dt);ducks.update(dt);herd.update(dt);apiary.update(dt);crossing.update();

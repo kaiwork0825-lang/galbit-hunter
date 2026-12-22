@@ -13,13 +13,14 @@ const habits={nuthatchCall:'짧게 우는 중',sprig:'가지를 살피는 중',a
  listen:'소리를 듣는 중',cling:'줄기에 앉아 쉬는 중',swim:'헤엄치는 중',feed:'물속을 살피는 중',flee:'날아오르는 중',
  glide:'바람을 타는 중',fly:'날아가는 중',climb:'나무에 오르는 중',descend:'나무에서 내려오는 중'};
 function behavior(a){
+ if(a.pursuit||a.retreat?.length||a.storyAnimal&&['stalk','snarl','rush'].includes(a.mode))return '';
  if(a.storyAnimal){
    const word={listen:'고개를 들었다',stalk:'기척을 눈치챘다',escape:'멀어지고 있다',snarl:'몸을 낮췄다',rush:'달려든다'};
    return word[a.mode]||(a.injured?'상처를 입었다':'반달 모양의 왼쪽 귀')
  }
  const howl=wolfVoice(a);
  if(howl)return howl==='wolfWarn'?'경계음을 내는 중':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
- if(a.warning>0||a.state==='alert')return '경계 중';
+ if(a.warning>0||a.state==='alert')return '';
  if(a.kind==='swan'){const pose=swanActivity(a);if(pose)return pose}
  if(a.id===8712){const move=leavingPack(a);if(move)return move}
  if(a.id===8713){const visit=denVisitor(a);if(visit)return visit}
@@ -161,8 +162,7 @@ export function scopeNotes(p,c,s,ui,reason){
    text('부상',left-69,338,13,gold,'center');
    bar(left-42,335,114,fraction,gold,5)
  }
- const stage=animal.pursuit?.stage;
- const status=special?'':stage==='guard'?'이쪽을 노려본다':stage==='prowl'?'다가온다':behavior(animal);
+ const status=special?'':behavior(animal);
  if(status)text(status,left,303,14,animal.warning>0?red:muted,'center');
  const facts=c.tutorial?'':Gear.facts(c,animal);
  if(facts)text(facts,right,314,14,paper,'center',false,0,206);

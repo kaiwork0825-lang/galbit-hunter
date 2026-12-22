@@ -39,7 +39,7 @@ async function assemble({test=false,plugins=[],adapt=(name,s)=>s}={}){
  const shared=adapt('simulation',require('./expedition.cjs')(source,read));
  const template=adapt('page.html',read('page.html'))
  .replace('<!-- FONT -->',()=>'<style>'+fonts+'\n'+fonts.split('\n').slice(0,2).join('\n').replaceAll('Galmuri11','Galmuri')+'</style>')
- .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,read('FOOTSTEPS.md').replaceAll('\r\n','\n'),...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
+ .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,read('CHALLENGE.md').replaceAll('\r\n','\n'),read('FOOTSTEPS.md').replaceAll('\r\n','\n'),...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
  .replace('<!-- PANELS -->',()=>panels)
  .replace('<!-- ASSETS -->',()=>assets('<img hidden id="fieldTitle" alt="" src="opening/planes.webp">'+sheets))
  .replace('<!-- GAME -->',()=>tags('Promise.resolve(marshReady).then(start=>{\nif(!start)return;\n'+shared+'\n'+code+'\n});')).replace(/[ \t]+$/gm,'');

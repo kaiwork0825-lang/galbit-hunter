@@ -154,7 +154,7 @@ function run(){
    if(pause>.001){p.g.save();p.g.globalAlpha*=1-pause}
    overlay(p,v,game,ui);
    if(pause>.001)p.g.restore();
-   game.wind.caption(p,ui);c.extraStep.street(p,ui);danger(p,c,s,ui);panels(p,v,game,ui);c.lastSignal.caption(p,ui);c.eddy.caption(p,ui)
+   game.wind.caption(p,ui);c.extraStep.street(p,ui);danger(p,c,s,ui,v,game.animals);panels(p,v,game,ui);c.lastSignal.caption(p,ui);c.eddy.caption(p,ui)
   }
   ui.dirty=false
  }

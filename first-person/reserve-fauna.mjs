@@ -1,3 +1,4 @@
+import {threatPose} from './challenge.mjs';
 import {vox,group,PI,TAU,sin,cos,abs,max,min} from '../art/hunter/voxel.mjs';
 
 // Chest height, half length, girth, depth, withers, head elevation and head scale.
@@ -370,6 +371,7 @@ export function poseBeast(rig){
    const hip=get('Hip'+s+'/'+e),foot=hip.getObjectByName('Foot');
    return {s,e,hip,foot,paw:foot.getObjectByName('Paw'),knee:-foot.position.y};
  }));
+ const display=bear||wolf?threatPose(rig,body,head,jaw,ears,limbs):null;
  let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
  let lapping=0,prowl=0,low=0;
  const fry=otter&&get('Silver fry'),fin=otter&&get('Minnow tail');
@@ -599,6 +601,7 @@ export function poseBeast(rig){
      const reach=(cos(a)*knee+cos(a+b)*(h-knee-1)+1)*cos(roll);
      hip.position.y=anchor*(reach+rise*h*.213+guard*h*.142)+(1-anchor)*body.position.y;
    }
+   if(display?.(pursuit,dt,look,fold))cue=null;
    return cue
  };
 }

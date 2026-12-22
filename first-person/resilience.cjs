@@ -1,3 +1,18 @@
+// This runs on new, contract and restored residents. Derive size from
+// the already generated mass; never draw a new trait or compound scale
+// when a player reloads an older expedition.
+function stature(a){
+ const ref=Fauna.species[a.kind]?.mass,kg=a.mass;
+ if(!(ref>0&&kg>0))return a.scale||1;
+ const large=a.kind==='bear',wolf=a.kind==='wolf',reptile=a.kind==='croc';
+ const power=large?.39:wolf?.374:reptile?.33:ref<2?.28:.33333;
+ const sex=a.sex==='수컷'?1.016:.987;
+ const metres=large?1.114:wolf?1.031:reptile?1.014:1;
+ const size=metres*sex*(kg/ref)**power;
+ const lo=a.young?.648:large?.982:.865;
+ const hi=a.young?.832:large?1.283:wolf?1.189:1.151;
+ return Math.round(Math.max(lo,Math.min(hi,size))*10000)/10000
+}
 // The resident and its wound travel together in Roaming.snapshot. No
 // second census, new save slot, damage roll or change to rifle dispersion.
 function encounterHits(){
@@ -53,7 +68,15 @@ function encounterHits(){
 }
 
 module.exports=(file,s,patch)=>{
+ if(file==='ecology.js'){
+   s=patch(s,"a.scale=juvenile?.77:a.sex==='암컷'?.95:1;","a.scale=stature(a);");
+   s=patch(s,'  window.Ecology={terrain,','  '+stature.toString()+'\n  window.Ecology={stature,terrain,')
+ }
  if(file==='roaming.js'){
+   s=patch(s,'a.young=false;a.scale=detail.legend?1.09:1;','a.young=false;');
+   s=patch(s,'      if(sites.at(-1).type===','      a.scale=Ecology.stature(a);\n      if(sites.at(-1).type===');
+   s=patch(s,'        owners.set(a.id,a);animals.push(a);locate(a);','        a.scale=Ecology.stature(a);\n        owners.set(a.id,a);animals.push(a);locate(a);');
+
    s=patch(s,'function spook(x,y,r){','function spook(x,y,r,except){');
    s=patch(s,"for(const a of animals)if(a.alive&&!a.storyAnimal&&a.activity!=='flee'",
      "for(const a of animals)if(a!==except&&a.alive&&!a.storyAnimal&&a.activity!=='flee'");

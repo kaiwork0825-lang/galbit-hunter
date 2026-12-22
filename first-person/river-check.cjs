@@ -8,7 +8,7 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
    const ok=(value,why)=>{if(!value)throw Error(why)};
    const g=document.querySelector('#hud').getContext('2d');
    const paint=v.paint,emit=MarshAudio.grove,print=g.fillText;
-   const cues=[],words=[];
+   const cues=[],words=[],marks=new Map();
    g.fillText=function(label,...args){words.push(label);return print.call(this,label,...args)};
    MarshAudio.grove=(name,...args)=>{cues.push(name);emit(name,...args)};
    const quick=t=>{v.uniforms.clock.value=t};
@@ -30,7 +30,13 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
        const x=a.x,y=a.y;
        step(.04);
        const stage=a.pursuit?.stage;
+       const icon=ui.dangerMarks.find(o=>o.id===a.id);
+       if(!stage||stage==='recover')ok(!icon,'no stale icon');
        if(!stage)continue;
+       if(icon){
+         ok(icon.face===(stage==='guard'?'#ffdc31':'#ff3926')&&icon.y<icon.headY-6,'colour and position '+JSON.stringify(icon));
+         marks.set(stage,icon.face)
+       }
        const rig=v.scene.children.find(m=>m.name==='croc'&&Math.hypot(m.position.x-a.x/8,m.position.z-a.y/8)<.02);
        ok(rig,'live crocodile');
        const vx=Math.hypot(a.x-x,a.y-y)/.32;
@@ -69,7 +75,8 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
      }
      ui.move.x=ui.move.z=0;
      ok(['guard','prowl','warn','rush','recover'].every(k=>seen.has(k)),'encounter phases '+[...seen]);
-     ok(words.includes('경계 중 · 물러서세요')&&words.includes('물가에서 물러서세요')&&words.includes('옆으로 피하세요'),'first person warnings');
+     ok(['guard','prowl','warn'].every(stage=>marks.has(stage)),'visible crocodile icons '+JSON.stringify([...marks]));
+     ok(!words.some(t=>/경계 중|노려봅|피하세요|물러서세요|돌아섭니다|돌진을 피했/.test(t)),'no narrator in an encounter');
      ok(still>=3.25&&still<3.55&&drift>.6&&drift<.92&&speed>10&&speed<12,'timing '+[still,drift,speed]);
      ok(strength>.18&&strength<.38&&eyes>0,'approach visible '+[strength,eyes]);
      for(const cue of ['surfaceBreath','jawClap'])ok(cues.filter(k=>k===cue).length===1,'single '+cue);

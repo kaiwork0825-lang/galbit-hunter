@@ -52,20 +52,26 @@ module.exports=async function ford({ev,key,step}){
    const paint=v.paint,skip=t=>v.uniforms.clock.value=t;
    const groove=MarshAudio.grove,shots=[];
    MarshAudio.grove=(k,...args)=>{if(k==='fordBreath')shots.push(args);groove(k,...args)};
-   let first,lo=Infinity,hi=0,rings=0,lost=false;
-   for(let k=-20;k<=286;k++){
+   let first,lo=Infinity,hi=0,rings=0,lost=false,watchBefore=0,widen=0;
+   for(let k=-20;k<=358;k++){
      const r=ford().trip,t=k/20;
-     const u=game.animals.center(actor).sub(e.position);
+     // At the slower cruising speed keep the glass on the actual brow.
+     // The animal can turn sideways before it reaches the two stones.
+     const head=game.animals.ridgeStag(actor)?.mouth;
+     const u=(head?head.localToWorld(e.position.clone().set(2.96,6.26,8.41)):game.animals.center(actor)).sub(e.position);
      s.yaw=Math.atan2(u.x,-u.z);s.pitch=Math.atan2(u.y,Math.hypot(u.x,u.z));
-     if(k===56){game.act('KeyZ');game.act('wider')}
-     if(k===74)s.yaw-=.285;
-     if(k===76)lost=!row.watch&&!row.fulfilled;
-     if([85,96,105,119].includes(k))game.act('closer');
+     if(k===-6){game.act('KeyZ');game.act('wider')}
+     if(k===14){watchBefore=row.watch;s.yaw-=.285}
+     if(k===16)lost=watchBefore>0&&!row.watch&&!row.fulfilled;
+     if([21,27,33,39,45,51].includes(k))game.act('closer');
+     // First capture the eye alone, then widen the view to include the
+     // stones during the breath. The approach can now take 9–10 seconds.
+     if(first&&widen<4&&k%4===0){game.act('wider');widen++}
      const x=actor.x,y=actor.y;
-     v.paint=(k>67&&k<131&&k%8===0)||(k>143&&k<179&&k%3===0)?paint:skip;
+     v.paint=(k>9&&k<121&&k%6===0)||(r?.state==='rise'&&k%4===0)?paint:skip;
      step(.05);
      check(Math.hypot(x-actor.x,y-actor.y)<.64,'teleport');
-     if(r&&t>4&&t<10){
+     if(r&&r.state==='rise'){
        const h=game.animals.center(actor).y;
        lo=Math.min(lo,h);hi=Math.max(hi,h);
        if(v.uniforms.fordNose.value.w>.3)rings++;
@@ -74,7 +80,7 @@ module.exports=async function ford({ev,key,step}){
    }
    v.paint=paint;MarshAudio.grove=groove;
    const note=row.sighting;
-   check(lost&&first?.[0]>5.56&&!first[1],'sight line reset '+[first,lost]);
+   check(lost&&first?.[0]>2.59&&!first[1]&&first[2],'sight line reset '+[first,lost]);
    check(note?.ford&&note?.fieldPlate&&note.reply.includes('징검돌'),'no print '+[note?.reply,note?.obscured,first]);
    check(hi-lo>.1&&rings>14&&shots.length===1,'breath '+[lo,hi,rings,shots.length]);
    Expedition.save(c);

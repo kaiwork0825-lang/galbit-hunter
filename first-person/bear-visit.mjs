@@ -31,7 +31,15 @@ export function bearVisit(c,v){
    }
    if(!box)return;
    const b=active&&c.roaming.animal(active.target);
-   if(actor!==b){actor=b;trip=null}
+   if(actor!==b){
+      actor=b;trip=null;
+      if(b){
+        // Leave the actual forelegs room to land on the shelf. A larger
+        // animal stops earlier on exactly the same approach line.
+        const back=17*.042*((b.scale||1)-1);
+        site.goal={x:8*(site.x-site.dx*back),y:8*(site.z-site.dz*back)}
+      }
+   }
    if(!b||disturbed(b)||!Requests.able(c,q)||!Requests.confirm(active)){
       if(trip)delay=c.now+4.77;
       trip=null
@@ -42,7 +50,7 @@ export function bearVisit(c,v){
  // footprint of the hive on a resumed journey.
  c.hiveBlocked=(a,x,y)=>{
    if(!box||abs(x/8-site.x)>5||abs(y/8-site.z)>5)return false;
-   const extra=a.kind==='bear'?.52:a.meta?.bird?.12:.318;
+   const extra=a.kind==='bear'?.52*(a.scale||1):a.meta?.bird?.12:.318;
    for(const wall of box.solids){
      const d=(x/8-wall.x)**2+(y/8-wall.z)**2;
      if(d<(wall.r+extra)**2&&(!Number.isFinite(a.x)||d<=(a.x/8-wall.x)**2+(a.y/8-wall.z)**2))return true
@@ -118,7 +126,8 @@ function touch(r,d,u,k){
  const reach=smooth(1.39,2.09,u)*smooth(4.48,3.72,u);
  const lift=smooth(1.28,1.858,u)*smooth(4.58,3.987,u);
  const drop=smooth(1.861,2.338,u)*smooth(3.841,3.355,u);
- const x=(.648-.079*slide)*reach/d.k;
+ const {site}=r,along=(d.rig.position.x-site.x)*site.dx+(d.rig.position.z-site.z)*site.dz;
+ const x=((site.apron-.251-.079*slide-along)/d.k-(hip.position.z+6))*reach;
  const y=hip.position.y-1-(.561*lift-.114*drop-(d.rig.position.y-r.site.y)*drop)/d.k;
  const a=-Math.acos(clamp((x*x+y*y-121-49)/154,-1,1));
  const b=-atan2(x,y)+atan2(-7*sin(a),11+7*cos(a));
@@ -135,6 +144,7 @@ export function atHive(d,visit,dt){
  const trip=!d.dead&&visit.approach(d.a);
  if(!trip&&!d.hive)return;
  const r=d.hive??=joints(d),{spine,head,ears}=r;
+ if(d.rig.userData.reared>0){r.blend=0;r.ledge=r.tasting=false;for(const o of r.tongue)o.visible=false;return}
  head.position.z=21;
  for(const o of r.tongue)o.visible=false;
  if(trip&&trip!==r.trip){
@@ -166,7 +176,7 @@ export function atHive(d,visit,dt){
  head.rotation.y=mix(head.rotation.y,side*(.071*sin(4.29*u)+.173*taste+.418*listen+.32*twist),h);
  head.rotation.z=mix(head.rotation.z,-.135*side*taste+.37*twist,h);
  head.position.y+=h*(.658-.66*taste+.518*inhale+1.16*blink);
- head.position.z-=h*(1.39+.32*taste-.54*inhale+2.86*blink+1.18*listen);
+ head.position.z-=h*(1.39+17*(1-.042/d.k)+.32*taste-.54*inhale+2.86*blink+1.18*listen);
  r.jaw.rotation.x+=h*(taste*(.116+.066*sin(u*17))+.159*blink);
  for(let i=0;i<2;i++){
     const ear=ears[i];
