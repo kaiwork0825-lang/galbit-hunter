@@ -55,7 +55,14 @@ module.exports=async function testTerritory({page,key,ev,step}){
    const yellow='#ffdc31',red='#ff3926';
    const shape=a=>{
      const d=map(a),pos=node=>node.getWorldPosition(v.eye.position.clone()).y-d.rig.position.y;
-     const toes=[-1,1].map(s=>pos(d.rig.getObjectByName('Hip'+s+'/-1').getObjectByName('Paw'))-d.k);
+     // Compare both planted pads with their world-space ground cells.
+     // The rig origin is now free to follow the slope of the shoulders.
+     const toes=[-1,1].map(s=>{
+       const paw=d.rig.getObjectByName('Hip'+s+'/-1').getObjectByName('Paw');
+       const b=paw.geometry.boundingBox,sole=b.getCenter(v.eye.position.clone());
+       sole.y=b.min.y;paw.localToWorld(sole);
+       return sole.y-review.ground.height(sole.x,sole.z)
+     });
      return [pos(d.zones.head),Math.max(...toes.map(n=>Math.abs(n))),...d.feet.map(o=>pos(o.mesh)),d.rig.getObjectByName('Jaw').rotation.x]
    };
    const residents=c.marks.filter(o=>!o.storyAnimal&&o.kind==='bear');
@@ -83,7 +90,7 @@ module.exports=async function testTerritory({page,key,ev,step}){
      const startAt={x:a.x,y:a.y},guard=shape(a);
      icon(a,red);
      rest(1.24);const raised=shape(a);icon(a,red);
-     check(raised[0]>guard[0]+.87&&raised[1]<.026&&raised[2]>.719&&raised[3]>.719&&raised[4]>.41,'bear rear and planted hind paws '+raised);
+     check(raised[0]>guard[0]+.87&&raised[1]<.008&&raised[2]>.719&&raised[3]>.719&&raised[4]>.41,'bear rear and planted hind paws '+raised);
      check(gap(a,startAt)<.001&&c.frontier.health===health,'no damage while standing');
      const chirps=()=>calls.filter(i=>i[1]===a.id).length;
      check(chirps()===1,'one roar during display');

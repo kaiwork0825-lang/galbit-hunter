@@ -1,0 +1,148 @@
+// Keep the gait authored in reserve-fauna, including a lifted toe, a
+// lame hind foot and the front paws of a rearing bear. Only land contact
+// is solved here. Distances inside a joint are voxels, floor samples metres.
+import {V} from '../art/hunter/voxel.mjs';
+import {sin,cos,min,max,abs,atan2,hypot,clamp,mix,smooth,damp,height,floorY,cell,deck} from './land.mjs';
+
+function limb(hip,s,e){
+ const foot=hip.getObjectByName('Foot'),paw=foot.getObjectByName('Paw');
+ const knee=-foot.position.y,shin=-paw.position.y;
+ if(!paw.geometry.boundingBox)paw.geometry.computeBoundingBox();
+ const b=paw.geometry.boundingBox,pad=b.getCenter(V());pad.y=b.min.y;
+ return {hip,foot,paw,pad,s,e,knee,shin,off:{},next:{},z:hip.position.z,x:hip.position.x}
+}
+
+// The spine follows the broad grade, not every half-metre voxel edge.
+// The ankles, on the other hand, need the actual top of each block.
+function stone(l,x,z){
+ const u=cell(x),v=cell(z);
+ if(u!==l.u||v!==l.v){
+   l.u=u;l.v=v;
+   const y=height(x,z);
+   l.floor=y<.09||deck(x,z)?max(0,y,floorY(x,z)):y
+ }
+ return l.floor
+}
+
+const sole=V();
+function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
+ const {hip,foot,paw,pad,knee,shin}=l;
+ const a=hip.rotation.x,b=foot.rotation.x,r=hip.rotation.z,q=a+b+paw.rotation.x;
+ const stride=d.pace||d.stride;
+ const motion=knee*sin(a)+shin*sin(a+b),reach=knee*cos(a)+shin*cos(a+b);
+ const drop=reach*cos(r);
+ // A support paw must travel backward one full body displacement
+ // during stance. Otherwise even a level walk has a visible skid.
+ const u=(d.cycle+(l.s>0?.5:0)+(l.e<0?.19:0))%1;
+ const stance=.58,flight=clamp((u-stance)/(1-stance));
+ const drive=u<stance?u/stance-.5:.5-flight*flight*(3-2*flight);
+ const effort=d.rig.userData.limp&&l.s<0&&l.e<0?0:d.walk*weight;
+ const home=l.e*(knee*sin(.12)-shin*sin(.1));
+ let along=mix(motion,home+drive*stride*stance/d.k,effort);
+ let side=mix(reach*sin(r),(knee+shin)*sin(r),effort);
+ // Evaluate the sole at its actual horizontal position. The solver
+ // below preserves both the fore/aft and the lateral ankle coordinates.
+ paw.rotation.z=-r*weight;
+ sole.copy(pad).applyQuaternion(paw.quaternion).applyQuaternion(foot.quaternion).applyQuaternion(hip.quaternion);
+ const {rig,k}=d;
+ const px=hip.position.x+side+sole.x,pz=hip.position.z-along+sole.z;
+ let cx=d.x+(px*dz+pz*dx)*k,cz=d.z+(pz*dz-px*dx)*k;
+ // As cadence changes on a grade keep a loaded paw on the same
+ // snow block. Release on a turn, at a gallop, or just after toe-off.
+ if(reset||effort<.92||flight>.22)l.set=false;
+ if(effort>=.92&&flight<.22){
+   if(!l.set&&!flight){l.cx=cx;l.cz=cz;l.set=true}
+   if(l.set){
+     const ex=l.cx-cx,ez=l.cz-cz;
+     if(ex*ex+ez*ez>.089**2)l.set=false;
+     else{
+       const lock=smooth(.22,0,flight);
+       side+=lock*(ex*dz-ez*dx)/k;along-=lock*(ez*dz+ex*dx)/k;
+       cx+=lock*ex;cz+=lock*ez
+     }
+   }
+ }
+ const floor=stone(l,cx,cz);
+ const air=hip.position.y-drop+sole.y;
+ let y=floor;
+ if(flight>0&&effort>.016){
+   // Move along a continuous arc between the last and next planted
+   // positions. Sample the next stair before the toe reaches its edge.
+   const sx=(l.x+(knee+shin)*sin(r))*k;
+   const sz=(l.z-home+pad.z)*k+(.5*stance+1-u)*stride;
+   const x=d.x+sx*dz+sz*dx,z=d.z+sz*dz-sx*dx;
+   const from=l.set?stone(l.off,l.cx,l.cz):stone(l.off,x-stride*dx,z-stride*dz);
+   const to=stone(l.next,x,z);
+   const lead=clamp((to-from)*1.13,-.129,.129);
+   const f=smooth(0,1,flight+4*lead*flight*(1-flight));
+   const arc=mix(from,to,f);
+   y=mix(y,arc,effort)
+ }
+ if(reset||l.level===undefined)l.level=y;
+ else{
+   l.level=damp(l.level,y,air>.23?44:53,dt);
+   l.level=max(y-.007-max(0,air)*k,l.level)
+ }
+ const rise=max(0,air);
+ const delta=weight*((l.level+.005-rig.position.y)/k+rise-air);
+ const socket=weight*(l.x*sin(lean)-l.z*sin(tilt));
+ const down=max(.46*drop,drop+socket-delta);
+ const v=clamp(hypot(down,side),reach*.69,Math.sqrt(max(0,(knee+shin-.018)**2-along*along)));
+ const bend=-l.e*Math.acos(clamp((v*v+along*along-knee*knee-shin*shin)/(2*knee*shin),-1,1));
+ const theta=atan2(along,v)-atan2(shin*sin(bend),knee+shin*cos(bend));
+ const angle=atan2(side,Math.sqrt(max(0,v*v-side*side)));
+ const j=mix(b,bend,weight);
+ hip.rotation.x=mix(a,theta,weight);hip.rotation.z=mix(r,angle,weight);
+ foot.rotation.x=j;
+ paw.rotation.x=q-hip.rotation.x-j;paw.rotation.z=-hip.rotation.z*weight;
+ // Slide the shoulder only by the remainder beyond the knee's reach.
+ const dy=(knee*cos(hip.rotation.x)+shin*cos(hip.rotation.x+j))*cos(hip.rotation.z)-drop;
+ hip.position.y+=clamp(delta+dy,socket-d.h*.379,socket+d.h*.343)
+}
+
+export function groundPaws(rig){
+ if(!['bear','wolf','lynx','leopard','tiger','buffalo'].includes(rig.name))return;
+ const legs=[];
+ for(const s of [-1,1])for(const e of [-1,1])legs.push(limb(rig.getObjectByName('Hip'+s+'/'+e),s,e));
+ const spine=rig.getObjectByName('Spine'),head=rig.getObjectByName('Skull');
+ const length=abs(legs[0].z),width=abs(legs[0].x);
+ let pitch=0,roll=0,level;
+ return (d,dt,ds,range,water)=>{
+   const w=water||d.dead||d.a.storyAnimal||d.atDen?.active||d.seep?.active||d.scent||d.a.id===10063?0:
+      smooth(60*60,43*43,range);
+   if(!w){level=undefined;d.pace=0;return}
+   const {x,z,yaw,k}=d,dx=sin(yaw),dz=cos(yaw);
+   const rise=rig.userData.reared||0;
+   let fore=0,rear=0,across=0;
+   for(const l of legs){
+     const u=x+(l.x*dz+l.z*dx)*k,v=z+(l.z*dz-l.x*dx)*k;
+     if(u!==l.lastX||v!==l.lastZ){
+       l.lastX=u;l.lastZ=v;l.soil=max(0,floorY(u,v))
+     }
+     if(l.e>0)fore+=l.soil*.5;
+     else rear+=l.soil*.5;
+     across+=l.s*l.soil*.5
+   }
+   const reset=level===undefined||ds>1.37||dt>.28;
+   const target=mix((fore+rear)*.5,rear,rise);
+   const hill=clamp(atan2(rear-fore,2*length*k),-.607,.607);
+   const bank=clamp(atan2(across,2*width*k)*.568,-.289,.289);
+   const rate=15+min(12,ds/max(.001,dt)*2.24);
+   level=reset?target:damp(level,target,rate,dt);
+   pitch=reset?hill:damp(pitch,hill,12,dt);
+   roll=reset?bank:damp(roll,bank,10,dt);
+   // Shorter steps on steep slopes keep the downhill shoulder in its
+   // socket. Both cadence and reach use the same adjusted stride.
+   const steep=smooth(.153,.601,hypot(pitch,roll*1.22));
+   const pace=d.stride*(1-.32*steep*w*(1-rise));
+   d.pace=reset?pace:damp(d.pace,pace,8.5,dt);
+   rig.position.y=mix(rig.position.y,level+.005-.093*d.h*k*steep*(1-rise),w);
+   const tilt=pitch*w*(1-rise),lean=roll*w*(1-.89*rise);
+   spine.rotation.x+=tilt;spine.rotation.z+=lean;
+   head.rotation.x-=tilt*(.32+.37*d.alert);head.rotation.z-=lean*.749;
+   for(const l of legs){
+     const amount=w*(1-smooth(.014,.65,d.rest))*(l.e===1?1-smooth(.001,.122,rise):1);
+     if(amount)plant(l,d,dx,dz,dt,reset,tilt,lean,amount)
+   }
+ }
+}

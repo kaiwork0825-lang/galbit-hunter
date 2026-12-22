@@ -77,7 +77,8 @@ async function main(){
  const supplies=process.argv.includes('--supplies');
  const relief=process.argv.includes('--relief');
  const riverCrow=process.argv.includes('--river-crow');
- const reserves=riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const paws=process.argv.includes('--paws');
+ const reserves=paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -140,6 +141,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open(supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(paws){
+    await require('./paws-check.cjs')({ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(riverCrow){
     await require('./river-crow-check.cjs')({ev,key,page,step});
     assert.deepEqual(errors,[]);return

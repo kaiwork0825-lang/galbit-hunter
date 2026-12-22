@@ -597,7 +597,7 @@ export function poseBeast(rig){
      const anchor=land*(1-fold)*(1-rest)*(1-hold);
      // Rotate at the ankle, not the knee. Keep the pad level during
      // support, then curl the toes briefly as the paw clears the ground.
-     paw.rotation.x=anchor*(-a-b+.27*rise*sin(TAU*u));
+     paw.rotation.set(anchor*(-a-b+.27*rise*sin(TAU*u)),0,0);
      const reach=(cos(a)*knee+cos(a+b)*(h-knee-1)+1)*cos(roll);
      hip.position.y=anchor*(reach+rise*h*.213+guard*h*.142)+(1-anchor)*body.position.y;
    }

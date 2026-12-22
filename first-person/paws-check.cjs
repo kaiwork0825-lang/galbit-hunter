@@ -1,0 +1,130 @@
+const assert=require('node:assert/strict');
+
+// Sample the finished meshes. Do not use the animation targets to
+// decide whether the visible sole is planted.
+module.exports=async function paws({ev,key,step}){
+ await ev(()=>{TrailPlan.newSeed=()=>917});
+ for(const k of ['Enter','Enter','k'])await key(k);
+ await step(.12);
+ const data=await ev(()=>{
+   const {v,c,game,ground}=review;
+   const {sin,cos,abs,hypot,max,min,PI}=Math;
+   const {height,deck,bridgeY}=ground;
+   const eye=v.eye.position;
+   c.runSeed=917;c.frontier.permit=7;c.roaming.settle();
+   const species=['bear','wolf','lynx','leopard','tiger','buffalo'];
+   const subjects=c.marks.filter(a=>species.includes(a.kind)&&!a.storyAnimal);
+   c.bodies=[];
+   function stage(animal,state='idle'){
+     const a={...animal,alive:true,state,activity:'idle',warning:0,pursuit:null,phase:.52,flight:0,vx:0,vy:0};
+     c.marks=[a];
+     return a
+   }
+   function place(a,x,z,yaw,dt){
+     a.x=x*8;a.y=z*8;eye.set(x,2,z+3);
+     let d=game.animals.ridgeStag(a);
+     if(d?.a!==a){game.animals.update(dt);d=game.animals.ridgeStag(a)}
+     d.yaw=yaw;game.animals.update(dt);
+     return d
+   }
+   function contact(d){
+     const paws=[];
+     for(const e of [1,-1])for(const s of [1,-1]){
+       const p=d.rig.getObjectByName('Hip'+s+'/'+e).getObjectByName('Paw');
+       const b=p.geometry.boundingBox,centre=b.getCenter(eye.clone());
+       centre.y=b.min.y;
+       const {x,y,z}=p.localToWorld(centre);
+       const soil=deck(x,z)?max(height(x,z),bridgeY):max(0,height(x,z));
+       paws.push({x,y,z,e,s,soil,miss:abs(y-soil)})
+     }
+     return paws
+   }
+   const samples=Object.fromEntries(species.map(k=>[k,{count:0,miss:0,peak:0,grade:0}]));
+   for(const subject of subjects){
+     const a=stage(subject),row=samples[a.kind];
+     for(let j=0;j<8;j++){
+       const x=subject.x/8+.631*sin(j*PI*1.68),z=subject.y/8-.815*cos(j*PI*.648);
+       if(height(x,z)<.24)continue;
+       const d=place(a,x,z,j*.7738,.4);
+       const paws=contact(d),h=paws.map(p=>p.soil);
+       row.grade=max(row.grade,max(...h)-min(...h));
+       for(const p of paws){
+         row.miss+=p.miss;row.peak=max(row.peak,p.miss);row.count++
+       }
+     }
+   }
+   const round=n=>Math.round(10000*n)/10000;
+   for(const row of Object.values(samples)){
+     row.miss=round(row.miss/row.count);row.grade=round(row.grade);row.peak=round(row.peak)
+   }
+   const paths=[[5121,2.5,1.47],[5003,.36,1.25],[5113,2.09,2.12],[5806,5.89,1.14],
+     [2607,.06,1.55],[3459,2.78,1.9],[5021,3.41,1.41],[5819,-.14,1.6],[5812,.02,2.78],[6607,.84,1.32]];
+   const walking={load:0,miss:0,skid:0,maxError:0,highStep:0,pitch:0,routes:0};
+   for(const [id,az,speed] of paths){
+     const a=stage(subjects.find(o=>o.id===id),'walk');
+     const x=a.x/8,z=a.y/8,dx=sin(az),dz=cos(az),dt=1/45;
+     a.vx=dx;a.vy=dz;walking.routes++;
+     let previous;
+     for(let j=0;j<314;j++){
+       const u=(j-158)*dt*speed;
+       const d=place(a,x+u*dx,z+u*dz,az,dt),now=contact(d);
+       if(j>30&&height(d.x,d.z)>.29){
+         walking.pitch=max(walking.pitch,abs(d.rig.getObjectByName('Spine').rotation.x));
+         for(let i=0;i<4;i++){
+           const p=now[i],q=previous[i];
+           walking.highStep=max(walking.highStep,abs(p.y-q.y));
+           const phase=(d.cycle+(p.s>0?.5:0)+(p.e<0?.19:0))%1;
+           if(phase<.047||phase>.58)continue;
+           walking.load++;walking.miss+=p.miss;
+           walking.maxError=max(walking.maxError,p.miss);
+           walking.skid=max(walking.skid,hypot(p.x-q.x,p.z-q.z))
+         }
+       }
+       previous=now
+     }
+   }
+   walking.miss/=walking.load;
+   for(const k in walking)walking[k]=round(walking[k]);
+   // The two bears filmed from the hunter's camera, at the same range.
+   const pairs=[],flat=[];
+   // Height above the two hind pads works on either hill. Compare
+   // the length of the rise only on a common horizontal surface.
+   for(const level of [false,true])
+   for(const [id,angle] of [[5121,6],[5021,13]]){
+     const a=stage(subjects.find(o=>o.id===id),'alert');
+     const yaw=level?0:angle*PI/9,x=level?265/8:a.x/8,z=level?221/8:a.y/8;
+     Object.assign(c.hero,{x:(x+sin(yaw)*9.5)*8,y:(z+cos(yaw)*9.5)*8});
+     a.pursuit={stage:'challenge',t:0};
+     const rear={id,kg:a.mass,ankle:0,height:0,lift:0};
+     for(let i=0;i<80;i++){
+       a.pursuit.t=i/24;
+       const d=place(a,x,z,yaw,1/24);
+       const pads=contact(d);
+       if(level&&pads.some(p=>abs(p.soil-.63)>.001))throw Error('uneven calibration site');
+       if(i===5)rear.start=d.zones.head.getWorldPosition(eye.clone()).y;
+       if(i===40){
+         const h=d.zones.head.getWorldPosition(eye.clone()).y;
+         rear.height=round(h-(pads[2].soil+pads[3].soil)/2);
+         rear.lift=round(h-rear.start);
+         delete rear.start
+       }
+       if(i>=25&&i<55){
+         rear.ankle=max(rear.ankle,pads[2].miss,pads[3].miss);
+         if(min(pads[0].miss,pads[1].miss)<.525)throw Error('front paws clamped to snow '+id)
+       }
+       if(i===79)rear.landed=round(max(...pads.map(p=>p.miss)))
+     }
+     rear.ankle=round(rear.ankle);(level?flat:pairs).push(rear)
+   }
+   return {samples,walking,pairs,flat}
+ });
+ console.log('고개를 들고 선 동물과 접지 오차(m)',data);
+ for(const [species,row] of Object.entries(data.samples)){
+   assert(row.count>=100&&row.grade>.18&&row.miss<.008&&row.peak<.064,species+' '+JSON.stringify(row))
+ }
+ const w=data.walking;
+ assert(w.load>4300&&w.routes===10&&w.miss<.009&&w.skid<.003&&w.highStep<.185&&w.pitch>.495&&w.maxError<.061,JSON.stringify(w));
+ const [small,big]=data.pairs;
+ assert(big.kg>small.kg&&big.height>small.height+.53&&data.flat[1].lift>data.flat[0].lift+.18);
+ for(const b of [...data.pairs,...data.flat])assert(b.ankle<.015&&b.lift>.68&&b.landed<.036,JSON.stringify(b))
+};

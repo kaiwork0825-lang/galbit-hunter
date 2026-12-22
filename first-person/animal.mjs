@@ -1,3 +1,4 @@
+import {groundPaws} from './paws.mjs';
 import {anatomyFor,zoneAt} from './shot-zones.mjs';
 import {otterLeaves} from './otter-leaf.mjs';
 import {observingBank,bankEyes,ambushBearing} from './bank-eyes.mjs';
@@ -210,7 +211,7 @@ export function wildlife(view,scene){
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'||kind==='bear'||kind==='wolf'?stride*size:stride,
+   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'||kind==='bear'||kind==='wolf'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -373,7 +374,7 @@ export function wildlife(view,scene){
      const snap=a.kind==='croc'&&a.pursuit?.stage==='recover';
      d.snarl=damp(d.snarl,snap?0:growl||charging?1:0,snap?28:9,dt);
      d.rest=damp(d.rest,a.state==='rest'?1:0,3,dt);
-     d.cycle+=min(ds/d.stride,dt*(a.state==='run'||charging?3.8:2.5));
+     d.cycle+=min(ds/(d.pace||d.stride),dt*(a.state==='run'||charging?3.8:2.5));
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
@@ -430,6 +431,7 @@ export function wildlife(view,scene){
    let cue=d.pose(t,d.walk*(1-fold),(d.scent?max(d.scent,d.graze):d.graze)*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.scent?'scent':fordSwim?'submerged':d.seep?.active||d.atDen?.active||d.shoulder?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+   d.support?.(d,dt,ds,range,inWater||swim>.004);
    if(a.kind==='duck')cue=ducks.pose(d,dt,t,cue,animals.onDrive);
    if(a.storyAnimal)scene.lastSignal?.animate(a,d,swim);
    if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
