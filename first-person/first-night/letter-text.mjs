@@ -99,6 +99,8 @@ export function pageFor(q,n){
      break;
    case 3:
      start='폭포 소리가 이렇게 큰데, 넌 여기서 어떻게 내 호루라기 소리를 들었을까.';
+     if(saw('ledge')&&q.answers?.ledge===0)start='두 분이냐고 묻더라. 네가 죽었다고 대답했어. 깃을 둘 다 건네는데, 한참을 받지 못했어.';
+     if(saw('ledge')&&q.answers?.ledge===1)start='오늘은 혼자 왔다고만 했어. 은경 씨 지팡이에 네 깃이 묶여 있다. 널 더 기다리게 해도 될까.';
      if(saw('ledge'))line='은경이 물자리를 짚어 줬어. 너도 저기 앉아 물안개가 걷히길 기다렸니?';
      if(saw('water'))line=q.sawWagtails?'새들이 고개를 돌리던 순간에 나도 멎었어. 발을 떼기 전에 네 손이 가슴을 막던 게 생각나서.':
        '새들이 한꺼번에 날았어. 네가 숲을 걸을 때 왜 그렇게 자주 고개를 들었는지 알겠더라.';

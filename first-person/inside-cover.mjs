@@ -1,3 +1,4 @@
+import {keepQuills} from './two-quills.mjs';
 import {mix,smooth,sin,cos,atan2,floorY,max} from './land.mjs';
 import {T,group} from '../art/hunter/voxel.mjs';
 import {fieldBrush} from './field-hands.mjs';
@@ -221,11 +222,15 @@ function openBook(ctx,node){
 
 // Draw at the same field of view as the hunter's hands. The far bank
 // remains behind the pages, with its own time, water and weather.
-export function printHands(view){
+export function printHands(view,c){
  const scene=new T.Scene(),eye=new T.PerspectiveCamera(44,16/9,.018,3);
- const ctx=fieldBrush(new T.MeshLambertMaterial({vertexColors:true}));
+ const material=new T.MeshLambertMaterial({vertexColors:true}),ctx=fieldBrush(material);
  const wrists=group(scene,'물가에 펼친 속표지'),book=group(wrists,'왼손 수첩'),slip=group(wrists,'오른손 탁본');
  openBook(ctx,book);
+ const edge=group(book,'폭포 앞에서 꺼낸 두 깃');
+ edge.position.set(.006,.002,-.008);
+ edge.scale.setScalar(.648);
+ const quills=keepQuills({brush:ctx.brush,material},edge,c,true);
  const left=glove(ctx,book,-1),right=glove(ctx,slip,1);
  left(-.107,-.063,.004,1,-.168,.714);right(.091,-.048,-.003,1,-.236,.694);
  const colour=new T.Color();
@@ -252,13 +257,16 @@ export function printHands(view){
    const k=a.covered!==null?smooth(0,.636,t-a.covered):0;
    const held=t-(a.covered??-5);
    const tremble=.00123*sin(11.38*t)*k*smooth(2.54,1.06,held);
+   const marked=quills(t,false,.108*sin(2.19*t));
    const thumb=smooth(.69,1.279,held)*smooth(2.724,2.08,held);
-   right(.091-.029*thumb,-.048+.018*thumb,-.003+.006*thumb+.31*tremble,1,-.236-.088*thumb,.694);
+   right(.091-.029*thumb,-.048+.018*thumb-(marked?.031:0)*press,-.003+.006*thumb+.31*tremble,1,-.236-.088*thumb,.694);
    wrists.position.set(.0033*sin(1.561*age)+.37*tremble,.025+tremble+.004*press-.356*dip+.0023*sin(2.731*t),-.532+.005*press-.016*dip);
    wrists.rotation.set(-.086-.644*dip+.009*sin(1.939*t),.014*sin(t),-.031-.165*dip+tremble*3+.011*sin(t*1.576),'YXZ');
-   book.position.set(-.112*(1-over)-.007,0,0);
+   // Leave space for the leather flap. The tracing has to pass over
+   // the feather tips before the two sets of toe marks touch.
+   book.position.set(-(marked?.166:.112)*(1-over)-.007,0,0);
    book.rotation.set(.022,.114*(1-over),.083*(1-over),'YXZ');
-   slip.position.set(.121*(1-over)-.007,-.011*(1-over)+.035*up,.012-.00939*over+.026*up);
+   slip.position.set((marked?.134:.121)*(1-over)-.007,-.011*(1-over)+.035*up,.012-.00939*over+(marked?.074:.026)*up);
    slip.rotation.set(.022-.138*up,-.131*(1-over),-.109*(1-over)-.18*up,'YXZ');
    const side=glance(a,t),give=a.show==null?0:smooth(.033,.915,t-a.show)*smooth(3.439,1.72,t-a.show);
    wrists.position.x-=.248*side-.047*give;

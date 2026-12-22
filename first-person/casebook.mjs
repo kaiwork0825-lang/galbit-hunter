@@ -55,6 +55,9 @@ export function recap(id,q){
  if(id==='lake'&&q?.printRead)return '도윤의 그림에 방금 뜬 자국을 겹쳤다. 발가락 하나가 빈 자리까지 맞았다. 호수에 사는 유림도 그 발을 봤을까?';
  if(id==='lake'&&q?.calledAtFalls)return '호루라기를 불자 파인 왼쪽 귀가 먼저 돌았다. 호숫가의 유림도 그 범을 봤을까?';
  if(q?.sawStone&&id==='ledge')return '화판 뒤에 붙어 있던 그림이다. 먼저 오면 두 개, 늦게 오면 하나 더. 은경한테 폭포로 가는 길부터 물어보자.';
+ if(id==='water'&&q?.sawStone&&q?.answers?.ledge!=null)return q.answers.ledge===0?'수첩에 두 깃을 끼웠다. 둘이 만나자는 표시도 남겼댔지. 폭포 아래 흰 돌이 포개진 바위를 찾자.':'빨간 깃은 은경이 갖고 있다. 도윤과 만나기로 한 폭포 아래 바위엔 흰 돌이 두 개 있을 거야.';
+ if(id==='water'&&q?.answers?.ledge===0)return '수첩 안에 깃이 두 개다. 반달귀가 나타나면 할미새가 먼저 반응한댔다. 폭포 아래 바위를 찾자.';
+ if(id==='water'&&q?.answers?.ledge===1)return '두 분이냐고 묻기에 오늘은 혼자라고만 했다. 폭포 아래 바위에서 할미새를 찾아보자.';
  if(q?.sawStone&&id==='water')return '도윤과 만나기로 한 바위가 폭포 아래에 있다. 흰 돌이 포개진 곳을 찾자.';
  if(id==='watch'&&q?.bringStone)return q.bringStone==='third'?'이제 돌이 셋이다. 건너편을 볼 수 있는 깃대까지 가 보자.':'셋째 돌은 주머니에 넣었다. 깃대에서 쌍안경을 들어 건너편을 살피자.';
  if(id==='watch'&&q?.firstAlarm)return '돌이 구르자 할미새 두 마리가 왼쪽을 봤다. 도윤이 가리키던 바위다. 깃대에서 쌍안경을 들어 보자.';

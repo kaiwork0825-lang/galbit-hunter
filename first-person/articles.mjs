@@ -1,3 +1,4 @@
+import {keepQuills} from './two-quills.mjs';
 import {keepThread} from './last-night/kept-thread.mjs';
 import {keepsake} from './river-fold.mjs';
 import {T,group,V} from '../art/hunter/voxel.mjs';
@@ -148,7 +149,7 @@ function create(ctx,c,key){
   case '기름종이 수첩':{
     const {node,hold}=cover(ctx,ctx.stage);
     hold(-.136,-.127,0,1,-.099,.714);
-    return {node,w:.325,h:.41}
+    return {node,w:.325,h:.41,update:keepQuills(ctx,node,c)}
   }
   case '검은 띠가 있는 털':return sample(ctx,c);
   case '한솔의 목탄화':{

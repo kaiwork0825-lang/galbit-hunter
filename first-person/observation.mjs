@@ -21,7 +21,7 @@ export function observation(view,c){
  };
  let hands;
  function overlay(){
-   if(session?.leaf)(hands??=printHands(view))(session)
+   if(session?.leaf)(hands??=printHands(view,c))(session)
  }
  const eye=view.eye,at=V(),origin=V();
  let session,bank,cat,listener,perch,shoal;

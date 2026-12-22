@@ -1,3 +1,4 @@
+import {featherPass} from './two-quills.mjs';
 import {bracing,wrist} from './ferry/seine.mjs';
 import {report} from './sujin/impression.mjs';
 import {listenIn} from './witness.mjs';
@@ -11,7 +12,7 @@ import {ferryChoice} from './boatman.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,cos,angle,atan2,abs,hypot,floorY,clamp,smooth,mix,obstacleBetween} from './land.mjs';
 
-const handwork=c=>bracing(c)||report(c)||ferryChoice(c)||charcoalPass(c)||surveyLesson(c)||passKey(c)||ridgeLesson(c)||fenTour(c);
+const handwork=c=>bracing(c)||report(c)||ferryChoice(c)||charcoalPass(c)||featherPass(c)||surveyLesson(c)||passKey(c)||ridgeLesson(c)||fenTour(c);
 const ink='#251a16',gold='#ffd17e',paper='#ffedc7',dull='#d8ba93',mint='#b9e3bf';
 const ribbons=['#a25b29','#366b6c','#57643a','#555c83','#386573','#596885','#913925','#605932'];
 function voice(s,person,line){

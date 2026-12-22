@@ -26,6 +26,13 @@ module.exports=async function insideCover({ev,press,tap,fast,replay}){
  await fast(1.21);
  const page=await state();
  assert(page.open&&!page.over&&page.buttons.includes(49)&&page.cam>2.2&&page.cam<2.4&&page.gl===0);
+ const quills=await ev(()=>{
+    const {scene}=review.v.tracings;
+    const mount=scene.getObjectByName('구름재에서 받은 깃'),q=review.c.tale.q;
+    return [mount?.visible,mount?.getObjectByName('붉은 실을 감은 깃')?.visible,q.answers?.ledge]
+ });
+ if(quills[2]!=null)assert.deepEqual(quills.slice(0,2),[true,quills[2]===0]);
+ else assert.equal(quills[0],false);
  if(replay)await press('e');else await tap(49);
  await fast(1.719);
  const over=await state();

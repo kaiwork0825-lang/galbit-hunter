@@ -1,6 +1,7 @@
+import {twoQuills} from './two-quills.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {fieldBrush} from './field-hands.mjs';
-import {wagtail,flightFeather,billNote} from './wagtail.mjs';
+import {wagtail,billNote} from './wagtail.mjs';
 import {grip} from './craft-tools.mjs';
 import {WOOD,WET} from './blocks.mjs';
 import {sin,cos,mix,smooth,atan2,min,max,hypot,clamp,PI,damp,abs,floor} from './land.mjs';
@@ -157,31 +158,15 @@ export function cliffGuide(a,waist,head,c,material){
  const {move,hands}=grip(waist);
  const loop=group(staff.parent,'은경의 지팡이',8,31.933*staff.scale.y,12);
  const fly=pennant(loop,material,true);
- const gripPoint=group(hands[0],'은경이 집은 깃털',1.09,.63,3.84);
- const plume=flightFeather({node:gripPoint,material},{x:0,y:0,z:.143},0,1);
- let reach=0,at=0,age=0,last=-1;
+ const offer=twoQuills(a,waist,head,c,material,staff,hands,move);
+ let reach=0,age=0;
  function pose(t,dt,d,talking){
    const m=c.tale.modal;
    const reading=talking&&m?.person===a&&m.node?.id==='ledge';
-   if(!reading){age=0;last=-1}else age+=dt;
+   if(!reading)age=0;
+   else age+=dt;
    reach=damp(reach,reading?1:0,6.09,dt);
-   at=damp(at,reading&&m.at?1:0,5.386,dt);
-   const b=smooth(.012,.984,reach);
-   gripPoint.visible=b>.009;
-   if(!gripPoint.visible)return;
-   const spread=smooth(.314,1.125,age)*smooth(3.2,1.68,age);
-   const lift=reach*(.64+.36*spread);
-   const wave=.5*sin(2.16*t)+.5*cos(3.49*t);
-   const look=spread*(1-at);
-   move(0,-10.59-1.32*reach+.38*wave,-1.17+10.29*lift-2.714*at+.28*wave,6.46+5.1*reach+.39*wave,
-      -.086-.154*spread,.13*wave,.192*wave);
-   head.rotation.x+=.243*look+.08*at;
-   head.rotation.y+=at*.331-.472*look;
-   gripPoint.rotation.set(-1.48+.117*wave,-.34+.414*spread,.361-.39*spread+.084*wave,'ZXY');
-   gripPoint.scale.setScalar(29*(.276+.724*b));
-   plume.rotation.z=.24+.076*sin(t*5.42)+sin(t*10.49)*c.weather.wind*.088;
-   if(reading&&last>=0&&last<.456&&age>=.456)MarshAudio.grove('pinFeather',a.x/8,a.y/8,1.045);
-   last=age
+   offer(t,dt,d,talking,reach,age)
  }
  return {pose,rig(t,dt,d){loop.visible=d<207;if(loop.visible)fly(c,t,rig.rotation.y)}}
 }

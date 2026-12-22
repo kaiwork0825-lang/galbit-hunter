@@ -74,7 +74,8 @@ module.exports=async function watch({page,ev,key,step}){
  }),'the guide shows the same feather as the birds on the ledge');
  await press('Escape');await fast(.98);
  assert(await ev(()=>!review.v.scene.getObjectByName('은경이 집은 깃털').visible));
- for(let i=0;i<3;i++)await press('e');
+ for(let i=0;i<5;i++)await press('e');
+ assert(await ev(()=>review.c.tale.q.answers.ledge===0),'Eungyeong has given both feathers');
  await go('water',6);
  const state=()=>ev(()=>{
    const r=review.v.scene.getObjectByName('폭포 아래의 바위');
