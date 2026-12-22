@@ -1,3 +1,4 @@
+import {riverScales,broadJaw,paddleScales,webFoot} from './scutes.mjs';
 import {wolfCoat,raiseRuff,wolfSide,wolfBrush,wolfLeg} from './wolf-coat.mjs';
 import {bearCoat,bearFace,bearEar,bearLimbs} from './bear-coat.mjs';
 import {threatPose} from './challenge.mjs';
@@ -47,7 +48,6 @@ function pelt(kind,id,[deep,dark,fur,light,cream],z,y,u,t,n){
    if(r>1.2&&r<5.9&&(a<1||b!==0))return b>0||id==='legend5'?dark:deep;
    return v>.81?fur:light;
  }
- if(kind==='croc')return v<.17?cream:v<.52?dark:v<.82?fur:n>.41?light:fur;
  if(id==='legend6'&&u<4+n*.7&&v>.75)return v>.93?'ffe894':cream;
  if((kind==='otter'||kind==='squirrel')&&v<.25)return cream;
  if(kind==='raccoon'&&v>.72)return n>.4?light:fur;
@@ -55,6 +55,7 @@ function pelt(kind,id,[deep,dark,fur,light,cream],z,y,u,t,n){
 }
 function barrel(body,kind,id,c,frame){
  const [,l,r,d,hump]=build[kind],coat=vox(body,'Flank');
+ if(kind==='croc'){riverScales(coat,frame,c);coat.build();return}
  if(kind==='wolf'){wolfCoat(body,coat,frame,c,id);coat.build();return}
  if(kind==='bear'){bearCoat(coat,frame,c,id);coat.build();return}
  for(let z=-l;z<=l;z++){
@@ -65,9 +66,6 @@ function barrel(body,kind,id,c,frame){
    const width=round(r*bow*(1-abs(t*2-1)**2.42)**.43*(.96+.09*shoulder));
    const n=sin(z*131+floor(y/2)*43);
    for(let x=-width;x<width;x++)coat.at(x,y,z,pelt(kind,id,c,z,y,abs(x+.5),t,n));
-  }
-  if(kind==='croc'&&z%3===0){
-   for(const x of [-4,-1,2])coat.b(x,h-3,z,x+2,h+1,z+2,c[1]).b(x,h,z,x+2,h+2,z+1,c[3]);
   }
  }
  const y=build[kind][5];
@@ -216,40 +214,6 @@ function muzzle(head,kind,id,c,frame){
  }
 }
 
-function reptile(head,id,[deep,dark,fur,light,cream]){
- const f=vox(head,'Scales');
- f.b(-7,-2,-5,7,5,10,fur,3).b(-6,-1,6,6,3,20,light,2)
-  .b(-5,-1,17,5,3,25,fur,2).b(-4,2,20,4,4,24,light,1);
- const jaw=group(head,'Jaw',0,-2,2),mouth=vox(jaw,'Chin');
- mouth.b(-6,-3,-2,6,1,13,cream,2).b(-5,-3,10,5,1,23,cream,2)
-   .b(-4,0,-2,4,1,21,'854840',1);
- // Show a tapered tongue and a shadowed upper palate only in a gape.
- f.b(-4,-2,5,4,-1,19,'583533',1).b(-3,-2,18,3,-1,23,'704239');
- mouth.b(-3,0,3,3,2,15,'aa6860',1).b(-3,0,14,3,1,19,'93504a');
- for(const s of sides){
-   const tooth=s>0?2:-3;
-   f.b(tooth,-3,23,tooth+1,0,24,'f5e4b1');
-   mouth.b(tooth,0,21,tooth+1,2,22,'f5e4b1');
-   const x=s*4;
-   f.b(x-2,3,2,x+2,7,8,dark,1).b(x-2,6,3,x+2,8,7,light,1)
-    .b(x-1,4,6,x+1,7,9,deep).at(s>0?2:-3,3,22,deep);
-   // A pair of raised nostrils at the end of the muzzle. These and
-   // the brow ridges can clear the water with the jaws still submerged.
-   const u=s>0?1:-4;
-   f.b(u,3,20,u+3,5,24,fur,1).b(u+1,4,21,u+2,6,23,deep);
-   const eye=group(head,'Eye'+s,x,5.61,8.7);
-   eye.rotation.y=s*.47;
-   vox(eye,'Iris',0,0,0,.5).b(-3,-2,-1,3,2,2,id==='legend1'?'ffd521':'eeb347')
-     .b(-1,-2,1,1,2,2,black).at(1,1,2,white).build();
-   for(let z=6;z<23;z+=3){
-     const u=s>0?z<17?5:4:z<17?-6:-5;
-     f.b(u,z%2?-3:-2,z,u+1,0,z+1,white);
-     mouth.b(u,0,z-1,u+1,z%2?1:2,z,white);
-   }
- }
- mouth.build();f.build();
-}
-
 // A chain of articulated sections lets the tapered tail lag behind a turn.
 function brush(body,kind,id,c,frame){
  const [,l,,d]=build[kind],croc=kind==='croc',silver=id==='legend5';
@@ -274,11 +238,11 @@ function brush(body,kind,id,c,frame){
  for(let i=0;i<widths.length;i++){
    if(i)pivot=group(pivot,'Switch'+i,0,0,-6);
    const b=i?vox(pivot,'Tail'):v,r=widths[i],tip=i===widths.length-1;
+   if(croc){paddleScales(b,i,frame,c);b.build();continue}
    if(kind==='wolf'){wolfBrush(b,c,i,frame);b.build();continue}
    const band=kind==='raccoon'||feline(kind);
    b.b(-r,-r,-7,r,r,1,silver?'c3dadd':c[2],r>=2?1:0);
    if(band)b.b(-r,-r,-7,r,r,tip?-2:-4,silver?c[1]:black,r>=2?1:0);
-   if(croc)for(let z=-6;z<0;z+=3)b.b(-1,r-1,z,1,r+2,z+2,c[3]);
    if(kind==='buffalo')b.b(-r,-r,-7,r,r,1,tip?c[0]:c[1],1);
    b.build();
  }
@@ -328,12 +292,13 @@ export function beast(kind,id,frame=1){
  barrel(body,kind,id,c,frame);
  const head=group(body,'Skull',0,y,l+(feline(kind)?3:1));
  head.scale.setScalar(k);
- if(croc)reptile(head,id,c);else muzzle(head,kind,id,c,frame);
+ if(croc)broadJaw(head,id,frame,c);else muzzle(head,kind,id,c,frame);
  brush(body,kind,id,c,frame);
  const thick=kind==='bear'||kind==='buffalo';
  for(const s of sides)for(const e of sides){
-   const w=thick?4:r>=7?3:2,hip=group(rig,'Hip'+s+'/'+e,s*(croc?r:r-w*.83),h,e*round(l*.56));
+   const w=thick?4:r>=7?3:2,hip=group(rig,'Hip'+s+'/'+e,s*(croc?r+frame-2:r-w*.83),h,e*round(l*.56));
    const knee=round(h*.57),foot=group(hip,'Foot',0,-knee,0),a=h-knee;
+   if(croc){webFoot(hip,foot,e>0,frame,c);continue}
    if(kind==='tiger'){tigerLeg(hip,foot,c,knee,a,s,e,id==='halfear');continue}
    const thigh=vox(hip,'Thigh'),shin=vox(foot,'Shin');
    if(kind==='wolf')wolfLeg(thigh,shin,e>0,knee,a,frame,c);
@@ -351,7 +316,6 @@ export function beast(kind,id,frame=1){
      for(let j=-t;j<t;j++)
        paw.b(j,-1,t+1,j+1,0,t+3+(j===0||j===-1?1:0),c[0]);
    }
-   if(croc)hip.scale.x=1.42;
    shin.build();paw.build();
  }
  return rig;
@@ -559,6 +523,7 @@ export function poseBeast(rig){
      eyes[i].scale.y=(1-.98*blink)*(1-.97*fold)*(1-.53*rest)*
        (1-sleepy*(.09+.71*pulse(clock%7.4,4.59,1.04)));
    }
+   if(croc){rig.userData.bankTime=t;return cue}
    // The beaver lifts the paddle, strikes once, and lets it trail again.
    // In swimmers the bend travels down the tail as a delayed lateral wave.
    const slap=beaver?water*(.63*pulse(alarm,.117,.117)-.35*pulse(alarm,.234,.091)):0;
@@ -573,9 +538,9 @@ export function poseBeast(rig){
      }else if(squirrel){
        pitch=.127*breath+.14*flick-.23*watch+.16*w*sin(step);
        yaw*=1.47
-     }else if(croc||otter||beaver){
-       pitch=(croc?0:i?.06:-.37)*land+slap+(otter?.092:.022)*paddle*sin(stroke+.8);
-       yaw+=water*(croc?.245:otter?.186:.091)*w*sin(stroke);
+     }else if(otter||beaver){
+       pitch=(i?.06:-.37)*land+slap+(otter?.092:.022)*paddle*sin(stroke+.8);
+       yaw+=water*(otter?.186:.091)*w*sin(stroke);
        if(otter)pitch+=.115*pulse(fish,.43+.065*i,.46)-.08*liftCatch
      }else if(cat){
        yaw+=land*(.206*flick*sin(6*t-.44*i)+.08*snarl*sin(7*t-.39*i))+.131*paddle*sin(stroke);
@@ -600,8 +565,8 @@ export function poseBeast(rig){
      const bow=rear?0:.67*stoop;
      const bend=(.12+.268*guard+.33*rise+.72*fold+crouch*1.52+.23*stalk+bow)*e;
      const kick=sin(q*TAU)*paddle;
-     const roll=s*(croc?.6:water*.26+.056-.24*hold);
-     const a=(croc?.54:small?1.11:.92)*drive+bend+kick*(rear?.77:.49)+water*(croc?.83:.25)-1.04*hold;
+     const roll=s*(water*.26+.056-.24*hold);
+     const a=(small?1.11:.92)*drive+bend+kick*(rear?.77:.49)+water*.25-1.04*hold;
      const b=-e*(.22+.429*guard+.76*rise+1.15*fold+crouch*2.46+.45*stalk+2*bow)-kick*.5-.96*hold;
      hip.rotation.set(a,0,roll,'ZXY');
      foot.rotation.x=b;

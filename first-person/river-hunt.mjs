@@ -1,24 +1,48 @@
 import {swimTrack,longWake} from './swim-track.mjs';
 import {T,V} from '../art/hunter/voxel.mjs';
-import {atan2,sin,cos,clamp,min,wet,floorY,damp,hash} from './land.mjs';
+import {atan2,sin,cos,clamp,min,hypot,smooth,wet,floorY,damp,hash} from './land.mjs';
 
 // A crocodile's wake begins at its nostrils, well ahead of the centre
 // of the body. Use the real articulated skull, even during a turn.
 export function riverHunt(view,splash){
  const lanes=[new T.Vector4(),new T.Vector4()],nose=V();
+ const widths=new T.Vector2(),keels=[new T.Vector4(),new T.Vector4()],ridge=V();
  view.uniforms.riverLanes={value:lanes};
+ view.uniforms.riverWidth={value:widths};
+ view.uniforms.riverTail={value:keels};
  const front=new T.Vector4(),wake=new T.Vector4();
  view.uniforms.breastWave={value:front};view.uniforms.strokeWave={value:wake};
- let nearest,next,across;
+ let nearest,next,across,firstTail,nextTail;
  const path=swimTrack(view);
  function begin(dt){
    path.begin(dt);
-   nearest=next=38*38;
+   firstTail=nextTail=nearest=next=38*38;
+   for(const keel of keels)keel.w=0;
    across=64**2;front.w=0;
    for(const lane of lanes)lane.w=0
  }
+ // The tail can sweep a full arc while the animal watches without
+ // advancing. Only lift water if the raised keel is near the surface.
+ function tailWake(d,r,range,dt,reset){
+   r.plate??=d.rig.getObjectByName('Switch3');
+   const {x,y,z}=ridge.set(0,6,-4).applyMatrix4(r.plate.matrixWorld);
+   const dx=x-r.tailX,dz=z-r.tailZ;
+   r.tailX=x;r.tailZ=z;
+   if(reset){r.swish=0;return}
+   if(dt>0){
+     const speed=hypot(dx,dz)/dt;
+     const active=smooth(.23,2.69,speed)*smooth(-.096,.026,y)*smooth(.266,.184,y);
+     r.swish=damp(r.swish,active,active>r.swish?13:4.18,dt);
+     if(speed>.21)r.angle=atan2(dx,dz)
+   }
+   if(range>=nextTail||r.swish<.016||!wet(x,z)||floorY(x,z)>0)return;
+   const first=range<firstTail;
+   if(first){keels[1].copy(keels[0]);nextTail=firstTail;firstTail=range}
+   else nextTail=range;
+   keels[first?0:1].set(x,z,r.angle||0,r.swish)
+ }
  function trace(d,range,ds,dt){
-   if(range>=next)return;
+   if(range>=next&&range>=nextTail)return;
    const a=d.a,phase=a.pursuit?.stage,m=d.mouth.matrixWorld;
    nose.set(0,4,23).applyMatrix4(m);
    const {x,z}=nose;
@@ -56,10 +80,12 @@ export function riverHunt(view,splash){
      }
    }
    Object.assign(record,{frame:d.frame,phase,step:a.step,drive});
-   if(drive<.018)return;
+   tailWake(d,record,range,dt,reset);
+   if(drive<.018||range>=next)return;
    const first=range<nearest;
-   if(first){lanes[1].copy(lanes[0]);next=nearest;nearest=range}
+   if(first){lanes[1].copy(lanes[0]);widths.y=widths.x;next=nearest;nearest=range}
    else next=range;
+   widths.setComponent(first?0:1,d.k*(6+d.bulk));
    const yaw=atan2(m.elements[8],m.elements[10]);
    const trail=lanes[first?0:1];
    // At the bank the nose may already be on dry ground. Draw from the
@@ -88,7 +114,24 @@ export function riverHunt(view,splash){
 }
 
 export const riverWave=longWake+`
- uniform vec4 riverLanes[2],breastWave,strokeWave;
+ uniform vec4 riverLanes[2],riverTail[2],breastWave,strokeWave;
+ uniform vec2 riverWidth;
+ vec3 tailWave(vec2 p,vec4 fin,float detail){
+   if(fin.w<.015)return vec3(0.);
+   vec2 delta=p-fin.xy;
+   if(dot(delta,delta)>1.56)return vec3(0.);
+   vec2 axis=vec2(sin(fin.z),cos(fin.z));
+   vec2 right=vec2(axis.y,-axis.x);
+   float u=.181-dot(delta,axis),v=dot(delta,right);
+   float length=.496+.619*fin.w;
+   if(u<0.||u>length)return vec3(0.);
+   float arc=sqrt(.013+.216*u);
+   float b=(abs(v)-arc)/(.082+.087*u+.042*(1.-detail));
+   float line=1.-smoothstep(.03,1.09,abs(b));
+   line-=.62*(1.-smoothstep(.02,1.42,abs(b+1.17)));
+   float fade=smoothstep(.0,.169,u)*(1.-smoothstep(.14,1.,u/length));
+   return vec3(right*sign(v)+axis*.26,.89)*(.598*fin.w*fade*line);
+ }
  // The first lip rolls away from the breast, then two alternating
  // shoulder strokes disturb the softer bands trailing down either side.
  vec3 animalWake(vec2 p,float detail,float grain){
@@ -119,7 +162,7 @@ export const riverWave=longWake+`
  }
  // Slightly curved bow wave and two smaller shoulder crests. Keep
  // neighbouring pixels together and let ripples bend the reflection.
- vec3 riverWake(vec2 p, vec4 lane, float detail){
+ vec3 riverWake(vec2 p, vec4 lane, float width, float detail){
    if(lane.w<.018)return vec3(0.);
    vec2 d=p-lane.xy;
    if(dot(d,d)>25.)return vec3(0.);
@@ -128,7 +171,7 @@ export const riverWave=longWake+`
    float behind=.27-dot(d,forward),across=dot(d,right);
    if(behind<0.||behind>4.5||abs(across)>2.2)return vec3(0.);
    float run=.62+3.6*min(1.,lane.w);
-   float fan=.34*behind+.18*smoothstep(.0,.48,behind);
+   float fan=.34*behind+(.18+.74*(width-.301))*smoothstep(.0,.48,behind);
    fan+=.036*sin(behind*5.1-clock*3.3+sign(across));
    float band=(abs(across)-fan)/(.059+.023*behind+.027*(1.-detail));
    float crest=1.-smoothstep(.05,1.,abs(band));

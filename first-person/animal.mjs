@@ -1,3 +1,5 @@
+import {crawl} from './river-crawl.mjs';
+import {crocFrame} from './scutes.mjs';
 import {wolfFrame,settleWolf} from './wolf-coat.mjs';
 import {bearFrame,settleBear} from './bear-coat.mjs';
 import {advanceStag,hoofBeat,supportStag} from './cloven.mjs';
@@ -31,7 +33,7 @@ import {denReturn} from './den-return.mjs';
 import {wolfCalls} from './wolf-calls.mjs';
 import {riverHunt} from './river-hunt.mjs';
 import {T,V,vox,group} from '../art/hunter/voxel.mjs';
-import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,bank,height,floorY,wet,obstacleBetween} from './land.mjs';
+import {sin,cos,abs,min,max,hypot,PI,atan2,clamp,smooth,damp,angle,scale,bank,height,floorY,wet,deck,obstacleBetween} from './land.mjs';
 import {stag,poseStag} from './stag.mjs';
 import {mammal,poseMammal} from './mammals.mjs';
 import {bird,poseBird} from './cranes.mjs';
@@ -195,7 +197,7 @@ export function wildlife(view,scene){
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
    const hen=kind==='duck'&&ducks.hen(a);
-   const bulk=kind==='bear'?bearFrame(a.scale||1):kind==='wolf'?wolfFrame(a.scale||1):undefined;
+   const bulk=kind==='bear'?bearFrame(a.scale||1):kind==='wolf'?wolfFrame(a.scale||1):kind==='croc'?crocFrame(a.scale||1):undefined;
    // Fallen animals keep their size and antler state in the original save.
    const calf=build===stag&&(a.young??(a.bare&&a.scale<.848));
    const variant=kind+'/'+(hen?'partner':coat||'')+(bulk!==undefined?'/'+bulk:calf?'/calf':'');
@@ -223,7 +225,7 @@ export function wildlife(view,scene){
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,size,bulk,rig,soles,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:build===stag||kind==='bear'||kind==='wolf'?stride*size:stride,
+   return {kind,coat,hen,size,bulk,rig,soles,feet,body,mouth,tail,support:kind==='croc'?crawl(rig,(x,z)=>deck(x,z)||wet(x,z)?max(0,floorY(x,z)):max(0,view.cellTop(x,z))):groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:build===stag||kind==='bear'||kind==='wolf'?stride*size:kind==='croc'?.838*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }

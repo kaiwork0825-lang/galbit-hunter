@@ -220,10 +220,13 @@ export const waterSurface=`
    }
    // At the ford a hunter on the far bank sees the same bow wave
    // through the glass. Limit the extra samples to the animal's wake.
-   if(range<38.&&riverLanes[0].w>.01){
+   if(range<38.&&(riverLanes[0].w>.01||riverTail[0].w>.01)){
      vec2 p=floor(a*64.+.5)/64.+vec2(w2-.5,r)*.025;
      float strength=1.-smoothstep(24.,38.,range);
-     for(int i=0;i<2;i++)swell+=strength*riverWake(p,riverLanes[i],detail);
+     for(int i=0;i<2;i++){
+       swell+=strength*riverWake(p,riverLanes[i],riverWidth[i],detail);
+       swell+=strength*tailWave(p,riverTail[i],detail);
+     }
    }
    if(range<38.&&fordNose.w>.001){
      vec2 dp=a-fordNose.xy;
