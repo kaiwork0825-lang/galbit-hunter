@@ -42,6 +42,9 @@ export function threatPose(rig,body,head,jaw,ears,legs){
    const t=age,active=hold*(1-fold),hot=smooth(.005,.203,t)*active;
    if(!hot){if(dirty)settle();return false}
    dirty=true;
+   // With sound off, preserve the full silent gesture. During a call
+   // let its changing pressure guide the jaw, neck and shoulders.
+   const voice=(rig.userData.callVolume??.58)-.58;
    if(!bear){
      const lift=smooth(.088,.718,t)*smooth(3.072,2.366,t);
      const finish=pulse(t,3.09,.29),flex=pulse(t,.174,.183)+finish;
@@ -53,7 +56,8 @@ export function threatPose(rig,body,head,jaw,ears,legs){
      head.rotation.x-=f*(lift*(.909+.041*sin(5.41*t))-.155*flex);
      head.rotation.y+=f*lift*(.175*sin(2.59*t)-head.rotation.y*.83);
      head.rotation.z+=.067*lift*sin(t*2.74)*f;
-     jaw.rotation.x+=f*(open*(.377+.046*sin(14.71*t)+.061*sin(4.014*t))+.226*finish);
+     head.rotation.x-=.071*voice*lift*f;
+     jaw.rotation.x+=f*(open*(.377+.192*voice+.046*sin(14.71*t)+.061*sin(4.014*t))+.226*finish);
      for(let j=0;j<2;j++)ears[j].rotation.z+=(j?1:-1)*f*(.431*lift+.219*flex);
      for(const l of legs)brace(l,20.834-(l.e>0?4.76:2.481)*flex,f);
      return f>0
@@ -65,7 +69,7 @@ export function threatPose(rig,body,head,jaw,ears,legs){
    const chest=smooth(3.182,2.93,t)*hot;
    const pivot=11,angle=(1.328+.055*roar+.025*sin(t*6.6))*rise;
    const hind=18.791-2.916*crouch-1.427*impact-.315*rise;
-   const bob=.149*roar*sin(14.6*t);
+   const bob=roar*(.149*sin(14.6*t)+.474*voice);
    body.rotation.x=blend(body.rotation.x,-angle+.053*impact+.031*crouch,chest);
    body.rotation.y*=1-chest;
    body.rotation.z=blend(body.rotation.z,.046*sin(t*3.08)*rise,chest);
@@ -75,10 +79,10 @@ export function threatPose(rig,body,head,jaw,ears,legs){
    // Counter-rotate the neck to keep the muzzle trained on the hunter.
    head.position.y=blend(head.position.y,5.27-7.419*rise-.581*impact,chest);
    head.position.z=neck+chest*(2.418*rise+.558*roar);
-   head.rotation.x=blend(head.rotation.x,angle+.086+.107*rise-.325*roar+.037*sin(13.17*t)*roar-.16*impact,chest);
+   head.rotation.x=blend(head.rotation.x,angle+.086+.107*rise-(.325+.09*voice)*roar+.037*sin(13.17*t)*roar-.16*impact,chest);
    head.rotation.y=blend(head.rotation.y,.301*look-.111*sin(t*4.1)*roar,chest);
    head.rotation.z+=chest*.045*sin(t*4.79)*roar;
-   jaw.rotation.x+=chest*(jawOpen*(.392+.364*roar+.042*sin(13.98*t))+.251*pulse(t,2.673,.103));
+   jaw.rotation.x+=chest*(jawOpen*(.392+.364*roar+.273*voice+.042*sin(13.98*t))+.251*pulse(t,2.673,.103));
    for(const l of legs){
      const {hip,foot,paw,s,e}=l;
      if(e<0){brace(l,hind,chest);continue}

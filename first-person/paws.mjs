@@ -83,11 +83,15 @@ function plant(l,d,dx,dz,dt,reset,tilt,lean,weight){
    l.level=damp(l.level,y,air>.23?44:53,dt);
    l.level=max(y-.007-max(0,air)*k,l.level)
  }
- const rise=max(0,air);
- const delta=weight*((l.level+.005-rig.position.y)/k+rise-air);
+ // A new landing estimate can cross a voxel edge during swing.
+ // Ease the sole over the edge without changing the loaded paw's track.
+ const target=l.level+.005+max(0,air)*k;
+ if(reset||effort<.56||l.y===undefined)l.y=target;
+ else if(dt>0)l.y=clamp(target,l.y-6.68*dt,l.y+6.68*dt);
+ const delta=weight*((l.y-rig.position.y)/k-air);
  const socket=weight*(l.x*sin(lean)-l.z*sin(tilt));
- const down=max(.46*drop,drop+socket-delta);
- const v=clamp(hypot(down,side),reach*.69,Math.sqrt(max(0,(knee+shin-.018)**2-along*along)));
+ const down=max(.387*drop,drop+socket-delta);
+ const v=clamp(hypot(down,side),reach*.406,Math.sqrt(max(0,(knee+shin-.018)**2-along*along)));
  const bend=-l.e*Math.acos(clamp((v*v+along*along-knee*knee-shin*shin)/(2*knee*shin),-1,1));
  const theta=atan2(along,v)-atan2(shin*sin(bend),knee+shin*cos(bend));
  const angle=atan2(side,Math.sqrt(max(0,v*v-side*side)));

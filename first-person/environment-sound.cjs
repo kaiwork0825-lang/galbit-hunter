@@ -537,7 +537,7 @@ function fieldSound(layer){
    canopyVoices.silence(2.19)
  }
  const habitatSoundAt=habitatSound(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)});
- const {wild:animal,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint);
+ const {wild:animal,paw}=animalSound(right,()=>scene,()=>quietUntil,boot.imprint,pawSnow);
  function wild(cue,kind,x,z,alert,actor){
    if(kind!=='duck'||cue!=='call')return animal(cue,kind,x,z,alert);
    const hen=actor&&!actor.coat&&(actor.young||actor.sex==='암컷');

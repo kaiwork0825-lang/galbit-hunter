@@ -59,9 +59,13 @@ module.exports=async function paws({ev,key,step}){
    }
    const paths=[[5121,2.5,1.47],[5003,.36,1.25],[5113,2.09,2.12],[5806,5.89,1.14],
      [2607,.06,1.55],[3459,2.78,1.9],[5021,3.41,1.41],[5819,-.14,1.6],[5812,.02,2.78],[6607,.84,1.32]];
+   // At these two sizes the same uphill forepaw just clears the
+   // corner of a maple ridge and lands on the next voxel.
+   paths.push([5806,5.89,1.14,1.171],[5806,5.89,1.14,1.23]);
    const walking={load:0,miss:0,skid:0,maxError:0,highStep:0,pitch:0,routes:0};
-   for(const [id,az,speed] of paths){
+   for(const [id,az,speed,size] of paths){
      const a=stage(subjects.find(o=>o.id===id),'walk');
+     if(size)a.scale=size;
      const x=a.x/8,z=a.y/8,dx=sin(az),dz=cos(az),dt=1/45;
      a.vx=dx;a.vy=dz;walking.routes++;
      let previous;
@@ -72,7 +76,11 @@ module.exports=async function paws({ev,key,step}){
          walking.pitch=max(walking.pitch,abs(d.rig.getObjectByName('Spine').rotation.x));
          for(let i=0;i<4;i++){
            const p=now[i],q=previous[i];
-           walking.highStep=max(walking.highStep,abs(p.y-q.y));
+           if(abs(p.y-q.y)>walking.highStep){
+             walking.highStep=abs(p.y-q.y);
+             walking.stepAt=[id,j,i,round(a.scale),round(x),round(z),round(d.cycle%1),
+               round(q.y),round(p.y),round(q.soil),round(p.soil),round(d.pace)]
+           }
            const phase=(d.cycle+(p.s>0?.5:0)+(p.e<0?.19:0))%1;
            if(phase<.047||phase>.58)continue;
            walking.load++;walking.miss+=p.miss;
@@ -84,7 +92,7 @@ module.exports=async function paws({ev,key,step}){
      }
    }
    walking.miss/=walking.load;
-   for(const k in walking)walking[k]=round(walking[k]);
+   for(const k in walking)if(typeof walking[k]==='number')walking[k]=round(walking[k]);
    // The two bears filmed from the hunter's camera, at the same range.
    const pairs=[],flat=[];
    // Height above the two hind pads works on either hill. Compare
@@ -123,7 +131,7 @@ module.exports=async function paws({ev,key,step}){
    assert(row.count>=100&&row.grade>.18&&row.miss<.008&&row.peak<.064,species+' '+JSON.stringify(row))
  }
  const w=data.walking;
- assert(w.load>4300&&w.routes===10&&w.miss<.009&&w.skid<.003&&w.highStep<.185&&w.pitch>.495&&w.maxError<.061,JSON.stringify(w));
+ assert(w.load>5340&&w.routes===12&&w.miss<.009&&w.skid<.003&&w.highStep<.185&&w.pitch>.495&&w.maxError<.061,JSON.stringify(w));
  const [small,big]=data.pairs;
  assert(big.kg>small.kg&&big.height>small.height+.53&&data.flat[1].lift>data.flat[0].lift+.18);
  for(const b of [...data.pairs,...data.flat])assert(b.ankle<.015&&b.lift>.68&&b.landed<.036,JSON.stringify(b))

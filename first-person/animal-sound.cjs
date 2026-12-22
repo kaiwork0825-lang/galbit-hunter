@@ -1,6 +1,6 @@
 // Embedded in the audio closure so all animal sounds follow the in-game
 // volume, outdoor mix, focus filter and mute controls, including offline.
-module.exports=function animalSound(right,scene,quietUntil,imprint){
+module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
  const {sin,cos,PI,max,min,hypot,sqrt}=Math;
  const next=Object.create(null);
  let player;
@@ -22,17 +22,31 @@ module.exports=function animalSound(right,scene,quietUntil,imprint){
  // The forepaws of a leaping rabbit meet the ground together, followed
  // by a softer scuff from the hind feet. Pads and claws have less ring
  // than split hooves. Keep the tiny animals quiet beyond a few metres.
- function paw(kind,x,z,speed,size,ground){
+ function paw(kind,x,z,speed,size,ground,impact=false){
    if(speed<.12)return;
    const hop=kind==='rabbit'||kind==='snowhare'||kind==='squirrel';
    const claw=kind==='boar'||kind==='badger'||kind==='bear';
    const soft=kind==='lynx'||kind==='tiger'||kind==='leopard';
-   const pace=unit(speed/4),mass=min(1.18,max(.28,size));
-   const q=space('foot',x,z,3.9+7.6*mass+2.7*pace,.069);
+   const pace=unit(speed/4),mass=min(kind==='bear'?1.42:1.18,max(.28,size));
+   const q=space(impact?'landing':'foot',x,z,(impact?9.7:3.9)+7.6*mass+2.7*pace,.069);
    if(!q)return;
    const {out,t,amp}=q,wood=ground==='wood',earth=ground==='earth',snow=ground==='snow';
    const k=amp*(.44+.62*mass+.45*pace)*(soft?.63:1);
-   const pitch=random(.92,1.12)/sqrt(mass);
+   const pitch=(impact?random(.953,1.034):random(.92,1.12))/sqrt(mass);
+   if(impact){
+     // Two slightly offset forelegs compress the ground, then the
+     // surface scatters. Keep the ordinary walking mix untouched.
+     const low=k*mass;
+     for(const lag of [0,.044]){
+       const force=lag?.54:1;
+       tone(out,t+lag,.159,131*pitch,57*pitch,.044*low*force,'sine',.007);
+       rustle(out,t+lag,.187,318*pitch,87*pitch,.146*low*force,.026)
+     }
+     if(snow)powder(out,t+.029,.091*k);
+     else if(ground==='mud')imprint(out,t+.011,k*1.21,mass,pace);
+     else rustle(out,t+.049,.218,earth?1157:1889,384,k*.082,.016);
+     return
+   }
    rustle(out,t,.13,365*pitch,116*pitch,.102*k,.009);
    if(wood||claw)tone(out,t,.076,(wood?185:108)*pitch,74*pitch,k*(wood?.019:.011),'sine',.004);
    if(ground==='mud')imprint(out,t+.01,.86*k,mass,pace);

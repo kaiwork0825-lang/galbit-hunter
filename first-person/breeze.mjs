@@ -75,7 +75,7 @@ export function breeze(view,game){
  game.animals.onSplash=(x,z,k,kind)=>{if(k>.2)splash(x,z,k);MarshAudio.wade(x,z,k,kind)};
  const underfoot=(x,z)=>deck(x,z)?'wood':snowy(Land.region(x*8,z*8),x,z)?'snow':track(x,z)<1.36?'earth':'grass';
  game.animals.onHoof=(x,z,speed,size,soil)=>MarshAudio.hoof(x,z,speed,size,soil||underfoot(x,z));
- game.animals.onPaw=(kind,x,z,speed,size,soil)=>MarshAudio.paw(kind,x,z,speed,size,soil||underfoot(x,z));
+ game.animals.onPaw=(kind,x,z,speed,size,soil,impact)=>MarshAudio.paw(kind,x,z,speed,size,soil||underfoot(x,z),impact);
  game.animals.onWild=(cue,kind,x,z,size,y,yaw,alert,actor)=>{
    MarshAudio.wild(cue,kind,x,z,alert,actor);
    if((cue==='snuffle'||cue==='grunt'||cue==='bark')&&size>.38&&y>.09)

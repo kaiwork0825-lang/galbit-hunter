@@ -428,6 +428,9 @@ export function wildlife(view,scene){
    if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
    if(a.kind==='duck')ducks.aim(d,dt);
    if(a.storyAnimal||d.scent)d.scent=dead?0:scene.lastSignal?.dip(a,d,dt,swim)||0;
+   if(d.kind==='wolf'||d.kind==='bear'){
+     rig.userData.callVolume=!dead&&a.pursuit?.stage==='challenge'?MarshAudio.throat(a):undefined
+   }
    let cue=d.pose(t,d.walk*(1-fold),(d.scent?max(d.scent,d.graze):d.graze)*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.scent?'scent':fordSwim?'submerged':d.seep?.active||d.atDen?.active||d.shoulder?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
@@ -502,7 +505,7 @@ export function wildlife(view,scene){
        for(const [i,foot] of d.feet.entries()){
          toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
          const soil=animals.onPlant?.(a,toe.x,toe.z,d.yaw,!i,5);
-         if(!i)animals.onPaw?.('bear',toe.x,toe.z,5,d.length*1.36,soil)
+         if(!i)animals.onPaw?.('bear',toe.x,toe.z,5,d.length,soil,true)
        }
      }
      d.display=age
