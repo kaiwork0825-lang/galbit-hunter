@@ -17,7 +17,8 @@ function echo(c,v){
    steps?['fieldHooves',running?'달아나는 발굽 소리':'발굽 소리']:['fieldPads',running?'다급한 발소리':'발소리'];
  const bearing=Quests.bearing(h,a),point={x:a.x,y:a.y};
  // The audio pans towards the world-space source as the camera turns.
- MarshAudio.grove(sound,point.x/8,point.y/8,1,point);
+ const weight=!wet||running ? 1 : a.kind==='duck' ? .678 : a.kind==='otter' ? .794 : .912;
+ MarshAudio.grove(sound,point.x/8,point.y/8,weight,point);
  v.sound++;
  return {at,bearing,heard:bearing+'에서 '+name}
 }
@@ -42,7 +43,8 @@ export function hearing(c){
    const now=c.now;
    ear.age=now-ear.at;
    if(ear.age>=ring){ear.heard='';ear.bearing=null}
-   const seen=c.hover===v.animal;
+   // Let a nearer reply be heard before issuing another direction.
+   const seen=c.hover===v.animal||v.animal.kind==='duck'&&c.lastSignal?.reeds?.active;
    if(!moving&&!seen&&ear.still>=pause&&now>=ear.next&&now>=v.soon){
      Object.assign(ear,echo(c,v));
      ear.age=0;

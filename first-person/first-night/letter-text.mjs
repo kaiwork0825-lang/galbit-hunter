@@ -13,6 +13,7 @@ export function pageFor(q,n){
      line=q.askedAgain?'호루라기 부는 법, 사실 다 알았어. 그냥 한 번 더 듣고 싶어서 그랬어.':
        q.portraitWave?'찍고 보니 네 뒤로 해가 지고 있더라. 넌 손을 흔들고 있고.':'널 죽인 놈을 찾으러 왔어. 아무리 걸리더라도 내 손으로 잡을 거야.';
      if(q.askedAgain||q.portraitWave)end='널 죽인 놈을 찾으러 왔어. 이번엔 내가 먼저 알아챌 거야.';
+     if(q.reedReply)start='우리 휘파람 기억나? 갈대 건너서 오리가 먼저 대답했어. 네가 웃으면서 셋이 됐다고 하던 그날처럼.';
      if(saw('reed')){
        end=undefined;
        line=q.answers?.reed===1?'수진한테 그날 밤 발자국이 남았냐고 물었어. 네 이름을 입 밖에 내기가 그렇게 힘들더라.':
@@ -34,6 +35,7 @@ export function pageFor(q,n){
        if(q.lastBite)end=q.lastBite==='half'?'천막 앞에 앉아서 한참 웃었어. 그렇게 배부르다던 네가 고기 반쪽을 내내 쳐다보던 게 생각나서.':
          '그날 네가 얹어 준 마지막 한 점. 다음엔 내가 큰 걸 준다고 했는데.';
      }
+     if(q.reedReply&&saw('pages')&&!q.lastBite)end='오리가 먼저 대답하자 나도 모르게 그 말을 했어. 야, 우리 이제 셋이네.';
      if(saw('first'))line=q.sawPass?'풀이 갈라지자 네 이름부터 불렀어. 둘이 저쪽으로 뛰어갈 줄 알았나 봐. 이번엔 내가 잡을게.':
        '네가 그린 그대로야. 오른발에 발가락이 셋. 놈이 습지로 돌아왔어.';
      break;

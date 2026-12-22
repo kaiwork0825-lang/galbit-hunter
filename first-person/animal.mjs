@@ -114,7 +114,7 @@ export function wildlife(view,scene){
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
  const ducks=mallardPair(scene,view),den=denReturn(scene,view),scatter=packFlight(scene,view);
  const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view),crossing=marshFord(scene,view);
- const animals={update,sight,center,duckSubject:ducks.reframe,duckFrame(a,lens,box){
+ const animals={update,sight,center,pond:ducks.pond,duckSubject:ducks.reframe,duckFrame(a,lens,box){
    const mate=ducks.mate;
    return mate&&ducks.frame(a,active.get(key(a)),active.get(key(mate)),lens,box)
  },fordLook(){

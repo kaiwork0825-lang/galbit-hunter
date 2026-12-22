@@ -51,6 +51,8 @@ export function listenIn(c){
    sheet=null;
    const q=c.tale.q,returning=!past&&atFerry(q,person);
    const story=returning?fordStory(q):wordsFrom(job.zone,f);
+   if(!returning&&job.zone===0&&q.reedReply)
+      story.opening='오리가 휘파람에 대답하던가요? 도윤 씨도 저쪽에서 배를 잡고 웃었어요. 그 뒤론 오리랑 자기 친구 중에 누가 먼저 올지 내기를 걸더군요.';
    const done=returning&&written(7),name=returning?nickname(q):'';
    session={person,job,f,story,returning,t:c.now,at:done?name?0:1:-1,cursor:0,
      past,name};

@@ -52,3 +52,7 @@
 ## 솔바람 숲에서 들리는 새끼 울음
 
 `solbaram/whimpers.wav`는 [YUXUANZHAO의 Whinning.wav](https://freesound.org/people/YUXUANZHAO/sounds/625282/)에서 7.102초와 7.932초부터 각각 0.750초, 0.481초를, [noellenichols의 Whining Puppy (Shih Tzu)](https://freesound.org/people/noellenichols/sounds/174746/)에서 8.588초와 11.026초부터 각각 0.764초, 0.778초를 이어서 담았습니다. 두 강아지 녹음은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)입니다. 공개 미리 듣기의 들숨과 낑낑거림 네 곳을 골라 앞뒤를 다듬고 저역과 고역을 줄였습니다. 재생 속도는 각각 91%, 101.6%, 95%, 89.4%이며 24kHz 모노 μ-law로 저장합니다. 장면 안의 머리 방향과 거리에 따라 울음 위치가 달라집니다.
+
+## 물가에서 멈춰 들을 때
+
+추적 중 물장구와 여울강 수달 그림의 물소리도 위 녹음에서 가져옵니다. 첫 소리에 이어 0.4~0.6초 뒤에 작게 한 번 더 물을 가릅니다. 장화 발걸음의 재생 순서는 바뀌지 않습니다. 황금 습지에서 청둥오리가 두 음에 대답할 때는 방향을 알려 주는 물장구를 잠시 쉽니다.

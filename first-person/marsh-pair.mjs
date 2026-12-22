@@ -50,8 +50,18 @@ export function mallardPair(c,view){
     const prev=voices.get(a);
     if(prev&&c.now-prev.at<.72)return;
     voices.set(a,{at:c.now,name});
-    MarshAudio.grove(name,a.x/8,a.y/8,volume,a)
+    MarshAudio.grove(name,a.x/8,a.y/8,volume,a);return true
  }
+ const pond={
+   free(a){
+     if(!a?.alive||a.kind!=='duck'||a.coat||a.young||a.storyAnimal)return false;
+     if(a.id>=10000&&a.id!==10000+contract.key)return false;
+     if(braced(a)||a.state==='fly'||a.flight||journey(a))return false;
+     if(lane&&(a===visitor||a===lead)&&(!settled||at-settled<3.98))return false;
+     return true
+   },
+   answer(a){return say(a,hen(a)?'henClose':'drake',1.21)}
+ };
  function update(dt){
    find();
    paused=!lane||!lead.alive||!visitor.alive||c.paused||c.book?.opened||c.tale?.modal||
@@ -122,7 +132,7 @@ export function mallardPair(c,view){
  function aim(d,dt){
     const a=d.a,r=d.rig,h=r.userData;
     h.headCall=0;
-    h.greeting=play&&!!lane&&!paused&&(a===lead||a===visitor)&&!d.dead&&(!settled||at-settled<3.714);
+    h.greeting=!!c.lastSignal?.reeds?.listening(a)||play&&!!lane&&!paused&&(a===lead||a===visitor)&&!d.dead&&(!settled||at-settled<3.714);
     if(d.dead)return;
     const voice=voices.get(a);
     if(voice){
@@ -158,8 +168,10 @@ export function mallardPair(c,view){
           neck.position.y=2-1.82*dip
        }else r.getObjectByName('Neck').position.y=2
     }else r.getObjectByName('Neck').position.y=2;
+    const replying=c.lastSignal?.reeds?.listening(a);
+    if(replying)c.lastSignal.reeds.turn(d);
     if(cue==='call'){
-       if(paired)return null;
+       if(paired||replying)return null;
        const name=hen(a)?d.alert>.45?'henOverWater':'henClose':'drake';
        voices.set(a,{at:c.now,name})
     }
@@ -176,6 +188,7 @@ export function mallardPair(c,view){
     if(!a?.alive||a.kind!=='duck'||braced(a))return;
     const s=journey(a);
     if(s)return s.age<.26&&s.wet?'물을 차는 중':s.touch-s.age<.53?'내려앉는 중':'날아가는 중';
+    if(c.lastSignal?.reeds?.listening(a))return '휘파람 쪽을 보는 중';
     if(!lane||!play||paused||a!==lead&&a!==visitor)return;
     const voice=voices.get(a);
     if(voice&&c.now-voice.at<(voice.name==='henOverWater'?.805:.536))
@@ -217,5 +230,5 @@ export function mallardPair(c,view){
    bounds.r=clamp((top+bottom-k)/2,0,1-k);
    bounds.crop=k;return true
  }
- return {update,aim,pose,frame,hen,reframe,get mate(){return visitor},info(){return {lane,at,settled,play,wait,quiet,lead,visitor}}}
+ return {update,aim,pose,frame,hen,reframe,pond,get mate(){return visitor},info(){return {lane,at,settled,play,wait,quiet,lead,visitor}}}
 }

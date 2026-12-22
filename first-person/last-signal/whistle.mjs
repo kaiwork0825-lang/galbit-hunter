@@ -1,3 +1,4 @@
+import {reedCall} from '../first-night/reed-call.mjs';
 import {emptyReach} from './empty-reach.mjs';
 import {sin,cos,atan2,hypot,angle,clamp,smooth,wet,floorY,mix} from '../land.mjs';
 import {signalHand} from '../old-camp.mjs';
@@ -17,7 +18,7 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
      !c.market&&!c.approach&&!c.meals.action&&!c.peril.revive&&!c.work&&!c.returning&&!c.journey.busy&&
      !c.reading&&!s.skin&&!s.wrap&&!s.meal&&!s.specimen
  }
- const reach=emptyReach(c,s,v,eligible,warned);
+ const reach=emptyReach(c,s,v,eligible,warned),reeds=reedCall(c,s,v,animals);
  function can(){
    return !c.peril.grace&&!pose&&!noise&&clock>=until&&s.crouch&&!c.hero.moving&&s.aim<.031&&
      !c.lens&&!c.threat?.alive&&!s.scatter&&s.reload<=0&&s.bolt<=0&&
@@ -25,10 +26,17 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
  }
  function hide(){
    if(brass)brass.node.visible=false;
+   if(pose?.pond)reeds.cancel();
    pose=null;s.whistling=false
  }
- function reset(){reach.reset();hide();owner=noise=caption=lastPlace=null;clock=until=0;noticeAt=-20}
+ function reset(){reach.reset();reeds.reset();hide();owner=noise=caption=lastPlace=null;clock=until=0;noticeAt=-20}
+ function raise(pond){
+   brass??=signalHand(v.material,v.scene);
+   pose={at:clock,pond};s.whistling=true;
+   MarshAudio.play('glovePick',.14)
+ }
  function press(){
+   if(!pose&&!eligible()&&reeds.press()){raise(true);return}
    if(!can()){
      if(!pose&&!noise&&eligible()&&!s.scatter&&!c.threat?.alive&&!c.lens&&clock>=until){
         if(Threats.safe(c))report('야영지에서 좀 더 멀어지자.');
@@ -37,9 +45,7 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
      }
      return
    }
-   brass??=signalHand(v.material,v.scene);
-   owner=c.tale.q;pose={at:clock};s.whistling=true;
-   until=clock+1.837;MarshAudio.play('glovePick',.14)
+   owner=c.tale.q;raise(false);until=clock+1.837
  }
  function input(key){
    if(key==='KeyO'){press();return true}
@@ -48,7 +54,16 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
  }
  function tick(dt){
    if(!c.tale)return;
-   clock+=dt;reach.update(dt);
+   clock+=dt;reach.update(dt);reeds.tick(dt);
+   if(pose?.pond){
+      const t=clock-pose.at;
+      if(!reeds.active||t>=1.982){hide();return}
+      if(t>=.592&&!pose.sent){
+         if(!reeds.send()){hide();return}
+         pose.sent=true;MarshAudio.play('whistledown',.046)
+      }
+      return
+   }
    if(c.tale.q!==owner||!eligible()){if(owner)reset();return}
    if(!pose)return;
    const t=clock-pose.at;
@@ -175,6 +190,7 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
     }
  }
  function see(){
+    if(!eligible())reeds.see();
     if(!noise?.heard||owner!==c.tale.q||!eligible()||c.hero.moving||c.lens?.photo)return;
     const n=noise;
     const a=owner.beast;
@@ -200,7 +216,8 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
     }
  }
  function captionAt(p,ui){
-    if(ui.hide||ui.kit||ui.mode!=='play'||!eligible()||c.threat?.alive||c.hintTime>0||s.scatter)return;
+    if(!eligible()){reeds.caption(p,ui);return}
+    if(ui.hide||ui.kit||ui.mode!=='play'||c.threat?.alive||c.hintTime>0||s.scatter)return;
     const {text,bevel}=p,touch=ui.touch;
     const thought=reach.line();
     if(thought&&!s.whistling){
@@ -239,7 +256,7 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
    if(c.hero.moving||!(c.tale.cat.listen?.still>=1.76))return '반달귀  ·  2초 멈추기';
    return '반달귀  ·  물소리 듣기'
  }
- const kit={hint,shade:reach.fade,input,tick,reset,toward,dip,hand,steer,face,animate,see,activity,caption:captionAt};
+ const kit={reeds,hint,shade:reach.fade,input,tick,reset,toward,dip,hand,steer,face,animate,see,activity,caption:captionAt};
  if(__DEBUG__)kit.state=()=>({noise,pose,clock,until,can:can(),seats:reach.state()});
  return kit
 }

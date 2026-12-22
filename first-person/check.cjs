@@ -64,7 +64,8 @@ async function main(){
  const fenMap=process.argv.includes('--fen-map');
  const pictures=process.argv.includes('--drawings');
  const plot=process.argv.includes('--story');
- const reserves=plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const reedCall=process.argv.includes('--reed-call');
+ const reserves=reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -102,7 +103,7 @@ async function main(){
     Element.prototype.requestPointerLock=async function(){active=this;changed()};
     document.exitPointerLock=()=>{active=null;changed()}
   });
-  if(wild||perch||lastSignal)await page.addInitScript(()=>{
+  if(wild||perch||lastSignal||reedCall)await page.addInitScript(()=>{
     let n=714;
     Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
   });
@@ -124,7 +125,11 @@ async function main(){
   build('--test-page',file);
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
-  const {page,ev,key,step}=await open(timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  const {page,ev,key,step}=await open(timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(reedCall){
+    await require('./first-night/reed-call-check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(plot){
     await require('./story-check.cjs')(page);
     await page.close();
