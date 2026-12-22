@@ -3,19 +3,27 @@ import {obstacleBetween} from './land.mjs';
 
 // Keep only the birds in the actual exposure. The first waits on the
 // hollow tree, the second flies over from the yellow tent to answer it.
-export function pairEcho(eye,pair,action,time){
+export function pairEcho(eye,pair,action,time,mesh){
  if(!pair||action==='leaving')return;
  const p=new T.Vector3(),ndc=new T.Vector3(),notes=[];
+ const matrix=new T.Matrix4();
+ // At high magnification, a branch can hide the body while the bird
+ // leans out to feed. Use the boxes rendered in this exposure.
+ function visible(index){
+    if(!(index>=0&&index<mesh.userData.pairCount))return false;
+    mesh.getMatrixAt(index,matrix);
+    p.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
+    ndc.copy(p).project(eye);
+    return ndc.z>=0&&ndc.z<1&&Math.abs(ndc.x)<=.972&&Math.abs(ndc.y)<=.95&&
+       obstacleBetween(eye.position,p)===Infinity
+ }
  const together=action==='feeding'||action==='perched';
  for(let i=1;i>=0;i--){
     const bird=pair[i],cue=bird.heard;
     if(!cue)continue;
     const age=time-bird.sang;
     if(age<0||age>(together&&bird.first?5.82:.761))continue;
-    p.set(bird.x,bird.y+.081,bird.z);
-    ndc.copy(p).project(eye);
-    if(ndc.z<0||ndc.z>=1||Math.abs(ndc.x)>.972||Math.abs(ndc.y)>.95||
-       obstacleBetween(eye.position,p)!==Infinity)continue;
+    if(!visible(bird.crown)&&!visible(bird.breast))continue;
     notes.push([Math.round(bird.sang*1000),i?0:1,cue.rate,1])
  }
  if(!notes.length)return;

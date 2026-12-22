@@ -103,6 +103,9 @@ export function reedBirds(view,game){
    // get a short, quick peck and a longer look around before each hop.
    part(0,.095+.014*fly*beat+.002*sin(t*4+p),0,.49*peck-.16*(1-fly)-climb*fly,0,roll);
    body.copy(joint);
+   // Remember the two live poses at the old camp. The neck hinges
+   // independently from the body when the birds pass a grain.
+   if(b.reply!==undefined)b.breast=mesh.count;
    box(0,0,0,.095,.081,.134,0xb17b47);
    box(0,-.026,.019,.083,.047,.106,0xf1d194);
    box(0,.027,-.017,.086,.041,.108,wing);
@@ -110,6 +113,7 @@ export function reedBirds(view,game){
    box(0,.021,-.083,.043,.012,.096,wing,.18);
    const look=(smooth(-.22,.2,sin(t*2.1+p))-.5)*1.46*(1-fly)*still;
    part(0,.046-.031*peck+.006*singing,.053+.018*peck+.022*offer,.64*peck+.26*fly-.19*singing+.133*offer,look);
+   if(b.reply!==undefined)b.crown=mesh.count;
    box(0,0,0,.077,.068,.075,0xe8cc9d);
    box(0,.025,-.004,.079,.032,.077,0x99461f);
    box(0,-.021,.035,.035,.032,.014,dark);

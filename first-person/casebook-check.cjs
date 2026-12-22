@@ -21,6 +21,10 @@ module.exports=async function casebook({ev,key,step}){
       const rows=MenuArt.wrap(hud,line,342,16,'journal');
       return [n.id,rows.length]
     });
+    for(const reedStudy of [1,2,3]){
+      const note=c.recap('meal',{reedStudy});
+      if(MenuArt.wrap(hud,note,342,16,'journal').length>2)throw Error(note)
+    }
     return [ui.mode,recaps.length,recaps.filter(([k,n])=>n>2)]
  });
  console.log('Recaps',pages);

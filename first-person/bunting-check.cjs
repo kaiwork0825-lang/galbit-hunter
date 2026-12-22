@@ -96,6 +96,26 @@ module.exports=async({ev,step,key,page})=>{
  assert.equal(stamp.echo?.bird,'bunting','the pictured birds did not sing');
  assert.deepEqual(stamp.echo?.notes.map(n=>n[1]),[0,1]);
  assert(stamp.echo.notes[1][0]>=2260&&stamp.echo.notes[1][0]<=2390);
+ const portraits=await ev(()=>{
+   const {game,e,s}=review,{tag,rig}=birdTest,eye=e.clone(),pair=tag.duet;
+   const hear=()=>game.photos.pairEcho(eye,pair,tag.pairState,s.time,rig)?.notes.map(n=>n[1])||[];
+   const records=[];
+   // Frame only one real moving head, then only the empty sky. This
+   // deliberately puts the old fixed point outside the viewfinder.
+   eye.fov=.32;eye.updateProjectionMatrix();
+   for(const bird of pair){
+     const matrix=eye.matrix.clone();
+     rig.getMatrixAt(bird.crown,matrix);
+     const head=eye.position.clone().setFromMatrixPosition(matrix).applyMatrix4(rig.matrixWorld);
+     eye.lookAt(head);eye.updateMatrixWorld(true);
+     const old=eye.position.clone().set(bird.x,bird.y+.081,bird.z).project(eye);
+     if(Math.abs(old.x)<1&&Math.abs(old.y)<1)throw Error('not a tight enough crop');
+     records.push(hear())
+   }
+   eye.rotateY(.75);eye.updateMatrixWorld(true);records.push(hear());
+   return records
+ });
+ assert.deepEqual(portraits,[[1],[0],[]],'only the bird actually in the frame is recorded');
  await key('Tab');await step(.055);assert(await ev(()=>review.ui.mode==='album'));
  await key('Escape');await key('k');await step(.109);
  const after=await ev(()=>{

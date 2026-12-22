@@ -1,3 +1,5 @@
+import {paperMemory} from './sujin/notebook.mjs';
+import {record} from './sujin/report.mjs';
 import {lastCup} from './last-cup/return.mjs';
 import {hisView} from './last-night/his-view.mjs';
 import {walkingMemory} from './winter-memory/control.mjs';
@@ -51,7 +53,7 @@ function run(){
  c.reports=reports(c);c.recap=recap;
  c.chapterPath=chapterPath(c);
  c.mentor=mentor(c,game);
- c.keepStudy=keepStudy;c.studyStrip=studyStrip;
+ c.sujinTracing=record(c);c.sujinBook=paperMemory(c);c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c,game.photos),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
  const archive=collection(v,c);

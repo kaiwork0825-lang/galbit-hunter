@@ -670,6 +670,7 @@ module.exports=(source,read)=>{
     .replaceAll('원 안의 동물을 눌러 쏘세요.','사격 버튼을 누르세요.')
     .replaceAll('원 밖을 누르면 시야를 닫습니다.','해제로 시야를 닫습니다.')
     .replaceAll('쓰러진 동물을 눌러','쓰러진 동물 곁에서 조사 버튼을 눌러');
+  s=require('./sujin/binding.cjs')(file,s,patch,edit);
   s=require('./rifle-rules.cjs')(file,s,patch);
   scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }

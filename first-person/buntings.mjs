@@ -99,6 +99,7 @@ export function oldPerch(view,{c,s}){
          MarshAudio.habitat('flutter',bird.x,bird.z,.419+.264*cos(6.86*h)**2)
      }
      if(move<.011)sitting++;
+     bird.crown=bird.breast=-1;
      if(scale<.023||near(bird)<.37)continue;
      const glance=move<.01?.33*sin(t*1.62+bird.phase):0;
      const goal=mix(yaw+glance,(i?-1:1)*PI*.5,pose);

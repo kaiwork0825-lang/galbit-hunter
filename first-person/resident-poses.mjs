@@ -1,3 +1,4 @@
+import {sujin} from './sujin/impression.mjs';
 import {mend} from './last-night/loose-thread.mjs';
 import {herbalist} from './herbalist.mjs';
 import {guideSteps} from './guide-steps.mjs';
@@ -69,7 +70,7 @@ export function villager(a,c,material){
  rig.rotation.y=rest;
  const adjust=c?footing(rig,a,c,rest):null;
  const plant=staff&&adjust?plantStaff(rig,staff,waist):null;
- const tool=a.zone===0&&a.person===2?ferryKeeper(a,waist,head,c,material):
+ const tool=a.zone===0&&a.person===0?sujin(a,waist,head,c):a.zone===0&&a.person===2?ferryKeeper(a,waist,head,c,material):
    a.zone===1&&a.person===2?fishingNet(a,waist,head,c,material):
    a.zone===2&&a.person===1?pineVet(a,waist,head,c,material):
    a.zone===2&&a.person===2?woodcutter(a,waist,head,c):

@@ -29,7 +29,7 @@ export function subject(v,c,s,limit=.68,expose=false){
    return {label:s.label,kind:c.hover.kind,action:rubbing?'antler':display?'stretch':launch?'launch':c.hover.kind==='otter'?otterPhoto(c.hover,v):springPhoto(c.hover,v,expose?{u:0,r:0,crop:1}:null)||wolfVoice(c.hover)}
  }
  const p=new T.Vector3(),ndc=new T.Vector3(),m=new T.Matrix4();
- let best=limit,subject={},data;
+ let best=limit,subject={},data,mesh;
  for(const [name,label] of residents){
    const node=v.scene.getObjectByName(name);
    if(!node?.visible||!node.count)continue;
@@ -41,14 +41,14 @@ export function subject(v,c,s,limit=.68,expose=false){
      const r=Math.hypot(ndc.x,ndc.y*.82);
      if(r>=best||obstacleBetween(v.eye.position,p)!==Infinity)continue;
      const pair=i<node.userData.pairCount?node.userData.pairState:null;
-     data=node.userData;
+     data=node.userData;mesh=node;
      best=r;subject={label,kind:label,action:pair||data.state,range:p.distanceTo(v.eye.position)}
    }
  }
  // Select a single visible performer before consulting its sound. Do
  // not tag scenery with the reply of a bird outside the viewfinder.
  if(expose&&subject.kind==='멧새'&&data.pairState&&subject.action===data.pairState){
-   subject.echo=pairEcho(v.eye,data.duet,subject.action,s.time)
+   subject.echo=pairEcho(v.eye,data.duet,subject.action,s.time,mesh)
  }else if(subject.kind==='동고비'){
    const pose=data.state,echo=data.twig?.song?.echo?.();
    subject.action=pose?.air>.09?'fly':echo||pose?.sing>.09?'nuthatchCall':'sprig';
@@ -245,5 +245,5 @@ export function cameraBook(v,c,s){
      ui.touch?'사진을 누르면 크게 볼 수 있습니다.':'←  →   사진 넘기기       Enter   크게 보기       Esc   닫기');
    text(tip,480,475,14,confirm?gold:paper,'center')
  }
- return {bind(value){ui=value},reset,load,take,expose,finder,open,action,album,get opened(){return opened}}
+ return {bind(value){ui=value},...(__DEBUG__?{pairEcho}:{}),reset,load,take,expose,finder,open,action,album,get opened(){return opened}}
 }

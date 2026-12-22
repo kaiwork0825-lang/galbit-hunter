@@ -24,7 +24,7 @@ function handle(a,cmd,t,close){
 }
 export function notebookGlass(c){
  c.inspectPair=(m,cmd)=>{
-   if(c.sujinTracing||!m.asking||m.node?.test!=='pair')return false;
+   if(m.unfolded||!m.asking||m.node?.test!=='pair')return false;
    if(!m.glass){
      if(cmd!=='KeyF'&&cmd!==actions.open)return false;
      m.glass=magnifier(m.time,m.cursor);
@@ -37,7 +37,11 @@ export function notebookGlass(c){
 }
 export function inspection(g,c,m,btn,study){
  if(!m.glass){
-   if(!c.sujinTracing)btn(338,472,284,38,(c.pointer.touch?'':'F   ')+'도윤의 수첩과 대조',actions.open);
+   if(c.sujinTracing?.offerPair?.(m)){
+     btn(178,472,294,38,(c.pointer.touch?'':'F   ')+'돋보기로 살피기',actions.open);
+     btn(488,472,294,38,(c.pointer.touch?'':'T   ')+'기름종이 겹쳐 보기',-8)
+   }
+   else if(!c.sujinTracing||c.sujinTracing.offerPair)btn(338,472,284,38,(c.pointer.touch?'':'F   ')+'도윤의 수첩과 대조',actions.open);
    return false
  }
  const hit=(x,y,w,h,id)=>{
