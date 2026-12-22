@@ -433,14 +433,16 @@ module.exports=(source,read)=>{
     s=patch(s,"()=>go(q),true,done||!Requests.available(s,q)&&!locked);","()=>go(q),true,!done&&!Requests.available(s,q)&&!locked);");
     s=patch(s,'        button(520,425,338,42,q.legend',`        button(520,425,146,42,(s.pointer.touch?'':'F  ')+'현장 기록',()=>s.reports.show(q));
         button(673,425,185,42,q.legend`);
-    s=patch(s,'      parchment(g,rect,cut);','      parchment(g,rect,cut);\n      if(s.reports?.render(g,brush))return;');
+    s=patch(s,'      parchment(g,rect,cut);','      parchment(g,rect,cut);\n      if(s.reports?.render(g,brush)||s.letters?.draw(g,brush))return;');
     s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.reports?.key(code)){hits=[];mouse={};trigger=null;return}\n      if(code==="KeyF"&&b.receipt&&!b.tab){s.reports.show(b.receipt);return}');
     s=patch(s,'      b.opened=false;b.contact=null;', '      if(s.reports?.active)s.reports.hide();\n      b.opened=false;b.contact=null;');
     s=patch(s,'    function keyDown(code,reverse=false){',`    function keyDown(code,reverse=false){
+      if(s.letters?.key(code)){hits=[];mouse={};trigger=null;return}
       if(s.collection?.key(code)){hits=[];mouse={};trigger=null;return}`);
     s=patch(s,'      parchment(g,rect,cut);',`      if(s.collection?.render(g,brush))return;
       parchment(g,rect,cut);`);
-    s=patch(s,'      b.opened=false;b.contact=null;',`      if(s.collection?.active)s.collection.hide();
+    s=patch(s,'      b.opened=false;b.contact=null;',`      s.letters?.hide();
+      if(s.collection?.active)s.collection.hide();
       b.opened=false;b.contact=null;`);
     s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.chapterPath?.key(code)){hits=[];mouse={};trigger=null;return}');
     s=patch(s,'    function keyDown(code,reverse=false){','    function keyDown(code,reverse=false){\n      if(s.witness?.key(code)){hits=[];mouse={};trigger=null;return}');
@@ -449,7 +451,10 @@ module.exports=(source,read)=>{
   if(file==='storyui.js'){
     s=patch(s,"    button(99,424,168,29,'이야기',","    if(!s.chapterPath?.tabs(b,d)){\n    button(99,424,168,29,'이야기',");
     s=patch(s,"    rule(100,461,342);","    }\n    rule(100,461,342);");
-    s=patch(s,"text('마지막 발자국',100,112,24,ink);","text('마지막 발자국',100,112,24,ink);if(!s.witness?.label(i,d))text('메인 이야기',270,112,15,dull,'left',88,'ui');");
+    s=patch(s,"text('마지막 발자국',100,112,24,ink);",`text('마지막 발자국',100,112,22,ink);
+    s.letters?.tab(d);`);
+    s=patch(s,"text(q.closed?'완결':(q.chapter+1)+'장  /  8',441,111,16,green,'right');",
+      "if(!s.witness?.label(i,d))text(q.closed?'완결':(q.chapter+1)+'장  /  8',333,111,16,green,'right');");
     s=patch(s,"    text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);", "    if(s.witness?.archive(g,b,d,i))return;\n    text((i+1)+'장  ·  '+Districts.areas[i].name,518,69,18,green);");
     s=patch(s,"t.guided?'길잡이 끄기':'길잡이 켜기'","t.guided?'의뢰로 전환':'메인으로 복귀'");
     s=patch(s,'      for(let j=0;j<q.relics.length;j++){','      if(!s.collection?.shelf(b,d))for(let j=0;j<q.relics.length;j++){');
@@ -480,7 +485,8 @@ module.exports=(source,read)=>{
     }
     if(b?.i===14&&m.roomView?.carving){key(s,t,m,'KeyR');return}
     if(b?.i===13||m.roomView?.carving){key(s,t,m,'KeyF');return}`);
-    s=patch(s,"      if(!m.visited.includes(i))m.visited.push(i);",`      if(i===1&&!m.replay&&m.roomView?.watched)t.q.winterWindow=m.roomView.watched;
+    s=patch(s,"      if(!m.visited.includes(i))m.visited.push(i);",`      if(i===2&&!m.replay&&m.roomView?.carveAt!=null)t.q.keptCarving=true;
+      if(i===1&&!m.replay&&m.roomView?.watched)t.q.winterWindow=m.roomView.watched;
       if(!m.visited.includes(i))m.visited.push(i);`);
     s=patch(s,"    MarshAudio.play('doorOpen');",`    m.unlocking=s.lodgeThreshold&&!m.replay&&!m.visited.length&&s.openedPorch!==t.q?s.lodgeThreshold:0;
     if(!m.unlocking)MarshAudio.play('doorOpen');`);

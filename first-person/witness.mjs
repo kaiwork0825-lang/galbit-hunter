@@ -174,7 +174,7 @@ export function listenIn(c){
  function label(i,d){
    if(!page()||!recorded(i))return false;
    const w=watch(i);if(!w)return false;
-   d.button(256,95,115,32,(c.pointer.touch?'':'R  ')+w.who+'의 말',()=>sheet?.i===i?back():read(i),true);
+   d.button(236,95,104,32,(c.pointer.touch?'':'R  ')+w.who+'의 말',()=>sheet?.i===i?back():read(i),true);
    return true
  }
  function archive(g,b,d,i){
