@@ -36,6 +36,13 @@ module.exports=async function ridge({ev,key,step}){
    c.journey.rest={o:c.camp,from:{x:c.hero.x,y:c.hero.y},t:3.109,sleep:true,started:0,trip:{to:.048,elapsed:0}};
    c.journey.campfire(.021);c.journey.rest=null;c.hintTime=0;c.frontier.profile.glass=1;
    const b=c.roaming.animal(a.target);
+   check(b.awaitCall&&!c.marks.includes(b),'target seen before signs');
+   for(const p of a.sites){
+    Object.assign(c.hero,{x:p.x-1,y:p.y+5});
+    Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
+   }
+   review.startObservation(b);
+   Object.assign(c.hero,{x:who.x-4,y:who.y+9});
    game.reset();game.camera(0);game.animals.update(0);
    const herd=c.marks.filter(d=>d.kind==='reindeer').length;
    const paint=v.paint,info=game.animals.herd;
@@ -46,10 +53,6 @@ module.exports=async function ridge({ev,key,step}){
    const party=info().roles;
    check(party.length===3&&party.every(r=>r.ready)&&!info().trip.age,'assembly '+JSON.stringify(party.map(r=>[r.a.id,r.failed,r.ready])));
    check(party.every((r,i)=>r.a===c.roaming.animal(r.a.id)&&(i===0||r.a.id<10000&&Math.hypot(start[i][0]-r.a.x,start[i][1]-r.a.y)>3)),'real walkers');
-   for(const p of a.sites){
-    Object.assign(c.hero,{x:p.x-1,y:p.y+5});
-    Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
-   }
    const path=info().lane,spot=a.sites.at(-1);
    const center=(x,y)=>{Object.assign(c.hero,{x,y});game.reset();
     c.phase=.048*c.dayLength;c.peril.grace=360;c.hintTime=0;Object.assign(s,{yaw:Math.atan2(b.x-x,y-b.y),pitch:-.06,stowed:true,down:1,spent:32,time:34});game.camera(0);game.animals.update(0)

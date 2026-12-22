@@ -40,6 +40,7 @@ module.exports=async function ford({ev,key,step}){
      Object.assign(c.hero,{x:p.x-1,y:p.y+5});
      Requests.inspect(c,c.roaming.near(p.x,p.y,3,row.target,true))
    }
+   review.startObservation(actor);
    Object.assign(c.hero,{x:point.x,y:point.y});game.reset();
    Object.assign(s,{time:25,spent:31,down:1,stowed:true,crouch:false,pitch:-.047,yaw:Math.atan2(actor.x-point.x,point.y-actor.y)});
    game.camera(0);game.animals.update(0);c.hintTime=0;

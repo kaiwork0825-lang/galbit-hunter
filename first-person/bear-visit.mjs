@@ -30,7 +30,7 @@ export function bearVisit(c,v){
      if(site)box=hiveBox(v,site,!active)
    }
    if(!box)return;
-   const b=active&&c.roaming.animal(active.target);
+   const b=active&&c.roaming.present(active.target);
    if(actor!==b){
       actor=b;trip=null;
       if(b){

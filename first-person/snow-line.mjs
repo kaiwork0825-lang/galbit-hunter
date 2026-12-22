@@ -19,7 +19,7 @@ function stretch(path,direction,limit){
    const {x,y}=onLine(path,i*direction);
    if(!ridge(x,y))break;
    const next=floorY(x/8,y/8);
-   if(abs(h-next)>.121||abs(height(x/8,y/8)-next)>.118)break;
+   if(abs(h-next)>.146||abs(height(x/8,y/8)-next)>.147)break;
    if(snowy(Land.region(x,y),x/8,y/8))snow++;
    climb+=abs(next-h);p=i;h=next
  }
@@ -40,13 +40,13 @@ export function winterTrail(ticket){
        const path={x,y,dx:cos(a),dy:sin(a),turn:dir};
        const back=stretch(path,-1,58);
        const n=back.p>55?2:back.p>25?1:0;
-       if(top>n*41+181-step)continue;
+       if(top>n*62+181-step)continue;
        const ahead=stretch(path,1,169);
        if(ahead.p<57.5)continue;
-       const value=n*41+ahead.p-step-abs(k)*4.7-ahead.climb*3.8-back.climb*1.5+.142*ahead.snow;
+       const value=n*62+ahead.p-step-abs(k)*4.7-ahead.climb*3.8-back.climb*1.5+.142*ahead.snow;
        if(value>top){
          best={...path,n,length:ahead.p-2,snow:ahead.snow};top=value;
-         if(top>235)return best
+         if(top>277)return best
        }
      }
    }

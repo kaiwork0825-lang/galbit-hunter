@@ -19,6 +19,7 @@ module.exports=async function atTheNet({key,step,ev}){
     Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
    }
    const b=c.roaming.animal(a.target);
+   review.startObservation(b);
    b.phase=1.73;
 
    const point=()=>{

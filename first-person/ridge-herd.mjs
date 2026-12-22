@@ -53,7 +53,7 @@ export function ridgeHerd(c,v){
  }
  function update(dt){
    const ticket=c.frontier?.permit>=5&&Requests.ongoing(c,q)||null;
-   const buck=ticket&&c.roaming.animal(target);
+   const buck=ticket&&c.roaming.present(target);
    if(row!==ticket||subject!==buck||day!==c.frontier?.days)prepare(ticket,buck);
    if(!roles.length||!dt||c.paused||c.book?.opened||c.tale?.modal||c.journey.busy||!Requests.able(c,q))return;
    if(!buck?.alive){roles=[];return}

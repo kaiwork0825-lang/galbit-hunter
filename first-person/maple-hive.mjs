@@ -7,16 +7,32 @@ import {sin,cos,abs,min,max,hypot,atan2,clamp,smooth,hash,height,floorY,track,de
 export function hiveSite(row){
  const home=row.home,last=row.sites?.at(-1)||row.survey?.signs?.at(-1);
  const x0=home.x/8,z0=home.y/8,trees=[];
- treesNear(x0,z0,14,trees);
+ treesNear(x0,z0,29,trees);
  const base=hash(home.x,home.y)*6.28;
  const viewer=last&&{x:last.x/8,z:last.y/8,y:floorY(last.x/8,last.y/8)+1.61};
  let best;
  const fair=(x,z)=>Districts.index(x*8,z*8)===6&&Ecology.terrain('bear',x*8,z*8)&&
     !Terrain.reserve(x*8,z*8)&&!deck(x,z)&&!wet(x,z)&&!blocked(x,z,.33);
- for(let i=0;i<268;i++){
+ // Preserve established sites. Search outward only when local cliffs,
+ // trees or deep gullies block the fence or the bear's last five metres.
+ // Each band limits the new approach and starts with a different offset.
+ const bands=[
+   [268],[1692,2.68,7.9,.41421356,6.9,.673],
+   [4352,5.71,9.7,.73205081,8.9,.432],
+   [7616,11,8.7,.73205081,9.1,.512],
+   [12148,16.7,6,.73205081,9.1,.512]
+ ];
+ let band=0;
+ for(let i=0;i<bands.at(-1)[0];i++){
+   if(i===bands[band][0]){
+      if(best)break;
+      band++
+   }
+   const [,start,spanM,phase,offset,sweep]=bands[band];
    const yaw=base+2.39996323*i,dx=sin(yaw),dz=cos(yaw);
-   const len=i<142?5.27+(i%6)*.539:i<232?3.11+(i%8)*.431:2.54+.29*(i%5);
-   const bend=i<70?0:((i%7)-3)*.606;
+   const len=band?start+spanM*((i*phase)%1):
+     i<142?5.27+(i%6)*.539:i<232?3.11+(i%8)*.431:2.54+.29*(i%5);
+   const bend=band?offset*sin(i*sweep):i<70?0:((i%7)-3)*.606;
    const x=x0+dx*len+dz*bend,z=z0+dz*len-dx*bend;
    const apron=1.613;
    const cx=x+dx*(apron+.555),cz=z+dz*(apron+.555);
@@ -30,7 +46,7 @@ export function hiveSite(row){
       cost+=abs(at(.346*side,.482*end)-y);
       span=max(span,abs(at(.513*side,apron+.555+end*.413)-y))
    }
-   if(cost>(i<162?.109:.289)||span>.259||abs(height(cx,cz)-y)>.19)continue;
+   if(cost>(i<162?.109:i<268?.289:.46)||span>(i<268?.259:.298)||abs(height(cx,cz)-y)>(i<268?.19:.271))continue;
    const ax=x-dx*min(4.91,len),az=z-dz*min(4.91,len);
    let previous=y;
    for(let j=0;j<=10;j++){

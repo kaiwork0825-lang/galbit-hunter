@@ -38,6 +38,7 @@ module.exports=async function mallardCheck({ev,key,page,step}){
     Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
    }
    const b=c.roaming.animal(a.target);
+   review.startObservation(b);
 
     const point=()=>{
       const at=game.animals.center(b),dx=at.x-e.position.x,dz=at.z-e.position.z;

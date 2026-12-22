@@ -20,6 +20,7 @@ module.exports=async function checkCall({page,ev,key,step}){
      Requests.inspect(c,c.roaming.near(p.x,p.y,3,watch.target,true))
    }
    const lead=c.roaming.animal(watch.target);
+   review.startObservation(lead);
    const face=(a,mix=0)=>{
      const at=game.animals.head(a).lerp(game.animals.head(lead),mix).sub(e.position);
      s.yaw=Math.atan2(at.x,-at.z);s.pitch=Math.atan2(at.y,Math.hypot(at.x,at.z));

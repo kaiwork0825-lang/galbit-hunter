@@ -62,6 +62,28 @@ module.exports=async function(page){
    assert(!s.reading&&s.track===b,'trail ownership '+b.id);
    clues++;
   }
+  let calls=0;
+  function listen(a){
+   assert(a.awaitCall&&!s.marks.includes(a),'quarry already visible '+a.id);
+   const active=Requests.ongoing(s);
+   // The trip to this area outlasts the previous reward toast.
+   s.reward=null;
+   const origin=active?.home||s.quest.habitat;
+   s.tale.guide(false);place(origin);s.hero.moving=false;
+   TrailGuide.step(s,.02);
+   assert(s.trailEar.prompt(),'no prompt '+[a.id,s.mode,s.threat?.kind,s.near?.uid,
+      s.trailGuide?.id,s.trailGuide?.index,!!s.reading,!!s.reward,!!s.tale.guided,s.fieldDone,s.frontier.settled]);
+   s.trailEar.begin();
+   TrailGuide.step(s,.59);
+   assert(!s.marks.includes(a),'early cue '+a.id);
+   TrailGuide.step(s,.68);
+   for(let i=0;i<12&&s.trailGuide.ear?.turn;i++){
+     review.s.yaw+=.54*s.trailGuide.ear.turn;TrailGuide.step(s,.12)
+   }
+   assert(!a.awaitCall&&s.marks.includes(a)&&s.trailGuide.ear?.heard,'not heard '+a.id);
+   assert((a.x-s.hero.x)*Math.sin(review.s.yaw)-(a.y-s.hero.y)*Math.cos(review.s.yaw)<0,'appeared in front '+a.id);
+   calls++
+  }
   function hunt(a){
    place(a,a.x<0?68:-68);
    assert(core.bandFor(a).chance===1&&!Quests.locked(s,a)&&!Requests.locked(s,a),'shot blocked '+a.id);
@@ -132,6 +154,7 @@ module.exports=async function(page){
       assert(Requests.locked(s,a),'allowed wrong hour '+q.id);
       s.phase=at*s.dayLength;
      }
+     listen(a);
      const body=hunt(a);
      assert(ticket.caught,'capture '+q.id);
      if(q.type==='pelt'){
@@ -157,6 +180,7 @@ module.exports=async function(page){
       assert(!s.work&&ticket.hide?.uid===a.uid&&ticket.hide.damage===0,'reserved hide');
      }
     }else if(q.type==='watch'){
+     listen(a);
      place(a,-74);s.lens={};s.hover=a;
      Requests.watch(s,1.7);s.hover=null;Requests.watch(s,.1);
      s.hover=a;Requests.watch(s,1.95);
@@ -224,7 +248,7 @@ module.exports=async function(page){
     investigate(site.evidence);
     assert(site.found,'daily clue '+name);
    }
-   hunt(a);
+   listen(a);hunt(a);
    assert(q.done&&s.wallet.gold===gold&&!s.fieldDone,'outside camp '+name);
    place(s.camp,0,9);tick(3);
    assert(s.home&&s.fieldDone,'camp '+name);
@@ -237,7 +261,8 @@ module.exports=async function(page){
   }
   const saved=Expedition.read();
   assert(saved?.frontier.settled&&saved.frontier.cleared.length===jobs.length&&saved.frontier.permit===7&&saved.done,'final save');
-  return {story:story.q.read,contracts:jobs.length,regionalClues,localGold,withdrawals,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
+  assert(calls===67,'calls '+calls);
+  return {story:story.q.read,calls,contracts:jobs.length,regionalClues,localGold,withdrawals,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
  });
  console.log('황금 습지 1장 · 전 지역 의뢰',report);
  return report;

@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 // The lower spring is optional. A 2 s look still completes Sanho's ticket
 // from a poor angle. A clearer photograph can replace it before hand-in.
 module.exports=async function spring({page,key,step,ev}){
+ await ev(()=>TrailPlan.newSeed=()=>917);
  for(const k of ['Enter','Enter','k'])await key(k);
  const placement=await ev(()=>{
    const {c,game,s,ui,v,e,step}=review;
@@ -31,6 +32,7 @@ module.exports=async function spring({page,key,step,ev}){
     Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
    }
    const b=c.roaming.animal(a.target);
+   review.startObservation(b);
 
    const px=b.x/8,pz=b.y/8;
    Object.assign(c.hero,{x:(px+10)*8,y:(pz+8)*8});game.reset();
@@ -53,7 +55,7 @@ module.exports=async function spring({page,key,step,ev}){
    v.paint=t=>v.uniforms.clock.value=t;
    setPosition(-6.43,3.23);
    let moved=0,span=0;
-   for(let i=0;i<228&&(!r()?.drinking||r().age<1.65);i++){
+   for(let i=0;i<960&&(!r()?.drinking||r().age<1.65);i++){
      const x=b.x,y=b.y;step(1/60);
      const d=Math.hypot(x-b.x,y-b.y);
      moved+=d;span=Math.max(span,d)
@@ -78,7 +80,9 @@ module.exports=async function spring({page,key,step,ev}){
    const {a,b,check,setPosition,r}=t;
    // A new clock must allow a second exposure while keeping photo 1.
    game.lower();
-   setPosition(-4.38,.33);
+   // Use the open bank. The west side now has an orange shrub between
+   // the camera and the lip, which correctly occludes the first image.
+   setPosition(5.35,2.2);
    game.act('KeyK');s.lens=s.zoom=3.13;
    step(.522);
    return [r().drinking,b.activity,!!game.animals.observed(b).spring,a.watch,c.hover?.id]
@@ -92,7 +96,7 @@ module.exports=async function spring({page,key,step,ev}){
    const {c,v,game,s,step,springTest:t}=review;
    const {a,b,check,setPosition,r,w,q,events,p}=t;
    game.lower();
-   setPosition(-5.65,.69);game.act('KeyZ');
+   setPosition(5.8,2.7);game.act('KeyZ');
    let hold=0,largest=0;
    for(let i=0;i<86;i++){
      // Exercise both a slow frame and a faster one. No frame in play

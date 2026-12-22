@@ -1,3 +1,4 @@
+import {approach,listeningPoint,inReach} from './quarry.mjs';
 import {min,max,clamp,round,sin,PI,angle,snowy} from './land.mjs';
 import {points} from './bearings.mjs';
 
@@ -23,11 +24,60 @@ function echo(c,v){
  return {at,bearing,heard:bearing+'에서 '+name}
 }
 
-export function hearing(c){
+export function hearing(c,s,animals,scene){
+ function available(v){
+   return !!v?.animal?.awaitCall&&v.index===-1&&v.animal.alive&&!c.tutorial&&!c.tale.guided&&
+     !c.fieldDone&&!c.threat&&!c.near&&!c.reading&&!c.lens&&!c.approach&&!c.work&&!c.returning&&
+     !c.journey.busy&&!c.meals.action&&!c.reward&&
+     (v.ticket?Requests.ongoing(c)===v.ticket&&!v.ticket.caught&&!v.ticket.fulfilled&&Requests.able(c,v.job):
+       v.owner===c.quest&&!c.quest.done&&!c.frontier.settled&&!Requests.pin(c))
+ }
+ function prompt(){
+   const v=c.trailGuide;
+   return available(v)&&!v.ear?.active&&inReach(c,v)
+ }
+ function begin(){
+   if(!prompt())return false;
+   const v=c.trailGuide;
+   v.ear={active:true,progress:0,at:c.now,still:0,age:0,heard:'',bearing:null,ready:true,
+     start:{x:c.hero.x,y:c.hero.y}};
+   v.echo=null;c.hintTime=0;c.heard='';c.explanation=0;
+   return true
+ }
+ function pending(v,dt){
+   v.echo=null;v.rest=0;v.flight=null;
+   const ear=v.ear;
+   if(!ear?.active)return true;
+   if(!available(v)||!inReach(c,v)||Ecology.dist(ear.start,c.hero)>8||c.hero.moving&&ear.still>.22){
+      v.ear=null;return true
+   }
+   ear.still+=dt;
+   ear.progress=clamp(ear.still/pause);
+   if(ear.progress<1)return true;
+   if(ear.turn&&Math.abs(angle(s.yaw-ear.facing))<.26)return true;
+   const a=v.animal,point=approach(c,s,a,animals,scene);
+   if(point?.turn){
+      ear.turn=point.turn;ear.facing=s.yaw;return true
+   }
+   ear.turn=0;
+   if(!point||!c.roaming.arrive(a,point.x,point.y)){
+      c.alert=a.meta.water?'물가를 등지고 다시 귀 기울여 보세요.':'빈터를 등지고 다시 귀 기울여 보세요.';
+      c.hintTime=3.4;v.ear=null;
+      return true
+   }
+   v.wave=null;v.stop=null;
+   v.distance=Ecology.dist(c.hero,a);
+   v.tier=v.distance<=150?'quiet':'listen';
+   Object.assign(ear,echo(c,v),{active:false,age:0,ready:false,next:c.now+repeat});
+   v.echo={at:ear.at,text:ear.heard};
+   return true
+ }
+
  function advance(v,dt){
    if(v.index!==-1||c.tutorial||c.tale.guided||v.ticket&&(!Requests.able(c,v.job)||v.ticket.fulfilled)){
      v.ear=null;return false
    }
+   if(v.animal.awaitCall)return pending(v,dt);
    // An old clue, flight or conversation must never consume the next
    // actual standing interval. Looking around does not interrupt it.
    v.echo=null;
@@ -65,6 +115,14 @@ export function hearing(c){
    const title=job?.name||c.quest.name,watch=job?.type==='watch',touch=c.pointer.touch;
    const mark=job?c.species[a.kind].name:mainNames[a.kind]||c.quest.feature;
    const step=watch?'2초 관찰':'개체 확인';
+   if(a.awaitCall){
+     const close=inReach(c,v);
+     const title=(job?job.name:c.quest.name)+'  ·  귀 기울이기';
+     if(ear?.active)return {title,line:'주변 소리 듣는 중',sound:true,ear};
+     if(close)return {title,line:touch?'멈춰서 귀 기울이기 누르기':'멈춰서 E로 소리 듣기',sound:true};
+     const point=listeningPoint(v);
+     return {title,line:Quests.bearing(c.hero,point)+' 소리 듣는 곳으로 이동',point,label:'소리 듣는 곳'}
+   }
    if(c.hover===a){
      const line=watch?'조준경으로 2초간 관찰':(touch?'조준':'우클릭 조준')+'  ·  '+(job?Contracts.name(job):c.quest.name)+' 사냥';
      return {title:job?title:title+'  ·  개체 확인',line,sound:true,seen:true}
@@ -87,7 +145,7 @@ export function hearing(c){
    }
    return {title:title+'  ·  서식지',point:p,line:Quests.bearing(h,p)+' 서식지로 이동',label:'서식지'}
  }
- return {advance,view}
+ return {advance,view,begin,prompt}
 }
 
 // Only the octant of the sound is known. The chevrons turn with the
@@ -101,9 +159,9 @@ export function soundTurn(ear,yaw){
 export function earLine(p,ear,yaw,y){
  const {g,text,rect,bevel}=p,heard=ear.heard;
  if(!heard&&!ear.ready)return;
- const dir=soundTurn(ear,yaw);
+ const dir=ear.turn||soundTurn(ear,yaw);
  const label=heard||'귀 기울이는 중';
- const next=heard?(dir?dir>0?'오른쪽으로 돌아보기':'왼쪽으로 돌아보기':'앞쪽을 천천히 살피세요'):'그대로 잠시 멈춰 계세요';
+ const next=ear.turn?(dir>0?'고개를 오른쪽으로 돌려 보세요':'고개를 왼쪽으로 돌려 보세요'):heard?(dir?dir>0?'오른쪽으로 돌아보기':'왼쪽으로 돌아보기':'앞쪽을 천천히 살피세요'):'그대로 잠시 멈춰 계세요';
  const w=252,x=480-w/2;
  g.save();
  bevel(x,y,w,51,'#241812e8',5);rect(x+6,y,w-12,1,'#e6b770');

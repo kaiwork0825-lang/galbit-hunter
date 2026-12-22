@@ -15,6 +15,9 @@ function sample(slot,x,z){
 // hind feet come down first, then the leading forefoot clears the lip.
 export function advanceStag(d,ds,dt){
  if(dt<=0)return;
+ // Restore and streaming can move a rig across a whole valley in one
+ // frame. That displacement is neither a stride nor the start of a gallop.
+ if(ds>max(.34,dt*13)){d.gallop=0;return}
  if(ds<=0){d.gallop=damp(d.gallop||0,0,14,dt);return}
  const speed=min(12,ds/dt);
  const sprint=d.a.state==='run'||d.a.state==='flee';

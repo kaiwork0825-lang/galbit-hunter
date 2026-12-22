@@ -45,8 +45,12 @@ module.exports=async function honey({ev,key,step}){
      Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true));
      if(!i++&&Requests.confirm(a))throw Error('one sign insufficient')
    }
+   review.startObservation(b);
    const point=a.sites.at(-1);
-   Object.assign(c.hero,{x:point.x,y:point.y});game.reset();game.camera(0);game.animals.update(0);
+   // Look past the reeds from the open southwestern verge. The last sign
+   // itself is low enough to hide the whole landing board in tall grass.
+   const edge=game.animals.hiveSite(a);
+   Object.assign(c.hero,{x:(edge.x-6.56)*8,y:(edge.z+3.7)*8});game.reset();game.camera(0);game.animals.update(0);
    c.phase=.827*c.dayLength;c.peril.grace=659;c.hintTime=0;
    Object.assign(s,{stowed:true,down:1,time:15,spent:34,pitch:-.05,yaw:Math.atan2(b.x-point.x,point.y-b.y)});
    game.camera(0);game.animals.update(0);
@@ -64,7 +68,7 @@ module.exports=async function honey({ev,key,step}){
    for(let j=0;j<163;j++){
      direction();
      const t=stat().trip?.sniff,inbound=stat().trip?.legs&&t===null;
-     if(j===11){game.act('KeyZ');game.act('wider')}
+     if(j===11){game.act('KeyZ');game.act('wider');game.act('wider')}
      v.paint=inbound&&j%3===0||t>2.166&&t<3.43?render:skip;
      step(.095);
      const hand=game.animals.ridgeStag(b)?.hive;

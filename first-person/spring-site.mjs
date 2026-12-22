@@ -10,12 +10,15 @@ export function springSite(home){
  const seed=hash(home.x,home.y)*6.28;
  treesNear(x0,z0,9,trees);
  let best;
- for(let i=0;i<288;i++){
-   const a=seed+2.39996323*i,r=1.42+(i%7)*.31+(i>=156?1.39:0);
+ // Preserve existing shale shelves. Dense woods and the steeper
+ // ridges occasionally need an extra scan facing back across the slope.
+ for(let i=0;i<2224;i++){
+   if(i===288&&best)break;
+   const a=seed+2.39996323*i,r=i<288?1.42+(i%7)*.31+(i>=156?1.39:0):1.36+3.56*((i*.71828183)%1);
    const x=x0+r*sin(a),z=z0+r*cos(a);
    if(wet(x,z)||deck(x,z)||!Ecology.terrain('wolf',x*8,z*8)||Districts.index(x*8,z*8)!==3)continue;
    if(trees.some(t=>hypot(t.x-x,t.z-z)<t.r+.591))continue;
-   const yaw=a+.46*((i*7)%5-2),dx=sin(yaw),dz=cos(yaw);
+   const yaw=i<288?a+.46*((i*7)%5-2):a+6.283*((i*.41421356)%1),dx=sin(yaw),dz=cos(yaw);
    const cx=x+1.12*dx,cz=z+1.12*dz;
    if(wet(cx,cz)||deck(cx,cz)||Terrain.wall(cx*8,cz*8))continue;
    if(trees.some(t=>hypot(t.x-cx,t.z-cz)<t.r+1.02))continue;
@@ -27,12 +30,12 @@ export function springSite(home){
      cost+=abs(f-y)+abs(h-y);
      top=max(top,at(side*.29,.691),at(side*.31,1.14))
    }
-   if(cost>.19||top-y>.098)continue;
+   if(cost>(i<288?.19:.3245)||top-y>.098)continue;
    top=max(top,at(0,.79),at(0,1.04),at(0,1.32));
    const water=max(top+.044,foot+.061);
    if(water-foot>.148)continue;
    const ridge=at(0,1.76),rise=ridge-y;
-   if(rise<-.31||rise>.56)continue;
+   if(rise<(i<288?-.31:-.39)||rise>.56)continue;
    const path=track(cx,cz);
    const rank=cost*21+(water-foot-.06)*5+abs(rise-.18)*1.37+.048*r+
       abs(floorY(x,z)-y)*1.6+(path<1.6?7:path<2.34?1:0);

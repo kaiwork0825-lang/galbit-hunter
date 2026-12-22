@@ -43,6 +43,13 @@ module.exports=async function swanCheck({ev,key,step}){
    c.journey.rest={o:c.camp,from:{x:c.hero.x,y:c.hero.y},t:3.109,sleep:true,started:0,trip:{to:.048,elapsed:0}};
    c.journey.campfire(.021);c.journey.rest=null;c.hintTime=0;c.frontier.profile.glass=1;
    const b=c.roaming.animal(a.target);
+   check(b.awaitCall&&!c.marks.includes(b),'target seen before signs');
+   for(const p of a.sites){
+    Object.assign(c.hero,{x:p.x-1,y:p.y+5});
+    Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
+   }
+   review.startObservation(b);
+   Object.assign(c.hero,{x:who.x-4,y:who.y+9});
    const count=c.marks.filter(o=>o.kind==='swan').length;
    game.reset();game.camera(0);game.animals.update(0);
    const lake=game.animals.lake;
@@ -50,10 +57,6 @@ module.exports=async function swanCheck({ev,key,step}){
    v.paint=t=>v.uniforms.clock.value=t;
    for(let j=0;j<83;j++)step(.233);
    v.paint=paint;
-   for(const p of a.sites){
-    Object.assign(c.hero,{x:p.x-1,y:p.y+5});
-    Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
-   }
    const face=(x,y,add=.0,pitch=-.085)=>{
     Object.assign(c.hero,{x,y});game.reset();
     c.phase=.048*c.dayLength;c.peril.grace=360;c.hintTime=0;

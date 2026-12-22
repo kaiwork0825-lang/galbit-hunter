@@ -27,6 +27,7 @@ module.exports=async function observation({page,ev,key,step}){
      Requests.inspect(c,c.roaming.near(p.x,p.y,3,a.target,true))
    }
    const b=c.roaming.animal(a.target);
+   review.startObservation(b);
    const point=()=>{
      const at=game.animals.center(b),dx=at.x-e.position.x,dz=at.z-e.position.z;
      s.yaw=Math.atan2(dx,-dz);s.pitch=Math.atan2(at.y-e.position.y,Math.hypot(dx,dz));

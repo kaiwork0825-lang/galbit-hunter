@@ -28,7 +28,7 @@ export function mallardPair(c,view){
      if(ticket){ticket=lane=lead=visitor=null}
      return
    }
-   const a=c.roaming.animal(job.target);
+   const a=c.roaming.present(job.target);
    if(job===ticket&&lead===a)return;
    ticket=job;lane=null;lead=a;visitor=null;
    if(!lead?.alive)return;

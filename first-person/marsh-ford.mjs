@@ -38,7 +38,7 @@ export function marshFord(c,v){
      }
    }
    if(!ford)return;
-   const a=active&&c.roaming.animal(active.target);
+   const a=active&&c.roaming.present(active.target);
    if(actor!==a){actor=a;trip=null}
    if(!a||startled(a)||!Requests.able(c,q)||!Requests.confirm(active)){
       if(trip)quiet=c.now+3.58;

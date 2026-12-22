@@ -24,12 +24,23 @@ module.exports=async function listen({ev,key}){
        if(i<q.sites.length-1)ok(!v.listenReview,'too early');
        ok(p.found,'missing sign '+i)
      }
-     ok(!Quests.locked(c,a),'listening must not gate the hunt');
+     ok(a.awaitCall&&!c.marks.includes(a),'pending animal in the scene');
      c.hintTime=0;c.peril.grace=90;c.tracking=false;
      const home=q.habitat;
      Object.assign(c.hero,{x:home.x,y:home.y+16});
      // Freeze only this stag's walk so the test can isolate octants and
      // time rest exactly. The normal simulation owns the listener and HUD.
+     frames(1.52);
+     ok(c.trailEar.prompt()&&!c.marks.includes(a)&&!sounds.length,'manual only');
+     game.act('KeyE');frames(.552);
+     ok(v.listenReview?.ear?.ready&&!c.marks.includes(a),'early reveal');
+     frames(.8);
+     for(let i=0;c.trailGuide.ear?.turn&&i<12;i++){
+       s.yaw+=.51*c.trailGuide.ear.turn;frames(.08)
+     }
+     ok(c.marks.includes(a)&&!a.awaitCall&&sounds.length===1&&!Quests.locked(c,a),'first rustle');
+     ok((a.x-c.hero.x)*Math.sin(s.yaw)-(a.y-c.hero.y)*Math.cos(s.yaw)<0,'visible on arrival');
+     c.trailGuide.ear=null;c.trailGuide.soon=0;sounds.length=0;
      const run=c.roaming.step;
      c.roaming.step=()=>{};
      const set=(dx,dz)=>Object.assign(a,{x:c.hero.x+dx,y:c.hero.y+dz,state:'idle',activity:'rest',goal:null,warning:0});
@@ -77,5 +88,5 @@ module.exports=async function listen({ev,key}){
    }
  });
  assert.equal(r[5],'2D preserved');
- console.log('Walking reset, automatic listen, stationary sound, turn, muted, scope, story, range',r)
+ console.log('Listening key, offscreen arrival, walking reset, later echoes, stationary sound, turn, muted, scope, story, range',r)
 }

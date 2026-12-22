@@ -56,7 +56,7 @@ function run(){
  c.grovePaths=grovePaths();c.roaming?.placeResidents?.();
  const village=outpost(v,c),weapon=rifle(v),game=hunt(v,core),{s,update,act,look}=game,e=v.eye;
  Atlas.survey=survey(e);
- c.trailEar=hearing(c);c.waypost=waypost(c);
+ c.trailEar=hearing(c,s,game.animals,v);c.waypost=waypost(c);
  c.fieldEye=fieldEye(v,game);
  c.outdoors=outdoors(c,game,v);
  c.extraStep=extraStep(c,s);

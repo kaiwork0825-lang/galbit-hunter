@@ -1,6 +1,21 @@
 // Targeted scene tests skip the walk. The complete expedition in
 // footpath-check walks to these same markers without repositioning.
 module.exports=()=>{
+
+ // Start the species-specific observation tests at the moment after
+ // hearing. Use the real entry routine, with a fixed location so the
+ // existing close-up, terrain and flock measurements stay comparable.
+ review.startObservation=a=>{
+   const {c}=review;
+   const ticket=Requests.owner(c,a),job=ticket&&Requests.job(c,ticket);
+   if(!a?.awaitCall||!ticket||!Requests.confirm(ticket)||job.type!=='watch')throw Error('not ready to observe '+a?.id);
+   const p=ticket.home;
+   for(let d=0;d<65;d+=4)for(let j=0;j<16;j++){
+     const x=p.x+d*Math.cos(j*Math.PI/8),y=p.y+d*Math.sin(j*Math.PI/8);
+     if(c.roaming.arrive(a,x,y))return
+   }
+   throw Error('no observation site '+a.id)
+ };
  review.followEvidence=(start,close=false)=>{
     const {c,core,step,v}=review,t=c.tale,q=t.q;
     const pen=v.paint;

@@ -738,6 +738,7 @@ module.exports=(source,read)=>{
   s=require('./inquiry/route.cjs')(file,s,patch);
   s=require('./trail-kit/rules.cjs')(file,s,patch);
   s=require('./trail-kit/rest.cjs')(file,s,patch);
+  s=require('./quarry.cjs')(file,s,patch);
   scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }
  // Scope *all* storage calls, including settings, notes and field survey data.

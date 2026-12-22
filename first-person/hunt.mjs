@@ -124,6 +124,7 @@ export function hunt(view,core){
   if(notes.input(code))return;
   if(s.scatter&&['aim','fire','Space','Tab','Enter','KeyC','KeyK','KeyZ','KeyF','KeyU','KeyQ','KeyT','KeyR',
      'KeyX','KeyY','KeyV','KeyJ','KeyL','KeyM','KeyG','KeyN','KeyB','KeyI','AltLeft','AltRight'].includes(code))wind.cancel();
+  if(code==='KeyE'&&prompt()==='귀 기울이기')return c.trailEar.begin();
   if(code==='KeyE'&&prompt()==='나뭇가지 줍기')return c.outdoors.wood.take();
   if(code==='KeyE'&&prompt()===testWind)return wind.begin();
   if(code==='Tab'&&!c.tutorial&&!c.approach&&!c.returning)return photos.open();
@@ -180,6 +181,7 @@ export function hunt(view,core){
    const p=Discoveries.near(c)||Villagers.near(c);
    if(p)return p.name+(p.village?' 대화':' 조사')
   }
+  if(c.trailEar?.prompt())return '귀 기울이기';
   const near=j.near();
   // A trail can cross the upgrade footprint. Only an actual look at a
   // fixture takes precedence. Looking down or tracking keeps the clue.

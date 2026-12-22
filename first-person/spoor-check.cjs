@@ -133,6 +133,7 @@ module.exports=async function spoor({page,ev,key,step}){
      g.fillText=function(x,...a){labels.push(x);return text.call(this,x,...a)};
      for(const p of a.sites){near(p);frames(29);trail.push(p.found)}
      if(!Requests.confirm(a)||a.fulfilled)throw Error('unobserved '+trail);
+     review.startObservation(swan);game.animals.update(0);
      game.act('KeyZ');frames(17,true);
      if(c.hover!==swan||!labels.includes(title.name))throw Error('swan in frame '+labels);
      const first=a.watch;
