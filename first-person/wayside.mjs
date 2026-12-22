@@ -30,6 +30,7 @@ export function wayside(view,c){
    return result
  }
  function update(){
+   c.outdoors?.fire.draw();
    for(const a of settlements){
      const {zone}=a.p;
      a.lit=a.node.visible=!c.tutorial&&Districts.open(c,zone)&&

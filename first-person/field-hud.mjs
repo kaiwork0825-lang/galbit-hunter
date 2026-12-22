@@ -151,12 +151,13 @@ function gauge(p,x,y,w,f,tint){
 // camp provisions in the opposite corner. Leave open ground around the sight.
 export function vitals(p,c,s,mobile,brief){
  const {text,rect,bevel,g}=p,m=c.meals,hp=c.frontier.health;
+ const {heat,heal}=c.frontier.kit,boost=!c.tutorial&&(heat>0||heal>0);
  const thaw=c.warmth<1&&(c.home||c.journey.shelter||c.fires?.near());
- const wound=wounded(c),hurt=wound||hp<100||c.warmth<.955||thaw||c.threat?.alive;
+ const wound=wounded(c),hurt=boost||wound||hp<100||c.warmth<.955||thaw||c.threat?.alive;
  const x=16,w=mobile?195:222;
  const available=m.available&&!c.tutorial?.result&&(!brief||s.meal||m.fullness<=25||m.hydration<=25);
  const full=!brief&&!mobile&&available&&!s.track&&!s.crouch&&!s.meal;
- const height=(available?38:0)+(full?28:0)+(hurt?31:0)+(wound?30:0);
+ const height=(available?38:0)+(full?28:0)+(boost?21:0)+(hurt?31:0)+(wound?30:0);
  const y=mobile?98:524-height;
  if(height){
    strip(p,x,y,w,height,hurt&&hp<40);
@@ -184,6 +185,12 @@ export function vitals(p,c,s,mobile,brief){
    }
    if(hurt){
      const yy=y+height-29-(wound?30:0);
+     if(boost)for(const [i,t] of [[0,heal],[1,heat]]){
+       if(t<=0)continue;
+       const u=x+5+half*i;
+       bevel(u,yy-21,half-6,21,i?'#744422':'#2a5241',2);
+       text((i?'초콜릿':'꿀사탕')+'  '+Math.ceil(t)+'초',u+half/2-3,yy-10,12,i?gold:mint,'center',true)
+     }
      if(wound)aid(p,c,x,y+height-30,w,mobile);
      sprite(p,'heart',x+17,yy+13,1);
      text('체력 '+round(hp),x+31,yy+12,12,hp<42?red:pale);

@@ -80,7 +80,10 @@ export function controls(field,v,game){
   }
  }
  function command(k){
-  if(k==='menu'||k==='Escape'||k==='KeyP'){pause();return}
+  if(k==='menu'||k==='Escape'||k==='KeyP'){
+    if(!c.outdoors?.fire.cancel())pause();
+    return
+  }
   if(k==='KeyH'){ui.hide=!ui.hide;return}
   if(k==='KeyK'&&c.tutorial){core.leaveLesson();sync();return}
   game.act(k==='map'?'KeyM':k);sync()
@@ -122,7 +125,7 @@ export function controls(field,v,game){
     captured=false;
     if(active()&&!resumingWithEscape){
       leave=performance.now();
-      if(c.lens?.photo)game.lower();else pause()
+      if(c.lens?.photo)game.lower();else if(!c.outdoors?.fire.cancel())pause()
     }
    }
  });
@@ -141,7 +144,7 @@ export function controls(field,v,game){
    if((active()||c.meals.modal)&&/^Key[WASD]$/.test(k))heldWalk.add(k);
    // The browser can release a newly acquired lock with the same Escape
    // that dismissed a panel. Wait for that physical key to come back up.
-   if(k==='Escape'&&!ev.repeat&&['panel','menu','market','album'].includes(ui.mode))resumingWithEscape=true;
+   if(k==='Escape'&&!ev.repeat&&(game.c.outdoors?.fire.choosing||['panel','menu','market','album'].includes(ui.mode)))resumingWithEscape=true;
    if(ui.mode==='menu'){
      if(ui.confirm){
        ev.preventDefault();
@@ -289,7 +292,7 @@ export function controls(field,v,game){
    if(!locked())lock();
    if(ev.button===2){game.act('aim');return}
    if(ev.button!==0)return;
-   if(game.s.skin){game.act('KeyE');return}
+   if(game.s.skin||c.outdoors?.fire.choosing){game.act('KeyE');return}
    if(game.s.aiming)game.act('fire')
  });
  function mouse(x,y){game.look(x*.00213*speed[ui.sens],y*.00213*speed[ui.sens])}

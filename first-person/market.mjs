@@ -1,3 +1,4 @@
+import {counter} from './trail-kit/counter.mjs';
 import {sin,cos,hypot,min,max} from './land.mjs';
 
 const ink='#462f22',green='#214d44',dull='#755239',red='#922f21',cream='#fff0bd';
@@ -9,6 +10,7 @@ const contains=(a,p)=>p&&p.x>=a.x&&p.x<a.x+a.w&&p.y>=a.y&&p.y<a.y+a.h;
 export function market(c,s,core){
  let hits=[],mouse;
  const sound=key=>MarshAudio.play(key);
+ const supplies=counter(c,sound);
  const cost=a=>MenuArt.coins(Pelts.price(a));
  const bag=()=>c.wallet.items;
  function nearby(){
@@ -30,7 +32,7 @@ export function market(c,s,core){
  }
  function flip(){
    const b=c.market;
-   b.selling=!b.selling;b.notice='';hits=[];sound('page')
+   b.selling=b.supplies||!b.selling;b.supplies=false;b.notice='';hits=[];sound('page')
  }
  function sell(i){
    if(!bag().length||!c.market?.selling||i>=bag().length)return;
@@ -48,6 +50,8 @@ export function market(c,s,core){
    if(code==='Escape'||code==='KeyB')return close();
    if(code==='KeyF')return flip();
    hits=[];
+   if(code==='KeyR')return supplies.open();
+   if(b.supplies)return supplies.key(code);
    if(!b.selling)return TraderGoods.key(c,b,code);
    if(['ArrowRight','KeyD'].includes(code))move(rows);
    if(['ArrowLeft','KeyA'].includes(code))move(-rows);
@@ -134,14 +138,16 @@ export function market(c,s,core){
    const d={text,cut,rect,rule,hit,button,lines,cream,green,dull,red,ink};
    cut(99,45,46,42,green,4);window.drawMerchant(g,122,67,1.34);
    text('상인 태수',158,67,21,green);
-   button(286,49,157,36,b.selling?'무기 · 개조':'가죽 판매',flip,true);
+   button(268,49,109,36,b.supplies?'가죽 판매':b.selling?'무기 · 개조':'가죽 판매',flip,true);
+   button(384,49,82,36,b.supplies?'돌아가기':ui.touch?'보급품':'R  보급',supplies.open,b.supplies);
    button(826,49,35,34,'×',close);
-   if(b.selling)leather(b,d);
+   if(b.supplies)supplies.draw(g,b,d);
+   else if(b.selling)leather(b,d);
    else{
      rect(479,56,1,417,'#99653388');rect(480,56,1,417,'#ffefbd99');
      TraderGoods.draw(g,c,b,d)
    }
-   if(!ui.touch)text(b.selling?'↑ ↓  선택    E  한 장 판매    F  무기    Esc  닫기':'↑ ↓  선택    E  결정    Q  전환    F  판매    Esc  닫기',
+   if(!ui.touch)text(b.supplies?'↑ ↓  선택    E  구입    R  이전    Esc  닫기':b.selling?'↑ ↓  선택    E  한 장 판매    F  무기    Esc  닫기':'↑ ↓  선택    E  결정    Q  전환    F  판매    Esc  닫기',
      271,476,13,dull,'center',344)
  }
  function hover(point){mouse=point;return hits.some(a=>contains(a,point))}

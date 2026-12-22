@@ -107,6 +107,42 @@ function berries(root){
  for(const piece of parts)piece.build();
 }
 
+// Three rows of dark chocolate. Each raised square catches the sun along
+// the upper bevel, with a bite cutting diagonally through the break lines.
+function chocolate(root){
+ const layers=food(root,.0037);
+ for(let x=-9;x<9;x++)for(let y=0;y<27;y++){
+   const u=(x+9)%6,w=y%9,seam=!u||!w;
+   const bevel=u===1||u===5||w===1||w===8;
+   const z=seam?1:bevel?2:3;
+   const part=y>=19+round(2*sin(x*.41))-Number(x<0)?0:y>=10+round(1.6*cos(.42*x))?1:2;
+   const v=layers[part];
+   v.b(x,y,-2,x+1,y+1,z,'502128');
+   let c=seam?'361922':u===1?'bd7553':w===8?'d78c5c':u===5||w===1?'57232a':'90432f';
+   v.at(x,y,z,c);
+   if(w===6&&!bevel&&!seam)v.at(x,y,z,'a95437');
+   if(x===-9)v.at(x,y,z-1,'cd7545');
+ }
+ for(const b of layers)b.build()
+}
+// A barley-sugar drop with honey stripes. The bite reveals the paler
+// centre of the sweet until only the fingertips remain.
+function candy(root){
+ const layers=food(root,.0036);
+ for(let x=-8;x<8;x++)for(let y=0;y<18;y++)for(let z=-6;z<6;z++){
+   const X=x+.5,Y=y-8.5,Z=z+.5;
+   const d=(X/7.7)**2+(Y/8.9)**2+(Z/5.7)**2;
+   if(d>1)continue;
+   const swirl=(round(4*Math.atan2(Y,X)+sqrt(X*X+Y*Y)*1.2)+62)%6;
+   let c=d<.52?'ffdb6d':Z<0?'b74a13':swirl<2?'ffce3d':swirl<4?'fa9917':'e96a12';
+   if(d>.58&&Y>3&&Z>1&&X< -1)c=d>.81?'fff9cb':'ffe178';
+   if(Y< -4&&Z>0)c=swirl<2?'ffb827':'c95414';
+   const part=Y>3+sin(x*.48)?0:Y> -2+cos(x*.43)?1:2;
+   layers[part].at(x,y,z,c)
+ }
+ for(const b of layers)b.build()
+}
+
 function canteen(root){
  const unit=.0035;
  root.userData.lip=54*unit;
@@ -174,7 +210,7 @@ function spring(root){
 
 export function provisions(parent){
  const models={};
- for(const [id,build] of Object.entries({rice,roast:r=>joint(r,false),char:r=>joint(r,true),
+ for(const [id,build] of Object.entries({rice,chocolate,candy,roast:r=>joint(r,false),char:r=>joint(r,true),
    berry:berries,water:canteen,drink:spring})){
   const root=models[id]=group(parent,id);
   build(root);

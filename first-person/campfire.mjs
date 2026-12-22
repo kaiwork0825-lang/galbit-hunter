@@ -64,11 +64,11 @@ export function campfires(view){
  const batches=[flames,flecks,haze];
  view.skipReflection.push(haze);
  const palette=[0xbe2b12,0xf1470b,0xff6910,0xff8a11,0xffad18,0xffd232,0xffe85b,0xfff594,0xffffcb];
- let x,y,z,phase,wind,ageOfFire,heat=1;
+ let x,y,z,phase,wind,ageOfFire,heat=1,scale=1;
  function block(m,u,v,w,width,h,d,c,rx=0,ry=0,rz=0){
    if(m.count>=m.instanceMatrix.count)return;
-   dummy.position.set(x+u,y+v,z+w);dummy.rotation.set(rx,ry,rz);
-   dummy.scale.set(width,h,d);dummy.updateMatrix();
+   dummy.position.set(x+u*scale,y+v*scale,z+w*scale);dummy.rotation.set(rx,ry,rz);
+   dummy.scale.set(width*scale,h*scale,d*scale);dummy.updateMatrix();
    m.setMatrixAt(m.count,dummy.matrix);m.setColorAt(m.count++,colour.setHex(c))
  }
  function plume(i,angle,reach,radius,length,temperature){
@@ -203,6 +203,7 @@ export function campfires(view){
      const dz=(c.pit?.z??c.p.y/8-.49)-view.eye.position.z;
      const d=hypot(dx,dz);
      if(d>62)continue;
+     scale=c.scale||1;
      if(c.level===5){
        vapour(c,t,w,true);
        if(d<porch){

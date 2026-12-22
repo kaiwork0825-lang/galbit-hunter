@@ -6,7 +6,7 @@ export const bend=`
  uniform float clock,drift;
  uniform vec3 walker,solarDir;
  uniform vec3 brushed[5];
- uniform vec4 pressed,riverRush;
+ uniform vec4 pressed,riverRush,ashRing;
  uniform vec4 weather;
  uniform vec4 impulses[8],passers[2];
  vec3 displaced(){
@@ -55,6 +55,13 @@ export const bend=`
      // A few strokes stay depressed for a moment and then rebound.
      vec2 away=world.xz-walker.xz;
      float radius=dot(away,away);
+     // The traveller brushes the grass clear before setting the tinder.
+     // Match its visible shape and the cast shadow, even before ignition.
+     if(ashRing.w>0. && world.y<ashRing.y+1.38){
+       vec2 stem=world.xz-ashRing.xz;
+       float settled=(1.-smoothstep(.52,.79,dot(stem,stem)))*ashRing.w;
+       world.y=mix(world.y,min(world.y,ashRing.y-.121),settled);
+     }
      // Nearby moving animals part the lower stems. The same offset is
      // applied in the depth pass, keeping shadows attached to the leaves.
      if(riverRush.w>0. && world.y<riverRush.y+1.37){
@@ -276,13 +283,13 @@ export function sunlight(gpu,scene,eye,u){
  const axisX=V(),axisY=V(),pos=V();
  const common={
    sunDepth:{value:map.depthTexture},sunMatrix:{value:new T.Matrix4()},
-   riverRush:{value:new T.Vector4(0,0,0,0)},pressed:{value:new T.Vector4(0,0,0,0)},walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
+   ashRing:{value:new T.Vector4(0,0,0,0)},riverRush:{value:new T.Vector4(0,0,0,0)},pressed:{value:new T.Vector4(0,0,0,0)},walker:{value:V()},brushed:{value:Array.from({length:5},()=>V(0,0,-10))},
    passers:{value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]},
    observer:{value:eye.position},strength:{value:1},pixel:{value:new T.Vector2()}
  };
  Object.assign(u,common);
  const caster=new T.ShaderMaterial({
-  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,pressed:u.pressed,riverRush:u.riverRush,brushed:u.brushed,passers:u.passers,
+  uniforms:{clock:u.clock,weather:u.weather,walker:u.walker,pressed:u.pressed,riverRush:u.riverRush,ashRing:u.ashRing,brushed:u.brushed,passers:u.passers,
     drift:u.drift,impulses:u.impulses,solarDir:u.solarDir},side:T.DoubleSide,colorWrite:false,
   vertexShader:bend+`void main(){gl_Position=projectionMatrix*viewMatrix*vec4(displaced(),1.);}`,
   fragmentShader:'void main(){gl_FragColor=vec4(0.);}'

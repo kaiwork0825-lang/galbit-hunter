@@ -96,7 +96,7 @@ export function overlay(p,v,game,ui){
  const heard=!seeking&&!footfall&&c.trailEar?.view();
  if(__DEBUG__)v.listenReview=heard;
  const late=c.lastCup.byTin&&!seeking&&!c.tracking&&!c.tutorial;
- const goal=late?{title:'마지막 발자국  ·  본부의 아침',line:c.lastCup.lastThought}:seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:heard||objective(c,guided,job,ticket);
+ const goal=late?{title:'마지막 발자국  ·  본부의 아침',line:c.lastCup.lastThought}:seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매, 개조와 보급'}:heard||objective(c,guided,job,ticket);
  const point=world(goal.point);
  if(!brief){
   compass(p,s,c,point,mobile);
@@ -118,6 +118,14 @@ export function overlay(p,v,game,ui){
  }
  vitals(p,c,s,mobile,brief);
  if(c.tutorial)c.mentor.recollect(p,s,ui);
+ if(s.spot){
+   const bad=s.spot.reason;
+   plaque(277,416,406,76);
+   text(bad||'나뭇가지 3개  +  부싯돌 1회  ·  3분',480,439,16,bad?red:gold,'center',true,1,391);
+   text(mobile?'걸어서 위치를 옮겨 보세요.':'E  피우기      ·      우클릭 / Esc  취소',480,469,14,paper,'center',true,1);
+   return
+ }
+ if(s.craft)return;
  if(s.fill){
    const m=c.meals;
    const x=372,y=mobile?406:457;

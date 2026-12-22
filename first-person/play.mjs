@@ -1,3 +1,4 @@
+import {outdoors} from './trail-kit/kit.mjs';
 import {station} from './silver-lake/timekeeper.mjs';
 import {localTime} from './field-hud.mjs';
 import {readyWeapon} from './silver-lake/still-water.mjs';
@@ -57,6 +58,7 @@ function run(){
  Atlas.survey=survey(e);
  c.trailEar=hearing(c);c.waypost=waypost(c);
  c.fieldEye=fieldEye(v,game);
+ c.outdoors=outdoors(c,game,v);
  c.extraStep=extraStep(c,s);
  c.reports=reports(c);c.portrait=portrait(c,canvas);c.letters=letterBook(c);c.parting=parting(c);c.bookSide=bookSide(c);c.recap=recap;
  c.chapterPath=chapterPath(c);
@@ -127,7 +129,7 @@ function run(){
    readyWeapon(c.tale.modal,s,weapon);
    drawStudy(c.tale.modal,canvas);watch.overlay()
   }else if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
-   village(dt);game.animals.update(dt);
+   village(dt);c.outdoors.wood.draw();game.animals.update(dt);
    const inspecting=examine(dt);
    if(!vista.wide&&!inspecting)game.target();
    c.lastSignal.hand();
@@ -187,7 +189,7 @@ function run(){
  draw(true);document.querySelector('#boot').hidden=true;
  document.fonts.ready.then(()=>{ui.dirty=true});
  canvas.addEventListener('webglcontextrestored',()=>{ui.dirty=true;draw(true)});
- if(__DEBUG__)globalThis.review={isBlocked:ground.blocked,v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState};
+ if(__DEBUG__)globalThis.review={ground,isBlocked:ground.blocked,v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState};
  if(!__DEBUG__||!globalThis.manualFrames)requestAnimationFrame(frame)
 }
 try{run()}catch(error){

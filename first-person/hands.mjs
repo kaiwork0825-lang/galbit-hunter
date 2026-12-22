@@ -1,3 +1,4 @@
+import {kindling} from './trail-kit/kindle.mjs';
 import {castHand} from './seed-hand.mjs';
 import {pressbook} from './pressbook.mjs';
 import {notching} from './notching.mjs';
@@ -92,7 +93,7 @@ export function arm(parent,side,elbow=V(.357*side,-.486,-.055)){
 export function hands(scene){
  const root=group(scene,'Field hands'),left=arm(root,-1),right=arm(root,1);
  const food=group(root,'Provisions'),items=provisions(food);
- let aid,refill,measure,sample,scatter;
+ let aid,refill,measure,sample,scatter,strike;
  const work=group(root,'Leatherwork'),dress=dressing(work,left,right);
  const pos=V(),q=new T.Quaternion(),euler=new T.Euler();
  const stream=group(root,'Drinking stream'),cube=new T.BoxGeometry();
@@ -238,7 +239,7 @@ export function hands(scene){
   work.visible=!!s.skin;
   stream.visible=false;
   food.visible=!s.skin&&!!(a||s.fill);
-  if(!(root.visible=work.visible||food.visible||!!s.wrap||!!note||!!s.specimen||!!s.scatter))return false;
+  if(!(root.visible=work.visible||food.visible||!!s.craft||!!s.wrap||!!note||!!s.specimen||!!s.scatter))return false;
   left.rest();right.rest();
   if(s.fill)refill??=flask(root,left,right);
   refill?.draw(s.fill,food,items);
@@ -250,7 +251,9 @@ export function hands(scene){
   sample?.(!note&&s.specimen,s);
   if(s.scatter)scatter??=castHand(root,left);
   scatter?.(!note&&s.scatter);
-  if(s.fill||s.wrap||note||s.specimen||s.scatter){
+  if(s.craft)strike??=kindling(root,left,right);
+  strike?.(!note&&s.craft);
+  if(s.fill||s.wrap||note||s.specimen||s.scatter||s.craft){
     for(const dot of droplets)dot.visible=false;
     return true
   }

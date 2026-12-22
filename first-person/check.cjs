@@ -74,7 +74,8 @@ async function main(){
  const predators=process.argv.includes('--predators');
  const inquiry=process.argv.includes('--inquiry');
  const wayside=process.argv.includes('--wayside');
- const reserves=wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const supplies=process.argv.includes('--supplies');
+ const reserves=supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -135,7 +136,11 @@ async function main(){
   build('--test-page',file);
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
-  const {page,ev,key,step}=await open(inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  const {page,ev,key,step}=await open(supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(supplies){
+    await require('./trail-kit/check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(wayside){
     await require('./wayside-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
@@ -782,12 +787,22 @@ async function main(){
     step(.15);
     if(!sparks.visible||sparks.count<10||flames.count<50||
        first.every((n,i)=>n===sparks.instanceMatrix.array[i]))throw Error('moving embers');
-    // The distant permanent home fire remains even when this fire goes out.
+    // The batch also holds the permanent village fires. Count only the
+    // particles above this particular stone ring when removing its fuel.
+    const local=m=>{
+      let n=0;
+      const a=m.instanceMatrix.array;
+      for(let i=0;i<m.count;i++){
+        if(Math.hypot(a[i*16+12]-site.x/8-2.25,a[i*16+14]-site.y/8+.49)<2.7)n++
+      }
+      return n
+    };
     const fuel=site.fire;
+    if(local(sparks)<10||local(flames)<50)throw Error('unlit fire at the new camp');
     site.fire=0;draw(true);
-    if(sparks.visible||flames.count>4)throw Error('campfire without fuel');
+    if(local(sparks)||local(flames))throw Error('campfire without fuel');
     site.fire=fuel;draw(true);
-    if(!sparks.visible||flames.count<50)throw Error('campfire relight')
+    if(local(sparks)<10||local(flames)<50)throw Error('campfire relight')
   });
   console.log('물을 뜰 때 한 번 퍼지는 파문 · 모닥불과 불티 움직임 · 소화와 재점화');
   const heading=await ev(()=>[review.s.yaw,review.s.pitch]);

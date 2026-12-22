@@ -32,7 +32,8 @@ export function facility(site,s){
 }
 
 // Only redirect after the normal interaction has opened the correct site.
-// Dialogue, clues, field dressing and dangerous encounters retain priority.
+// Dialogue, field dressing and danger retain priority. Tracking restores
+// access to any sign underfoot, even when facing a fixture.
 export function focusFacility(j,focus){
  if(!focus||j.panel!==focus.site||j.sub)return;
  const pages=['food','chest'].includes(focus.menu)?['cabin',focus.menu]:[focus.menu];

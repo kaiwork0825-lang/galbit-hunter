@@ -39,11 +39,12 @@ export function hunt(view,core){
   s.cone=c.tutorial||c.lens?.glass?0:Armory.spread(c,s.rifleId)*motion/10000
  }
  function reset(){
+  c.outdoors?.fire.cancel();
   photos.reset();wind.leave();notes.reset();
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
    permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
-   skin:null,meal:null,specimen:null,wrap:null,fill:null,standUp:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,recordBanner:null,
+   placing:0,craft:null,spot:null,skin:null,meal:null,specimen:null,wrap:null,fill:null,standUp:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,recordBanner:null,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
   s.y=floorY(s.x,s.z);loadout();camera(0)
  }
@@ -54,7 +55,7 @@ export function hunt(view,core){
  };
  c.pickFireSite=()=>cookingSite(s,view.coverNear(s.x,s.z));
  function look(x,y){
-  if(c.work||c.journey.busy)return;
+  if(c.work||c.journey.busy||s.craft)return;
   const scale=1/(1+(s.zoom-.86)*s.aim);
   s.yaw=angle(s.yaw+x*scale);
   s.pitch=clamp(s.pitch-y*scale,-1.49,1.44);
@@ -114,9 +115,16 @@ export function hunt(view,core){
   if(photos.opened)return photos.action(code);
   if(c.work){if(['KeyE','fire','Space'].includes(code))core.key('KeyE');return}
   if(c.journey.busy||c.peril.revive||c.meals.action)return;
+  const fire=c.outdoors?.fire;
+  if(fire?.choosing){
+    if(['KeyE','fire','Space','Enter'].includes(code))fire.confirm();
+    else if(['aim','cancelPitch','KeyI','Escape'].includes(code))fire.cancel();
+    return
+  }
   if(notes.input(code))return;
   if(s.scatter&&['aim','fire','Space','Tab','Enter','KeyC','KeyK','KeyZ','KeyF','KeyU','KeyQ','KeyT','KeyR',
      'KeyX','KeyY','KeyV','KeyJ','KeyL','KeyM','KeyG','KeyN','KeyB','KeyI','AltLeft','AltRight'].includes(code))wind.cancel();
+  if(code==='KeyE'&&prompt()==='나뭇가지 줍기')return c.outdoors.wood.take();
   if(code==='KeyE'&&prompt()===testWind)return wind.begin();
   if(code==='Tab'&&!c.tutorial&&!c.approach&&!c.returning)return photos.open();
   if(code==='KeyK'&&!c.tutorial){
@@ -151,12 +159,15 @@ export function hunt(view,core){
    return
   }
   if(code==='KeyE'&&c.fieldDone&&!c.near&&!c.tale.near())return core.proceed();
+  if(code==='KeyE'&&s.facility){
+    core.key('KeyJ');focusFacility(c.journey,s.facility);return
+  }
   core.key(code==='KeyV'?'KeyH':code);
-  if(code==='KeyE')focusFacility(c.journey,s.facility)
  }
  function promptTarget(){
   const h=c.hero,j=c.journey;
   s.facility=null;
+  if(c.outdoors?.fire.choosing)return '';
   if(c.work||c.approach||c.lens||c.meals.action||j.busy||c.returning)return '';
   if(c.near)return c.species[c.near.kind].name+' 무두질';
   if(c.tale.near()?.relay)return '관측함 열기';
@@ -169,18 +180,22 @@ export function hunt(view,core){
    const p=Discoveries.near(c)||Villagers.near(c);
    if(p)return p.name+(p.village?' 대화':' 조사')
   }
+  const near=j.near();
+  // A trail can cross the upgrade footprint. Only an actual look at a
+  // fixture takes precedence. Looking down or tracking keeps the clue.
+  if(near&&!c.tracking&&(!c.reading||c.reading.auto)){
+    s.facility=facility(near,s);
+    if(s.facility)return s.facility.label
+  }
   const b=Requests.near(c,h.x,h.y,26)||Quests.near(c,h.x,h.y,26);
   if(b)return '단서 조사';
-  const near=j.near();
-  if(near&&!c.tracking){
-    s.facility=facility(near,s);
-    return s.facility?.label||near.name||'야영지'
-  }
-  return c.trace||c.compared?'흔적 살피기':''
+  if(near&&!c.tracking)return near.name||'야영지';
+  if(c.trace||c.compared)return '흔적 살피기';
+  return c.outdoors?.wood.focus()?'나뭇가지 줍기':''
  }
  function prompt(){
   const near=promptTarget();
-  if(s.whistling)return near;
+  if(s.whistling||s.spot)return near;
   return near||(!c.trace&&!c.compared&&wind.ready()?testWind:'')
  }
  function camera(dt){
@@ -202,6 +217,17 @@ export function hunt(view,core){
   const pitch=s.pitch+.00096*(1-zoom)*breath+a*(sin(1.92*s.t)+.28*cos(3.1*s.t))+s.kick*.061;
   const turn=s.yaw+a*(sin(1.54*s.t+.56)+.37*cos(4.13*s.t));
   let pitchView=mix(pitch,s.skinPitch,s.kneel),yawView=turn+angle(s.skinYaw-turn)*s.kneel;
+  const placing=!!s.spot||!!s.craft;
+  s.placing=damp(s.placing,placing?1:0,10,dt);
+  if(s.placing>.0001)pitchView=mix(pitchView,clamp(pitchView,-.84,-.534),s.placing);
+  if(s.craft){
+    const {pit,duration,time,y,yaw}=s.craft;
+    const lean=smooth(.01,.87,time)*smooth(duration,duration-.84,time);
+    const distance=hypot(pit.x-s.x,pit.z-s.z);
+    eye.position.y=mix(eye.position.y,s.y+.89+.006*breath,lean);
+    pitchView=mix(pitchView,-atan2(s.y+.84-y,distance)+.056,lean);
+    yawView+=angle(yaw-yawView)*lean
+  }
   const pan=c.meals.cook;
   if(pan)s.stoveSite=pan.site;
   const crouched=pan?(pan.stage==='close'?smooth(.56,0,pan.time):smooth(0,.89,pan.age)):
@@ -303,6 +329,7 @@ export function hunt(view,core){
    s.skinPitch=-clamp(atan2(s.y+s.skinHeight-.21-floorY(b.x/8,b.y/8),range)+.063,.2,1.53)+.097*lift;
    s.skinYaw=range<.12?s.yaw:atan2(dx,-dz)
   }else s.skin=null;
+  c.outdoors?.fire.update();
   const action=c.meals.action;
   if(s.fill&&s.fill.a!==action&&s.fill.a.time<s.fill.a.duration&&s.fill.dy&&dist<2){
    s.standUp={start:s.t,dy:s.fill.dy,tilt:s.fill.tilt}
@@ -328,7 +355,7 @@ export function hunt(view,core){
   s.tracking=damp(s.tracking,s.track?1:0,6.1,dt);
   const inTown=!c.tutorial&&Villagers.near(c,89);
   wind.tick(dt);notes.tick(dt);
-  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||s.scatter||s.whistling||c.meals.action||c.reading||s.specimen||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
+  s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.spot||s.skin||s.scatter||s.whistling||c.meals.action||c.reading||s.specimen||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
   if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:s.flash.impact||c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}

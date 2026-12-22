@@ -73,6 +73,23 @@ module.exports=async function upgradeCheck({ev,key,step,page}){
  assert(await ev(()=>{
    const {c,s,game,step,v}=review,j=c.journey,o=j.camps[0];
    if(v.uniforms.cabin.value.w!==1)return false;
+   // A generated trail can cross the stove. Neither the cooking page
+   // nor investigation of the track should have to wait for a new map.
+   const sign=c.quest.sites[0],evidence=sign.evidence;
+   const saved=[sign.x,sign.y,evidence.x,evidence.y];
+   const p={x:o.x+18,y:o.y+12.8};
+   for(const a of [c.hero,sign,evidence])Object.assign(a,p);
+   Object.assign(s,{yaw:0,pitch:-.3});step(.14);
+   if(!Quests.near(c,p.x,p.y,26)||!s.facility)throw Error('stove and sign');
+   game.act('KeyE');
+   if(j.sub!=='food')throw Error('fixture over trail');
+   j.close();step(.07);
+   s.pitch=-1.24;step(.032);
+   if(s.near!=='단서 조사')throw Error('trace on ground '+s.near);
+   game.act('KeyE');
+   if(c.reading?.b!==evidence)throw Error('read the original clue');
+   c.reading=null;if(c.tracking)game.act('KeyQ');
+   [sign.x,sign.y,evidence.x,evidence.y]=saved;
    for(const [x,z,pitch,menu,item] of [
      [2.25,1.6,-.3,'food'],[-4.3,2.55,-.28,'chest'],[4.95,2.76,-.4,'food','refill'],
      [4,2.31,.16,'trip'],[-.75,-.05,-.14,'time']
