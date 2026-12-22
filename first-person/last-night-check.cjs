@@ -33,6 +33,13 @@ module.exports=async function night({ev,page,key,step}){
            const u=a.age-a.stepped;
            if(a.stepped>=0&&u>.6&&u<.78&&a.geometry)check.push(['palm',a.geometry.gap]);
            if(a.reverse?.[0]>.99&&a.other<1.831)check.push(['grip',a.reverse[1]]);
+           if(a.other>=1.907&&a.other<2.566&&a.reverse){
+              const row=v.scene.getObjectByName('풀리는 여섯 땀');
+              const shoulder=v.scene.getObjectByName('놓친 소매').getObjectByName('Shoulder_L');
+              const pt=e=>shoulder.getWorldPosition(e.position.clone()).project(e);
+              if(!row)throw Error('missing row on his coat');
+              check.push(['seam',row.children.filter(k=>k.visible).length,pt(review.e).y]);
+           }
            if(a.other>4.5&&a.other<5.7&&a.reverse)check.push(['thread',...a.reverse.slice(4,6)])
         }
       }finally{v.paint=paint}
@@ -106,7 +113,11 @@ module.exports=async function night({ev,page,key,step}){
    if(hz===30)await touch(88,.052);else await hit('e',.071);
    const grip=await run(5.72,hz),after=await state();
    const clasp=grip.filter(x=>x[0]==='grip'),thread=grip.filter(x=>x[0]==='thread');
-   counts.push([hz,clasp.length,thread.length,Math.max(...clasp.map(r=>r[1]))]);
+   const seam=grip.filter(x=>x[0]==='seam');
+   const rows=Array.from(new Set(seam.map(k=>k[1])));
+   assert.deepEqual(rows,[6,5,4,3,2,1,0]);
+   assert(seam.every(k=>k[2]<-1.01),'the shoulder must remain below the eye');
+   counts.push([hz,clasp.length,thread.length,Math.max(...clasp.map(r=>r[1])),rows.join('→')]);
    assert(after.caught&&!after.marked&&!after.held&&!after.gl,JSON.stringify(after));
    assert(clasp.length>=hz*.2&&thread.length>=hz&&thread.every(([,x,y])=>Math.abs(x)<.68&&Math.abs(y)<.85),JSON.stringify(counts));
    await run(2.2);
@@ -125,7 +136,7 @@ module.exports=async function night({ev,page,key,step}){
    q.relics=['겹쳐진 발자국'];Expedition.save(c);
    return [...new Set(review.sounds)]
  });
- for(const name of ['storyBoot','glovePick','brushCrash','snarl','seal'])assert(sounds.includes(name),name);
+ for(const name of ['storyBoot','glovePick','brushCrash','snarl','seal','thornSlip'])assert(sounds.includes(name),name);
  await hit('l');await hit('ArrowRight');await hit('f',.726);
  const thread=()=>ev(()=>{
    const knot=review.v.articleScene.getObjectByName('탁본에 꽂아 둔 초록 실');

@@ -67,11 +67,14 @@ export function hisView(c,wait=0){
      if(w.ownAt!=null){
        const prior=w.other,passed=t-w.ownAt,a=t-w.caughtAt;
        // Rest at the memory. Even the longest pause cannot cost a rescue.
-       const v=w.other=w.caughtAt==null?.869*(1-(1-min(1,passed/1.348))**2):.869+a*min(1,a/.261);
+       const lift=a*min(1,a/.261);
+       const v=w.other=w.caughtAt==null?.869*(1-(1-min(1,passed/1.348))**2):
+          .869+lift-.603*smooth(.91,2.248,a);
        for(const [time,id,pan] of [[.69,'storyBoot',-.219],[1.236,'glovePick',-.152],
-         [2.027,'pinchStem',-.269],[2.32,'oilWipe',-.225],[3.136,'brushCrash',.136]]){
+         [2.017,'pinchStem',-.269],[2.317,'thornSlip',-.225],[3.136,'brushCrash',.136]]){
          if(prior<time&&v>=time)MarshAudio.play(id,pan)
        }
+       if(prior<4.019&&v>=4.019&&c.tale.q.mendedCuff)MarshAudio.play('needleIn',-.089);
        if(prior<2.211&&v>=2.211&&w.bank){
          const a=w.bank;
          w.fadeCat=MarshAudio.grove('snarl',a.x,a.z,.794,{x:a.x*8,y:a.z*8,stage:true})

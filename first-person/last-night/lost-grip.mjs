@@ -21,6 +21,12 @@ export function turnCoat(root,him,man,spin){
    const sink=.742*drop+.061*recoil;
    rig.position.copy(man.rig.position);
    rig.position.y-=sink;
+   // We brace the left shoulder under the eye before reaching out.
+   // The lens should never have to travel behind the top of the arm.
+   const brace=smooth(.427,1.069,t)*smooth(2.879,2.094,t);
+   const shoulderSlide=.214*brace;
+   rig.position.addScaledVector(axis,-shoulderSlide);
+   rig.position.y-=.029*brace;
    rig.rotation.y=spin+.138*drop;
    pelvis.position.y=.38;
    rig.updateMatrixWorld(true);
@@ -38,23 +44,33 @@ export function turnCoat(root,him,man,spin){
    const look=smooth(3.337,4.653,t),turn=smooth(4.052,5.629,t),calm=smooth(5.815,7.419,t);
    point.lerp(mine.copy(pivot).addScaledVector(axis,.416).addScaledVector(side,-.163-.087*turn+.042*calm),look);
    point.y+=.284*look-.046*calm+.013*sin(t*4.72)*look;
-   point.lerp(target,grab).sub(pivot).clampLength(0,.59).add(pivot);
+   const part=smooth(1.947,2.355,t)*smooth(3.187,2.571,t);
+   point.lerp(target,grab);
+   point.addScaledVector(side,.248*part).addScaledVector(axis,-.127*part);
+   point.sub(pivot).clampLength(0,.59).add(pivot);
    hand(me,me.index,rig.worldToLocal(mine.copy(point)));
    me.palm.rotation.set(.085-.447*stretch+.614*grab-.666*look-.363*turn+.123*calm,.327*stretch+.132*look+.037*turn-.923*grab,-.263+.654*grab+.081*drop-.167*look+.576*turn-.094*calm);
    me.squeeze(1.05*smooth(.531,1.164,t)+1.122*smooth(1.155,1.544,t)+2.187*smooth(1.773,2.557,t));
    rig.updateMatrixWorld(true);
    yarn(t);
-   eye.position.copy(rig.position).addScaledVector(axis,-.132-.233*rush+.267*drop);
+   eye.position.copy(rig.position).addScaledVector(axis,shoulderSlide+.185*brace-.132-.233*rush+.267*drop);
+   eye.position.y+=.029*brace;
+   // Turn toward the wool as the weight transfers. Follow it back
+   // to the glove after the last loop comes free.
+   const thread=smooth(1.237,2.179,t)*smooth(3.051,2.466,t);
+   eye.position.addScaledVector(axis,.069*thread);
+   eye.position.addScaledVector(side,.073*thread);
    eye.position.y+=1.526+.012*sin(t*3.63)-.081*stop-.036*lift;
    eye.position.addScaledVector(side,-.127*rush+.164*drop);
    aim.copy(face);aim.y-=.233;
    aim.lerp(palm,.516*rush);
    aim.lerp(point,.133*grab+.324*slide+.458*drop);
-   aim.y-=.044*drop;
+   aim.y-=.044*drop+.017*thread;
+   aim.lerp(point,.311*thread);
    aim.lerp(point,look*.797);
    eye.lookAt(aim);
    eye.rotateZ(.038*rush-.214*stop-.079*drop-.043*recoil);
-   eye.fov=52.3+14.41*rush+4.02*stop-4.48*lift-18.433*look+2.08*turn;
+   eye.fov=52.3+14.41*rush+4.02*stop-12.139*thread-4.48*lift-18.433*look+2.08*turn;
    eye.updateProjectionMatrix();eye.updateMatrixWorld();
    if(__DEBUG__){
      me.palm.getWorldPosition(mine);

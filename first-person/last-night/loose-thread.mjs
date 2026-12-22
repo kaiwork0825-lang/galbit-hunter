@@ -20,21 +20,41 @@ export function mend(him){
 }
 export function stitches(him,me){
  const seam=him.legs[0].cuff;
+ // Unpick the six existing loops from the outer edge inwards.
+ // A single moving end stays attached to the last stitch until it slips.
+ const coat=seam.getObjectByName('소맷단을 기운 자리');
+ const open=group(seam,'풀리는 여섯 땀');
+ const loops=[];
+ for(let k=0;k<6;k++){
+    const at=group(open,'소매의 고리 '+k,-2.756+1.06*k,-5.39-.112*(k%2),3.175);
+    vox(at,'풀린 올',0,0,0,.101).b(-4,-3,-3,4,4,3,k%2?'81b972':'a3da8d')
+       .b(-3,0,2,3,3,4,'bbdc8c').build();
+    loops.push(at)
+ }
  const pieces=[];
  for(let i=0;i<15;i++){
    const stitch=group(me.palm,'소맷단의 실');
-   vox(stitch,'올',0,0,0,.062).b(-2,-2,-2,2,2,2,i%3===1?'80b87a':'b2e6a1').build();
+   vox(stitch,'올',0,0,0,.079).b(-2,-2,-2,2,2,2,i%3===1?'a1cf87':'c4ee99').build();
    pieces.push(stitch)
  }
  const a=V(),b=V(),prev=V(),step=V(),v=V(),up=V(0,1,0);
  function draw(t){
-   const loose=smooth(2.211,2.654,t);
-   const show=smooth(1.33,1.982,t);
+   const slip=smooth(1.93,2.337,t),loose=smooth(2.337,2.676,t);
+   coat.visible=t<1.93;open.visible=!coat.visible;
+   for(let i=0;i<6;i++){
+      const k=loops[i],knot=smooth(5-i,6-i,slip*6);
+      k.position.z=3.175+.219*knot;
+      k.scale.set(1-.834*knot,1-.317*knot,1+.993*knot);
+      k.visible=knot<.998
+   }
+   const show=smooth(1.638,1.919,t);
    const twist=sin(t*5.226)*.205+sin(t*2.028)*.269;
    const at=me.palm;
    a.set(-1.314,1.094,2.101);
-   seam.localToWorld(b.set(-1.34,-5.39,2.97));at.worldToLocal(b);
-   b.sub(a).clampLength(0,6.301).add(a);
+   seam.localToWorld(b.set(2.544-5.3*slip,-5.39,3.32));at.worldToLocal(b);
+   // The loose end follows the last loop all the way to the edge
+   // before it curls back. An earlier length limit left a gap in midair.
+   if(loose>0)b.sub(a).clampLength(0,10.872).add(a);
    prev.copy(a);
    for(const [i,bar] of pieces.entries()){
      bar.visible=show>.14;
@@ -42,14 +62,15 @@ export function stitches(him,me){
      const r=(i+1)/pieces.length*show;
      const s=sin(r*3.14159);
      v.copy(a).lerp(b,r);
-     v.y-=.462*s;
+     v.y-=(.441-.399*slip)*s;
+     v.x+=s*(.916-.879*slip);v.z+=(.359-.217*slip)*s;
      step.set(-1.577+2.285*r+.911*sin(r*5.073)+.483*sin(r*13.87)+.677*twist*r,
        1.98+.247*sin(r*8.234)+.253*r,2.09-4.737*r+.46*sin(r*10.712));
      step.lerp(a,1-smooth(0,.103,r));
      v.lerp(step,loose);
      bar.position.copy(v).lerp(prev,.5);
      step.copy(v).sub(prev);
-     bar.scale.y=.72+step.length()/.248;
+     bar.scale.y=.58+step.length()/.316;
      bar.quaternion.setFromUnitVectors(up,step.normalize());
      prev.copy(v)
    }
