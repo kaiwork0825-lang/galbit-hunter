@@ -1,3 +1,4 @@
+import {wolfCoat,raiseRuff,wolfSide,wolfBrush,wolfLeg} from './wolf-coat.mjs';
 import {bearCoat,bearFace,bearEar,bearLimbs} from './bear-coat.mjs';
 import {threatPose} from './challenge.mjs';
 import {vox,group,PI,TAU,sin,cos,abs,max,min} from '../art/hunter/voxel.mjs';
@@ -47,11 +48,6 @@ function pelt(kind,id,[deep,dark,fur,light,cream],z,y,u,t,n){
    return v>.81?fur:light;
  }
  if(kind==='croc')return v<.17?cream:v<.52?dark:v<.82?fur:n>.41?light:fur;
- if(kind==='wolf'){
-   if(z>9&&u<7&&id==='legend2')return v>.64?white:cream;
-   if(v<.16||z>10&&v<.45)return cream;
-   if(v>.66-.11*cos(z*.36))return n>.52?fur:dark;
- }
  if(id==='legend6'&&u<4+n*.7&&v>.75)return v>.93?'ffe894':cream;
  if((kind==='otter'||kind==='squirrel')&&v<.25)return cream;
  if(kind==='raccoon'&&v>.72)return n>.4?light:fur;
@@ -59,6 +55,7 @@ function pelt(kind,id,[deep,dark,fur,light,cream],z,y,u,t,n){
 }
 function barrel(body,kind,id,c,frame){
  const [,l,r,d,hump]=build[kind],coat=vox(body,'Flank');
+ if(kind==='wolf'){wolfCoat(body,coat,frame,c,id);coat.build();return}
  if(kind==='bear'){bearCoat(coat,frame,c,id);coat.build();return}
  for(let z=-l;z<=l;z++){
   const u=z/l,bow=(1-abs(u)**4)**.44,shoulder=max(0,1-abs(u-.59)*2.2);
@@ -75,12 +72,11 @@ function barrel(body,kind,id,c,frame){
  }
  const y=build[kind][5];
  coat.b(-r+1,-3,l-8,r-1,y+3,l+2,c[2],2);
- if(kind==='wolf'||kind==='buffalo'){
-   const wolf=kind==='wolf';
+ if(kind==='buffalo'){
    for(let x=1-r;x<r;x++){
     const top=y+6-round(abs(x)*.43),bottom=-5-round((r-abs(x))*.72);
-    coat.b(x,bottom,l-5,x+1,top,l+1,c[wolf?3:1])
-      .b(x,bottom,l-2,x+1,top-5,l+2,wolf?id==='legend2'?white:c[4]:c[1]);
+    coat.b(x,bottom,l-5,x+1,top,l+1,c[1])
+      .b(x,bottom,l-2,x+1,top-5,l+2,c[1]);
    }
  }
  coat.build();
@@ -143,6 +139,7 @@ function muzzle(head,kind,id,c,frame){
          band(5,0,-1,7,3,3,fur);band(5,1,3,7,3,6,dark);
          band(5,0,3,7,1,6,light);band(5,0,5,7,2,7,deep);
          band(4,3,4,6,4,7,cream)
+         wolfSide(f,s,frame,c);
        }else band(5,0,-1,7,3,6,deep);
        band(1,-2,7,3,2,9,mask?deep:fur);
      }
@@ -178,7 +175,8 @@ function muzzle(head,kind,id,c,frame){
    else if(pointed){
      for(let j=0;j<3;j++)e.b(j-3,j*2,-2,3-j,j*2+3,1,j>1?deep:fur)
        .b(j-2,j*2,1,2-j,j*2+2,2,'b86f59');
-     if(kind!=='wolf')e.b(-1,6,-1,1,9,1,deep).b(0,9,-1,1,11,0,deep);
+     if(wolf)e.b(-1,5,-2,1,9,1,dark).b(-1,6,0,1,8,2,deep);
+     else e.b(-1,6,-1,1,9,1,deep).b(0,9,-1,1,11,0,deep);
    }else if(tiger){
      for(let i=0;i<=9;i++){
        const w=i>8?3:i>7?5:i>1?6:5;
@@ -253,7 +251,7 @@ function reptile(head,id,[deep,dark,fur,light,cream]){
 }
 
 // A chain of articulated sections lets the tapered tail lag behind a turn.
-function brush(body,kind,id,c){
+function brush(body,kind,id,c,frame){
  const [,l,,d]=build[kind],croc=kind==='croc',silver=id==='legend5';
  let pivot=group(body,'Switch0',0,croc?0:d*.38,2-l);
  const v=vox(pivot,'Tail');
@@ -276,11 +274,12 @@ function brush(body,kind,id,c){
  for(let i=0;i<widths.length;i++){
    if(i)pivot=group(pivot,'Switch'+i,0,0,-6);
    const b=i?vox(pivot,'Tail'):v,r=widths[i],tip=i===widths.length-1;
+   if(kind==='wolf'){wolfBrush(b,c,i,frame);b.build();continue}
    const band=kind==='raccoon'||feline(kind);
    b.b(-r,-r,-7,r,r,1,silver?'c3dadd':c[2],r>=2?1:0);
    if(band)b.b(-r,-r,-7,r,r,tip?-2:-4,silver?c[1]:black,r>=2?1:0);
    if(croc)for(let z=-6;z<0;z+=3)b.b(-1,r-1,z,1,r+2,z+2,c[3]);
-   if(kind==='wolf'||kind==='buffalo')b.b(-r,-r,-7,r,r,1,tip?c[0]:c[1],1);
+   if(kind==='buffalo')b.b(-r,-r,-7,r,r,1,tip?c[0]:c[1],1);
    b.build();
  }
 }
@@ -330,21 +329,22 @@ export function beast(kind,id,frame=1){
  const head=group(body,'Skull',0,y,l+(feline(kind)?3:1));
  head.scale.setScalar(k);
  if(croc)reptile(head,id,c);else muzzle(head,kind,id,c,frame);
- brush(body,kind,id,c);
+ brush(body,kind,id,c,frame);
  const thick=kind==='bear'||kind==='buffalo';
  for(const s of sides)for(const e of sides){
    const w=thick?4:r>=7?3:2,hip=group(rig,'Hip'+s+'/'+e,s*(croc?r:r-w*.83),h,e*round(l*.56));
    const knee=round(h*.57),foot=group(hip,'Foot',0,-knee,0),a=h-knee;
    if(kind==='tiger'){tigerLeg(hip,foot,c,knee,a,s,e,id==='halfear');continue}
    const thigh=vox(hip,'Thigh'),shin=vox(foot,'Shin');
-   thigh.b(-w,-knee-1,-w-1,w,2,w+1,c[2],1).b(-w,-knee-1,-w,w,2-knee,w,c[1],1);
-   if(e<0)thigh.b(-w,-knee+1,-w,w,3,w+2,c[2],2);
+   if(kind==='wolf')wolfLeg(thigh,shin,e>0,knee,a,frame,c);
+   else thigh.b(-w,-knee-1,-w-1,w,2,w+1,c[2],1).b(-w,-knee-1,-w,w,2-knee,w,c[1],1);
+   if(e<0&&kind!=='wolf')thigh.b(-w,-knee+1,-w,w,3,w+2,c[2],2);
    if(feline(kind))for(let j=2;j<knee-2;j+=4)
      thigh.b(-w,-j,-w-1,w,1-j,w,c[0],1);
    if(kind==='bear')bearLimbs(thigh,shin,e>0,frame,knee,a,c);
    thigh.build();
    const t=max(2,w-1),paws=feline(kind)||kind==='wolf';
-   shin.b(-t,1-a,-t,t,1,t,c[paws?2:1],1);
+   if(kind!=='wolf')shin.b(-t,1-a,-t,t,1,t,c[paws?2:1],1);
    const paw=vox(foot,'Paw',0,1-a,0);
    paw.b(-t,-1,-t,t,1,t+2,paws?c[4]:c[0],1);
    if(paws||kind==='bear'){
@@ -376,6 +376,7 @@ export function poseBeast(rig){
    const hip=get('Hip'+s+'/'+e),foot=hip.getObjectByName('Foot');
    return {s,e,hip,foot,paw:foot.getObjectByName('Paw'),knee:-foot.position.y};
  }));
+ const bristle=wolf?raiseRuff(rig,ears,tail):null;
  const display=bear||wolf?threatPose(rig,body,head,jaw,ears,limbs):null;
  let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
  let lapping=0,prowl=0,low=0;
@@ -607,6 +608,7 @@ export function poseBeast(rig){
      hip.position.y=anchor*(reach+rise*h*.213+guard*h*.142)+(1-anchor)*body.position.y;
    }
    if(display?.(pursuit,dt,look,fold))cue=null;
+   bristle?.(pursuit,dt,t,fold,water,w,rest);
    return cue
  };
 }

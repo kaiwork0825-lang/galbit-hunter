@@ -37,16 +37,24 @@ function alertMark(p,v,c,s,ui,d){
      pin.set(0,h,z).applyMatrix4(joint.matrixWorld).project(eye);
      if(pin.z>=-1&&pin.z<=1&&Math.abs(pin.x)<1.11)y=Math.min(y,Math.round(260-270*pin.y))
    };
-   top(head,a.kind==='wolf'?10:8,1);
+   top(head,a.kind==='wolf'?13:8,1);
    top(head,2,a.kind==='wolf'?16:13);
-   top(zones.chest,a.kind==='bear'?16:10,10)
+   top(zones.chest,a.kind==='bear'?16:a.kind==='wolf'?14+d.bulk+3*rig.userData.hackles:10,10)
  }
+ let iconHeight=29;
  if(s.aim>.55){
    const glass=c.lens?.glass||s.wasGlass;
-   const dx=glass?Math.min(Math.abs(x-352),Math.abs(x-608)):Math.abs(x-480);
-   const half=Math.sqrt(Math.max(0,(glass?196:211)**2-dx*dx));
+   // Lens.rim is the union of the two 213 px circles. Allow for
+   // its rim stroke and the width of the marker on either barrel.
+   const centre=Math.abs(x-480);
+   const dx=glass?Math.max(91-Math.max(0,centre-11),centre-80):centre;
+   const half=Math.sqrt(Math.max(0,(glass?205:211)**2-dx*dx));
    if(!half||Math.abs(headY-270)>half+12)return;
-   y=Math.max(Math.round(270-half)+32,y)
+   const edge=Math.ceil(270-half)+1;
+   // A high howl may just fit under the arc. Take those few pixels
+   // from the sign, keeping its dot above the nose and clear of the rim.
+   iconHeight=Math.max(20,Math.min(29,y-edge+4));
+   y=Math.max(edge+iconHeight,y)
  }
  // The nearest muzzle can hide another pack member just as a trunk
  // can. Do not put two warnings on the same silhouette.
@@ -60,7 +68,12 @@ function alertMark(p,v,c,s,ui,d){
  if(y>531||y>headY-6)return;
  stack.push(x,y,headY,span);
  const hot=!guarded,face=hot?angry:yellow,rim=hot?'#801d14':'#a66013';
- const {rect}=p;
+ // Round both ends of a stroke to the pixel grid to avoid hairlines.
+ const rect=iconHeight===29?p.rect:(u,v,w,h,color)=>{
+   const scale=iconHeight/29;
+   const x0=Math.round((u-x)*scale),y0=Math.round((v-y)*scale);
+   p.rect(x+x0,y+y0,Math.max(1,Math.round((u+w-x)*scale)-x0),Math.max(1,Math.round((v+h-y)*scale)-y0),color)
+ };
  // Pixel strokes with a charcoal outline remain legible on snow and water.
  const dark='#211711',shine=hot?'#ffae72':'#fff9ad';
  rect(x-6,y-29,12,4,dark);rect(x-8,y-27,16,9,dark);
@@ -76,7 +89,7 @@ function alertMark(p,v,c,s,ui,d){
    rect(x-12,y-23,3,8,dark);rect(x+9,y-23,3,8,dark);
    rect(x-11,y-22,2,5,face);rect(x+9,y-22,2,5,face)
  }
- if(__DEBUG__)ui.dangerMarks.push({id:a.id,x,y,stage,face,headY})
+ if(__DEBUG__)ui.dangerMarks.push({id:a.id,x,y,stage,face,headY,iconHeight})
 }
 
 export function danger(p,c,s,ui,v,animals){

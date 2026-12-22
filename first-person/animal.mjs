@@ -1,3 +1,4 @@
+import {wolfFrame,settleWolf} from './wolf-coat.mjs';
 import {bearFrame,settleBear} from './bear-coat.mjs';
 import {advanceStag,hoofBeat,supportStag} from './cloven.mjs';
 import {contactShade} from './contact-shade.mjs';
@@ -194,7 +195,7 @@ export function wildlife(view,scene){
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
    const hen=kind==='duck'&&ducks.hen(a);
-   const bulk=kind==='bear'?bearFrame(a.scale||1):undefined;
+   const bulk=kind==='bear'?bearFrame(a.scale||1):kind==='wolf'?wolfFrame(a.scale||1):undefined;
    // Fallen animals keep their size and antler state in the original save.
    const calf=build===stag&&(a.young??(a.bare&&a.scale<.848));
    const variant=kind+'/'+(hen?'partner':coat||'')+(bulk!==undefined?'/'+bulk:calf?'/calf':'');
@@ -445,6 +446,7 @@ export function wildlife(view,scene){
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.scent?'scent':fordSwim?'submerged':d.seep?.active||d.atDen?.active||d.shoulder?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    d.support?.(d,dt,ds,range,inWater||swim>.004);
    if(drop&&a.kind==='bear')settleBear(d,drop);
+   if(drop&&a.kind==='wolf')settleWolf(d,drop);
    if(a.kind==='duck')cue=ducks.pose(d,dt,t,cue,animals.onDrive);
    if(a.storyAnimal)scene.lastSignal?.animate(a,d,swim);
    if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
