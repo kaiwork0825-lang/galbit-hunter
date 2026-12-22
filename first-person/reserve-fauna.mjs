@@ -456,8 +456,9 @@ export function poseBeast(rig){
    if(pursuit?.stage==='guard'){
      const guard=watch*min(1,pursuit.t*3.1);
      if(croc){
-       head.position.y-=guard*1.16;
-       head.rotation.x+=guard*.102
+       const breath=pursuit.exhale?pulse(pursuit.t,.438,.368):0;
+       head.position.y+=.552*breath-guard*1.16;
+       head.rotation.x+=guard*.102-.056*breath
      }else{
        body.rotation.x-=guard*(bear?.035:.017);
        head.rotation.x+=guard*(bear?.11:.075);

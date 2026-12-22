@@ -29,6 +29,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    bough:[22,.52,.083,.94],settle:[15,.51,.047,.86],
    soilScrape:[8,.89,.108,.937],bramble:[10,1.07,.081,.866],looseWing:[9,.85,.071,.825],
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
+   crocHiss:[24,.62,.074,1.351],crocSurge:[29,.41,.126,.931],tailWash:[16,.71,.078,.653],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],fordBreath:[36,2.75,.121,1.33],jawClap:[24,.31,.163,.62],
    swimStroke:[22,.539,.078,.831],paddle:[23,.48,.069,.94],axle:[22,2.1,.095,1.21],
    millGrind:[10,.65,.081,.81],millTick:[8,.522,.045,.491],mapTap:[6,.432,.071,.392],silkWind:[14,1.5,.083,.781],pinFeather:[6,.573,.044,.489],openPacket:[7,.53,.07,.764],glassClink:[6,.707,.034,.635],
@@ -725,12 +726,56 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        const specks=high?1:.157+.246*sin(PI*dt/.73);
        grain(dt,.019+random(0,.073),f,.62*f,specks*(1-dt)*random(.14,.63),high?.0027:.016)
      }
+   }else if(name==='crocHiss'){
+     // Air squeezed through an opening jaw. The lower, broader breath
+     // lasts a little longer than the initial turbulent edge.
+     const length=.985+variant*.109,offset=variant-1;
+     let throat=0,lip=0,air=0,rough=0,drift=0;
+     for(let i=0;i<floor(rate*length);i++){
+       const t=i/rate,u=t/length,v=random(-1,1);
+       drift=.997*drift+.003*random(-1,1);
+       lip+=.55*(v-lip);air+=.146*(lip-air);throat+=.036*(air-throat);
+       rough=.9947*rough+.0053*random(-1,1);
+       const edge=(lip-air)*(.231+.053*offset-.14*u);
+       const flow=(air-throat)*(.53+.42*u)+throat*(.78+.92*u);
+       const breath=.79+.109*sin(12*t)+.066*cos(23.9*t)+rough+2.93*drift;
+       const pulse=1+.21*sin(t*(107+11*offset)+.41*sin(15*t)+23*drift);
+       const arc=min(1,u/.163)**1.19*min(1,(1-u)/.72)**1.49;
+       a[i]=(flow+edge)*breath*pulse*arc
+     }
+     grain(.004,.392,228+variant*16,145,.62,.058);
+     grain(.092,.663,467,342,.344,.152);
+     grain(.258,.758,893,753,.328,.153);
+     grain(.44,.71,274,192,.28,.14)
+   }else if(name==='tailWash'||name==='crocSurge'){
+     const push=name==='crocSurge';
+     const start=push?.04:.071;
+     grain(0,push?.664:.611,138+variant*17,135,push?.43:.93,start);
+     grain(.021,push?.68:.548,379+variant*57,321,.719,push?.032:.106);
+     grain(.063,push?.77:.546,921,813,.947,push?.041:.138);
+     grain(.128,push?.791:.46,2067,1693,.594,.113);
+     if(push)grain(.073,.499,111,87,.416,.097);
+     for(let j=0;j<(push?67:16);j++){
+       const offset=random(.043,push?.73:.49),hz=random(641,3901);
+       grain(offset,.047+random(.014,.091),hz,hz*.56,(1-offset)*random(.163,.63),random(.001,.006))
+     }
+     if(push)for(let j=0;j<21;j++){
+       const at=random(.063,.618),hz=random(368,1865);
+       grain(at,random(17,31)/hz,hz,0,(1-at)*random(.078,.176),.004,.285)
+     }
    }else if(name==='jawClap'){
-     grain(.0,.185,138+variant*11,116,.93,.003);
-     grain(.002,.094,519,261,.93,.002);
-     grain(.007,.146,1387,1045,.63,.007);
-     grain(.057,.439,277,193,.25,.042);
-     grain(.028,.47,1443,1123,.42,.062)
+     // A close, hard impact, a second resonance behind the tooth row,
+     // then a short return from the opposite bank.
+     const k=variant-1;
+     grain(.0,.123,113+k*14,92,1,.002);
+     grain(.001,.073,436+29*k,242,.89,.0018);
+     grain(.003,.091,1231-101*k,896,.97,.001);
+     grain(.004,.047,2861,1782,.58,.001);
+     grain(.011,.184,191+k*21,151,.62,.004);
+     grain(.014,.141,644,516,.75,.003);
+     grain(.039,.303,364,237,.37,.026);
+     grain(.057,.242,1247,976,.268,.035);
+     for(let i=a.length-1;i>=2081;i--)a[i]+=.127*a[i-2081]+(i>3074?.057*a[i-3074]:0)
    }else if(name==='surfaceBreath'||name==='fordBreath'){
      // A low air release with a few bubbles reaching the surface.
      grain(.006,.69,237+variant*24,131,.71,.09);
@@ -884,7 +929,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
     if(seconds<0||seconds>=v.wave.duration||!grove.throat(a))return;
     return {v:1,animal:a.kind,notes:[[0,v.take,v.pitch,1]]}
  };
- function grove(name,x,z,gain=1,target,size=1){
+ function grove(name,x,z,gain=1,target,size=1,origin){
    const s=listener(),camera=name==='shutter',far=name==='geese'||name==='wolfCall'||name==='wolfReply';
    if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
    const t=ctx.currentTime,[reach,wait,level]=sounds[name];
@@ -925,6 +970,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      name==='rumble'||name==='snarl'?tiger(name):
      name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'||name.startsWith('wolfPup')?0:floor(random(0,3)));
    source.playbackRate.value=display?take.pitch:name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
+   if(origin)source.playbackRate.value=random(.973,1.026)*max(.873,min(1.127,1.295-.298*size));
    if(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')source.playbackRate.value=random(.981,1.013);
    if(kitten)source.playbackRate.value=random(.862,1.019);
    if(name==='tapBark')source.playbackRate.value=random(.887,.932);
@@ -951,7 +997,9 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    amp.gain.value=level*k;
    source.connect(amp);
    if(target&&ctx.createStereoPanner){
-     const bus=ctx.createStereoPanner(),point={bus,target};
+     const bus=ctx.createStereoPanner(),point={bus,target,origin};
+     if(origin&&(name==='crocHiss'||name==='surfaceBreath'))
+       point.call={source,gain:amp.gain,owner:target.pursuit,stage:target.pursuit.stage};
      if(display)point.call={source,gain:amp.gain,owner:target.pursuit,stage:bark?'guard':'challenge'};
      bus.pan.value=pan;bus.connect(target.ambient?outdoors:volume);
      amp.connect(bus);tracked.add(point);
@@ -1002,7 +1050,8 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        call.gain.setTargetAtTime(0,ctx.currentTime,.064);
        call.source.stop(ctx.currentTime+.28);tracked.delete(point);continue
      }
-     const dx=(target.x-s.hero.x)/8,dz=(target.y-s.hero.y)/8;
+     const dx=(point.origin?.x??target.x/8)-s.hero.x/8;
+     const dz=(point.origin?.z??target.y/8)-s.hero.y/8;
      const pan=.87*right(dx,dz,yaw)/hypot(dx,dz,1.32);
      if(point.pan==null||abs(pan-point.pan)>.003){
        bus.pan.setTargetAtTime(pan,ctx.currentTime,.042);point.pan=pan

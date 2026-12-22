@@ -311,7 +311,8 @@ export function wildlife(view,scene){
      draft[d.kind]?.13+.055*min(ds/dt,1):.207+.218*min(ds/dt/3,1)*d.length;
    if(!draft[d.kind]&&paddling&&d.length>.677&&beat%3===1)
      MarshAudio.grove('swimStroke',x,z,min(1.09,.54+d.length*.39)*(.83+.17*cos(d.phase+beat*.783)));
-   splash(x,z,strength,d.kind)
+   // The crocodile's tail drives its swimming stroke.
+   splash(x,z,strength,d.kind,d.kind==='croc')
  }
  function action(d,cue,range){
    const {kind,mouth,tail}=d;
@@ -573,12 +574,7 @@ export function wildlife(view,scene){
    if(cue&&range<36**2&&dt>0&&dt<=.25)action(d,cue,range+altitude**2/scale**2);
    if(a.kind==='croc'){
      if(observingBank(panel))bankEyes(view,panel,d,dt,splash,animals.onDrop,active);
-     const stage=a.pursuit?.stage;
-     if(dt>0&&dt<.26&&range<22**2&&d.strike==='rush'&&stage==='recover'){
-       muzzle.set(0,0,20).applyMatrix4(d.mouth.matrixWorld);
-       MarshAudio.grove?.('jawClap',muzzle.x,muzzle.z,.9)
-     }
-     d.strike=stage
+     river.encounter(d,range,ds,dt,animals.onSpray,animals.onDrop)
    }
    if(afloat&&!native&&d.length>.67&&range<64**2)river.crossing(d,range,ds,dt,swim);
    else if(afloat&&a.kind!=='crane'&&ground<=0&&(range<17**2||fordSwim&&range<38**2)){

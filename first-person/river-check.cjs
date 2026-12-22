@@ -9,8 +9,25 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
    const g=document.querySelector('#hud').getContext('2d');
    const paint=v.paint,emit=MarshAudio.grove,print=g.fillText;
    const cues=[],words=[],marks=new Map();
+   const spray=game.animals.onSpray,drop=game.animals.onDrop,fx=MarshAudio.play;
+   const sprays=[],stages=[],drips=[],legacy=[];
+   MarshAudio.play=(name,...args)=>{
+     if(name==='wake'||name==='snap')legacy.push(name);
+     return fx(name,...args)
+   };
    g.fillText=function(label,...args){words.push(label);return print.call(this,label,...args)};
-   MarshAudio.grove=(name,...args)=>{cues.push(name);emit(name,...args)};
+   MarshAudio.grove=(name,...args)=>{
+     cues.push(name);
+     const [x,z,,animal,,origin]=args;
+     if(animal?.id===1810&&origin){
+       const d=game.animals.ridgeStag(animal);
+       const tip=v.eye.position.clone().set(0,4,23).applyMatrix4(d.mouth.matrixWorld);
+       ok(tip.distanceTo(origin)<.002&&Math.hypot(x-tip.x,z-tip.z)<.002,'voice away from the snout');
+       stages.push([name,animal.pursuit.stage]);
+       if(name==='crocHiss')ok(d.rig.getObjectByName('Jaw').rotation.x>.26,'closed mouth hiss')
+     }
+     return emit(name,...args)
+   };
    const quick=t=>{v.uniforms.clock.value=t};
    try{
      c.runSeed=917;c.frontier.permit=1;c.roaming.settle();
@@ -19,6 +36,15 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
      step(.051);
      const a=c.marks.find(o=>o.id===1810);
      ok(a?.kind==='croc'&&a.alive&&Marsh.wet(a.x,a.y),'seeded river resident');
+     game.animals.onSpray=(x,z,k,dx,dz)=>{
+       ok(Marsh.wet(8*x,8*z)&&a.pursuit?.stage==='rush','spray over the bank');
+       sprays.push(Math.sign(dx*a.pursuit.dy-dz*a.pursuit.dx));
+       spray(x,z,k,dx,dz)
+     };
+     game.animals.onDrop=(x,y,z,...args)=>{
+       if(a.pursuit?.stage==='warn'&&Math.hypot(x-a.x/8,z-a.y/8)<3)drips.push(y);
+       drop(x,y,z,...args)
+     };
      const path=v.uniforms.riverLanes.value;
      let seen=new Set(),strength=0,eyes,yaw,warning=0,health=c.frontier.health;
      v.paint=quick;
@@ -79,11 +105,17 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
      ok(!words.some(t=>/경계 중|노려봅|피하세요|물러서세요|돌아섭니다|돌진을 피했/.test(t)),'no narrator in an encounter');
      ok(still>=3.25&&still<3.55&&drift>.6&&drift<.92&&speed>10&&speed<12,'timing '+[still,drift,speed]);
      ok(strength>.18&&strength<.38&&eyes>0,'approach visible '+[strength,eyes]);
-     for(const cue of ['surfaceBreath','jawClap'])ok(cues.filter(k=>k===cue).length===1,'single '+cue);
+     const series='surfaceBreath,guard,crocHiss,warn,crocSurge,rush,jawClap,recover';
+     ok(stages.join()===series&&!legacy.length,'jaw and shore timing '+[stages,legacy]);
+     ok(cues.includes('tailWash')&&sprays.includes(-1)&&sprays.includes(1),'wake and spray '+sprays);
+     ok(drips.length===4&&drips.every(y=>y>.05),'water on upper lip '+drips);
      ok(avoid?c.frontier.health===health:c.frontier.health<health&&c.frontier.bleed,'source damage and evasion');
      ok(v.gpu.getContext().getError()===0,'WebGL');
      return [Math.round(strength*100),Math.round(c.frontier.health),c.frontier.supply.bandage]
-   }finally{v.paint=paint;g.fillText=print;MarshAudio.grove=emit}
+   }finally{
+     v.paint=paint;g.fillText=print;MarshAudio.grove=emit;MarshAudio.play=fx;
+     game.animals.onSpray=spray;game.animals.onDrop=drop
+   }
  },mode==='avoid');
  if(mode==='aid'){
    await key('v');await step(.58);

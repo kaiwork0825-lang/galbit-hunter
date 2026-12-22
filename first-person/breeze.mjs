@@ -89,6 +89,7 @@ export function breeze(view,game){
    for(let i=5;i<waves.length;i++)if(waves[i].z<waves[slot].z)slot=i;
    waves[slot].set(x,z,s.time,k);
  }
+ game.animals.onSpray=splash;
  game.animals.onDrive=(x,z,k,dx,dz,size=1)=>{
    wave(x,z,k);splash(x,z,k,dx,dz);
    MarshAudio.grove('swanFeet',x,z,size*(.77+.41*k))

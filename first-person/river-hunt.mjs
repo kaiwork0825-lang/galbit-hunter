@@ -28,18 +28,101 @@ export function riverHunt(view,splash){
    const {x,y,z}=ridge.set(0,6,-4).applyMatrix4(r.plate.matrixWorld);
    const dx=x-r.tailX,dz=z-r.tailZ;
    r.tailX=x;r.tailZ=z;
-   if(reset){r.swish=0;return}
+   if(reset){r.swish=0;r.catch=false;r.cooldown=0;return}
    if(dt>0){
      const speed=hypot(dx,dz)/dt;
      const active=smooth(.23,2.69,speed)*smooth(-.096,.026,y)*smooth(.266,.184,y);
      r.swish=damp(r.swish,active,active>r.swish?13:4.18,dt);
-     if(speed>.21)r.angle=atan2(dx,dz)
+     if(speed>.21)r.angle=atan2(dx,dz);
+     // A stroke builds pressure gradually. Wait until it has relaxed
+     // before the next crest can break, even if the camera keeps drawing.
+     r.cooldown-=dt;
+     if(r.swish<.163)r.catch=true;
+     const state=d.a.pursuit?.stage;
+     if(r.catch&&r.swish>.218){
+       r.catch=false;
+       if((!state||state==='prowl')&&r.cooldown<=0&&range<16**2&&
+          y>-.081&&y<.136&&wet(x,z)&&floorY(x,z)<=0){
+         r.cooldown=1.52;
+         MarshAudio.grove?.('tailWash',x,z,min(.97,.286+1.91*r.swish));
+         splash(x,z,.197,'croc',true)
+       }
+     }
    }
    if(range>=nextTail||r.swish<.016||!wet(x,z)||floorY(x,z)>0)return;
    const first=range<firstTail;
    if(first){keels[1].copy(keels[0]);nextTail=firstTail;firstTail=range}
    else nextTail=range;
    keels[first?0:1].set(x,z,r.angle||0,r.swish)
+ }
+ // Emit at the posed nostrils, including the final stride onto the bank.
+ // A stationary hunter can still turn mid-hiss or dodge past the jaw.
+ function encounter(d,range,ds,dt,spray,drop){
+   const a=d.a,b=a.pursuit,stage=b?.stage;
+   if(!b||range>=24**2){d.attackSound=null;return}
+   const p=d.attackSound??={nose:V(),jaw:d.rig.getObjectByName('Jaw')};
+   const at=p.nose.set(0,4,23).applyMatrix4(d.mouth.matrixWorld);
+   if(!dt){if(p.owner===b)p.frame=d.frame;return}
+   const cut=p.owner!==b||dt>.25||ds>2.96||p.frame+1!==d.frame;
+   const from=cut?null:p.stage;
+   p.owner=b;p.frame=d.frame;p.stage=stage;
+   if(cut){
+     p.guarded=stage!=='guard'||b.t>.47;
+     p.hissed=stage==='warn'&&p.jaw.rotation.x>.265;
+     p.drip=0;p.drive=0;
+     return
+   }
+   const {x,z}=at,water=wet(x,z)&&floorY(x,z)<=0;
+   const voice=(name,level)=>MarshAudio.grove?.(name,x,z,level,a,d.size,at);
+   if(stage==='guard'&&!p.guarded&&b.exhale&&b.t>=.323){
+     p.guarded=true;
+     if(water)splash(x,z,.187,'croc',true);
+     voice(water?'surfaceBreath':'crocHiss',water?.84:.411)
+   }
+   if(stage==='warn'&&!p.hissed&&p.jaw.rotation.x>.265){
+     p.hissed=true;
+     if(water){
+       splash(x,z,.39,'croc');
+       p.drip=.002
+     }
+     voice('crocHiss',1.12)
+   }else if(stage==='rush'&&from==='warn'){
+     if(water){
+       splash(x,z,.97,'croc');
+       voice('crocSurge',1.03)
+     }else if(wet(d.x,d.z)&&floorY(d.x,d.z)<=0){
+       splash(d.x,d.z,.92,'croc');
+       MarshAudio.grove?.('crocSurge',d.x,d.z,.88)
+     }
+   }else if(stage==='recover'&&from==='rush'){
+     if(water)splash(x,z,.78,'croc');
+     voice('jawClap',.931)
+   }
+   // Water falls from the top teeth as the snout lifts up. Use the
+   // leading edge of each side of the lip rather than the centre.
+   if(stage==='warn'&&drop&&p.drip&&p.drip<.488){
+     const first=Math.floor(p.drip/.122);p.drip+=dt;
+     for(let j=first;j<min(4,Math.floor(p.drip/.122));j++){
+       const edge=(j%2?1:-1)*(3+d.bulk);
+       const tip=nose.set(edge,-2.94,22.7-2.5*(j%3)).applyMatrix4(d.mouth.matrixWorld);
+       if(tip.y>.051&&wet(tip.x,tip.z)&&floorY(tip.x,tip.z)<=0)
+         drop(tip.x,tip.y,tip.z,j%2+1,d.yaw)
+     }
+   }
+   if(stage==='rush'&&spray){
+     // The chest is still pushing out two sheets of water after the
+     // open mouth clears the bank. Alternate the two shoulders by distance.
+     if(from!=='rush'){p.drive=.456;p.side=b.swivel||1}
+     p.drive+=ds;
+     while(p.drive>=.456){
+       p.drive-=.456;p.side=-p.side;
+       const along=.38*d.size-p.drive,side=.283*p.side*d.size;
+       const x0=d.x+along*b.dx+side*b.dy;
+       const z0=d.z+along*b.dy-side*b.dx;
+       if(wet(x0,z0)&&floorY(x0,z0)<=0)
+         spray(x0,z0,.819+.079*p.side,.41*b.dx-1.22*p.side*b.dy,.41*b.dy+1.22*p.side*b.dx)
+     }
+   }
  }
  function trace(d,range,ds,dt){
    if(range>=next&&range>=nextTail)return;
@@ -53,20 +136,11 @@ export function riverHunt(view,splash){
    const afloat=wet(x,z)&&floorY(x,z)<=0;
    const record=d.river??={};
    if(!reset&&afloat&&dt>0){
-     // The 2D encounter resets step on a breathing ripple. Follow that
-     // exact cue and the real warning/charge transitions, with no timer
-     // of our own that could hint at a hidden creature.
-     if(phase==='warn'&&prev.phase!=='warn'){
-       splash(x,z,.53,'croc');
-       MarshAudio.grove?.('surfaceBreath',x,z,.94)
-     }else if(phase==='rush'&&prev.phase!=='rush'){
-       splash(x,z,.97,'croc')
-     }else if(phase==='recover'&&prev.phase==='rush'){
-       splash(x,z,.87,'croc')
-     }else if(!phase&&a.state==='submerged'&&a.step>prev.step+1.4){
+     // Keep the breathing ripple on the actual census tick.
+     if(!phase&&a.state==='submerged'&&a.step>prev.step+1.4){
        // A twitch under the water need not be a full breath. Keep every
        // ripple tied to the animal, but leave one to three quiet ripples
-       // before its next exhale. The warning above is never deferred.
+       // before its next exhale. A warning can always interrupt.
        const i=record.ripples=(record.ripples||0)+1;
        const air=hash(a.id||0,i*197);
        if(record.quiet>0){
@@ -79,7 +153,7 @@ export function riverHunt(view,splash){
        }
      }
    }
-   Object.assign(record,{frame:d.frame,phase,step:a.step,drive});
+   Object.assign(record,{frame:d.frame,step:a.step,drive});
    tailWake(d,record,range,dt,reset);
    if(drive<.018||range>=next)return;
    const first=range<nearest;
@@ -110,7 +184,7 @@ export function riverHunt(view,splash){
    wake.set(d.length,d.cycle%1,d.k*d.r,d.walk);
    across=range
  }
- return {begin,trace,crossing,finish:path.finish}
+ return {begin,trace,crossing,encounter,finish:path.finish}
 }
 
 export const riverWave=longWake+`

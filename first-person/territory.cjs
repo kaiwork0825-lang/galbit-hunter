@@ -72,7 +72,8 @@ function territory(){
           a.state=water?'submerged':'alert';a.face=p.x<a.x?-1:1;a.vx=a.vy=0;
           if(!u.noise){
             if(a.kind==='wolf')s.wolfAlert(a);
-            else io.fx(croc?'wake':'growl',a.x);
+            else if(croc)a.pursuit.exhale=true;
+            else io.fx('growl',a.x);
             u.noise=2.76
           }
           if(water)io.ripple(a.x,a.y);
@@ -157,9 +158,7 @@ function territory(){
     }else if(b.stage==='warn'){
       if((b.t-=dt)<=0){
         b.stage='rush';a.state='rush';a.vx=b.dx;a.vy=b.dy;b.burst=0;
-        // A running animal's pads are already voiced in the 3D scene.
-        // Keep only the water impact here.
-        if(croc)io.fx('splash',a.x)
+        // The feet, jaw and water at the bank are voiced by the posed animal.
       }
     }else if(b.stage==='rush'){
       b.burst=(b.burst||0)+dt;
@@ -204,7 +203,7 @@ module.exports=function encounters(file,s,patch,edit){
    // The voice is already heard. Only a brief plant and change of weight
    // separate the final approach and the committed lunge.
    s=patch(s,"b.stage='warn';b.t=par[3];","b.stage='warn';b.t=b.displayed?(a.kind==='bear'?.519:.391):par[3];");
-   s=patch(s,"io.fx(a.kind==='croc'?'snap':'snarl',a.x);","if(!b.displayed)io.fx(a.kind==='croc'?'snap':'snarl',a.x);");
+   s=patch(s,"io.fx(a.kind==='croc'?'snap':'snarl',a.x);","if(!b.displayed&&a.kind!=='croc')io.fx('snarl',a.x);");
    s=edit(s,'  function step(s,a,elapsed,d,io){','  function heal(s){',
      '  const step=('+territory.toString()+')();');
  }

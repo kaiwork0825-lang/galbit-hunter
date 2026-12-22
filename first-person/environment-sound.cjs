@@ -142,6 +142,8 @@ function fieldSound(layer){
    }else if(!wood)rustle(out,t+.033,.089,1878,606,.058*amp,.007)
  }
  function wade(x,z,strength,kind){
+   // The crocodile's exposed snout and tail carry their own water sounds.
+   if(kind==='croc')return;
    const slap=kind==='beaver'&&strength>.9,paddle=strength<=.2;
    if(!active||menu||!scene||!land||(!slap&&ctx.currentTime<nextSplash))return;
    const dx=x-scene.hero.x/8,dz=z-scene.hero.y/8,d=hypot(dx,dz);
