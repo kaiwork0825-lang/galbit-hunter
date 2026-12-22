@@ -36,10 +36,11 @@ export function hoofBeat(d,previous){
 
 export function supportStag(d,dt,ds,range,swim){
  const {rig,x,z,yaw,k}=d,info=rig.userData;
- if(d.dead||range>44**2||swim>.035||info.atTree||info.bend){
+ if(d.dead||range>44**2||swim>.035||info.atTree){
    info.slope=null;d.pace=0;return
  }
  const p=info.slope??={fl:{},fr:{},bl:{},br:{}};
+ const bend=p.bend=info.bend?.bend||0;
  const u=sin(yaw),v=cos(yaw),f=k*12.75,b=k*5.65;
  const fl=sample(p.fl,x+f*u+b*v,z+f*v-b*u),fr=sample(p.fr,x+f*u-b*v,z+f*v+b*u);
  const bl=sample(p.bl,x-f*u+b*v,z-f*v-b*u),br=sample(p.br,x-f*u-b*v,z-f*v+b*u);
@@ -55,16 +56,19 @@ export function supportStag(d,dt,ds,range,swim){
  const climb=smooth(.09,.61,hypot(rise/(2*f),roll/(2*b)));
  const length=d.stride*(1-.259*climb);
  p.init=dt>.29||ds>max(.34,dt*13)||p.y===undefined;
- p.pitch=p.init?pitch:damp(p.pitch,pitch,6.83+7*run,dt);
+ p.tilt=p.init?pitch:damp(p.tilt,pitch,6.83+7*run,dt);
  p.rock=run*.108*sin(2*Math.PI*(phase+.197));
- p.roll=p.init?cant:damp(p.roll,cant,6.15,dt);
+ p.cant=p.init?cant:damp(p.cant,cant,6.15,dt);
  p.y=p.init?step:damp(p.y,step,10.2+7.98*run,dt);
  p.u=u;p.v=v;p.k=k;p.dt=dt;
  if(dt>0||!p.race)p.race=clamp(ds/max(.0001,d.cycle-(p.previous??d.cycle)),p.bound*.72,p.bound*1.35);
  p.previous=d.cycle;
  p.length=d.pace=p.init?length:damp(p.length,length,5.19,dt);
  const air=smooth(.135,.386,phase)*smooth(.64,.397,phase);
- rig.position.y=p.y+run*k*(5.43*air-.74);
+ // The jaw solves against the original bank level. Release the trunk
+ // to that height without disabling independent hoof contact.
+ p.pitch=p.tilt*(1-bend);p.roll=p.cant*(1-bend);
+ rig.position.y=mix(p.y+run*k*(5.43*air-.74),home,bend);
  p.root=rig.position.y;p.x=x;p.z=z
 }
 
@@ -84,12 +88,13 @@ export function landHoof(leg,p,px,z,hip,w,q,swing){
    x+=u*t;b+=v*t
  }
  let y=sample(h.here,x,b);
- if(p.run<=.038&&w<.68&&abs((y-p.y)/k-hip.y+29)>8.6){
+ const limit=8.6-2.3*p.bend,lean=(hip.y-29)*(1-p.bend);
+ if(p.run<=.038&&w<.68&&abs((y-p.root)/k-lean)>limit){
    for(let i=1;i<=16;i++){
      const m=1-i/16*smooth(.68,.1,w);
      x=p.x+m*dx;b=p.z+m*dz;
      y=sample(h.here,x,b);
-     if(abs((y-p.y)/k-(hip.y-29)*m)<8.6)break
+     if(abs((y-p.root)/k-lean*m)<limit)break
    }
  }
  if(p.init||w<.86||p.run>.038)h.fixed=h.travel=false;

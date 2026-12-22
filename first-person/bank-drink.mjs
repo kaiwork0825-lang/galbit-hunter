@@ -8,17 +8,80 @@ const water=(x,z)=>wet(x,z)&&height(x,z)<=0&&floorY(x,z)<=0;
 const lip=V();
 const reach={ibex:20.1,mouflon:20.1,moose:22.1,reindeer:24.5};
 function look(d,x,z,y,swim){
- if(swim>.08||y>.012+d.k*9.7||bank(x,z)>d.k*29)return;
- const length=(reach[d.kind]||25.93)*d.k;
- let best=-Infinity,turn;
- for(let i=0;i<24;i++){
-   const yaw=d.yaw+i*PI/12,dx=sin(yaw),dz=cos(yaw);
+ const young=d.young||d.rig?.userData.young;
+ const short=d.kind==='ibex'||d.kind==='mouflon';
+ const limit=short?(young?7.3:7.94):9.7;
+ if(swim>.08||y>.012+d.k*limit||bank(x,z)>d.k*29)return;
+ const length=(reach[d.kind]||25.93)*d.k,shift=.039+d.k*.48;
+ let best=-Infinity,turn,edge=false;
+ // Use the same compass rays on arrival even if a tree forced a turn.
+ // A narrow corner between two dry cells may fit the muzzle only
+ // between the first rays. Check the half angles only at such a bank.
+ for(let i=0;i<64;i++){
+   if(i===32&&(turn!==undefined||!edge))break;
+   const yaw=((i%32)+(i<32?0:.5))*PI/16,dx=sin(yaw),dz=cos(yaw);
    const u=x+length*dx,v=z+length*dz;
    if(!water(u,v)||height(x+dx*length*.62,z+dz*length*.62)>y+.053)continue;
-   const score=-bank(u,v)+.124*cos(yaw-d.yaw)+.141*Number(water(u-.11*dx,v-.11*dz));
+   edge=true;
+   // Keep the lip clear throughout the short side-to-side drinking motion.
+   if(!water(u+dz*shift,v-dx*shift)||!water(u-dz*shift,v+dx*shift)||
+      !water(u-.041*dx,v-.041*dz)||bank(u,v)>-.036)continue;
+   const score=-bank(u,v)+.141*Number(water(u-.11*dx,v-.11*dz));
    if(score>best){best=score;turn=yaw}
  }
  return turn
+}
+
+
+// Refine a nearby drinking stop before the last stretch of travel. The
+// source simulation still walks there, rejects collisions and leaves tracks.
+// Do not spend time on the remote census or redirect contract animals.
+export function drinkingStop(scene,shape,stag){
+ const pi2=2*PI;
+ return function stop(a,to,good,clear,occupied){
+   const form=shape[a.kind];
+   if(form?.[0]!==stag||a.storyAnimal||a.id>=8000||a.id===scene.quest?.targetId||
+    hypot(scene.hero.x-to.x,scene.hero.y-to.y)>488)return to;
+   const px=to.x/8,pz=to.y/8,k=form[2]*(a.scale||1);
+   const yaw=Math.atan2(to.x-a.x,to.y-a.y);
+   const test={kind:a.kind,k,young:!!a.young};
+   function sip(x,z){
+     if(bank(x,z)<.082)return;
+     const y=.013+max(0,height(x,z),floorY(x,z));
+     const turn=look(test,x,z,y,0);
+     if(turn===undefined)return;
+     const r=(reach[a.kind]||25.93)*k;
+     const u=x+sin(turn)*r,v=z+cos(turn)*r;
+     // The path finder can turn a corner on its way here. Test the
+     // chest and the short reach of the muzzle at the destination.
+     if(scene.grovePaths){
+       const end={x:x*8,y:z*8,kind:a.kind,scale:a.scale};
+       if(!scene.grovePaths.clear(end,end.x,end.y)||
+          !scene.grovePaths.sight(end,{x:u*8,y:v*8},k*4.65))return
+     }
+     return turn
+   }
+   if(sip(px,pz)!==undefined)return to;
+   // Start with a short shuffle. A blind ledge, tree, dock or another
+   // animal can make every candidate invalid. Graze at the original goal then.
+   const aim=Math.atan2(bank(px-.22,pz)-bank(px+.22,pz),bank(px,pz-.22)-bank(px,pz+.22));
+   for(const dist of [.183,.346,.61,.914,1.21]){
+     let best,score=Infinity;
+     for(let i=0;i<12;i++){
+       const ang=aim+pi2*i/12,x=px+sin(ang)*dist,z=pz+cos(ang)*dist;
+       const gap=bank(x,z);
+       if(gap<.082||gap>29*k)continue;
+       const orient=sip(x,z);
+       if(orient===undefined)continue;
+       const X=8*x,Y=8*z;
+       const cost=abs(gap-11*k)-.157*cos(orient-yaw);
+       if(cost>=score||!good(a,X,Y)||occupied(a,X,Y)||!clear(a,X,Y))continue;
+       best={x:X,y:Y};score=cost
+     }
+     if(best)return best
+   }
+   return null
+ }
 }
 
 export function lowerDeer(d,x,z,y,swim,allowed,dt,t){

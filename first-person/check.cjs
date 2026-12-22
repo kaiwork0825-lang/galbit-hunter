@@ -78,13 +78,14 @@ async function main(){
  const relief=process.argv.includes('--relief');
  const riverCrow=process.argv.includes('--river-crow');
  const paws=process.argv.includes('--paws');
+ const calves=process.argv.includes('--calves');
  const coats=process.argv.includes('--coats');
  const hooves=process.argv.includes('--hooves');
  const contact=process.argv.includes('--contact');
  const boughs=process.argv.includes('--boughs');
  const plates=process.argv.includes('--plates');
  const voices=process.argv.includes('--voices');
- const reserves=coats||hooves||contact||boughs||plates||voices||paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const reserves=calves||coats||hooves||contact||boughs||plates||voices||paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -125,7 +126,7 @@ async function main(){
   if(plates)await page.addInitScript(require('./album-field-check.cjs').install);
   if(voices)await page.addInitScript(require('./voices-check.cjs').install);
   if(riverCrow)await page.addInitScript(require('./river-crow-check.cjs').install);
-  if(coats||hooves||contact||boughs||plates||riverCrow||wild||perch||lastSignal||reedCall||mapleOtter)await page.addInitScript(()=>{
+  if(calves||coats||hooves||contact||boughs||plates||riverCrow||wild||perch||lastSignal||reedCall||mapleOtter)await page.addInitScript(()=>{
     let n=714;
     Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
   });
@@ -149,6 +150,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open(plates||supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(calves){
+    await require('./first-coat-check.cjs')({ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(coats){
     await require('./bear-coat-check.cjs')({ev,key,step});
     await page.close();

@@ -615,6 +615,8 @@ module.exports=(source,read)=>{
     s=patch(s,"[31,34].includes(detail.key))a.sex=","[0,31,34].includes(detail.key))a.sex=");
     s=patch(s,"(b.x-x)**2+(b.y-y)**2<r*r)return true;",
       "(b.x-x)**2+(b.y-y)**2<r*r&&(!(a.kind==='reindeer'||b.kind==='reindeer')||!s.ridgeGap||(b.x-x)**2+(b.y-y)**2<s.ridgeGap(a,b)**2))return true;");
+    s=patch(s,"      headFor(a,best,'walk',pace,visit);",
+      "      const stop=now>0&&visit==='drink'&&s.drinkingStop?s.drinkingStop(a,best,good,clear,occupied):best;\n      headFor(a,stop||best,'walk',pace,stop?visit:'forage');");
     s=patch(s,'function advance(a,dt,live){',`function advance(a,dt,live){
       if(a.kind==='duck'&&s.followMallard?.(a,dt,live,halt,headFor,good))return;
       if(a.kind==='swan'&&s.followSails?.(a,dt,live,now,leave,halt,headFor,good))return;

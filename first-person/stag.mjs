@@ -1,3 +1,4 @@
+import {calfShape,firstCoat} from './first-coat.mjs';
 // Sika and water deer. Axes and scale match the hunter.
 // +Y is up and +Z points from rump to nose. The origin stays between the hooves.
 import {landHoof} from './cloven.mjs';
@@ -26,14 +27,15 @@ function flank(z,y,star,C){
  if(star&&((dx<=.57&&dy<=4.1)||(dx<=3.95&&dy<=.55)||dx+dy<2.65))return dx+dy<2?C.white:C.butter;
  for(const [u,v,r] of dots)if(((z-u)/r)**2+((y-v)/(r*.88))**2<1.12)return y<v?C.cream:C.pale;
 }
-function barrel(chest,C,kind,coatID){
+function barrel(chest,C,kind,coatID,young){
  const coat=vox(chest,'Copper_Pelt');
  const profile=[[-21,28,32,2],[-20,24,35,4.8],[-17,21,37,7.6],[-13,20,38,8.6],
    [-9,21,37.7,8.3],[-5,20.4,37.2,7.6],[-1,19.7,37.4,7.85],
    [5,18.2,38,8.65],[9,18,38.6,8.6],[13,18.5,38.5,7.65],
    [16,21,36,6.3],[18,24,34,4.5],[19,26,31,2.1]];
  for(let z=-21;z<19;z++){
-  const [low,top,r]=section(profile,z+.5);
+  let [low,top,r]=section(profile,z+.5);
+  if(young){low+=1.51;top-=.54;r*=.865}
   for(let y=fl(low);y<top;y++){
    const t=(y+.5-low)/(top-low);if(t<0||t>1)continue;
    const w=round(r*Math.pow(max(0,1-abs(t*2-1)**2.75),.43));
@@ -45,7 +47,7 @@ function barrel(chest,C,kind,coatID){
     if(z<-16&&y>22&&y<34&&u<(33-y)*.4+3.3)c=y>31?C.cream:y<25?C.pale:C.butter;
     if(z<-17&&y<31&&u>6.4)c=C.walnut;
     if(z>14&&u<5&&t<.7)c=t<.36?C.cream:C.honey;
-    const fleck=kind==='deer'&&u>3.9&&flank(z+.5,y+.5,coatID==='star',C);
+    const fleck=young?firstCoat(kind,z+.5,y+.5,u,t,C):kind==='deer'&&u>3.9&&flank(z+.5,y+.5,coatID==='star',C);
     if(coatID==='legend0'&&t>.74+.04*sin(z*.6)+.025*(n%3))c=t>.84?C.white:C.pale;
     coat.at(x,y,z,fleck||c);
    }
@@ -139,7 +141,7 @@ function crown(head,s,kind,coat){
  }
  rack.build(undefined,false);
 }
-function portrait(chest,C,kind,coatID){
+function portrait(chest,C,kind,coatID,young){
  const skull=group(chest,'Poll'),f=vox(skull,'Forehead');
  // Broad forehead and a tapered muzzle, lighter eye rings and two glossy
  // inset eyes. The muzzle sits forward of the chin so it reads head on.
@@ -199,19 +201,20 @@ function portrait(chest,C,kind,coatID){
     if(y>4&&y<10)v.at(s*(h-2),y,bend+1,C.butter);
    }
    v.build();ears.push(ear);
-   if(kind!=='waterdeer')crown(skull,s,kind,coatID);
+   if(kind!=='waterdeer'){if(!young)crown(skull,s,kind,coatID)}
    else{
     ear.scale.set(1.1,1.34,1);
-    vox(skull,'Fang_'+id,s*3.2,-4.3,9,.5).b(-1,-7,-1,1,1,1,C.white)
+    if(!young)vox(skull,'Fang_'+id,s*3.2,-4.3,9,.5).b(-1,-7,-1,1,1,1,C.white)
       .b(-1,-9,-2,1,-5,0,C.butter).build();
    }
  }
  if(kind==='moose'){
    skull.scale.set(1.09,1.12,1.24);
-   vox(skull,'Muzzle').b(-5,-7,6,5,1,13,C.walnut,2).b(-4,-6,11,4,-1,15,C.wood,2)
+   if(young)vox(skull,'Muzzle').b(-4,-6,7,4,0,13,C.walnut,2).b(-3,-5,11,3,-1,15,C.wood,1).build();
+   else vox(skull,'Muzzle').b(-5,-7,6,5,1,13,C.walnut,2).b(-4,-6,11,4,-1,15,C.wood,2)
      .b(-3,-5,14,3,-2,16,C.ink,1).b(-2,-13,1,2,-4,5,C.wood,1)
      .b(-1,-15,2,1,-9,4,C.umber).build();
- }else if(kind==='ibex'){
+ }else if(!young&&kind==='ibex'){
    vox(skull,'Tuft').b(-2,-10,7,2,-5,11,C.wood,1).b(-1,-13,7,1,-9,10,C.ink,1).build();
  }
  return {skull,eyes,ears,jaw};
@@ -305,12 +308,12 @@ function stride(leg,chest,u,w,g,l,fold,swim,support,slope){
 
 // Build a single master per coat. Clones share the expensive voxel meshes,
 // while every animal keeps its own skeleton and animation clock.
-export function stag(kind,coatID){
+export function stag(kind,coatID,young=false){
  const rig=group(null,kind),chest=group(rig,'Chest');
  const [wood,walnut,coat,chestnut,cream]=Fauna.ramp(kind,coatID);
  const C=coatID==='star'?autumn:{...autumn,wood,walnut,coat,chestnut,cream,
    rust:walnut,cinnamon:coat,ginger:chestnut,honey:cream};
- barrel(chest,C,kind,coatID);
+ barrel(chest,C,kind,coatID,young);
  const neck=mantle(chest,C);
  if(kind==='moose'||kind==='reindeer'){
    const moose=kind==='moose';
@@ -323,12 +326,14 @@ export function stag(kind,coatID){
     tuft.b(i,-2,-10,i+1,12-i%2,-4,moose?C.rust:C.wood);
    }
    tuft.build();
+   if(young)neck.getObjectByName('Mane').scale.set(.76,.74,.77);
  }else if(kind==='ibex'||kind==='mouflon'){
    neck.scale.set(1.19,.7,1.11);
    chest.getObjectByName('Copper_Pelt').scale.x=1.1;
  }
- portrait(chest,C,kind,coatID);
+ portrait(chest,C,kind,coatID,young);
  for(const rear of [false,true])for(const s of S)buildLeg(rig,s,rear,C);
+ if(young)calfShape(rig);
  return rig
 }
 export function poseStag(rig){
@@ -338,7 +343,8 @@ export function poseStag(rig){
  const eyes=pair('Eye'),ears=pair('Ear');
  const water=rig.name==='waterdeer',heavy=rig.name==='moose',ram=rig.name==='mouflon';
  const mountain=ram||rig.name==='ibex',caribou=rig.name==='reindeer';
- const pace=heavy?.72:caribou?.89:mountain?1.14:1;
+ const young=rig.userData.young;
+ const pace=(heavy?.72:caribou?.89:mountain?1.14:1)*(young?1.156:1);
  const nose=get('Velvet_nose'),bib=get('Bib'),lip=V();
  const legs=[false,true].flatMap(rear=>S.map(s=>{
    const id=(rear?'Rear':'Fore')+(s>0?'L':'R');
@@ -421,11 +427,12 @@ export function poseStag(rig){
     const s=S[i],ear=ears[i],eye=eyes[i];
     const flick=i?pulse(q,2.94,.123)+.53*pulse(q,3.22,.084):
       pulse(q,.92,.1)+.68*pulse(q,5.37,.112);
-    const swivel=flick*(1-.74*focus)+.12*sin(2.17*t+i*2.48);
+    const twitch=young?.63*pulse(q,i?4.28:4.066,.184):0;
+    const swivel=(flick+twitch)*(1-.74*focus)+.12*sin(2.17*t+i*2.48);
     const point=focus*(1+.24*s*look);
     ear.rotation.set(-.28-.12*w-.07*g+.23*point-.41*swivel,
       s*(.34+.13*slow-.32*point+.83*swivel)+.21*focus*look,
-      -s*((water?.58:mountain?.76:heavy?1.14:.98)+.08*slow-.24*point+.26*swivel),'YXZ');
+      -s*((water?.58:mountain?.76:heavy?1.14:.98)-(young?.195:0)+.08*slow-.24*point+.26*swivel),'YXZ');
     const shut=max(blink*(1-.66*focus),fold);
     eye.scale.y=1-.95*shut;
     eye.position.y=.76-.49*shut

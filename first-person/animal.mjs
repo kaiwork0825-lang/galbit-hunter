@@ -24,7 +24,7 @@ import {wolfSpring,approachSpring,lapSpring,springPhoto} from './wolf-spring.mjs
 import {antlerPatch,settleStag,rubRack,barkTouch} from './antler-rub.mjs';
 import {fishing,otterPhoto} from './otter-catch.mjs';
 import {dig} from './rooting.mjs';
-import {lowerDeer,drinkContact} from './bank-drink.mjs';
+import {lowerDeer,drinkContact,drinkingStop} from './bank-drink.mjs';
 import {packFlight} from './pack-flight.mjs';
 import {denReturn} from './den-return.mjs';
 import {wolfCalls} from './wolf-calls.mjs';
@@ -114,6 +114,7 @@ function glint(view){
 }
 
 export function wildlife(view,scene){
+ scene.drinkingStop=drinkingStop(scene,shape,stag);
  const firs=underFirs(scene);
  if(__DEBUG__)view.firs=firs;
  const masters=new Map(),active=new Map(),ray=new T.Raycaster(),look=V(),delta=V();
@@ -194,8 +195,10 @@ export function wildlife(view,scene){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
    const hen=kind==='duck'&&ducks.hen(a);
    const bulk=kind==='bear'?bearFrame(a.scale||1):undefined;
-   const variant=kind+'/'+(hen?'partner':coat||'')+(bulk!==undefined?'/'+bulk:'');
-   if(!masters.has(variant))masters.set(variant,build(kind,coat,hen||bulk));
+   // Fallen animals keep their size and antler state in the original save.
+   const calf=build===stag&&(a.young??(a.bare&&a.scale<.848));
+   const variant=kind+'/'+(hen?'partner':coat||'')+(bulk!==undefined?'/'+bulk:calf?'/calf':'');
+   if(!masters.has(variant))masters.set(variant,build(kind,coat,hen||calf||bulk));
    const rig=masters.get(variant).clone(),body=[],feet=[],soles=[],size=a.scale||1;
    const k=voxel*size;
    rig.scale.setScalar(k);
