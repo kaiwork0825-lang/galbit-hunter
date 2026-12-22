@@ -37,7 +37,7 @@ export function powder(view,game,cube,frost,mist){
  };
  function scatter(source,t,w,alarm){
    const {x,y,z,dx,dz}=source;
-   const burst={x,y,z,t,granules:[],settled:0};
+   const burst={x,y,z,t,granules:[],settled:0,alarm};
    for(let i=0;i<39;i++){
      const a=i*2.4,k=r()**1.3,large=i%6===0;
      const vx=dx*.55+cos(a)*.92*k+w.wind*.84,vz=dz*.55+sin(a)*1.11*k;
@@ -46,7 +46,7 @@ export function powder(view,game,cube,frost,mist){
    }
    if(flurries.length>=3)flurries.shift();
    flurries.push(burst);
-   MarshAudio.grove('bough',x,z,alarm?1:.72+w.wind*.41);
+   MarshAudio.grove('bough',x,z,alarm?1:.49+w.wind*.301);
    return true
  }
  function visitor(t,night){
@@ -71,7 +71,7 @@ export function powder(view,game,cube,frost,mist){
    for(let j=flurries.length-1;j>=0;j--){
      const p=flurries[j],age=t-p.t;
      if(age>3.45){flurries.splice(j,1);continue}
-     let hits=0;
+     let hits=0,uSum=0,vSum=0;
      for(let i=0;i<p.granules.length;i++){
        const a=p.granules[i],dt=age-a.delay;
        if(dt<0)continue;
@@ -81,7 +81,7 @@ export function powder(view,game,cube,frost,mist){
        const x=p.x+a.vx*(u+expand*.42)+.113*cos(i+u*3);
        const z=p.z+a.vz*(u+expand*.42)+.107*sin(i+u*4);
        const y=max(h,p.y-g*u*u);
-       if(v>0)hits++;
+       if(v>0&&!p.settled){hits++;uSum+=x;vSum+=z}
        const width=a.size*(1-smooth(.0,.27,v));
        if(width>.001)cube(frost,x,y+.4*width,z,width*1.3,width,width,night?0xadbae8:colors[i%4],u*4,i,u*3.72);
        if(i%3===1){
@@ -89,7 +89,10 @@ export function powder(view,game,cube,frost,mist){
          if(cloud>.01)cube(mist,x+.23*expand,y+.18+expand*.37,z,cloud*(1+expand),cloud*.72,cloud,snow,0,i,0)
        }
      }
-     if(hits>=7&&!p.settled){p.settled=1;MarshAudio.grove('settle',p.x,p.z,.94)}
+     if(hits>=7&&!p.settled){
+       p.settled=1;
+       MarshAudio.grove('settle',uSum/hits,vSum/hits,p.alarm?.96:.64+.213*w.wind)
+     }
    }
  }
  return (t,w,night)=>{

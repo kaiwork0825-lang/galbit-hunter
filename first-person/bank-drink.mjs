@@ -173,7 +173,7 @@ export function drinkingWater(view,game,swarm,cube){
    if(dist>17)return;
    const size=clamp(len,.5,1.28);
    ring(x,z,.242+.199*size);
-   MarshAudio.grove?.('deerSip',x,z,.599+.133*sin(i*3.88)+.154*size)
+   MarshAudio.grove?.('deerSip',x,z,.599+.133*sin(i*3.88)+.154*size,null,size)
  };
  animals.onDrop=(x,y,z,j,yaw)=>{
     Object.assign(drops[next++%drops.length],{x,y,z,start:s.time,vx:-.15*sin(yaw),vz:-.15*cos(yaw),size:j===2?.021:.015})
@@ -186,7 +186,10 @@ export function drinkingWater(view,game,swarm,cube){
      const x=a.x+u*a.vx,y=a.y+u*(.39-u*4.905),z=a.z+u*a.vz;
      if(y<=max(0,height(x,z),floorY(x,z))){
        a.start=-1;
-       if(water(x,z))ring(x,z,a.size*10.6);
+       if(water(x,z)){
+         ring(x,z,a.size*10.6);
+         MarshAudio.grove?.('chinDrop',x,z,a.size>.018?.91:.54)
+       }
        continue
      }
      cube(beads,x,y,z,a.size,a.size*(1.4+u*3),a.size,night?0x9fb2bd:0xf1fbdb,.18,.3,.09)

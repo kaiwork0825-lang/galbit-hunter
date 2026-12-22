@@ -17,8 +17,8 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
    drake:[45,.614,.056],henOverWater:[62,1.013,.091],henClose:[49,.761,.059],lowQuack:[44,.659,.046],
    swanUp:[59,.195,.088],lonelySwan:[56,.388,.081],swanFeet:[36,.023,.143],
-   snowHoof:[29,.119,.173,.324],caribou:[24,.118,.116,.19],
-   springLap:[24,.184,.157,.26],deerSip:[17,.409,.037,.634],lapping:[68,.183,.076],lapEnd:[63,1.146,.057],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
+   snowHoof:[26,.119,.107,.324],caribou:[24,.118,.116,.19],
+   springLap:[24,.184,.157,.26],deerSip:[17,.409,.052,.634],chinDrop:[10,.054,.013,.17],lapping:[68,.183,.076],lapEnd:[63,1.146,.057],wetPad:[55,.193,.056,.382],shallows:[57,.221,.061,.52],tailCall:[25,1.66,.047,.776],peelBark:[11,.77,.078,.665],
    rubBark:[21,.285,.109,.49],rubBack:[16,.207,.074,.405],tapBark:[37,.035,.073,.281],probeBark:[19,.106,.048,.241],chip:[31,.89,.044,.55],
    combTap:[28,.87,.157,1.02],huffHoney:[28,.92,.128,1.09],hiveBuzz:[29,2.8,.101,2.94],
    sift:[24,1.25,.089,1.89],leafStep:[4,.116,.071,.48],bee:[7,.374,.021,1.02],
@@ -26,7 +26,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    prowl:[49,.23,.152,1.04],rumble:[67,1.22,.116],snarl:[73,1.36,.206],
    bat:[13,1.51,.062,.575],charm:[24,1.3,.091,1.58],bell:[52,4.72,.142,7.71],
    thicketFlight:[26,.39,.049,1.15],
-   bough:[22,.52,.083,.94],settle:[18,.51,.119,.86],
+   bough:[22,.52,.083,.94],settle:[15,.51,.047,.86],
    soilScrape:[8,.89,.108,.937],bramble:[10,1.07,.081,.866],looseWing:[9,.85,.071,.825],
    reedBrush:[10,.73,.073,1.41],reedDrop:[7,.22,.041,.39],
    float:[11,.26,.034,.41],surfaceBreath:[19,1.12,.085,1.15],fordBreath:[36,2.75,.121,1.33],jawClap:[24,.31,.163,.62],
@@ -522,7 +522,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      // Short tendon snap inside the foot. Less pitched and much shorter
      // than the sound of two hooves knocking together.
      const snow=name==='snowHoof',scale=1.08-.09*variant;
-     const at=(snow?.088:.064)+.011*variant,level=snow?.96:1;
+     const at=(snow?.088:.064)+.011*variant,level=snow?.486:1;
      if(snow){
        grain(.002,.246,576*scale,320,.661,.014);
        grain(.014,.217,1282*scale,586,.452,.015);
@@ -536,30 +536,34 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      grain(at+.003,.048,645*scale,182,level*.693,.001);
      if(variant!==2)grain(at+.02,.025,2445*scale,977,.46*level,.00085)
    }else if(name==='deerSip'){
-     // A narrow draw at the waterline followed by a subdued throat
-     // sound. A stag keeps its mouth low rather than flicking its tongue.
-     const shift=.017*variant,depth=1-.061*variant;
-     for(let i=0;i<12;i++){
-       const u=i/11,start=.022+u*(.24+shift)+random(-.008,.011);
-       const strength=.22+.78*sin(PI*u);
-       const freq=depth*(895-413*u)+random(-135,121);
-       grain(start,.22,freq,276+u*175,.55*strength,.038);
-       grain(start+.011,.168,1750+random(-382,473),948,.252*strength,.027);
-       grain(start+.012,.18,3004+random(-673,882),1838,.064*strength,.053)
+     // Ease a little water into the start of each draw. The first
+     // contact and the last gulp come from separate parts of the take.
+     const [surf,draw]=spring.ripple([2,5,3,10,4,11][variant]);
+     const start=[17422,59461,2329,110269,176670,219214][variant];
+     const step=20000/rate*(.832+.033*(variant%4)),len=.319+.037*(variant%3);
+     const hold=.383+.062*(variant%3);
+     let low=0,deep=0;
+     for(let j=0;j<rate*len;j++){
+       const u=j/(rate*len),at=start+j*step,k=floor(at);
+       const v=surf[k]+(surf[k+1]-surf[k])*(at-k);
+       low+=.581*(v-low);deep+=.196*(low-deep);
+       a[j]=(.341*low+.429*deep)*sin(PI*u)**1.43
      }
-     grain(.179+shift,.364,314*depth,169,.488,.061);
-     grain(.197+shift,.421,161*depth,103,.237,.057);
-     for(let i=0;i<14;i++){
-       const f=random(454,1383);
-       grain(.011+random(0,.183),random(.071,.137),f,random(35,263),random(.074,.255),.006);
-       grain(.026+random(0,.124),.048,f*1.28,0,.082,.005,random(.097,.271))
+     low=0;deep=0;
+     for(let j=0;j*step<2860;j++){
+       const at=j*step,k=floor(at),v=draw[k]+(draw[k+1]-draw[k])*(at-k);
+       low+=.27*(v-low);deep+=.087*(low-deep);
+       const gain=sin(PI*at/2860)**2;
+       a[floor(rate*len*hold)+j]+=(.164*low+.269*deep)*gain
      }
-     // Tiny uneven bubbles at the rim of the mouth, well below the suck.
-     for(let j=0;j<7;j++){
-       const at=random(.066,.251),f=random(821,1842);
-       grain(at,.072,f,92,.122,.006);grain(at,.045,f,0,.046,.004,.086)
-     }
-     grain(.304+shift,.115,539*depth,266,.201,.027);
+     grain(len*.745,.213,234-19*(variant%3),101,.045,.042);
+     grain(len*.917,.182,175+13*(variant%3),59,.029,.031);
+   }else if(name==='chinDrop'){
+     const k=1191-163*variant;
+     grain(.002,.055,k,0,.42,.0018,.225);
+     grain(.003,.046,k*1.67,0,.21,.001,.21);
+     grain(.004,.056,1531,881,.48,.003);
+     grain(.022,.075,k*.716,0,.083,.004,.085);
    }else if(name==='kitCall'||name==='softPrust'||name==='noseTouch'){
      const slot=name==='kitCall'?variant:name==='noseTouch'?5:3+variant%2;
      a.set(fieldRecording(shoalVoice)(16800*slot,16800,rate).getChannelData(0));
@@ -710,13 +714,21 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        grain(.031,.315,1725,913,.64,.021);
        grain(.054,.86,3217,1863,.64,.163)
      }else{
-       grain(0,.358,133*p,101,.63,.031);
-       grain(.02,.54,542*p,433,.91,.048);
-       grain(.051,.74,1532*p,1064,.66,.091)
+       // A drift breaks in several places on contact. Let the fine
+       // crystals linger above a short, soft compression of the snow.
+       for(let j=0;j<5;j++){
+         const t=.079*j+.029*sin(variant+j*2.34)+.03;
+         const g=.31+.423*sin(PI*j/4);
+         grain(t,.325,(876+67*j)*p,837,.38*g,.072);
+         grain(t+.026,.436,(1758+132*j)*p,1376,.705*g,.099)
+       }
+       grain(.108,.526,421*p,293,.217,.11);
+       grain(.067,.742,2964*p,2140,.684,.227)
      }
      for(let j=0;j<48;j++){
        const dt=random(.0,.73),f=random(1217,4981);
-       grain(dt,.019+random(0,.073),f,.62*f,(1-dt)*random(.14,.63),.0027)
+       const specks=high?1:.157+.246*sin(PI*dt/.73);
+       grain(dt,.019+random(0,.073),f,.62*f,specks*(1-dt)*random(.14,.63),high?.0027:.016)
      }
    }else if(name==='jawClap'){
      grain(.0,.185,138+variant*11,116,.93,.003);
@@ -874,7 +886,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
     if(seconds<0||seconds>=v.wave.duration||!grove.throat(a))return;
     return {v:1,animal:a.kind,notes:[[0,v.take,v.pitch,1]]}
  };
- function grove(name,x,z,gain=1,target){
+ function grove(name,x,z,gain=1,target,size=1){
    const s=listener(),camera=name==='shutter',far=name==='geese'||name==='wolfCall'||name==='wolfReply';
    if(!active||!Object.hasOwn(sounds,name)||!(gain>0))return;
    const t=ctx.currentTime,[reach,wait,level]=sounds[name];
@@ -899,6 +911,11 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    if(display){
      source.buffer=take.wave;
      occupy(t+source.buffer.duration/take.pitch)
+   }else if(name==='deerSip'){
+     const last=lakeVoices[name];
+     const id=last===undefined?floor(random(0,6)):(last+1+floor(random(0,3)))%6;
+     lakeVoices[name]=id;
+     source.buffer=render(name,id)
    }else if(family){
      const slots=kitten?3:2,last=lakeVoices[name];
      const id=last===undefined?floor(random(0,slots)):(last+1)%slots;
@@ -915,6 +932,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    if(name==='tapBark')source.playbackRate.value=random(.887,.932);
    if(name==='probeBark')source.playbackRate.value=random(.796,.931);
    if(name==='springLap')source.playbackRate.value=random(.839,.963);
+   if(name==='deerSip')source.playbackRate.value=random(.982,1.028)*(1.126-.169*size);
    if(name==='snarl'){
      next.rumble=t+1.48;
      source.playbackRate.value=random(.983,1.053)
