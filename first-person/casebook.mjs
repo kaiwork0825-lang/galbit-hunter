@@ -35,6 +35,9 @@ const pages={
 };
 
 export function recap(id,q){
+ if(id==='reed'&&q?.askedAgain)return '“한 번 더 들려줘.” 그게 마지막 부탁이 될 줄 몰랐다. 수진에게 그날 밤 이야기를 듣자.';
+ if(id==='reed'&&q?.keptGlove)return '장갑에 새 두 마리. 네가 한 땀씩 수놓은 거다. 수진에게 네 수첩도 남아 있는지 물어보자.';
+ if(id==='reed'&&q?.answeredAtFire)return '높은 음부터 짧게 두 번. 지금도 눈을 감으면 네가 답할 것 같다. 수진은 그날 밤 뭘 봤을까.'
  if(id==='hunt'&&q?.foundWhere)return q.pushedAway?
     '방금 내가 서 있던 자리를 놈이 맡았다. 그날 네가 내 어깨를 밀지 않았다면… 도윤아, 내가 끝낼게.':
     '내가 떠난 자리에 코를 댔다. 호루라기를 불고 빈자리를 내주면 된다. 이번에는 내가 놈의 뒤를 밟는다.';

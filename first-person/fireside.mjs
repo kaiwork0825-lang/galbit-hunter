@@ -1,3 +1,4 @@
+import {passenger} from './first-night/passenger.mjs';
 import {warmMemory} from './last-cup/memory.mjs';
 import {oldShoulder} from './last-night/old-shoulder.mjs';
 import {dinner} from './supper-cast.mjs';
@@ -11,11 +12,12 @@ export function fireside(view,c){
  const {eye}=view,target=V();
  let sharing,fade,friendView;
  function hush(){if(fade){fade();fade=null}}
+ let glove;
  let session,stage,root,home,friend,cat,ruin;
  function close(){
    if(!session)return;
    hush();view.fireBirds?.();
-   delete session.clearing;
+   delete session.clearing;glove?.close();glove=null;
    sharing=null;friendView=null;
    if(ruin)ruin.visible=true;
    view.scene.remove(root);
@@ -94,11 +96,18 @@ export function fireside(view,c){
    const m=session,{x,y,z,guest}=home;
    const memory=m.film==='cabin',age=memory?m.age:m.time;
    const t=memory?6.572+.775*age:age,empty=t>20.29;
+   const clock=memory?t:m.air;
+   if(!memory&&t>32.97){
+      glove??=passenger(view,root,c);
+      m.clearing.heat=0;
+      glove.frame(t,clock,stage,refresh);return
+   }
+   const answer2=smooth(24.137,24.54,t)*(1-smooth(25.43,26.61,t));
    const start=smooth(.019,5.53,t),listen=smooth(13.35,16.157,t);
-   const stand=smooth(15.61,17.81,t),call=smooth(8.45,8.951,t)*(1-smooth(9.53,10.24,t));
+   const stand=smooth(12.4,13.85,t),call=answer2+smooth(8.602,9.038,t)*(1-smooth(9.89,10.52,t));
    const right=smooth(16.11,18.247,t);
    const leap=smooth(19.784,20.291,t),after=smooth(22.031,28.316,t);
-   const nudge=sin(t*1.826)*.008;
+   const nudge=sin(clock*1.826)*.008;
    let fov;
    if(memory){
      const lean=smooth(.06,8.3,age);
@@ -113,26 +122,26 @@ export function fireside(view,c){
      eye.position.set(x+1.821-.217*start+.163*listen+.232*leap,y+1.196+nudge+.405*stand,
        z+.877-.169*listen+.346*leap);
      target.set(guest.x-.049+.17*right+.746*leap,
-        guest.y+.817+.166*start+.16*listen+.103*stand+.181*leap,
+        guest.y+.817+.166*start+.013*listen+.449*stand+.181*leap,
         guest.z+.683-.199*start-.667*listen-1.723*right);
      fov=57.49-6.62*start-4.34*listen+5.41*right+7.83*leap
    }
    target.y+=nudge;
-   eye.lookAt(target);eye.rotateZ(-.061*leap);
+   eye.lookAt(target);if(!empty)eye.rotateZ(-.061*leap);
    eye.fov=fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
-   friend(t,empty);cat?.(t,eye);
+   friend(t,empty,clock,m.waited);cat?.(t,eye);
    if(empty)hush();
    const skyHour=memory?.884+.003*age:mix(.826,1.108,smooth(1.5,17.61,t));
-   stage.sun=Daylight.path(skyHour);stage.sun.skyDay=0;
+   stage.fireOnly=empty;stage.sun=Daylight.path(skyHour);stage.sun.skyDay=0;
    const {night,amber}=skyState(stage);
    const tone=night>.56?2:amber>.35?1:0;
    if(view.mode!==tone)view.light(tone);
    const w=stage.weather;
-   w.fall=2+t;w.drift=1.947+6.121*t;w.cloud=.61+.59*t;
+   w.fall=2+clock;w.drift=1.947+6.121*clock;w.cloud=.61+.59*clock;
    stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
-   home.frame(t,eye,empty,call);
+   home.frame(t,eye,empty,call,undefined,0,clock);
    m.clearing.heat=empty?.064:1;
-   view.paint(7.47+t,refresh,w,stage)
+   view.paint(7.47+clock,refresh,w,stage)
  }
  return {prepare,frame,get listener(){return stage}}
 }

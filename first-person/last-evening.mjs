@@ -8,7 +8,7 @@ function answer(q,id){
  if(q.closed)return '오늘은 내가 커피를 끓였어, 도윤아.';
  if(id==='farewell')return '잡았어, 도윤아. 듣고 있어?';
  switch(q.chapter){
-   case 0:return '널 죽인 놈은 내 손으로 잡을게, 도윤아.';
+   case 0:return q.askedAgain?'다시 한번 불어 달라면 또 불어 줄래?':'널 죽인 놈은 내 손으로 잡을게, 도윤아.';
    case 1:return '물이 지운 자국까지 다 찾을게.';
    case 2:return q.sawReturn?'나도 네 옆에 더 있을걸.':'네가 남긴 털 한 올이 여기까지 왔어.';
    case 3:return '네가 쫓던 그놈을 내 눈으로 볼 거야.';
@@ -41,6 +41,8 @@ export function departure(p,ui,c,still){
    }
    if(['Escape','KeyL','fold'].includes(k)){
      sound('mapFold',-.3);dismiss()
+   }else if(['KeyR','firstNight'].includes(k)&&c.tale.films.includes('prologue')){
+     dismiss();sound('mapFold',-.24);ui.firstNight()
    }else if(['KeyF','voices'].includes(k)){
      if(r.whistle===null||r.whistle>5.43){
        r.whistle=0;sound('rustle',-.184)
@@ -163,13 +165,15 @@ export function departure(p,ui,c,still){
    rect(105,115,349,2,'#a46d3e');
    picture(r);
    const a=r.whistle;
-   const words=a===null||a<2.09?'“숲에서 서로 놓치면, 언제처럼 두 번.”':
-      a<4.52?'“먼저 부는 쪽이 아침 커피 사기다.”':
+   const words=a===null||a<2.09?'“숲에서 헤어지면, 알지? 짧게 두 번.”':
+      a<4.52?'“네가 먼저 불었으니까 내일도 네가 사.”':
       answer(q,story.current.id);
    line(words,280,365,18,dark,'center',342);
    if(a===null||a>=5.43){
      const silent=MarshAudio.state()==='muted';
-     control('voices',116,388,328,'F',silent?(a===null?'그날 떠올리기':'다시 보기'):(a===null?'그날의 휘파람 듣기':'다시 듣기'),false)
+     const night=story.films.includes('prologue');
+     control('voices',109,388,night?166:340,'F',silent?'신호 떠올리기':a===null?'휘파람 듣기':'다시 듣기',false);
+     if(night)control('firstNight',284,388,168,'R','그날 밤 보기',false)
    }
    else {
      for(let j=-11;j<=11;j++){

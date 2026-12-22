@@ -333,7 +333,7 @@ export function renderer(canvas){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
    if(field){
-     uniforms.lantern.value=7.9+1.8*Gear.rank(field,'lantern');
+     uniforms.lantern.value=skySource?.fireOnly ? .697 : 7.9+1.8*Gear.rank(field,'lantern');
      const w=weather||field.weather;
      if(w){
        uniforms.weather.value.set(w.cover,w.fog,w.wind,w.pulse);

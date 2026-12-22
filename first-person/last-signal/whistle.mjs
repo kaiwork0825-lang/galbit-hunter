@@ -59,7 +59,8 @@ export function signalHunt(c,s,v,animals,{remember,warned=q=>q.sawWagtails}={}){
       const radius=336*(1-.294*c.weather.rain-.053*c.weather.wind);
       lastPlace={x:c.hero.x,y:c.hero.y,at:clock};
       noise={...lastPlace,reach:radius,heard:false,walk:0,still:0};
-      if(!owner.sentSignal)report(owner.calledAtFalls===false?'폭포에선 차마 못 불렀어.':'도윤아. 이번엔 내 뒤에 있어.');
+      if(!owner.sentSignal)report(owner.calledAtFalls===false?'폭포에선 차마 못 불렀어.':owner.askedAgain?
+        '그날 한 번 더 불어 달랬지. 이번엔 내가 먼저 불게.':'도윤아. 이번엔 내 뒤에 있어.');
       saved('sentSignal');
       MarshAudio.play('whistledown',.046)
    }

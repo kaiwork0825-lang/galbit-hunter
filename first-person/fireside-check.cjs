@@ -43,7 +43,18 @@ module.exports=async function fireside({page,ev,key,step}){
  assert(await ev(()=>review.c.tale.q.pending==='prologue'&&!review.c.tale.q.cabin));
  const hot=await at(1.43);
  assert(hot.flame>0&&hot.doyun&&hot.steam&&!hot.scarf&&hot.amber===1);
- const up=await at(7.57),down=await at(9.03);
+ const up=await at(7.57);
+ await at(8.8);
+ const before=await ev(()=>[review.v.uniforms.clock.value,review.c.now]);
+ await key('f');await step(.67);
+ const heard=await ev(()=>[review.c.tale.modal.time,review.c.tale.modal.prompt,review.cues.filter(k=>k==='whistleup').length,
+    review.v.uniforms.clock.value,review.c.now,review.camp().getObjectByName('Whistle').visible]);
+ assert.deepEqual(heard.slice(0,3),[8.602,1,2]);
+ assert(heard[3]>before[0]+.6&&heard[4]===before[1]&&heard[5],JSON.stringify(heard));
+ // Input during the demonstration waits for Doyun to lower his whistle.
+ await key('o');await step(.67);
+ assert(await ev(()=>review.c.tale.modal.queued&&review.c.tale.modal.prompt===1&&!review.cues.includes('whistledown')));
+ await step(.55);const down=await at(9.19);
  assert(up.rise&&!up.reply&&down.reply&&!down.rise,'the two-part signal');
  const wait=await at(13.441),first=await at(13.596),flight=await at(14.113),clear=await at(15.372);
  assert.deepEqual([wait.fireFlight,first.fireFlight,flight.fireFlight,clear.fireFlight],[0,1,2,0]);
@@ -58,17 +69,29 @@ module.exports=async function fireside({page,ev,key,step}){
      warning.source===rush.source&&rush.gain>0&&Math.hypot(rush.x-rush.source.x/8,rush.z-rush.source.y/8)>.38
  }));
  assert(pairs.eyes&&!pairs.tiger&&rush.tiger&&!rush.eyes&&pairs.night>hot.night);
- const cold=await at(24.52);
+ const held=await at(24.52);
+ assert(await ev(()=>review.c.tale.modal.prompt===2&&!review.c.tale.q.askedAgain));
+ await step(2.12);
+ assert(held.scarf&&!held.doyun&&!held.reply);
+ await key('o');const cold=await at(24.68);
+ assert(cold.reply,'second call has no answer');
  assert(cold.scarf&&!cold.steam&&!cold.doyun&&!cold.flame&&cold.amber<.1&&!cold.gl);
- await at(34.55);await step(.06);
+ await at(36.21);await step(2.04);
+ assert(await ev(()=>review.c.tale.modal?.prompt===3&&!review.v.scene.getObjectByName('지프')?.visible&&
+    !!review.v.scene.getObjectByName('비어 있는 조수석')&&review.c.tale.modal.time===35.688));
+ await key('e');await at(38.32);
+ assert(await ev(()=>review.v.scene.getObjectByName('장갑을 쥐는 손')?.visible===true));
+ await at(45.4);await step(.06);
+ assert(await ev(()=>!review.v.scene.getObjectByName('비어 있는 조수석')));
  assert(await ev(()=>!review.camp()&&review.c.tutorial?.first));
  const audio=await ev(()=>review.cues);
  for(const cue of ['hearthHiss','reedGust','whistleup','whistledown','reedBrush','storyPaw','storyBoot','rumble','glovePick','brushCrash','snarl','thicketFlight','memory'])assert(audio.includes(cue),cue);
  assert(!audio.some(k=>['snap','growl','wings'].includes(k)));
  const impact=audio.filter(cue=>['storyPaw','storyBoot','glovePick','brushCrash','rumble','snarl','snap'].includes(cue));
- assert.deepEqual(impact,['storyPaw','storyBoot','rumble','storyBoot','glovePick','brushCrash','snarl']);
+ assert.deepEqual(impact,['storyBoot','storyBoot','storyPaw','rumble','glovePick','brushCrash','snarl','glovePick']);
+ assert.equal(audio.filter(k=>k==='whistledown').length,2);
  await key('k');await step(.15);
- assert(await ev(()=>!review.c.tale.q.pending&&review.c.tale.q.memories.filter(f=>f==='prologue').length===1));
+ assert(await ev(()=>!review.c.tale.q.pending&&review.c.tale.q.keptGlove&&review.c.tale.q.askedAgain&&review.c.tale.q.answeredAtFire&&review.c.tale.q.memories.filter(f=>f==='prologue').length===1));
  await ev(()=>{
    const {c,step}=review,t=c.tale;
    c.peril.grace=100;
@@ -81,7 +104,7 @@ module.exports=async function fireside({page,ev,key,step}){
    t.preview('prologue');step(.11)
  });
  assert(await ev(()=>review.camp()&&!review.v.scene.getObjectByName('낡은 야영지').visible));
- await at(8.14);
+ await at(8.14);await key('e');
  assert.equal((await at(14.115)).fireFlight,2);
  assert(await ev(()=>JSON.stringify(review.where())===JSON.stringify(review.before)),'replay advances no timer or story state');
  await key('Escape');await step(.12);

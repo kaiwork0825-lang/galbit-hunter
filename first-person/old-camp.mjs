@@ -124,9 +124,9 @@ export function oldCamp(view,root,point){
  const steamAt=steam(root),duskAt=dusk(root,x,y,z);
  const fire={node:root,p:{x:(x-2.25)*8,y:(z+.49)*8},lit:true,level:1,struckAt:-7};
  const whistle=signalHand(material,root),{response}=whistle;
- return {x,y,z,guest,frame(t,eye,empty,answer,remaining,dawn=0){
+ return {x,y,z,guest,frame(t,eye,empty,answer,remaining,dawn=0,clock=t){
    const setDown=smooth(2.14,4.11,t),lift=smooth(1.04,1.983,t)*(1-setDown);
-   const shake=.007*sin(t*2.043);
+   const shake=.007*sin(clock*2.043);
    const pour=.43+.032*lift;
    const drop=smooth(11.302,13.53,t);
    mine.visible=!empty&&drop<1&&!root.userData.supper;
@@ -153,11 +153,11 @@ export function oldCamp(view,root,point){
    }
    root.userData.placeCups?.(guestCup,mine,held);
    if(root.userData.tin)steamAt(root.userData.tin.air,[guestCup],true);
-   else steamAt(t,[guestCup,mine],!empty||remaining>.72);
-   duskAt(t,empty,dawn);
+   else steamAt(clock,[guestCup,mine],!empty||remaining>.72);
+   duskAt(clock,empty,dawn);
    fire.heat=remaining??1;
    fire.lit=!empty||remaining>.042;
-   view.storyFlame([fire],t+7.47,.146);
+   view.storyFlame([fire],clock+7.47,.146);
    if(!fire.lit)view.uniforms.firelight.value=(1-dawn)*(.071+.015*sin(2.44*t))
  },guestCup}
 }

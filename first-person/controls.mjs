@@ -20,6 +20,10 @@ export function controls(field,v,game){
  }
  game.photos.bind(ui);
  ui.onDeparture=()=>start();
+ ui.firstNight=()=>{
+   if(!c.resuming||!c.tale.films.includes('prologue'))return;
+   core.start();audio.unlock();c.tale.preview('prologue');sync()
+ };
  const active=()=>ui.mode==='play',locked=()=>document.pointerLockElement===field;
  // Capture on the start gesture, before the opening film can outlast
  // browser activation. All interactive panels need their ordinary cursor.
@@ -257,7 +261,7 @@ export function controls(field,v,game){
    ui.touch=ev.pointerType==='touch'||ev.pointerType==='pen';
    c.pointer.touch=ui.touch;
    if(opening()&&locked()){
-    if(ev.button===0){core.key('Enter');sync()}
+    if(ev.button===0){core.key('KeyE');sync()}
     return
    }
    if(ui.mode==='ready'){

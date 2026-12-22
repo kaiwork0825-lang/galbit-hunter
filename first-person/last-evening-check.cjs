@@ -49,7 +49,7 @@ module.exports=async({page,ev,key,step})=>{
  assert.deepEqual(before.slice(0,4),[true,'ready',false,0]);
  assert((await panel()).includes('evening'));
  await press('l',.42);
- assert.deepEqual(await panel(),['voices','fold','resumeStory']);
+ assert.deepEqual(await panel(),['voices','firstNight','fold','resumeStory']);
  await press('f',1.37);await press('f',4.357);
  const notes=await ev(()=>review.notes);
  assert.deepEqual(notes.map(n=>n.slice(0,2)),[['whistleup',.29],['whistledown',-.34],['reedGust',-.12]]);
@@ -109,5 +109,28 @@ module.exports=async({page,ev,key,step})=>{
  await page.reload();await setup();
  await press('l');await press('Escape');await press('Enter');
  assert(await ev(()=>review.ui.mode==='play'&&!review.c.tale.guided&&review.c.frontier.pin===0));
+ await page.reload();await ev(()=>{review.advanceTime=n=>review.step(n)});await step(.15);
+ await tap('evening');await tap('firstNight');
+ await step(.13);
+ const now=await ev(()=>{const {c,ui}=review;return [ui.mode,c.tale.modal?.film,c.tale.modal?.replay,!!c.tale.q.guide,c.frontier.pin,c.tale.q.askedAgain||false]});
+ assert.deepEqual(now,['panel','prologue',true,false,0,false]);
+ const point=async i=>{
+   const xy=await ev(i=>{
+     const b=review.c.tale.modal.buttons.find(b=>b.i===i);
+     if(!b)throw Error('missing prologue action '+i);
+     const box=document.getElementById('field').getBoundingClientRect();
+     return [box.x+(b.x+b.w/2)*box.width/960,box.y+(b.y+b.h/2)*box.height/540]
+   },i);
+   await page.touchscreen.tap(...xy)
+ };
+ await step(8.83);await point(3);await step(.85);await point(2);await step(16.985);
+ assert(await ev(()=>review.c.tale.modal?.prompt===2&&review.c.tale.modal.askedAgain));
+ await point(2);await step(12.239);
+ assert(await ev(()=>review.c.tale.modal?.prompt===3&&!!review.v.scene.getObjectByName('비어 있는 조수석')));
+ await point(2);await step(9.97);
+ assert(await ev(()=>{const {c,ui,v}=review;const save=Expedition.read().frontier;
+   return ui.mode==='play'&&!c.tale.modal&&!c.tale.q.askedAgain&&!c.tale.q.answeredAtFire&&!c.tale.guided&&c.frontier.pin===0&&
+     save.pin===0&&!save.story.guide&&!save.story.askedAgain&&!v.scene.getObjectByName('비어 있는 조수석')&&v.gpu.getContext().getError()===0
+ }));
  console.log('지난 이야기 · 저장 유지, 두 휘파람, 30개 목표, 직접 이어가기',lengths,notes,after)
 }

@@ -17,28 +17,28 @@ export function seated(root,x,y,z,meal){
  const rise=1.61/rig.scale.y-head.position.y-eyes.position.y*head.scale.y;
  const reachTo=V();
  mend(h);root.add(rig);
- return (t,empty)=>{
+ return (t,empty,clock=t,wait=0)=>{
    rig.visible=!empty;
    if(empty)return;
-   const whistle=smooth(6.887,7.493,t)*(1-smooth(8.282,8.74,t));
+   const whistle=smooth(6.887,7.493,t)*(1-smooth(8.289,8.598,t))+smooth(4.77,5.28,wait)*(1-smooth(6.11,6.52,wait));
    const listen=smooth(13.29,14.1,t);
-   const lift=smooth(15.363,16.689,t);
+   const lift=smooth(12.36,13.31,t);
    const turn=smooth(15.31,17.143,t);
-   const pace=smooth(16.317,17.725,t);
+   const pace=smooth(13.187,14.051,t);
    const push=smooth(17.675,18.334,t)*(1-smooth(19.217,19.884,t));
    // A quick glance above the reeds. He looks back down on hearing
    // a single, much heavier footfall below the flight path.
    const awake=root.userData.burst&&t>13.352&&t<15.417;
    const glance=awake?smooth(13.428,13.759,t)*smooth(14.817,14.21,t):0;
    const stop=awake?smooth(14.667,14.891,t)*smooth(15.417,15.163,t):0;
-   const cycle=t*4.353%16;
+   const cycle=clock*4.353%16;
    const strides=sin(pace*PI);
    const shift=sin(lift*PI);
    const stepX=-.384*pace+.233*shift;
    const stepZ=-.493*pace+.216*shift;
    const standing=max(.018,height(x+stepX,z+stepZ));
    rig.position.set(x+stepX,mix(y,standing,lift),z+stepZ);
-   rig.rotation.y=1.004+.024*sin(t*2.39)+turn*1.661-.574*push;
+   rig.rotation.y=1.004+.024*sin(clock*2.39)+turn*1.661-.574*push;
    pose(h,20,cycle);
    const offset=mix(.631,rise,lift);
    pelvis.position.y+=offset+4.5*lift-.783*shift;
@@ -52,8 +52,8 @@ export function seated(root,x,y,z,meal){
         6.15+offset*.53,5.55+offset*.47,6.1,5.35)
    }
    h.torso.rotation.x+=.348*shift-.116*lift+.078*push;
-   head.rotation.x+=.092*sin(2.173*t)-.096*whistle+.115*shift-.048*listen;
-   head.rotation.y-=.057+.041*cos(1.46*t);
+   head.rotation.x+=.092*sin(2.173*clock)-.096*whistle+.115*shift-.048*listen;
+   head.rotation.y-=.057+.041*cos(1.46*clock);
    head.rotation.y+=.571*listen*(1-turn)-.179*push;
    head.rotation.z+=.096*whistle-.074*listen;
    if(awake){
@@ -62,9 +62,9 @@ export function seated(root,x,y,z,meal){
      head.rotation.x-=glance*(.172+.253*follow)-.079*stop;
      h.torso.rotation.y+=.117*glance+.135*stop
    }
-   eyes.scale.y=.071+.929*smooth(.019,.112,abs((t+.72)%3.378-1.741));
+   eyes.scale.y=.071+.929*smooth(.019,.112,abs((clock+.72)%3.378-1.741));
    for(const [i,strip] of scarf.entries()){
-     for(let j=1;j<strip.length;j++)strip[j].rotation.y+=.106*sin(t*3.796+i-j*.61)+.059*push
+     for(let j=1;j<strip.length;j++)strip[j].rotation.y+=.106*sin(clock*3.796+i-j*.61)+.059*push
    }
    reachTo.set(-9-2*lift,13+2.15*lift,10-5*lift);
    reachTo.lerp(V(-13,19,9),shift).lerp(V(-2.151,28.471,12.461),whistle)
