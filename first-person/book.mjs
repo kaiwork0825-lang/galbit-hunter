@@ -32,7 +32,7 @@ function fingers(p,v,game,ui){
    }
    if(game.c.tutorial)zone('KeyK',888,117,'연습 끝',false,34);
    else{
-     if(meals.source&&!meals.action&&meals.available&&!s.skin){
+     if(!game.c.threat?.alive&&!game.c.peril.strike&&meals.source&&!meals.action&&meals.available&&!s.skin){
        zone('KeyF',892,201,'마시기',false,32);
        zone('KeyT',815,201,'채우기',false,32)
      }

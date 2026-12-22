@@ -60,7 +60,14 @@ module.exports=async function(page){
   function hunt(a){
    place(a,a.x<0?68:-68);
    assert(core.bandFor(a).chance===1&&!Quests.locked(s,a)&&!Requests.locked(s,a),'shot blocked '+a.id);
-   core.shoot(a,core.bandFor(a));tick(85);
+   for(let attempts=0;a.alive&&attempts<5;attempts++){
+     const total=s.total,gold=s.wallet.gold;
+     core.shoot(a,core.bandFor(a));tick(85);
+     if(a.alive){
+        assert(a.vitality>0&&a.vitality<a.capacity,'body injury '+a.kind);
+        assert(!s.bodies.some(b=>b.uid===a.uid)&&s.total===total&&s.wallet.gold===gold,'rewarded too early '+a.id)
+     }
+   }
    const body=s.bodies.find(b=>b.uid===a.uid);
    assert(!a.alive&&body?.fall===1,'fallen animal '+a.id);
    return body;

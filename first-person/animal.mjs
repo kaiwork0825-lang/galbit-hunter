@@ -1,3 +1,4 @@
+import {anatomyFor,zoneAt} from './shot-zones.mjs';
 import {otterLeaves} from './otter-leaf.mjs';
 import {observingBank,bankEyes,ambushBearing} from './bank-eyes.mjs';
 import {mallardPair} from './marsh-pair.mjs';
@@ -209,7 +210,7 @@ export function wildlife(view,scene){
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
+   return {kind,coat,hen,rig,shade,feet,body,mouth,tail,zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -340,23 +341,23 @@ export function wildlife(view,scene){
    const behavior=stalking?'stalk':a.state==='graze'&&a.activity==='drink'?'drink':
      a.state==='idle'&&a.activity==='rest'?'rest':a.state;
    if(!dead){
-     const growl=a.state==='snarl';
+     const growl=a.state==='snarl',guard=a.pursuit?.stage==='guard';
+     const fixed=a.pursuit&&['warn','rush','recover'].includes(a.pursuit.stage);
      if(fordSwim&&fordSwim.state==='turn'){
        const rate=dt*3.916;
        d.yaw+=clamp(angle(crossing.site.yaw-d.yaw),-rate,rate)
-     }else if(growl||moving&&(a.vx||a.vy)){
+     }else if(guard||growl||moving&&(a.vx||a.vy)){
        // The source attack has a fixed bearing after its warning starts.
        // Keep the shoulders committed to that line if the hunter sidesteps.
-       const fixed=a.kind==='croc'&&a.pursuit&&['warn','rush','recover'].includes(a.pursuit.stage);
-       const dir=fixed?atan2(a.pursuit.dx,a.pursuit.dy):growl?atan2(scene.hero.x-a.x,scene.hero.y-a.y):atan2(a.vx,a.vy);
-       const rate=dt*(growl||charging?9:6.5);
+         const dir=fixed?atan2(a.pursuit.dx,a.pursuit.dy):growl||guard?atan2(scene.hero.x-a.x,scene.hero.y-a.y):atan2(a.vx,a.vy);
+       const rate=dt*(guard?(a.kind==='croc'?1.91:a.kind==='bear'?2.81:3.63):growl||charging?9:6.5);
        d.yaw+=clamp(angle(dir-d.yaw),-rate,rate);
      }
      if(a.storyAnimal)scene.lastSignal?.face(a,d,dt);
-     const listening=a.warning>0||a.state==='alert'||growl||charging;
+     const listening=guard||a.warning>0||a.state==='alert'||growl||charging;
      const toward=a.storyAnimal?scene.lastSignal?.toward(a):null;
      const turn=angle((toward??atan2(eye.x-x,eye.z-z))-d.yaw);
-     d.turn=damp(d.turn,listening||stalking?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
+     d.turn=damp(d.turn,fixed?0:listening||stalking?clamp(turn,-1,1):sin(t*.78)*.32,guard?9:5,dt);
      d.alert=damp(d.alert,listening||a.state==='run'?1:0,7,dt);
      let nibble;
      if(behavior==='drink'){
@@ -441,6 +442,15 @@ export function wildlife(view,scene){
      d.fishing??=fishing(view,d);
      d.fishing.pose(rig.userData.dart,fishNear);
      eddy.pose(d,dt,swim,fishNear);
+   }
+   if(!dead&&a.flinch>0&&d.zones){
+     // A short recoil on the posed spine keeps the feet and census
+     // position in place. The next aim test sees this same silhouette.
+     const q=1-clamp(a.flinch/.396),jerk=sin(PI*q)*sin(PI*(q+.34))*(1-q);
+     const {head,chest}=d.zones;
+     chest.rotation.z+=jerk*.157*(a.id%2?1:-1);
+     chest.position.y-=.142*h*jerk;
+     head.rotation.x-=jerk*.31
    }
    rig.updateMatrixWorld(true);
    if(a.kind==='deer'){
@@ -575,7 +585,7 @@ export function wildlife(view,scene){
          // above the near foreleg and the skull between +13 and +20.
          const p=d.rig.worldToLocal(hit.point.clone());
          closest.vital={u:min(19.9,p.z*7/11),v:p.y*13/d.h,focus:scene.focus||0};
-       }
+       }else closest.zone=zoneAt(d,hit,look)
      }
    }
    return closest&&obstacleBetween(eye,closest.point)===Infinity?closest:null

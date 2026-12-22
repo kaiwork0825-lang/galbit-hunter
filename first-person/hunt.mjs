@@ -103,8 +103,8 @@ export function hunt(view,core){
   s.shots++;s.ammo--;s.bolt=1.18;s.pop=1;s.kick=1;
   if(a){
    const before=c.bodies.length;
-   core.shoot(a,band,hit.vital);
    s.flash={time:s.time,point:hit.point,hit:false,story:!!a.storyAnimal,before};
+   core.shoot(a,band,hit.vital,hit.zone,s.flash);
   }else{
    s.flash=null;sound('report');sound('miss');c.roaming.spook(c.hero.x,c.hero.y,245)
   }
@@ -331,7 +331,7 @@ export function hunt(view,core){
   s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.skin||s.scatter||s.whistling||c.meals.action||c.reading||s.specimen||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
   s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
-  if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}
+  if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:s.flash.impact||c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}
   if(s.flash&&s.time-s.flash.time>1.64)s.flash=null;
   if(s.bolt>0){
    const prev=s.bolt;s.bolt=max(0,s.bolt-dt);

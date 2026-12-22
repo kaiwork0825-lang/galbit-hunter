@@ -88,9 +88,11 @@ module.exports=async function bank({page,key,ev,step}){
     return q.sawEyes&&q.sawPass&&q.read.includes('bank')&&c.tale.current.id==='reedbed'&&!v.gpu.getContext().getError()
  }));
  await press('c',.19);
- assert(await ev(()=>!review.c.hero.sneak&&review.guard.pursuit?.stage==='prowl'));
+ assert(await ev(()=>!review.c.hero.sneak&&review.guard.pursuit?.stage==='guard'));
  await press('c',.829);
- assert(await ev(()=>review.c.hero.sneak&&review.guard.pursuit?.stage==='warn'));
+ assert(await ev(()=>review.c.hero.sneak&&review.guard.pursuit?.stage==='guard'));
+ await fast(2.84);
+ assert(await ev(()=>review.guard.pursuit?.stage==='warn'));
  assert(await ev(()=>localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'));
  console.log('여울강 · 악어의 숨과 파문, 눈의 위치, 잠수와 재시도, 터치와 키보드, 기록',proof)
 }

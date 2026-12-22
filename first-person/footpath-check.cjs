@@ -1,5 +1,5 @@
 // Walk from the actual start. The path finder steers the player, never the
-// field coordinates. Keep encounters passive to isolate navigation failures.
+// field coordinates. Back out of a stare or sidestep a committed rush.
 const assert=require('node:assert/strict');
 module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
  for(const code of ['Enter','Enter','k'])await key(code);
@@ -49,6 +49,29 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
      throw Error((open.length?'search limit ':'no path ')+t.current.id+' '+[h.x,h.y,to.x,to.y])
    }
    let metres=0,ticks=0;
+   const dodges=review.dodges=[];
+   review.clearTrail=()=>{
+     // The hunter cannot examine a track while under attack. Walk out
+     // of the line of the jaws and try the same track again on foot.
+     const who=c.threat;
+     if(!who?.alive||who.storyAnimal)return false;
+     const before=c.frontier.health;
+     let side=1,blocked=0;
+     for(let j=0;j<720&&c.threat?.alive&&!c.peril.revive;j++){
+       const a=c.threat,p=a.pursuit,away=p?.stage==='guard',start={x:h.x,y:h.y};
+       if(!p)break;
+       const direction=p.stage==='warn'||p.stage==='rush'?Math.atan2(-p.dx,p.dy):Math.atan2(a.x-h.x,h.y-a.y);
+       s.yaw=direction;
+       game.update(1/60,{x:away&&blocked<6?0:side,z:away?-1:0,shift:false},true);
+       const d=dist(h,start);
+       if(d>.401)throw Error('evade step '+d);
+       if(d<.023&&++blocked%16===0)side*=-1;
+       metres+=d/8;ticks++
+     }
+     step(.08,{x:0,z:0});
+     dodges.push([t.current.id,who.kind,Math.round(before),Math.round(c.frontier.health)]);
+     return !c.peril.revive
+   };
    review.hike=(to,stop)=>{
      if(ui.mode!=='play')throw Error('cannot leave '+ui.mode);
      const initial=metres,straight=dist(h,to)/8;
@@ -98,6 +121,9 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
      const lead=t.lead(),scan=lead.search&&hike(lead,12);
      if(scan){
        step(.87);
+       for(let n=0;n<4&&!t.q.traces.includes(id)&&review.clearTrail();n++){
+         hike(lead,12);step(.87)
+       }
        if(!t.q.traces.includes(id))throw Error(id+' missing track '+JSON.stringify([lead,t.search?.progress,c.alert,c.tracking,c.threat?.kind]))
      }
      const leg=hike(t.mark(),n.person===undefined?21:23);

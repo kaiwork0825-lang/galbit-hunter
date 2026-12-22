@@ -22,7 +22,9 @@ export function danger(p,c,s,ui){
  const action=stage&&stage!=='recover'&&stage!=='retreat';
  const warning=stage==='warn'||stage==='rush';
  if(!action&&!(u.status>0&&u.report))return;
- let hint=warning?'옆으로 피하세요':action?a.kind==='croc'?'물가에서 물러서세요':'짐승이 다가옵니다':'';
+ let hint=warning?'옆으로 피하세요':
+   stage==='guard'?'경계 중 · 물러서세요':
+   action?a.kind==='croc'?'물가에서 물러서세요':'추격 중 · 거리를 벌리세요':'';
  if(warning&&a.storyAnimal){
    treesNear(s.x,s.z,3.2,cover);
    if(!c.grovePaths.sight(a,c.hero,.166))hint='나무 너머에서 돌진';

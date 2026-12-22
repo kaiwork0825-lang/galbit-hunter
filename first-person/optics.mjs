@@ -156,7 +156,13 @@ export function scopeNotes(p,c,s,ui,reason){
  text(s.label,left,240,20,ivory,'center',true,0,207);
  const far=c.band?.far,range=round(s.range)+' m';
  text(range+(reason?'':far?'   ·   원거리':'   ·   유효 거리'),left,270,15,reason?red:far?gold:mint,'center');
- const status=special?'':behavior(animal);
+ if(animal.vitality>0&&animal.capacity>0&&!reason){
+   const fraction=clamp(animal.vitality/animal.capacity);
+   text('부상',left-69,338,13,gold,'center');
+   bar(left-42,335,114,fraction,gold,5)
+ }
+ const stage=animal.pursuit?.stage;
+ const status=special?'':stage==='guard'?'이쪽을 노려본다':stage==='prowl'?'다가온다':behavior(animal);
  if(status)text(status,left,303,14,animal.warning>0?red:muted,'center');
  const facts=c.tutorial?'':Gear.facts(c,animal);
  if(facts)text(facts,right,314,14,paper,'center',false,0,206);

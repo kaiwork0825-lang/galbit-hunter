@@ -397,7 +397,7 @@ export function poseBeast(rig){
      if(!dining||g<.52)feeding=false;
      if(alert<.23)listening=false;
      // Snarls, rushes and attacks already have cues in the pursuit system.
-     if(snarl>.07||state==='snarl'||state==='rush'||state==='attack'||state==='stalk'){
+     if(pursuit?.stage==='guard'||snarl>.07||state==='snarl'||state==='rush'||state==='attack'||state==='stalk'){
        listening=true;pending=false
      }else if(!listening&&alert>.52&&state!=='run'&&state!=='flee'){
        startle=t;listening=true;
@@ -480,6 +480,18 @@ export function poseBeast(rig){
       (croc?.037:-.087)*water+.13*dive-.153*liftCatch+.093*chewFish,
       (croc?.35:.62)*look+scan+.18*root*sin(4.7*t)-body.rotation.y*.63,
       .024*breath+.06*scan+.058*chew+.056*watch*sin(2.53*t),'YXZ');
+   // Follow the hunter without drifting into the idle feeding scan.
+   if(pursuit?.stage==='guard'){
+     const guard=watch*min(1,pursuit.t*3.1);
+     if(croc){
+       head.position.y-=guard*1.16;
+       head.rotation.x+=guard*.102
+     }else{
+       body.rotation.x-=guard*(bear?.035:.017);
+       head.rotation.x+=guard*(bear?.11:.075);
+       head.position.y+=guard*(bear?.69:.29)
+     }
+   }
    const voice=(wolf?.34:heavy?.18:0)*pulse(alarm,.111,.111);
    if(croc){
      // Lift the nose on a nearly horizontal neck. The submerged back

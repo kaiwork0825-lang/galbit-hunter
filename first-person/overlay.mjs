@@ -79,7 +79,9 @@ export function overlay(p,v,game,ui){
    scopeNotes(p,c,s,ui,reason);
    const a=Requests.owner(c,c.hover);
    const watch=a&&Requests.job(c,a).type==='watch';
-   message(c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:mobile&&watch?Requests.status(c,a):reason,385);
+   const hit=s.flash?.hit&&s.flash.down&&!c.tutorial&&s.time-s.flash.time<1.42?
+     {head:'머리 명중',heart:'심장 관통'}[s.flash.zone]:null;
+   message(hit|| (c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:mobile&&watch?Requests.status(c,a):reason),385);
   }
   return
  }
@@ -183,7 +185,7 @@ export function overlay(p,v,game,ui){
   if(c.tracking||c.reading)tracking(p,a,b,s.near?375:mobile?392:469);
   else message(b,390)
  }else if(c.meals.action)message('준비 중…',390);
- else if(!s.scatter&&c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
+ else if(!s.scatter&&!c.threat?.alive&&c.peril.status<=0&&c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
    const label=fieldPrint&&context?'근처 '+context+' 조사':s.near;
    const w=label.length*14+66;

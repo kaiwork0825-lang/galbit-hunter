@@ -315,15 +315,6 @@ module.exports=(source,read)=>{
   }
   if(file==='tutorial.js')s=patch(s,'사슴 옆으로 다가가고 있어요.','사슴이 쓰러지면 무두질을 시작해요.');
   if(file==='storyfield.js')s=patch(s,"t.events.fx('howl',a.x);","s.wolfSignal(a);");
-  if(file==='threats.js'){
-    s=patch(s,"io.fx(croc?'wake':a.kind==='wolf'?'howl':'growl',a.x);",
-      "if(a.kind==='wolf')s.wolfAlert(a);else io.fx(croc?'wake':'growl',a.x);");
-    // Only the ambush by the dragged stag. The hunter can stay up on
-    // the bank and creep into view. A pursuit already in flight, noise
-    // from a shot, wading or getting within a body length still matter.
-    s=patch(s,'if(d<reach&&(!croc||bank<17)){',`const low=croc&&a.id===8711&&water&&bank>2&&d>26&&p.sneak&&!p.running&&!s.meals.action;
-        if(!low&&d<reach&&(!croc||bank<17)){`);
-  }
   if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
     s=patch(s,"events.homecoming();events.hint('마지막 발자국  ·  수첩에 마지막 장을 남겼습니다',4);",
@@ -736,6 +727,8 @@ module.exports=(source,read)=>{
   s=require('./ferry/threads.cjs')(file,s,patch);
   s=require('./fen-route.cjs')(file,s,patch);
   s=require('./rifle-rules.cjs')(file,s,patch);
+  s=require('./territory.cjs')(file,s,patch,edit);
+  s=require('./resilience.cjs')(file,s,patch);
   scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }
  // Scope *all* storage calls, including settings, notes and field survey data.

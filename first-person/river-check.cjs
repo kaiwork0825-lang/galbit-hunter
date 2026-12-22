@@ -22,22 +22,32 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
      const path=v.uniforms.riverLanes.value;
      let seen=new Set(),strength=0,eyes,yaw,warning=0,health=c.frontier.health;
      v.paint=quick;
-     for(let j=0;j<146;j++){
+     let still=0,drift=0,speed=0,first;
+     for(let j=0;j<394;j++){
        const prior=a.pursuit?.stage;
        ui.move.z=prior||j>46?0:1;
        ui.move.x=avoid&&warning>3&&warning<36?1:0;
+       const x=a.x,y=a.y;
        step(.04);
        const stage=a.pursuit?.stage;
        if(!stage)continue;
        const rig=v.scene.children.find(m=>m.name==='croc'&&Math.hypot(m.position.x-a.x/8,m.position.z-a.y/8)<.02);
        ok(rig,'live crocodile');
+       const vx=Math.hypot(a.x-x,a.y-y)/.32;
+       if(stage==='guard'){
+         still+=.04;first??=[a.x,a.y];
+         ok(a.x===first[0]&&a.y===first[1]&&!a.vx&&!a.vy,'hold rather than stalk');
+         if(still>2)ok(Math.cos(Math.atan2(c.hero.x-a.x,c.hero.y-a.y)-rig.rotation.y)>.999,'guard gaze')
+       }
+       if(stage==='rush')speed=Math.max(speed,vx);
        if(stage==='prowl'&&a.pursuit.t>.75){
+         drift=Math.max(drift,vx);
          const lane=path[0];
          strength=Math.max(strength,lane.w);
          const p=rig.getObjectByName('Eye1').getWorldPosition(v.eye.position.clone());
          eyes=p.y;
          ok(Math.abs(eyes)<.25,'brow near waterline');
-         if(lane.w>.3){
+         if(lane.w>.16){
            const nose=p.set(0,4,23).applyMatrix4(rig.getObjectByName('Skull').matrixWorld);
            ok(Math.hypot(nose.x-lane.x,nose.z-lane.y)<.05,'wake starts at muzzle')
          }
@@ -58,9 +68,10 @@ module.exports=async function riverCheck({page,ev,key,step},mode){
        if(stage==='recover'&&j>116)break
      }
      ui.move.x=ui.move.z=0;
-     ok(['prowl','warn','rush','recover'].every(k=>seen.has(k)),'encounter phases '+[...seen]);
-     ok(words.includes('물가에서 물러서세요')&&words.includes('옆으로 피하세요'),'first person warnings');
-     ok(strength>.6&&eyes>0,'approach visible');
+     ok(['guard','prowl','warn','rush','recover'].every(k=>seen.has(k)),'encounter phases '+[...seen]);
+     ok(words.includes('경계 중 · 물러서세요')&&words.includes('물가에서 물러서세요')&&words.includes('옆으로 피하세요'),'first person warnings');
+     ok(still>=3.25&&still<3.55&&drift>.6&&drift<.92&&speed>10&&speed<12,'timing '+[still,drift,speed]);
+     ok(strength>.18&&strength<.38&&eyes>0,'approach visible '+[strength,eyes]);
      for(const cue of ['surfaceBreath','jawClap'])ok(cues.filter(k=>k===cue).length===1,'single '+cue);
      ok(avoid?c.frontier.health===health:c.frontier.health<health&&c.frontier.bleed,'source damage and evasion');
      ok(v.gpu.getContext().getError()===0,'WebGL');

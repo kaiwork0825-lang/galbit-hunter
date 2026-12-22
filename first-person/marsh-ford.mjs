@@ -69,7 +69,7 @@ export function marshFord(c,v){
      return k===1
    }
    if(r.state==='inlet'){
-     if(drift(r.path[0],10.53)){
+     if(drift(r.path[0],6.34)){
        r.path.shift();
        if(!r.path.length)next('turn')
      }
