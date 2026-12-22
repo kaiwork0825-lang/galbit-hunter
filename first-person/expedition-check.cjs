@@ -107,7 +107,10 @@ module.exports=async function expedition({page,ev,step,key},seed){
  const walkTo=hike(t.mark(),17);
  game.act('KeyE');step(.187);
  if(t.modal?.film!=='ending')return {rows,error:t.modal?.film||'no ending'};
- for(let j=0;j<320&&t.modal?.film==='ending';j++){step(.214);if(t.modal?.offered)core.key('KeyE')}
+ for(let j=0;j<320&&t.modal?.film==='ending';j++){
+   step(.214);const m=t.modal;
+   if((m?.lastLook&&!m.lastLook.choice)||m?.offered)core.key('KeyE')
+ }
  step(.236);
  const stored=Expedition.read().frontier;
  const summary=rows.filter((r,i)=>r[0]!=='moving'||i%12===0);

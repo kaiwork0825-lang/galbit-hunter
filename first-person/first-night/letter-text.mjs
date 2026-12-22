@@ -126,6 +126,10 @@ export function pageFor(q,n){
        if(q.firstSignal==='me')start='커피값 갚으러 왔어. 내일부터라며 우긴 게 벌써 몇 년 전이야.';
        if(q.firstSignal==='him')start='그땐 네가 먼저 불렀는데 오늘은 내가 먼저 불었어. 그러니까 오늘은 내가 살게.';
        line='반달귀를 잡았다고 제일 먼저 너한테 얘기해 주고 싶었는데.';
+       if(q.bookGoodbye==='show')line=q.winterWindow==='pair'?
+         '수첩에 그려 둔 두 마리까지 보여 주려고 옆으로 손을 뻗었어. 네가 앉곤 하던 쪽으로.':
+         '그림을 다 그리자마자 옆에 내밀었어. 네가 코부터 고쳐 그리라고 할 줄 알았나 봐.';
+       if(q.bookGoodbye==='hold')line='표지에 네 이름이 있었어. 한참 안고 있다 수첩을 내려놨는데도 가슴이 눌린 것 같았어.';
        end='네 잔은 식을 때까지 거기 뒀어.';
        if(q.fordReturn)line=q.words?.[0]===1?'네가 윤호한테 그랬다며. 걔는 늦어도 온다고. 나 왔다, 도윤아. 많이 늦었지.':
          q.fordReturn.name?'선화가 네가 부르던 이름으로 날 불렀어. 대답을 했는데 나도 모르게 한 번 더 했어.':

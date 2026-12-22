@@ -41,7 +41,25 @@ module.exports=function voices(s,swap){
   }
   function play(name, pan = 0, soft = false) {
     if(name==='finishPour'){releaseTin();return}`);
- return swap(s,"      case 'glovePick':{",`      case 'lastLeaf':{
+ return swap(s,"      case 'glovePick':{",`      case 'bookCoat':{
+        rustle(out,t,.392,927,284,.031,.083);
+        rustle(out,t+.114,.419,2114,1694,.013,.066);
+        tone(out,t+.263,.129,132,112,.006,'sine',.049);
+        break
+      }
+      case 'emptySleeve':{
+        rustle(out,t,.257,1204,681,.022,.034);
+        rustle(out,t+.191,.527,520,327,.019,.103);
+        break
+      }
+      case 'bookCrease':{
+        for(const [d,a]of [[0,.038],[.038,.018],[.112,.011]]){
+           rustle(out,t+d,.071,2590,2114,a,.008);
+           rustle(out,t+d+.034,.248,648,446,a*.676,.054)
+        }
+        break
+      }
+      case 'lastLeaf':{
         rustle(out,t,.071,2451,1028,.012,.007);
         tone(out,t+.003,.076,598,786,.007,'sine',.004);
         rustle(out,t+.019,.164,684,322,.006,.021);

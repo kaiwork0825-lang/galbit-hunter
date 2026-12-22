@@ -56,6 +56,8 @@ module.exports=async function ending({page,ev,key,step}){
  assert(first.active&&first.pressed>0&&!first.page&&!first.gl);
  assert(turn.tuft&&open.reed&&!art.tuft&&art.left>120&&art.right>120,JSON.stringify(art));
  assert(open.writing&&open.page&&art.page&&!art.writing&&!art.gl);
+ await frame(13.41);assert(await ev(()=>review.c.tale.modal.lastLook.choice===''));
+ await key('e');await step(7.07);assert(await ev(()=>review.c.tale.q.bookGoodbye==='show'));
  const evening=await frame(16.56);
  await frame(18.83);assert(await ev(()=>review.c.tale.modal.offered));
  await key('o');
@@ -97,6 +99,10 @@ module.exports=async function ending({page,ev,key,step}){
    if(method==='touch')assert(!spread.reed&&spread.left>120&&spread.right===0,JSON.stringify(spread));
    if(method==='complete')assert(!spread.reed&&!spread.left&&!spread.right,JSON.stringify(spread));
    if(method==='escape')await key('Escape');
+   if(method!=='escape'){
+     await frame(12.33);await step(7.08);
+     assert(await ev(()=>review.c.tale.modal.lastLook.done))
+   }
    if(method==='touch'){
      await frame(31.81);
      const at=await ev(()=>{

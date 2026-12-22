@@ -99,7 +99,7 @@ export function homecoming(view,c,game){
    }
    eye.lookAt(aim);eye.fov=56.25-5.25*sit-7.02*read;
    if(!path)home.frame(t,eye,true,0,1,0);
-   book.frame(eye,t)
+   book.frame(eye,t);c.bookSide.pose(session,eye,book,view,path)
  }
  function returnToCamp(t){
    home??=clearing();
@@ -160,7 +160,7 @@ export function homecoming(view,c,game){
    const {night,amber}=skyState(stage);
    const tone=night>.56?2:amber>.35?1:0;
    if(view.mode!==tone)view.light(tone);
-   const air=t+(m.hold||0);w.fall=c.weather.fall+air;w.drift=c.weather.drift+42*w.wind*air;w.cloud=c.weather.cloud+.59*air;
+   const air=t+(m.hold||0)+(m.lastLook?.delay||0);w.fall=c.weather.fall+air;w.drift=c.weather.drift+42*w.wind*air;w.cloud=c.weather.cloud+.59*air;
    stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
    m.clearing.x=eye.position.x;m.clearing.z=eye.position.z;
    view.paint(game.s.time+air,refresh,w,stage)

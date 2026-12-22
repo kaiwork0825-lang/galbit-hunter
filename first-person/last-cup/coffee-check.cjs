@@ -37,7 +37,15 @@ module.exports=async({ev,key,page,step})=>{
  };
  await key('e');
  const start=await frame(.53);assert.equal(start.film,'ending');
- const returnBook=await frame(5.978);
+ const pageOpen=await frame(5.978);assert.deepEqual(pageOpen.visits,[4,3,2]);
+ const choice=await frame(6.138);assert.equal(choice.t,12.297);
+ const delay=await frame(3.711);
+ assert.equal(delay.t,choice.t);assert.deepEqual(delay.got,choice.got);
+ await tap(21);
+ const around=await frame(2.35);assert.equal(around.t,12.297);
+ assert(await ev(()=>review.c.tale.modal.lastLook.choice==='show'&&!review.c.tale.q.bookGoodbye));
+ await key('r');await key('e');const returnBook=await frame(5.026);
+ assert(await ev(()=>review.c.tale.q.bookGoodbye==='show'));
  const before=await frame(15.11-returnBook.t),mid=await frame(1.31),full=await frame(1.37);
  assert(before.steam===14&&mid.pot&&mid.liquid&&mid.steam===28&&before.cup<mid.cup&&mid.cup<full.cup&&!full.liquid,JSON.stringify([before,mid,full]));
  const wait=await frame(2.18),held=await frame(6.48);
@@ -54,7 +62,8 @@ module.exports=async({ev,key,page,step})=>{
  for(const input of ['Escape','Enter','KeyE','KeyO','Space','touch','early']){
     await ev(()=>review.c.tale.preview('ending'));
     const b=await frame((input==='early'?13.261:15.809));
-    if(input==='early')assert(!b.open);else assert(b.open);
+    const afterBook=await frame(6.99);
+    if(input==='early')assert(!afterBook.open);else assert(afterBook.open);
     if(input==='touch')await tap(4);
     else await key(input==='early'||input==='KeyE'?'e':input==='KeyO'?'o':input);
     if(!['touch','Escape','Enter'].includes(input)){
@@ -77,7 +86,10 @@ module.exports=async({ev,key,page,step})=>{
       v.paint=t=>v.uniforms.clock.value=t;
       for(const bite of [undefined,'half','whole'])for(const leaf of [undefined,'maple','willow']){
         q.lastBite=bite;q.leafRace=leaf;
-        c.tale.preview('ending');c.tale.modal.time=17.985;step(.123);
+        c.tale.preview('ending');
+        // Seek past the already tested notebook gesture for the cup combinations.
+        Object.assign(c.tale.modal,{time:17.985,lastLook:{done:true,choice:'show'}});
+        step(.123);
         const cup=g('도윤의 커피'),a=g('커피에 빠진 단풍잎'),b=g('커피에 빠진 버들잎'),dinner=g('반합 두 개가 놓인 빈자리');
         if(!cup||!!a?.visible!==(leaf==='maple')||!!b?.visible!==(leaf==='willow')||!!dinner!==!!bite)throw Error('memory mismatch '+[bite,leaf]);
         const xyz=(a||b)?.parent.position;

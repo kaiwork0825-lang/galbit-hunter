@@ -3,7 +3,8 @@
 module.exports=function goodbye(s,patch){
  s=patch(s,`m.time=m.replay?5.1:0;m.end=46;`,`m.time=m.replay?5.1:0;m.end=46;
     m.hold=0;m.offered=false;m.sent=false;m.flow=15.571;`);
- s=patch(s,`for(const [at,fx,pan]of cues)if(m.time>=at&&m.time-dt<at)MarshAudio.play(fx,pan);`,`const last=m.time-dt;
+ s=patch(s,`for(const [at,fx,pan]of cues)if(m.time>=at&&m.time-dt<at)MarshAudio.play(fx,pan);`,`if(s.bookSide?.tick(m,dt))return;
+    const last=m.time-dt;
     if(!m.sent&&m.time>=18.705){
       m.hold+=m.time-18.705;m.time=18.705;m.offered=true;
       if(m.buffered){m.sent=true;m.offered=false}
@@ -14,7 +15,8 @@ module.exports=function goodbye(s,patch){
     }
     for(const [at,fx,pan]of cues)if(m.time>=at&&last<at)MarshAudio.play(fx,pan);`);
  s=patch(s,`[19.6,'whistledown',-.29]`,`[14.882,'tinLift',.51],[18.399,'tinSet',.73],[19.6,'whistledown',.064]`);
- s=patch(s,`    if(['Enter','Escape','Space','KeyE'].includes(code))StoryFilm.finish(s,t,m,true);`,`    if(code==='KeyO'){if(m.time>=40)return;code='KeyE'}
+ s=patch(s,`    if(['Enter','Escape','Space','KeyE'].includes(code))StoryFilm.finish(s,t,m,true);`,`    if(s.bookSide?.key(m,code))return;
+    if(code==='KeyO'){if(m.time>=40)return;code='KeyE'}
     if(code==='KeyE'||code==='Space'){
       if(m.offered){m.sent=true;m.offered=false;return}
       if(m.time<40){
@@ -24,16 +26,18 @@ module.exports=function goodbye(s,patch){
     }
     if(['Enter','Escape','Space','KeyE'].includes(code))StoryFilm.finish(s,t,m,true);`);
  s=patch(s,`function press(s,t,m,x,y,b){if(b)key(s,t,m,'Enter')}`,`function press(s,t,m,x,y,b){
+      if(s.bookSide?.press(m,b))return;
       if(b?.i===4||b?.i===2)key(s,t,m,'Enter');
       else if(b?.i===3&&m.offered)key(s,t,m,'KeyE')
    }`);
  s=patch(s,`[25.9,'reedGust',.31]`,`[23.706,'farWings',.612],[25.9,'reedGust',.31]`);
+ s=patch(s,`[10.12,13.8,'','도윤의 그림 옆에 오늘 본 얼굴을 남겼다.']`,`[8.546,11.926,'나','왼쪽 귀에 반달. 수염은… 이만큼.']`);
  s=patch(s,`[23.35,27.4,'','숲은 오래도록 아무 대답도 하지 않았다.'],`,``);
  s=patch(s,`[15.18,18.76,'나','내일 아침 커피는 내가 살게.']`,`[15.022,18.486,'나','내일 아침 커피는 내가 살게.']`);
  s=patch(s,`[30.2,34.32,'','산길에 두 줄의 바퀴 자국이 길게 남았다.']`,`[30.16,34.32,'나','설탕은 두 숟갈. 기억하고 있어.']`);
  s=patch(s,`    StoryFilm.caption(g,d,captions.find(([a,b])=>u>=a&&u<b),u);`,`    let caption=captions.find(([a,b])=>u>=a&&u<b);
     if(caption?.[0]===15.022&&s.trailMemory?.coffee)caption=[caption[0],caption[1],'나',s.trailMemory.coffee];
-    StoryFilm.caption(g,d,caption,u);
+    if(!s.bookSide?.draw(g,m,d))StoryFilm.caption(g,d,caption,u);
     if(m.offered){
       const mobile=s.pointer.touch;
       const x=340,y=442;

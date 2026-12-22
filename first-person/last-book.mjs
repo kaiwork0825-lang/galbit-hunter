@@ -1,3 +1,4 @@
+import {habitatStamp} from './fen-stamps.mjs';
 import {winterInk,bindingShade,lastReed} from './binding.mjs';
 import {pageMark} from './river-ink.mjs';
 import {T,group} from '../art/hunter/voxel.mjs';
@@ -15,6 +16,29 @@ function stroke(k){
  const a=7*PI*k;
  return [51-43*cos(a)+1.67*sin(8*a),10+66*k+2.1*sin(2*a)+1.313*sin(7*a)]
 }
+function tape(g,order){
+ if(order.length!==3||order.some(id=>!Number.isInteger(id)||id<0||id>4))return;
+ g.save();
+ g.translate(297,162);g.rotate(.043);
+ const b=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+ b(-29,-103,64,217,'#754b2e4a');
+ b(-30,-107,61,216,'#ba8a50');
+ b(-29,-106,59,214,'#f7da99');
+ for(const x of [-27,26])for(let j=0;j<27;j++)b(x,8*j-103,1,4,'#924a27aa');
+ for(let i=0;i<3;i++){
+   const y=(i-1)*65;
+   g.save();g.translate(0,y);
+   g.rotate([-.127,.071,-.089][i]);g.scale(1.357,1.357);
+   habitatStamp(g,order[i]);g.restore();
+   if(i!==2){
+     b(-3,y+29,7,2,'#9c592d');b(-1,y+31,3,2,'#9c592d')
+   }
+ }
+ for(const sign of [-1,1]){
+    b(-14,sign*103-4,28,7,'#8a6238');b(-14,sign*103-4,28,4,'#d4ad6e')
+ }
+ g.restore()
+}
 export function pages(q={}){
  const source=leaf(480,270),image=leaf(102,84),paper=leaf(756,340);
  const sheet=leaf(756,340),mask=leaf(102,84);
@@ -30,6 +54,7 @@ export function pages(q={}){
  line(paper,'오른쪽 앞발  ·  바깥 발가락이 없다',191,311,18,'#77462a');
  pageMark(paper,q);
  winterInk(paper,q);bindingShade(paper,q);
+ tape(paper,q.visits||[]);
  const texture=new T.CanvasTexture(sheet.canvas);
  texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;
  texture.magFilter=texture.minFilter=T.LinearFilter;
@@ -98,7 +123,7 @@ export function lastBook(view,root,q){
  finish();
  const {texture,redraw}=pages(q);
  const spread=new T.Mesh(new T.PlaneGeometry(.627,.282),new T.MeshBasicMaterial({map:texture}));
- spread.name='도윤의 그림 옆에';spread.position.z=.006;node.add(spread);
+ spread.userData.visits=(q.visits||[]).slice();spread.name='도윤의 그림 옆에';spread.position.z=.006;node.add(spread);
  const grasp=glove(ctx,node,-1);
  grasp(-.312,-.114,.011,1,-.179,.873);
  const sketch=pencil(ctx,node),reed=lastReed(ctx,node,q);
