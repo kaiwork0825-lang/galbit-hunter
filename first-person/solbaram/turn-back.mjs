@@ -1,3 +1,4 @@
+import {oldTrail} from './mountain-path.mjs';
 import {bracken} from './bracken.mjs';
 import {V,group} from '../../art/hunter/voxel.mjs';
 import {sin,smooth,PI,mix,max} from '../land.mjs';
@@ -7,6 +8,7 @@ import {lostCub,cryAt} from './carry.mjs';
 
 const paper='#fff1cd',gold='#ffd077',mint='#b2e4be';
 export function backtrack(c,v,onKeep){
+ const lace=oldTrail(c,v);
  let film;
  const focus=V();
  function close(keep=false){
@@ -59,11 +61,13 @@ export function backtrack(c,v,onKeep){
    }
  }
  function key(m,k){
+   if(!film&&lace.key(m,k))return true;
    if(!film)return k==='KeyF'&&start(m);
    if(m===film.memory){action(k);return true}
    return false
  }
  function press(m,over){
+   if(!film&&lace.press(m,over))return true;
    if(!film)return over?.i===53&&start(m);
    if(m!==film.memory)return false;
    if(over?.i===54)action('Escape');
@@ -71,7 +75,8 @@ export function backtrack(c,v,onKeep){
    return true
  }
  function tick(m,dt){
-   if(!film||m!==film.memory)return false;
+   if(!film)return lace.tick(m,dt);
+   if(m!==film.memory)return false;
    const prev=film.time,t=film.time+=dt;
    if(t>=7.45&&film.turn===Infinity)film.turn=7.45;
    const u=t-film.turn,{plan}=film;
@@ -97,6 +102,7 @@ export function backtrack(c,v,onKeep){
    return true
  }
  function frame(refresh){
+   if(!film)return lace.frame(refresh);
    const {stage,plan,time:t,turn,wolf,cry}=film,u=t-turn;
    wolf.frame(t,u,cry);wolf.floor.frame(t,u);
    const {eye}=v;
@@ -126,7 +132,8 @@ export function backtrack(c,v,onKeep){
    v.paint(t+23,refresh,w,stage)
  }
  function draw(g,m,d){
-   if(!film||m!==film.memory)return false;
+   if(!film)return lace.draw(g,m,d);
+   if(m!==film.memory)return false;
    m.buttons=[];
    const {time:t,turn}=film,{word,cut,rect}=d,u=t-turn,small=c.pointer.touch;
    const button=(i,x,y,w,key,title)=>{
@@ -165,9 +172,9 @@ export function backtrack(c,v,onKeep){
  }
  function prepare(){
    if(film&&film.memory!==c.tale.modal)close();
-   return !!film
+   return !!film||lace.prepare()
  }
- const api={prepare,key,press,tick,draw,frame,get listener(){return film?.stage}};
+ const api={prepare,key,press,tick,draw,frame,lace,get listener(){return film?.stage||lace.listener}};
  if(__DEBUG__){api.inspect=()=>film;api.lane=groveLane}
  return api
 }

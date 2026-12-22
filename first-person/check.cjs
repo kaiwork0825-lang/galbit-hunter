@@ -56,6 +56,7 @@ async function main(){
  const coffee=process.argv.includes('--coffee');
  const lastBook=process.argv.includes('--last-book');
  const lastLine=process.argv.includes('--last-line');
+ const laces=process.argv.includes('--laces');
  const backtrack=process.argv.includes('--cub');
  const cairn=process.argv.includes('--cairn');
  const northBank=process.argv.includes('--oar');
@@ -66,7 +67,7 @@ async function main(){
  const plot=process.argv.includes('--story');
  const reedCall=process.argv.includes('--reed-call');
  const mapleOtter=process.argv.includes('--otter-leaf');
- const reserves=mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const reserves=laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -126,7 +127,7 @@ async function main(){
   build('--test-page',file);
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
-  const {page,ev,key,step}=await open(mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  const {page,ev,key,step}=await open(laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
   if(mapleOtter){
     await require('./otter-leaf-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
@@ -165,6 +166,10 @@ async function main(){
   }
   if(cairn){
     await require('./solbaram/cairn-check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
+  if(laces){
+    await require('./solbaram/laces-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return
   }
   if(backtrack){

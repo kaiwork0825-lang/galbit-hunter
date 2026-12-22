@@ -66,6 +66,8 @@ export function recap(id,q){
  if(id==='pack'&&q?.sawFlight)return '새도 늑대도 강 쪽으로 달아났다. 그 뒤를 쫓던 녀석은 어디로 갔을까. 잣나무 숲에서 발자국부터 보자.';
  if(id==='den'&&q?.sawFleeingWolf&&!q.sawReturn)return '늑대는 숲을 빠져나왔고 둥근 발 하나만 굴로 갔다. 굴에 남은 녀석은 왜 달아나지 못했을까.';
  if(id==='den'&&q?.sawReturn)return '한 마리가 굴로 돌아왔다. 쓰러진 늑대에게 코를 대고 조용히 기다렸다.';
+ if(id==='name'&&q?.laces==='hurt')return '한솔 어르신한테 네 얘길 조금 더 듣고 싶어. 이 세 줄 간격이 맞는지도 물어보자.';
+ if(id==='name'&&q?.laces==='knot')return '너도 이 길을 내려가 한솔 어르신을 만났겠지. 내 칼집에 새긴 세 줄을 보여 드리자.';
  if(id==='name'&&q?.sawReturn)return '쓰러진 늑대 곁에서 울던 소리가 자꾸 떠오른다. 칼집에 옮긴 세 줄을 한솔에게 보여 주자.';
  if(id==='reedbed'&&q?.riverTale===1&&q.sawEyes)return '악어가 있을지 몰라. 기슭을 돌아 갈대 앞에 잎자루 짧은 단풍잎을 띄워 보자.';
  if(id==='reedbed'&&q?.sawEyes)return q.sawPass?
