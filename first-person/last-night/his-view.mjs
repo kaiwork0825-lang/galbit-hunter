@@ -59,7 +59,7 @@ export function hisView(c,wait=0){
      if(u>1.123&&!w.broke){w.broke=true;MarshAudio.play('brushCrash',-.29)}
      if(u>=1.483&&!m.pushedAway){
        m.pushedAway=true;
-       if(m.lines?.[1])m.lines=['네가 돌아본 쪽에 내가 서 있었구나. 그날 밤도 놈은 내 뒤에 있었어.','반달귀가 남쪽 늪으로 내려간다. 도윤아, 널 죽인 놈은 내 손으로 잡을게.']
+       if(m.lines?.[1])m.lines=[c.tale.q.heelMatch?'그래서 네 오른발이 내 자국을 가로질렀구나. 날 밀어내려고.':'네가 돌아본 쪽에 내가 서 있었구나. 그날 밤도 놈은 내 뒤에 있었어.','반달귀가 남쪽 늪으로 내려간다. 도윤아, 널 죽인 놈은 내 손으로 잡을게.']
      }
      if(w.winter&&u>=2.718&&w.ownAt==null){
        w.ownAt=t;w.other=0;MarshAudio.play('oilWipe',-.243)

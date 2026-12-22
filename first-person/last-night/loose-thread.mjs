@@ -4,6 +4,14 @@ import {sin,smooth} from '../land.mjs';
 // A light green darn on top of the right sleeve comes undone. Segments
 // always start on the glove and stay fastened to the wool until it breaks.
 export function mend(him){
+ // Three ends of red thread at the outer edge of the right heel.
+ const thread=vox(him.legs[0].shoe,'오른발 뒤축의 빨간 세 땀',0,0,0,.19);
+ for(let i=0;i<3;i++){
+    const x=-6-i*5,y=-12+i*3;
+    thread.b(x-2,y,-22,x+2,y+3,-20,'a53b23')
+       .b(x-1,y+1,-23,x+2,y+3,-21,'df7441')
+ }
+ thread.build();
  const seam=him.legs[0].cuff;
  const row=vox(seam,'소맷단을 기운 자리',0,0,0,.212);
  for(let k=0;k<6;k++)row.b(-15+k*5,-27-(k%2),13,-11+k*5,-24,16,k%2?'6caa75':'a4d498');

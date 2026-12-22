@@ -1,3 +1,4 @@
+import {leafTurn,bindReverse,reverse} from './sujin/heel.mjs';
 import {glove} from './wool-glove.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
 import {PI,sin,mix,smooth} from './land.mjs';
@@ -132,25 +133,25 @@ export function trailMap(ctx){
  const {box,finish}=brush(stage,'지도 뒤판',1.181,1.679,-2.062);
  box(0,-.312,-.013,.513,.623,.013,0x915d39);
  finish();
- const drawing=trailPaper();
+ const drawing=trailPaper(),back=reverse();
+ const hinge=group(node,'지도를 뒤집다');
  const sides=[];
  for(const j of [-1,1]){
-   const o=brush(node,'지도의 '+(j<0?'서쪽':'동쪽'));
+   const o=brush(hinge,'지도의 '+(j<0?'서쪽':'동쪽'));
    const a=leaf(59,137);
    a.drawImage(drawing,j===1?59:0,0,59,137,0,0,59,137);
    o.box(.124*j,-.301,0,.25,.602,.009,paper);
    paste(o.node,a.canvas,'도윤이 남긴 방향',.124*j,0,.0051,.25,.602);
    for(const s of [-1,1])o.box(.228*j,.27*s,.004,.018,.021,.009,brass,TIN);
+   bindReverse(o.node,paste,back,j);
    sides.push(o.finish())
  }
- const grip=sides.map((o,i)=>glove(ctx,o,i?1:-1));
- return (k,u,t,p)=>{
-   const open=smooth(.119,1.382,u);
+ const hands=sides.map(()=>group(node,'종이의 모서리'));
+ const grip=hands.map((o,i)=>glove(ctx,o,i?1:-1));
+ return (k,u,t,p,m)=>{
    node.position.set(1.181-.064*k,1.679-.019*k,-1.961+.604*k);
    node.rotation.set(-.134*k+.013*k*sin(t),-.075*k,-.029+.024*k);
-   for(const j of [-1,1])grip[(j+1)/2](j*.248,-.234,.013,smooth(.18,.77,k),-.19,1.13);
-   sides[0].rotation.y=.13+.77*k*(1-open);
-   sides[1].rotation.y=-.095-1.13*k*(1-open);
+   leafTurn(m,sides,hands,grip,hinge,k,u);
    p.copy(node.position)
  }
 }

@@ -14,7 +14,7 @@ export function detail(m,n){
 // Zoom the actual half of the sheet seen in Sujin's hands. Do not
 // reveal which person crossed in front until the mountain hut.
 export function study(g,c,m,{cut,word,rect}){
- const known=c.tale.q.read.includes('cabin'),detail=m.trackPart||0;
+ const q=c.tale.q,known=q.read.includes('cabin')||q.room?.includes(3),detail=m.trackPart||0;
  const mobile=c.pointer.touch,pic=tracing(known),right=detail===2;
  const tag=known?labels[2]:labels[1];
  const t=detail?smooth(.01,.327,m.time-m.studiedAt):0;

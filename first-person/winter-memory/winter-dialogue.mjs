@@ -34,7 +34,7 @@ export function drawWinter(c,g,d,m,scene,pad){
    word('지난겨울  ·  별빛 설산',51,72,14,cold,'left',0);
    g.restore()
  }
- tab(27,764,25,162,key('Esc')+'지금으로');
+ tab(27,764,25,162,key('Esc')+(scene.heel.active?'일어서기':'지금으로'));
  const button=(text,tap='E')=>tab(28,341,461,278,key(tap)+text,true);
  if(u<0){
    if(a.sawPair&&!a.started&&t-a.sawPair<2.628)speak('도윤','거봐. 한 마리 더 온댔지?');
@@ -52,6 +52,7 @@ export function drawWinter(c,g,d,m,scene,pad){
    if(u>=5.984&&u<9.16)speak('도윤','잠깐만 비켜 봐.');
    if(u>=4.075)button('옆으로 한 걸음')
  }else if(last<0){
+   if(scene.heel.hints(tab,speak,key)){g.restore();return}
    if(w>1.211&&w<4.659)speak('도윤','이제 내 거 밟고 와.');
    if(w>3.564&&(a.speed<.14||touch))button(a.auto?'멈추기':'도윤의 자국 밟기',a.auto?'E':'W');
    if(w>4.75&&a.speed<.1)tab(a.follow?30:29,721,461,205,a.follow?key('R')+'앞을 보기':key('F')+'도윤을 보기')

@@ -7,7 +7,7 @@ export function paperMemory(c){
  function allowed(){
    const b=c.book,log=c.tale.q;
    return b.opened&&b.tab===4&&!b.contact&&!b.page&&log.read.includes('reed')&&
-     (b.index===0||b.index===5&&log.read.includes('cabin'))&&
+     (b.index===0||b.index===5&&(log.read.includes('cabin')||log.room?.includes(3)))&&
      !c.witness?.page&&!c.letters?.active&&!c.collection?.active&&!c.chapterPath?.active&&!c.reports?.active
  }
  function close(){leaf=null}

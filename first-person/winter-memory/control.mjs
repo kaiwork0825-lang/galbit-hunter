@@ -23,6 +23,7 @@ export function walkingMemory(c,view){
  }
  function act(code){
    const {a}=scene;
+   if(scene.heel.key(code))return;
    if(code==='KeyQ'){
      if(a.perch&&!a.started&&a.age<10.621){
        a.peeking=!a.peeking;a.follow=false;a.manual=-1;
@@ -103,7 +104,7 @@ export function walkingMemory(c,view){
  function press(m,b){
    if(!scene)return b?.i===26&&enter(m);
    if(m!==memory)return false;
-   const code={27:'Escape',28:'KeyE',29:'KeyF',30:'KeyR',31:'KeyQ'}[b?.i];
+   const code={27:'Escape',28:'KeyE',29:'KeyF',30:'KeyR',31:'KeyQ',32:'KeyQ'}[b?.i];
    if(code)act(code);return true
  }
  function prepare(dt){

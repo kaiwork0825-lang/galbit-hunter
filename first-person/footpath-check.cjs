@@ -113,6 +113,7 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
          for(let k=1;k<=5;k++){
            core.key('Digit'+k);step(k===3?4.4:2.1);
            if(!t.modal.detail)throw Error('missing relic '+k);
+           if(k===4){use();step(1.71);if(t.modal.heelAt===undefined)throw Error('map reverse')}
            use()
          }
          step(9)

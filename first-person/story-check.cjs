@@ -69,6 +69,10 @@ module.exports=async function(page){
     key('Digit'+i);tick(i===3?264:126);
     assert(t.modal.detail&&t.modal.index===i-1,'missing cabin object '+i);
     use();
+    if(i===4){
+      assert(t.modal.heelAt!==undefined&&!q.room.includes(3),'turn the map before putting it down');
+      tick(104);use()
+    }
     if(i===2){
       key('Escape');
       assert(save().room.join(',')==='0,1','cabin save');

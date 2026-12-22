@@ -1,3 +1,5 @@
+import {pressedStraw} from './pressed-straw.mjs';
+import {snowHeel} from './snow-print.mjs';
 import {winterPair} from './snow-perch.mjs';
 import {pullThrough} from './warm-hand.mjs';
 import {V,group} from '../../art/hunter/voxel.mjs';
@@ -19,6 +21,7 @@ export function winterWalk(c,v,m){
  const hiding=v.scene.children.filter(o=>o.visible&&(o.userData.presentDay||o===present));
  for(const o of hiding)o.visible=false;
  const traces=presses(root,v,plan),air=winterAir(root,plan);
+ const straw=pressedStraw(v.scene,traces);
  const birds=winterPair(v,root,plan);
  const {eye}=v,stage=Object.create(c);
  const weather={...c.weather,rain:0,wind:.736,wet:.11,snow:.261,cover:.29,pulse:0,fog:.113};
@@ -34,6 +37,7 @@ export function winterWalk(c,v,m){
      yaw:turn,pitch:-.18,manual:-1,follow:false,started:false,turned:false,link:0,auto:false,pass:0,
      again:0,steps:0,extra:0,soft:0,keep:false};
  a.perch=!!birds;
+ const heel=snowHeel(a,traces);
  const b={j:-10,x:there.x*8,y:there.z*8,ground:there.y,stride:0,step:0,speed:0,
    moving:true,kneel:0,point:0,time:0,call:false,history:true,power:0};
  // The key also lets returning players revisit the whole walk on an
@@ -98,7 +102,9 @@ export function winterWalk(c,v,m){
  }
  function tick(dt,u,w,turnBy,look){
     a.age+=dt;
-    const walk=w>.28||a.auto;
+    const studying=heel.tick(w,turnBy,look);
+    if(studying){w=turnBy=look=0}
+    const walk=!studying&&(w>.28||a.auto);
     if(walk||a.age>10.881||abs(turnBy)+abs(look)>.002)a.peeking=false;
     const join=a.age-a.give,stop=a.age-a.stop;
     if(!isFinite(a.stop)){
@@ -175,7 +181,7 @@ export function winterWalk(c,v,m){
     const bob=(a.speed*.032)*sin(PI*2*a.j)+.006*sin(1.839*a.age);
     eye.position.set(a.x,a.y+1.61+bob,a.z);
     eye.rotation.set(a.pitch,-a.yaw,.0042*a.speed*cos(PI*a.j),'YXZ');
-    eye.fov=61+6.73*ease(a.age-a.give,.82,1.76,2.68,3.98);glove?.frame(eye);eye.updateProjectionMatrix();eye.updateMatrixWorld();
+    eye.fov=61+6.73*ease(a.age-a.give,.82,1.76,2.68,3.98);glove?.frame(eye);heel.frame(eye);eye.updateProjectionMatrix();eye.updateMatrixWorld();
     rig.position.set(b.x/8,b.ground,b.y/8);
     guest.animate(a.age,dt,PI-turn,b);
     rig.updateMatrixWorld(true);
@@ -186,12 +192,14 @@ export function winterWalk(c,v,m){
     const sky=skyState(stage),mode=sky.night>.56?2:sky.amber>.35?1:0;
     if(mode!==v.mode)v.light(mode);
     weather.drift=5+8.17*a.age;weather.fall=3+.83*a.age;weather.cloud=8+.36*a.age;
+    straw.frame(a.age);
     v.paint(a.age+5.28,refresh,weather,stage)
  }
  function close(keep=false){
     if(keep&&a.keep){
        m.front=a.keep;
        if(a.sawPair)m.sawTitPair=true;
+       if(a.readHeel)m.readHeel=a.heardHeel?'heard':'seen';
        m.lines=[...m.lines];
        m.lines[1]='나도 모르게 걸음을 줄였다. 소나무 사이로 네 산막 지붕이 보인다.';
        if(a.caughtHand){
@@ -201,8 +209,8 @@ export function winterWalk(c,v,m){
     }
     for(const o of hiding)o.visible=true;
     v.scene.remove(root);
-    birds?.dispose();air.dispose();
+    straw.dispose();birds?.dispose();air.dispose();
     root.traverse(o=>o.geometry?.dispose())
  }
- return {winter:true,a,b,frame,close,plan,stage,tick,pass,cue,goal:toward,distance:bank,traces}
+ return {winter:true,a,b,heel,frame,close,plan,stage,tick,pass,cue,goal:toward,distance:bank,traces}
 }

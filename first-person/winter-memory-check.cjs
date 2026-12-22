@@ -34,6 +34,12 @@ module.exports=async function winterWalk({page,ev,key,step}){
      v.paint=t=>v.uniforms.clock.value=t;
      try{for(let f=0;f<n-.000001;f+=1/hz)step(Math.min(n-f,1/hz))}finally{v.paint=paint}
    };
+   const stalks=v.scene.children.filter(o=>o.userData.snowStalks).map(o=>{
+      const {position,wind}=o.geometry.attributes;
+      return [position,wind,o.userData.snowStalks.map(i=>[i+2,position.getY(i+2),wind.getX(i+2)])]
+   });
+   review.pressed=()=>stalks.reduce((n,[pos,wind,tips])=>n+tips.filter(([i,y,x])=>
+                            pos.getY(i)!==y||wind.getX(i)!==x).length,0);
    const play=MarshAudio.companion;
    review.sounds=[];
    MarshAudio.companion=(...args)=>{
@@ -49,6 +55,8 @@ module.exports=async function winterWalk({page,ev,key,step}){
    return {id:t.current.id,pose:review.pose(),keys:m?.buttons.map(b=>b.i),j:a?.j,book:c.collection.item,
      playing:!!w,held:!!a?.caughtHand,fromBook:trail.fromBook,walked:q.snowWalk,soft:a?.soft,
      shown:!!m?.heldGlove,recorded:!!q.joinedHands,paused:c.paused,ready:a?.age-a?.finish>2.71,
+     leaning:!!w?.heel.active,near:w?.heel.amount,read:!!a?.readHeel,heard:!!a?.heardHeel,note:q.readHeel,
+     boots:!!v.scene.getObjectByName('오른발 뒤축의 빨간 세 땀'),straw:review.pressed(),
      birds:!!a?.sawPair,zoom:a?.peekAmount,together:a?.onFir?.[0],met:!!q.sawTitPair,
      root:!!v.scene.getObjectByName('작년 겨울 · 한 줄로 난 눈길'),error:v.gpu.getContext().getError()}
  });
@@ -84,8 +92,21 @@ module.exports=async function winterWalk({page,ev,key,step}){
  assert(pair.birds&&pair.zoom>.987&&pair.together===2&&!pair.met);
  await tap(126,478);await quick(.347);
  await tap(468,480);await quick(.428);await hit('f',7.791);
- await hit('e',4.524);await hit('e',8.033);
+ await hit('e',5.09);
+ assert((await state()).keys.includes(32));
+ await hit('q',1.692);
+ const first=await state();
+ assert(first.leaning&&first.read&&first.near>.99&&!first.heard&&!first.note&&first.boots);
+ assert(await ev(()=>review.c.trailMemory.inspect().traces.marks[14].pads[1].visible));
+ await hit('Escape',.9);
+ const up=await state();
+ assert(up.playing&&!up.leaning&&!up.paused&&!up.note&&up.j===0);
+ await tap(121,481);await quick(4.11);
+ const again=await state();
+ assert(again.leaning&&again.heard&&!again.note&&again.j===0);
+ await hit('e',8.347);
  const ready=await state();
+ assert(ready.straw>0);
  assert(ready.j===8&&ready.soft>.939&&ready.ready&&!ready.held);
  await tap(469,483);
  await quick(2.984,30);
@@ -95,15 +116,18 @@ module.exports=async function winterWalk({page,ev,key,step}){
  const done=await state();
  assert(done.shown&&!done.recorded&&!done.root&&!done.error);
  assert.deepEqual(done.pose,before.pose);
+ assert(!done.note&&!done.straw);
  await hit('e',1);await hit('e',.276);
  const carried=await state();
+ assert.equal(carried.note,'heard');
  assert(!cancelled.met&&carried.met&&carried.recorded&&carried.walked&&carried.id==='cabin');
  const legacy=await ev(()=>{
     const {c}=review;
     Expedition.save(c);
     if(!Expedition.read().frontier.story.joinedHands||!Expedition.read().frontier.story.sawTitPair)throw Error('no record');
     const q=c.tale.q;
-    delete q.snowWalk;delete q.smallPaw;delete q.joinedHands;delete q.sawTitPair;
+    if(Expedition.read().frontier.story.readHeel!=='heard')throw Error('no heel');
+    delete q.readHeel;delete q.snowWalk;delete q.smallPaw;delete q.joinedHands;delete q.sawTitPair;
     // No paw observation and already on a different map.
     Object.assign(q,{chapter:6,index:0,guide:false,read:Storyline.chapters.slice(0,6).flatMap(ch=>ch.steps.map(n=>n.id))});
     c.frontier.permit=6;c.roaming.settle();
@@ -135,5 +159,5 @@ module.exports=async function winterWalk({page,ev,key,step}){
  await hit('q');await hit('Escape');
  assert(!(await state()).root&&!(await state()).paused);
  assert(await ev(()=>!Expedition.read().frontier.story.joinedHands&&localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'));
- console.log('눈길, 건너기, 도윤의 손, 황동 열쇠에서 돌아오기',routes,legacy.length,carried.id,end.book)
+ console.log('눈길, 건너기, 도윤의 손, 황동 열쇠에서 돌아오기',routes,legacy.length,carried.note,ready.straw,carried.id,end.book)
 };

@@ -20,7 +20,7 @@ function sole(plan,j){
  }
  return {...p,y:top+.004,yaw,x0:x,z0:z}
 }
-function stamp(b,p,worn){
+function stamp(b,p,worn,repaired){
  const {x,z,x0:dx,z0:dz}=p;
  const block=(u,w,d,ink,h=.01)=>{
    const px=x+dx*u-dz*w,pz=z+dz*u+dx*w;
@@ -42,16 +42,21 @@ function stamp(b,p,worn){
      block((row-3.7)*.034,(row%4?1:-1)*(edge+.7)*.032,.041,0xf9feff,.014)
    }
  }
- if(worn)for(let i=0;i<3;i++)block(-.113+i*.046,-.064,.024,0x334d66,.035)
+ if(repaired)for(let i=0;i<3;i++){
+   const u=-.119+i*.031,w=.035+i*.028;
+   block(u+.012,w+.007,.034,0xbdcedf,.033);
+   block(u,w,.029,0x304c65,.038)
+ }
 }
 export function presses(root,v,plan){
  const marks=[];
  for(let j=-12;j<=13;j++){
    const p=sole(plan,j),pads=[];
    for(const worn of [false,true]){
-      const ink=group(root,(worn?'세 땀을 기운 장화 ':'내가 디딘 자리 ')+j);
+      const repaired=worn&&j%2===0;
+      const ink=group(root,(repaired?'세 땀을 기운 장화 ':worn?'도윤의 왼발 ':'내가 디딘 자리 ')+j);
       const b=new Blocks(ink,v.material,'파인 눈',0);
-      stamp(b,p,worn);
+      stamp(b,p,worn,repaired);
       for(const mesh of b.flush()){mesh.castShadow=false;mesh.receiveShadow=true}
       ink.visible=false;pads.push(ink)
    }

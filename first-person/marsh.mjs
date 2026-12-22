@@ -286,7 +286,7 @@ function grasses(view,left,north,plot,cover,stems){
     rock.brick(x-.09*w,y+h,z+.04*w,w*.52,h*.19,w*.51,0xdcecf0)
    }
  }
- const blooms=[];
+ const blooms=[],snowStalks=[];
  function flowers(x,z,count,f){
    let high;
    const hue=r(),color=[0xffd135,0xfff5d0,0xfb942d][f]??(hue>.88?0xe1702d:hue<.32?0xfff3c9:0xffce19);
@@ -383,6 +383,7 @@ function grasses(view,left,north,plot,cover,stems){
      // Sample first so the original wildflower locations remain exact.
      if(j===3&&plot?.length&&(region==='pine'||region==='maple'||i%2===0))continue;
      if(h>tallest){tallest=h;sx=u+dx*.57;sz=v+dz*.57}
+     if(winter)snowStalks.push(grass.chunk(u,v).pos.length/3);
      grass.blade(u,y-.09,v,w,.082+h,a,dx,dz,c,h*.23,GRASS,.24)
    }
    if(winter)continue;
@@ -397,6 +398,7 @@ function grasses(view,left,north,plot,cover,stems){
  for(const tree of plot||[])if(!tree.hidden&&tree.type===2&&Districts.index(tree.x*8,tree.z*8)===6)
    mapleLitter(grass,tree,cover);
  const meshes=grass.flush();
+ if(meshes.length&&snowStalks.length)meshes[0].userData.snowStalks=snowStalks;
  if(meshes.length&&blooms.length)meshes[0].userData.blooms=blooms;
  return meshes
 }

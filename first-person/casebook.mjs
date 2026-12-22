@@ -80,6 +80,9 @@ export function recap(id,q){
  if(id==='marsh'&&q?.missedSleeve)return '그때 내 손안에 남은 건 네 소매를 기운 초록 실 한 올이었다. 반달귀가 늪으로 내려갔다. 마지막 나루의 미루를 찾아간다.';
  if(id==='marsh'&&q?.pushedAway)return '네가 보고 있던 건 내 뒤였어. 나를 밀쳐 냈던 손이 떠오른다. 마지막 나루에 가면 미루가 반달귀의 길을 알 거다.';
  if(id==='echo'&&q?.snowWalk)return '눈길에서 날 따라오던 도윤의 걸음인 줄 알았다. 숯가마로 왔던 길을 되짚어 내 장화 자국을 살피자.';
+ if(id==='ridge'&&q?.heelMatch)return q.sawWhiteBreath?
+   '눈밭의 흰 숨. 도윤은 내 뒤에서 그 숨을 먼저 봤겠다.':
+   '세 땀. 네가 내 앞에 섰구나. 숯가마까지 그 길을 걸어 보자.';
  if(q?.turnedAtKiln){
    if(id==='echo')return q.sawWhiteBreath?
      '눈밭에서처럼 내가 서자 놈도 멈췄다. 숯가마로 온 길에 세 발가락이 찍혀 있을 거다.':

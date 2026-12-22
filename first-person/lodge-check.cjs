@@ -223,6 +223,7 @@ module.exports=async function shelter({page,ev,key,step}){
    if(i===4)await press('e');else await tap(i);
    await item(i);
    await step(.68);await step(.92);
+   if(i===3)await tap(8,1.42);
    await tap(8,.65)
  }
  assert((await active())[3],'the diary opens the memory');

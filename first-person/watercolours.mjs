@@ -80,7 +80,7 @@ export function study(g,value,x,y,w,h){
 // If an older expedition has no plate, keep its original landscape.
 export function studyStrip(g,q,chapter,x,y){
  if(chapter===0&&q.read.includes('reed')){
-   const known=q.read.includes('cabin');
+   const known=q.read.includes('cabin')||q.room?.includes(3);
    g.save();g.fillStyle='#ddba7e';g.fillRect(x,y,342,76);
    g.imageSmoothingEnabled=false;g.drawImage(tracing(known),x,y,128,76);
    g.fillStyle='#5c3822';g.textAlign='left';g.font=MenuArt.font(18,'journal');

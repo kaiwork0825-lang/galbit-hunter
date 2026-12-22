@@ -1,3 +1,4 @@
+import {reveal,flipped,turnTime} from './sujin/heel.mjs';
 import {skyState} from './ephemeris.mjs';
 import {sillKey,sillPanel} from './sill-moment.mjs';
 import {winterSill} from './winter-sill.mjs';
@@ -41,14 +42,19 @@ function panel(g,c,t,m,d){
    word((i+1)+'   /   5',x+w-23,y+31,15,paper,'right');
    rect(x+21,y+52,w-42,1,'#7c553d');
    word(Storyline.keepsakes[i],x+22,y+83,22,paper,'left',0,'journal');
+   const notes=flipped(m)&&turnTime(m)>.958?[
+      c.tale.q.readHeel==='heard'?'“왜, 또 터졌어?” 그날 네가 그랬지. 아직도 기억나. 빨간 실로 내가 꿰맨 자리야.':
+      c.tale.q.readHeel?'지난겨울 눈에 찍혔던 세 땀. 네 오른발 뒤축도 여기 그려 놨네.':'네 장화는 해마다 같은 데가 터졌지. 그날은 빨간 실밖에 없어서 영 티가 났는데.',
+      m.matchedHeel||c.tale.q.heelMatch?'내 앞을 가로지른 게 너였구나.':'세 땀. 수진의 그림에도 이런 자국이 있었는데…'
+   ]:SnowCabin.pages[i];
    let v=y+128;
-   for(const [j,paragraph] of SnowCabin.pages[i].entries()){
+   for(const [j,paragraph] of notes.entries()){
      for(const row of MenuArt.wrap(g,paragraph,w-46,17,'journal')){
        word(row,x+22,v,17,j?gold:paper,'left',0,'journal');v+=23
      }
      v+=14
    }
-   const title=i===2&&m.age<2.5?'엽총 손질 중':i===4?'기억 떠올리기':m.replay?'내려놓기':'수첩에 담기';
+   const title=i===3&&!flipped(m)?'지도 뒤집기':i===2&&m.age<2.5?'엽총 손질 중':i===4?'기억 떠올리기':m.replay?'내려놓기':'수첩에 담기';
    cut(x+21,y+h-60,w-42,39,m.hot===8?'#ffd781':'#e1a154',4);
    word((touch?'':'E   ')+title+'   ›',x+w*.5,y+h-41,17,ink,'center');
    m.buttons.push({x:x+21,y:y+h-60,w:w-42,h:39,i:8});
@@ -78,6 +84,7 @@ function panel(g,c,t,m,d){
    cut(480-w/2,482,w,42,'#211713e5',4);
    word(info,480,503,17,m.lock?gold:paper,'center')
  }
+ if(m.detail&&m.index===3){reveal(g,c,m,d);if(m.heelCompare)return true}
  btn(803,18,138,34,(touch?'':'Esc   ')+(m.detail?'내려놓기':'나가기'),9);
  const dim=m.entered?0:1-smooth(.02,.71,m.time);
  if(dim>0)rect(0,0,960,540,'rgba(20,14,16,'+dim+')');
@@ -159,7 +166,7 @@ export function snowLodge(v,c,photos){
    if(m.walking||m.detail)selected=m.index;
    if(was!==selected)blend=0;
    const home=!m.walking&&!m.detail;
-   if(home)blend=max(0,blend-dt*2.74);
+   if(home)blend=max(0,blend-dt*(selected===3&&m.heelAt!==undefined?1.66:2.74));
    else if(m.walking)blend=.82*smooth(0,max(.562,m.walkSpan),m.age);
    else blend=min(1,blend+dt*2.84);
    m.roomView.settled=blend<.13;
