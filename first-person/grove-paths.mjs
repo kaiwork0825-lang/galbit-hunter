@@ -1,3 +1,4 @@
+import {footing,followBank} from './animal-bank.mjs';
 import {treesNear,hypot,min,max,ceil,cos,sin,atan2,clamp,scale,wet} from './land.mjs';
 
 // Radius of the chest in metres, with clearance for the shoulders when
@@ -91,8 +92,9 @@ export function grovePaths(){
    placed.add(a);
    const p=point(a),r=size(a);
    treesNear(p.x,p.y,3.3,trees);
-   const o=nearest(trees,p,p,r);
-   if(!o)return;
+   const trunk=nearest(trees,p,p,r),safe=footing(a);
+   if(!trunk&&(!safe||safe(p)))return;
+   const o=trunk||{x:p.x,z:p.y,r:0};
    const face=atan2(p.y-o.z,p.x-o.x);
    const water=wet(p.x,p.y);
    for(const reach of [.049,.243,.49,.81]){
@@ -100,7 +102,7 @@ export function grovePaths(){
        const angle=face+(i%2?1:-1)*ceil(i/2)*Math.PI/10;
        const d=o.r+r+reach;
        const q={x:o.x+cos(angle)*d,y:o.z+sin(angle)*d};
-       if(nearest(trees,q,q,r)||wet(q.x,q.y)!==water)continue;
+       if(nearest(trees,q,q,r)||wet(q.x,q.y)!==water||safe&&!safe(q,p))continue;
        const pos=world(q);
        if(!good(a,pos.x,pos.y))continue;
        a.x=pos.x;a.y=pos.y;cache.delete(a);return true
@@ -136,10 +138,23 @@ export function grovePaths(){
    if(!a.storyAnimal)a.time+=max(0,length-span)*scale/max(a.velocity,1)+.023*steps.length;
    return steps
  }
+ function track(a,good){
+   const steps=plan(a,good),safe=footing(a);
+   if(!steps||!safe)return steps;
+   const path=steps.map(p=>({...point(p),last:p.last}));
+   let side;
+   const clear=(from,to)=>{
+     if(!side){side=[];treesNear(from.x,from.y,9.3,side)}
+     return good(a,to.x*scale,to.y*scale)&&!nearest(side,from,to,size(a))
+   };
+   const next=followBank(point(a),point(a.goal),path,safe,clear);
+   if(next===path)return steps;
+   return next?.map(p=>({...world(p),last:p.last}))
+ }
  function toward(a,good){
    let row=cache.get(a);
    if(!row||row.goal!==a.goal){
-     row={goal:a.goal,steps:plan(a,good),i:0};cache.set(a,row)
+     row={goal:a.goal,steps:track(a,good),i:0};cache.set(a,row)
    }
    if(!row.steps)return false;
    while(row.i<row.steps.length){

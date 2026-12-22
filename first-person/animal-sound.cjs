@@ -209,14 +209,21 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
  // a pitch cycle for rough throats, and let a little of the air pass
  // unvoiced. Generate only the animals actually heard on this outing.
  const calls=new Map();
+ // Vary the attack and the raspy fall of successive fox alarms.
+ const yaps=[[.213,407,842,276,1459,2778,.62,.073],
+   [.249,353,698,224,1312,2542,.57,.072],[.192,463,921,419,1424,2981,.68,.069]];
+ let yap=0;
  function voiceNote(out,t,k,kind,cue){
+   const fox=kind==='fox';
+   if(fox)yap=(yap+1+Math.floor(random(0,2)))%yaps.length;
+   const key=fox?kind+yap:kind;
    const rate=24000;
    // Length, initial/peak/final pitch, two resonances, breath and level.
    const settings={
      swan:[.52,274,426,326,635,1230,.13,.062],
      duck:[.205,275,362,192,1070,1740,.23,.081],
      pheasant:[.31,725,1220,760,1450,2790,.32,.06],
-     fox:[.241,401,789,301,1227,2520,.55,.062],
+     fox:yaps[yap],
      wolf:[.31,208,377,114,576,1220,.59,.071],
      boar:[.34,101,149,68,415,979,.61,.097],
      buffalo:[.513,65,92,54,232,478,.53,.103],
@@ -226,12 +233,12 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
    if(!spec)return;
    const [len,start,top,end,f1,f2,airiness,level]=spec;
    const rough=cue!=='call',bird=kind==='duck'||kind==='pheasant';
-   let buf=calls.get(kind);
+   let buf=calls.get(key);
    if(!buf){
-     buf=ctx.createBuffer(1,Math.ceil(rate*(len+.214)),rate);calls.set(kind,buf);
+     buf=ctx.createBuffer(1,Math.ceil(rate*(len+.214)),rate);calls.set(key,buf);
      const a=buf.getChannelData(0),n=Math.floor(rate*len);
      const bark=cue==='bark',grunt=cue==='grunt';
-     const tau=2*PI,attack=bark?.087:rough?.18:bird?.15:.32;
+     const tau=2*PI,attack=fox?.179:bark?.087:rough?.18:bird?.15:.32;
      const breath=kind==='boar'?38:kind==='bear'?21:kind==='buffalo'?16:29;
      let ph=0,jitter=0,fuzz=0,y0=0,y1=0,z0=0,z1=0,peak=.01;
      const r1=Math.exp(-PI*f1/(rate*(rough?2.1:4.5))),r2=Math.exp(-PI*f2/(rate*4));
@@ -253,7 +260,7 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
        const y=(1-r1)*pulse+2*r1*cos(tau*f1*open/rate)*y1-r1*r1*y0;
        const z=(1-r2)*pulse+2*r2*cos(tau*f2*open/rate)*z1-r2*r2*z0;
        y0=y1;y1=y;z0=z1;z1=z;
-       const shape=bark?min(1,at/.019)*(1-u)**1.63:sin(PI*u)**(rough?.67:.62);
+       const shape=fox?min(1,at/.027)*(1-u)**1.13*(.88+.12*sin(at*263)):bark?min(1,at/.019)*(1-u)**1.63:sin(PI*u)**(rough?.67:.62);
        const env=min(1,at/.022)*shape*(1+(grunt?.49:rough?.23:.08)*tremor);
        a[i]=env*(.54*y+.77*z+(bird?.021:.009)*fuzz);
        peak=max(peak,Math.abs(a[i]))

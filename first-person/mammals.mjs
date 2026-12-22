@@ -143,8 +143,14 @@ export function mammal(species,coatID){
   if(rabbit&&back)fur.b(-r,-len,-r,r,4,r+2,c[2],2);
   fur.build();
   const foot=group(leg,'Foot',0,1-len,0),bottom=len-h-1;
-  vox(foot,'Paw').b(-2,bottom,-2,2,1,2,c[fox?0:1],1)
-   .b(-2,bottom,-2,2,bottom+3,rabbit&&back?(snow?9:7):4,c[rabbit?4:0],1).build();
+  if(rabbit)vox(foot,'Paw').b(-2,bottom,-2,2,1,2,c[1],1)
+   .b(-2,bottom,-2,2,bottom+3,back?(snow?9:7):4,c[4],1).build();
+  else{
+    // Keep the same resting outline but let the toes stay level
+    // while the ankle follows a bank or steps up a block.
+    vox(foot,'Shank').b(-2,bottom+3,-2,2,1,2,c[fox?0:1],1).build();
+    vox(foot,'Paw',0,bottom+2,0).b(-2,-2,-2,2,1,4,c[0],1).build()
+  }
  }
  return rig
 }
@@ -160,7 +166,7 @@ export function poseMammal(rig){
  const nose=get('Nose'),jaw=get('Jaw'),ny=nose.position.y,nz=nose.position.z;
  const limbs=sides.flatMap(s=>sides.map(end=>{
   const leg=get('Leg'+s+'/'+end);
-  return {s,end,leg,foot:leg.getObjectByName('Foot')}
+  return {s,end,leg,z:leg.position.z,foot:leg.getObjectByName('Foot'),pad:leg.getObjectByName('Paw')}
  }));
  const ears=sides.map(s=>get('Ear'+s)),eyes=sides.map(s=>get('Eye'+s));
  const rabbit=rig.name==='rabbit'||rig.name==='snowhare',boar=rig.name==='boar',fox=rig.name==='fox';
@@ -168,7 +174,7 @@ export function poseMammal(rig){
  const bow=boar?.144:fox?.324:rabbit?.135:.094;
  const dip=boar?.674:fox?.825:rabbit?.914:.225;
  const legHeight=boar?.034:fox?.024:rabbit?rig.name==='snowhare'?.018:.016:.021;
- let last=-Infinity,crop=-Infinity,heard=-Infinity,feeding=false,listening=false,relax=0;
+ let last=-Infinity,crop=-Infinity,heard=-Infinity,voice=-Infinity,feeding=false,listening=false,relax=0;
  return (t,w,g,alert,look,cycle,lift,fold,flight,snarl,swim=0,rest=0,state)=>{
   let cue;
   const dt=t-last,live=1-fold;
@@ -179,13 +185,16 @@ export function poseMammal(rig){
   // The simulation crosses each threshold once per head dip. On a cut,
   // resume at that pose without replaying an earlier sound or movement.
   if(dt<0||dt>.3||fold||state==='dead'){
-   feeding=g>=.78;listening=alert>=.5;crop=heard=-Infinity
+   feeding=g>=.78;listening=alert>=.5;crop=heard=voice=-Infinity
   }else if(dt>0){
    if(g<.58||state!=='graze')feeding=false;
    if(alert<.19)listening=false;
    if(!listening&&state==='alert'&&alert>=.5){
     heard=t;listening=true;
-    cue=boar?'grunt':fox?'bark':'snuffle'
+    if(rabbit||t-voice>(fox?9.23:6.78)){
+      voice=t;
+      cue=boar?'grunt':fox?'bark':'snuffle'
+    }
    }else if(!feeding&&state==='graze'&&g>=.78&&alert<.19&&w<.25){
     crop=t;feeding=true;
     cue=rabbit?'nibble':fox?'snuffle':'root'
@@ -244,12 +253,16 @@ export function poseMammal(rig){
   nose.scale.set(1+.059*flare,1-.077*flare,1);
   const chew=(.5-.5*cos((rabbit?21.2:9.47)*t+.62*slow))*calm;
   const bite=state==='drink'?.034:g*(rabbit?.161:boar?.081:.062);
-  jaw.rotation.x=.019+bite*chew+.087*probe+(fox?.294:boar?.121:.041)*listen;
+  const yap=fox?live*pulse(t-voice,.092,.119):0;
+  jaw.rotation.x=.019+bite*chew+.087*probe+.329*yap+(fox?.039:boar?.121:.041)*listen;
   jaw.position.x=(rabbit?.35:.16)*chew*g;
   // Forefoot contact at cycle 0 (right) and .5 (left). Unload only
   // during the return stroke, countering the root's vertical bounce.
   const bob=abs(sin(step))*.049/legHeight;
-  for(const {s,end,leg,foot} of limbs){
+  for(const {s,end,leg,z,foot,pad} of limbs){
+   leg.rotation.z=0;
+   leg.position.z=z;
+   pad.rotation.set(0,0,0);
    const front=end===1;
    const phase=step+(s*end>0?PI:0)+(front?0:fox?.21:.7);
    const swing=rabbit?air*(front?-.25+.65*sway:.1+.99*sway):-.53*cos(phase);

@@ -415,12 +415,12 @@ function fieldSound(layer){
      const bank=(hypot((x-cx)/a,(y-cy)/b)-1)*min(a,b);
      still=max(still,unit((88-bank)/60))
    }
-   const zone=Districts.index(x,y),delta=zone===1,moon=zone===4,fen=zone===7;
-   fade(lake,still*water*(delta?.33+.09*w.wind:fen?.23+.089*w.wind:habitat==='marsh'?.46:moon?.23+.18*w.wind:.51+.26*w.wind),bankPan);
+   const zone=Districts.index(x,y),delta=zone===1,pines=zone===2,moon=zone===4,fen=zone===7;
+   fade(lake,still*water*(delta?.33+.09*w.wind:pines?.24+.13*w.wind:fen?.23+.089*w.wind:habitat==='marsh'?.46:moon?.23+.18*w.wind:.51+.26*w.wind),bankPan);
    const brook=zone===5?attentive*(1-still)*water*(1-.62*damp):0;
    spring.rill(brook,bankPan);
-   fade(current,attentive*(1-still)*water*(delta?.36:fen?.31:zone===5?.154:.84),bankPan);
-   fade(wash,attentive*water**1.61*((fen?.36:zone===6?.59:zone===5?.38:.75)+.19*w.wind)*(1-.54*damp),bankPan);
+   fade(current,attentive*(1-still)*water*(delta?.36:pines?.371:fen?.31:zone===5?.154:.84),bankPan);
+   fade(wash,attentive*water**1.61*(pines?.247+.138*w.wind:(fen?.36:zone===6?.59:zone===5?.38:.75)+.19*w.wind)*(1-.54*damp),bankPan);
 
    // Trunks from the terrain generator are stable even when WebGL chunks
    // are unloaded. Weight the nearest canopy more heavily on the windward side.

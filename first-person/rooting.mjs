@@ -14,6 +14,18 @@ function endOf(mesh){
  // leading edge even when the animal is juvenile or looking sideways.
  return tip.set(0,box.min.y+.31,box.max.z-.39).applyMatrix4(mesh.matrixWorld)
 }
+// A boar's broad snout can straddle two different blocks. Rest its
+// lowest supported edge on the soil and lift dirt at that very point.
+function snout(mesh){
+ const p=endOf(mesh);
+ let at=0,gap=p.y-height(p.x,p.z);
+ const {x,y,z}=p,m=mesh.matrixWorld.elements;
+ for(const i of [-1.29,1.29,-2.61,2.61]){
+   const space=y+m[1]*i-height(x+m[0]*i,z+m[2]*i);
+   if(space<gap){at=i;gap=space}
+ }
+ return p.set(x+m[0]*at,y+m[1]*at,z+m[2]*at)
+}
 function soilAt(x,z,wetness){
  if(wet(x,z)||height(x,z)<.02)return;
  const soil=footing(x,z,false,wetness);
@@ -27,11 +39,11 @@ export function dig(d,now,dt,begin,can,wetness,emit){
  let m=d.dig;
  if(begin&&can){
    const head=d.mouth.parent;
-   m=d.dig={head,y:m?.y??head.position.y,body:head.parent,start:now,fade:Infinity,beat:0}
+   m=d.dig={head,home:m?.home??head.position.clone(),body:head.parent,start:now,fade:Infinity,beat:0}
  }
  if(!m)return;
  const {head,body}=m,age=now-m.start;
- head.position.y=m.y;
+ head.position.copy(m.home);
  if(dt>.266||d.dead||age>1.144||age<0){d.dig=null;return}
  if(!can&&m.fade===Infinity)m.fade=age;
  const fade=smooth(.237,0,age-m.fade);
@@ -47,7 +59,7 @@ export function dig(d,now,dt,begin,can,wetness,emit){
  body.updateMatrixWorld(true);
  const {k,mouth}=d;
  function clearance(){
-   const p=endOf(mouth);
+   const p=boar?snout(mouth):endOf(mouth);
    return (p.y-height(p.x,p.z))/k
  }
  // A short nod takes up the last centimetres. On high
@@ -56,7 +68,12 @@ export function dig(d,now,dt,begin,can,wetness,emit){
  if(abs(gap)<(boar?7.4:6.83)){
    head.rotation.x+=amount*clamp((gap-goal)/(boar?10:13.8),-.185,.319);
    head.updateMatrixWorld(true);
-   head.position.y-=amount*clamp(clearance()-goal,boar?-2.78:-1.54,2.127);
+   // Lower the muzzle vertically in the world. Moving along the
+   // inclined neck could cross the block edge after measuring it.
+   const reach=amount*clamp(clearance()-goal,boar?-2.78:-1.54,2.127);
+   tip.setFromMatrixPosition(head.matrixWorld);
+   tip.y-=reach*k;
+   head.position.copy(body.worldToLocal(tip));
    head.updateMatrixWorld(true);
    if(boar){
      // A sideways sweep can put the snout on the next block after
@@ -81,10 +98,15 @@ export function dig(d,now,dt,begin,can,wetness,emit){
    leg.updateMatrixWorld(true)
  }
  if(!dt||!can||m.fade!==Infinity||m.beat>1||age+.46*min(.085,dt)<contact[m.beat])return;
- const slot=m.beat++,p=endOf(boar?mouth:d.feet[slot].mesh),x=p.x,z=p.z,y=height(x,z);
- if(abs(p.y-y)>k*.838)return;
- const soil=soilAt(x,z,wetness);
- if(!soil)return;
+ const slot=m.beat,p=boar?snout(mouth):endOf(d.feet[slot].mesh),x=p.x,z=p.z,y=height(x,z);
+ // A side sweep can cross the edge of a block at the nominal impact.
+ // Allow the pad or nose to settle, but never lift soil on the upswing.
+ const soil=soilAt(x,z,wetness),late=age-contact[slot];
+ if(late>.046||abs(p.y-y)>.009||!soil){
+   if(late+dt>.046)m.beat++;
+   return
+ }
+ m.beat++;
  const axis=boar?head.matrixWorld.elements:d.rig.matrixWorld.elements;
  const yaw=Math.atan2(axis[8],axis[10]);
  emit?.(x,y,z,yaw,soil,d.kind,slot,k,p.y-y)

@@ -12,7 +12,7 @@ module.exports=async function paws({ev,key,step}){
    const {height,deck,bridgeY}=ground;
    const eye=v.eye.position;
    c.runSeed=917;c.frontier.permit=7;c.roaming.settle();
-   const species=['bear','wolf','lynx','leopard','tiger','buffalo'];
+   const species=['bear','wolf','lynx','leopard','tiger','buffalo','boar','badger','fox'];
    const subjects=c.marks.filter(a=>species.includes(a.kind)&&!a.storyAnimal);
    c.bodies=[];
    function stage(animal,state='idle'){
@@ -30,7 +30,8 @@ module.exports=async function paws({ev,key,step}){
    function contact(d){
      const paws=[];
      for(const e of [1,-1])for(const s of [1,-1]){
-       const p=d.rig.getObjectByName('Hip'+s+'/'+e).getObjectByName('Paw');
+       const leg=d.rig.getObjectByName('Hip'+s+'/'+e)||d.rig.getObjectByName('Leg'+s+'/'+e);
+       const p=leg.getObjectByName('Paw');
        const b=p.geometry.boundingBox,centre=b.getCenter(eye.clone());
        centre.y=b.min.y;
        const {x,y,z}=p.localToWorld(centre);
@@ -45,7 +46,10 @@ module.exports=async function paws({ev,key,step}){
      for(let j=0;j<8;j++){
        const x=subject.x/8+.631*sin(j*PI*1.68),z=subject.y/8-.815*cos(j*PI*.648);
        if(height(x,z)<.24)continue;
-       const d=place(a,x,z,j*.7738,.4);
+       // Use the same terrain and tree clearance as initial placement.
+       const seat={kind:a.kind,scale:a.scale,x:x*8,y:z*8,alive:true};
+       if(['fox','boar','badger'].includes(a.kind))c.grovePaths.stand(seat,()=>true);
+       const d=place(a,seat.x/8,seat.y/8,j*.7738,.4);
        const paws=contact(d),h=paws.map(p=>p.soil);
        row.grade=max(row.grade,max(...h)-min(...h));
        for(const p of paws){
@@ -178,12 +182,76 @@ module.exports=async function paws({ev,key,step}){
      }
    }finally{game.animals.onPlant=oldPlant;game.animals.onPaw=oldPaw}
    turns.maxSlide=round(turns.maxSlide);turns.atRest=round(turns.atRest);
-   return {samples,walking,pairs,flat,turns}
+   // Test visible pads, not the nominal phase. Some frames cross a
+   // ledge with both toes clear, in which case there is no thump.
+   const bound={routes:0,beats:0,pads:0,peak:0,mean:0,suspensions:0};
+   try{
+     const routes=[[2601,1.7,8.5],[2620,3.4,5.5],[2627,.31,7.4],
+       [2632,1.05,5.5],[3401,.615,8.5],[3430,4.755,7.4]];
+     for(const fps of [15,24,45,60])for(const [id,az,speed] of routes){
+       const a=stage(subjects.find(s=>s.id===id),'run'),dt=1/fps;
+       const x=a.x/8,z=a.y/8;
+       a.vx=sin(az);a.vy=cos(az);
+       let last=-1,heard,track,count=0;
+       game.animals.onPlant=(_,x,z)=>{track={x,z};return 'grass'};
+       game.animals.onPaw=(kind,x,z,speed,len,soil)=>{heard={x,z,soil}};
+       for(let j=0;j<fps*2;j++){
+         heard=track=null;
+         const f=(j*dt-1)*speed;
+         const d=place(a,x+f*a.vx,z+f*a.vy,az,dt);
+         if(!d.pawRun||d.pawRun.weight<.48){last=-1;continue}
+         const feet=contact(d),beat=Math.floor(d.pawRun.phase*2);
+         if(feet.every(p=>p.miss>.019))bound.suspensions++;
+         if(!!track!==!!heard)throw Error('unpaired step '+[id,fps,j]);
+         if(heard){
+           const p=feet.find(f=>hypot(f.x-heard.x,f.z-heard.z)<.0001);
+           if(!p||heard.x!==track.x||heard.z!==track.z||heard.soil!=='grass'||
+             last===beat||p.miss>.0261)throw Error('footfall '+[id,fps,j,p?.miss]);
+           last=beat;count++;bound.beats++;bound.peak=max(bound.peak,p.miss)
+         }
+         if(j>fps*.41&&height(d.x,d.z)>.29)for(const p of feet){
+           const u=(d.pawRun.phase+2-(p.e>0?.5:0)-(p.e*p.s<0?.079:0))%1;
+           if(u>.067&&u<d.pawRun.hold){bound.pads++;bound.mean+=p.miss}
+         }
+       }
+       if(count<5)throw Error('quiet path '+[id,fps,count]);
+       bound.routes++
+     }
+   }finally{game.animals.onPlant=oldPlant;game.animals.onPaw=oldPaw}
+   bound.mean=round(bound.mean/bound.pads);bound.peak=round(bound.peak);
+   // This bank rises a metre within a single cell. A small animal
+   // must stand on one side and turn along it, in either direction.
+   const bank={seats:0,routes:0,peak:0},good=()=>true;
+   for(const kind of ['badger','fox','boar'])for(const scale of [.91,1.14]){
+     const a=stage(subjects.find(s=>s.kind===kind));
+     Object.assign(a,{scale,x:229.486*8,y:43.482*8});
+     if(!c.grovePaths.stand(a,good)||a.x>229.5*8)throw Error('resting across bank '+kind);
+     for(let i=0;i<8;i++){
+       const d=place(a,a.x/8,a.y/8,i*PI/4,.4);
+       bank.peak=max(bank.peak,...contact(d).map(p=>p.miss));
+       bank.seats++
+     }
+     for(const side of [-1,1]){
+       a.x=(229.5-2.01*side)*8;a.y=43.48*8;
+       a.goal={x:(229.5+2.5*side)*8,y:43.5*8};
+       for(let n=0;n<9;n++){
+         const pt=c.grovePaths.toward(a,good);
+         if(!pt||(pt.x/8-229.5)*side>=0)throw Error('crossed ledge '+kind);
+         a.x=pt.x;a.y=pt.y;
+         if(pt.last){bank.routes++;break}
+       }
+     }
+   }
+   bank.peak=round(bank.peak);
+   return {samples,walking,pairs,flat,turns,bound,bank}
  });
  console.log('고개를 들고 선 동물과 접지 오차(m)',data);
  for(const [species,row] of Object.entries(data.samples)){
-   assert(row.count>=100&&row.grade>.18&&row.miss<.008&&row.peak<.064,species+' '+JSON.stringify(row))
+   assert(row.count>=100&&row.grade>(species==='badger'?.17:.18)&&row.miss<.008&&row.peak<.064,species+' '+JSON.stringify(row))
  }
+ assert(data.bank.seats===48&&data.bank.routes===12&&data.bank.peak<.062,JSON.stringify(data.bank));
+ const g=data.bound;
+ assert(g.routes===24&&g.beats>186&&g.pads>360&&g.mean<.013&&g.suspensions>35,JSON.stringify(g));
  const w=data.walking;
  assert(w.load>5340&&w.routes===12&&w.miss<.009&&w.skid<.003&&w.highStep<.185&&w.pitch>.495&&w.maxError<.061,JSON.stringify(w));
  const t=data.turns;

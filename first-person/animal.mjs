@@ -6,7 +6,7 @@ import {advanceStag,hoofBeat,supportStag} from './cloven.mjs';
 import {contactShade} from './contact-shade.mjs';
 import {underFirs} from './fir-arms.mjs';
 import {stepAround,turnTracks} from './turn-paws.mjs';
-import {groundPaws} from './paws.mjs';
+import {groundPaws,boundBeat} from './paws.mjs';
 import {anatomyFor,zoneAt} from './shot-zones.mjs';
 import {otterLeaves} from './otter-leaf.mjs';
 import {observingBank,bankEyes,ambushBearing} from './bank-eyes.mjs';
@@ -224,8 +224,9 @@ export function wildlife(view,scene){
    rig.userData.presentDay=true;view.scene.add(rig);
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
+   const bodyStride=build===stag||kind==='bear'||kind==='wolf'||build===mammal&&kind!=='rabbit'&&kind!=='snowhare';
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,size,bulk,rig,soles,feet,body,mouth,tail,support:kind==='croc'?crawl(rig,(x,z)=>deck(x,z)||wet(x,z)?max(0,floorY(x,z)):max(0,view.cellTop(x,z))):groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:build===stag||kind==='bear'||kind==='wolf'?stride*size:kind==='croc'?.838*size:stride,
+   return {kind,coat,hen,size,bulk,rig,soles,feet,body,mouth,tail,support:kind==='croc'?crawl(rig,(x,z)=>deck(x,z)||wet(x,z)?max(0,floorY(x,z)):max(0,view.cellTop(x,z))):groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:bodyStride?stride*size:kind==='croc'?.838*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -286,7 +287,7 @@ export function wildlife(view,scene){
    const bird=d.feet[0]?.mesh.name==='Webbing',offset=bird?.32:0;
    const frequency=jump?1:2;
    const beat=Math.floor(d.cycle*frequency+offset);
-   const pair=d.mouth.name==='Poll'?hoofBeat(d,previous):undefined;
+   const pair=d.pawRun?boundBeat(d,toe):d.mouth.name==='Poll'?hoofBeat(d,previous):undefined;
    if(pair===-1||pair===undefined&&beat===Math.floor(previous*frequency+offset))return;
    const foot=pair===undefined?d.feet[(beat+(bird?1:0))%2]:d.soles[pair];
    if(!foot)return;
@@ -541,7 +542,7 @@ export function wildlife(view,scene){
    if(d.pivot)turnTracks(d,animals,toe);
    const attack=a.pursuit?.stage;
    if(attack==='rush'&&d.previousAttack==='warn'&&d.support&&!inWater&&dt>0&&dt<.25){
-     const hip=rig.getObjectByName('Hip'+(a.pursuit.swivel===1?1:-1)+'/-1');
+     const hip=rig.getObjectByName((a.kind==='boar'?'Leg':'Hip')+(a.pursuit.swivel===1?1:-1)+'/-1');
      const rear=hip.getObjectByName('Paw'),box=rear.geometry.boundingBox;
      box.getCenter(toe);toe.y=box.min.y;toe.applyMatrix4(rear.matrixWorld);
      const soil=animals.onPlant?.(a,toe.x,toe.z,d.yaw,hip.position.x<0,3.8);
