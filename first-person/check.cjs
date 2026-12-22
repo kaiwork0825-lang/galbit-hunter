@@ -34,7 +34,7 @@ async function main(){
  const keeps=process.argv.includes('--collection');
  const spoor=process.argv.includes('--spoor');
  const harvest=process.argv.includes('--harvest');
- const history=process.argv.includes('--reports');
+ const history=process.argv.includes('--reports')||process.argv.includes('--history');
  const homes=process.argv.includes('--dens');
  const hearing=process.argv.includes('--listen');
  const posting=process.argv.includes('--waypost');
@@ -62,10 +62,14 @@ async function main(){
  const timekeeper=process.argv.includes('--relay');
  const seine=process.argv.includes('--seine');
  const fenMap=process.argv.includes('--fen-map');
- const reserves=fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const pictures=process.argv.includes('--drawings');
+ const plot=process.argv.includes('--story');
+ const reserves=plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
- const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
-    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves||lesson?
+ // Full input tests can run without ever capturing the desktop pointer.
+ const virtualLock=process.argv.includes('--simulated-lock');
+ const browser=await chromium.launch({headless:true,channel:process.env.CHROME_CHANNEL||'chrome',
+    args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves||lesson||virtualLock?
       ['--use-angle=swiftshader','--disable-gpu-compositing','--renderer-process-limit=1']:[])]});
  const errors=[];
  async function open(options={}){
@@ -91,6 +95,13 @@ async function main(){
      localStorage.setItem('goldmarsh.'+k,'2D preserved');
     }
   },nature||field||reserves||lesson);
+  if(virtualLock)await page.addInitScript(()=>{
+    let active=null;
+    const changed=()=>setTimeout(()=>document.dispatchEvent(new Event('pointerlockchange')),0);
+    Object.defineProperty(document,'pointerLockElement',{get:()=>active});
+    Element.prototype.requestPointerLock=async function(){active=this;changed()};
+    document.exitPointerLock=()=>{active=null;changed()}
+  });
   if(wild||perch||lastSignal)await page.addInitScript(()=>{
     let n=714;
     Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
@@ -114,6 +125,17 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open(timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(plot){
+    await require('./story-check.cjs')(page);
+    await page.close();
+    await require('./update-check.cjs')(browser);
+    assert.deepEqual(errors,[]);return
+  }
+  if(pictures){
+    await page.close();
+    await require('./first-night/picture-check.cjs')(await open({hasTouch:true,viewport:{width:960,height:540}}));
+    assert.deepEqual(errors,[]);return
+  }
   if(fenMap){
     await page.close();
     await require('./fen-map-check.cjs')(await open({hasTouch:true,viewport:{width:960,height:540}}));
@@ -844,7 +866,14 @@ async function main(){
    (document.pointerLockElement===document.querySelector('#field'))===expected,on,{timeout:4000});
   const view=()=>pc.ev(()=>[review.s.yaw,review.s.pitch]);
   await pc.page.mouse.click(640,614);await mouseLock(true);
-  await pc.step(35); // Allow the prologue to end without a second gesture.
+  // A first visit waits twice for the whistle and once for the glove.
+  for(const [seconds,answer,prompt] of [[9,'o',1],[16,'o',2],[13,'e',3]]){
+     await pc.step(seconds);
+     assert.equal(await pc.ev(()=>review.c.tale.modal?.prompt),prompt);
+     await mouseLock(true);
+     await pc.key(answer)
+  }
+  await pc.step(10.5);
   assert(await pc.ev(()=>review.ui.playing&&!!review.c.tutorial));
   await mouseLock(true);
   const initial=await view();
@@ -912,7 +941,7 @@ async function main(){
       sample({scope:true}),sample({scope:true,focus:true})];
   });
   assert.deepEqual(measured,[2.92,5.43,1.46,1.46,1.46,2.92,1.9564,1.15,.368]);
-  console.log('마우스 시점 · 프롤로그 자동 종료 · 지도 복귀 · 포인터 고정 미지원 · 속도(m/s)',measured);
+  console.log('마우스 시점 · 휘파람과 장갑 · 지도 복귀 · 포인터 고정 미지원 · 속도(m/s)',measured,virtualLock?'포인터 고정 모의 검사':'브라우저 포인터 고정');
   const shaded=await pc.ev(()=>{
     const {v,c,s,step}=review;
     Object.assign(c.hero,{x:483,y:388});Object.assign(s,{yaw:-.103,pitch:.098,stowed:true});

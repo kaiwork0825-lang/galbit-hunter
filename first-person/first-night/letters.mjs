@@ -1,3 +1,4 @@
+import {pictureBack} from './picture-note.mjs';
 import {lastLine as note} from '../last-cup/last-line.mjs';
 import {pageFor as compose} from './letter-text.mjs';
 import {pocket} from './portrait.mjs';
@@ -49,7 +50,15 @@ function mount(g,d,sheet,x,y,w,tilt,caption){
  g.restore()
 }
 export function letterBook(c,pageFor=compose,lastLine=note){
+ const drawing=pictureBack();
  let sound=null,lastLayout;
+ function unfold(){
+    if(!active||large||drawing.turned)return;
+    sound=null;drawing.open(c.book.time)
+ }
+ function putAway(){
+    drawing.reset();MarshAudio.play('mapFold',-.19)
+ }
  const canyon=q=>index===3&&q.calledAtFalls&&q.read.includes('watch');
  function listen(){
     if(sound)return;
@@ -74,13 +83,13 @@ export function letterBook(c,pageFor=compose,lastLine=note){
  const book=()=>c.book.opened&&c.book.tab===4&&!c.book.contact;
  function hide(){
    if(!active)return;
-   active=large=false;sheet=sound=null;version++;
+   drawing.reset();active=large=false;sheet=sound=null;version++;
    MarshAudio.play('page')
  }
  function open(){
    const q=c.tale.q;
    index=Math.max(0,Math.min(c.book.index,q.chapter));
-   active=true;large=false;sheet=null;showAt=c.book.time;
+   drawing.reset();active=true;large=false;sheet=null;showAt=c.book.time;
    const copy=pocket(q),token=++version;
    if(copy){
       if(copy.visible)sheet=copy.sheet;
@@ -91,9 +100,9 @@ export function letterBook(c,pageFor=compose,lastLine=note){
  function change(k){
    const next=Math.max(0,Math.min(index+k,c.tale.q.chapter));
    if(next===index)return;
-   index=next;sound=null;showAt=c.book.time;MarshAudio.play('page')
+   drawing.reset();index=next;sound=null;showAt=c.book.time;MarshAudio.play('page')
  }
- const canWrite=()=>active&&book()&&!large&&index===7&&c.tale.q.closed;
+ const canWrite=()=>active&&book()&&!large&&!drawing.turned&&index===7&&c.tale.q.closed;
  function write(){if(canWrite())c.parting?.edit(c.book)}
  function closer(){large=!large;MarshAudio.play('glovePick',-.09)}
  function key(k){
@@ -102,7 +111,13 @@ export function letterBook(c,pageFor=compose,lastLine=note){
       if(k!=='KeyK'||c.collection?.active||c.reports?.active||c.chapterPath?.active||c.sujinBook?.active)return false;
       open();return true
    }
-   if(k==='KeyR'&&canWrite())write();
+   if(drawing.turned){
+     if(['KeyO','Space','Enter'].includes(k))drawing.replay(c.book.time);
+     if(['KeyQ','KeyK','KeyL','KeyN','KeyF','KeyE','Backspace','Escape'].includes(k))putAway();
+     return true
+   }
+   if(k==='KeyQ'&&!large)unfold();
+   else if(k==='KeyR'&&canWrite())write();
    else if(k==='KeyO')listen();
    else if(['KeyF','KeyE','Enter','Space'].includes(k))closer();
    else if(['Escape','KeyK','KeyL','KeyN','Backspace'].includes(k)){
@@ -119,6 +134,9 @@ export function letterBook(c,pageFor=compose,lastLine=note){
    if(!active||!book())return false;
    const {cut,rect,text,rule,button,hit,ink,green,dull}=d;
    const q=c.tale.q,touch=c.pointer.touch,memo=sheet?'모닥불 앞에서':'조수석에 남은 장갑';
+   if(drawing.turned){
+     drawing.letter(g,d,index,c.book.time,touch,putAway);return true
+   }
    const key=k=>touch?'':k+'  ';
    const tier=(index+1).toString().padStart(2,'0');
    const replay=()=>key('O')+(sound?'듣는 중…':canyon(q)?'폭포의 메아리':q.portraitWave&&sheet?'도윤의 웃음':'두 번의 약속');
@@ -128,7 +146,8 @@ export function letterBook(c,pageFor=compose,lastLine=note){
      button(622,468,179,43,replay(),listen,false,!!sound);
      return true
    }
-   text('부치지 못한 편지',113,81,22,green);
+   text('부치지 못한 편지',108,81,21,green);
+   button(298,63,144,35,key('Q')+'그날의 그림',unfold,true);
    rule(113,109,312);
    mount(g,d,sheet,266,255,285,-.043,memo);
    hit(97,122,328,308,closer);
@@ -186,5 +205,5 @@ export function letterBook(c,pageFor=compose,lastLine=note){
    button(691,437,153,36,key('K')+'수첩으로',hide,true);
    return true
  }
- return {tab,draw,hide,key,tick:playWords,...(__DEBUG__?{pageFor,layout:()=>lastLayout}:{}),get active(){return active},get canWrite(){return canWrite()}}
+ return {tab,draw,hide,key,tick:playWords,...(__DEBUG__?{pageFor,layout:()=>lastLayout}:{}),get active(){return active},get drawing(){return drawing.turned},get canWrite(){return canWrite()}}
 }

@@ -175,7 +175,17 @@ module.exports=async function(page){
   assert(v.scene.children.some(o=>o.name==='tiger'&&Math.abs(o.rotation.z)>1.45),'missing fallen tiger');
   assert(save().fallen?.coat==='halfear','farewell save');
   visit('farewell');assert(t.modal?.film==='ending','ending');
-  tick(2860);
+  // At the empty seat the player chooses what to do with the book,
+  // then chooses whether to whistle when the second cup has been poured.
+  let offered=false,opened=false;
+  for(let i=0;i<4200&&t.modal?.film==='ending';i++){
+    const m=t.modal;
+    if(m.lastLook&&!m.lastLook.choice){opened=true;use()}
+    else if(m.offered){offered=true;key('KeyO')}
+    tick(1)
+  }
+  assert(opened&&q.bookGoodbye==='show'&&offered,'farewell choices');
+  tick(15);
   const stored=save();
   assert(q.closed&&stored.closed&&!q.fallen&&!t.guided&&c.home&&Frontier.canTrade(c),'free exploration');
   assert(q.read.length===Storyline.chapters.flatMap(a=>a.steps).length&&q.memories.length===6&&q.relics.length===13,'journal');

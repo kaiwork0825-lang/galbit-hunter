@@ -1,3 +1,4 @@
+import {pictureBack} from './first-night/picture-note.mjs';
 import {photograph} from './field-eye.mjs';
 import {chart} from './field-chart.mjs';
 import {localTime} from './field-hud.mjs';
@@ -128,7 +129,7 @@ function printInset(g,d,img,subject,f,open,touch){
 
 function enlarged(g,d,img,subject,f,place,exit,touch){
  const {rect,cut,text,button,ink,green,dull}=d;
- rect(0,0,960,540,'#1d140dcc');
+
  cut(174,19,621,516,'#140c09a6',6);
  cut(169,14,622,514,'#56331c',5);
  cut(172,17,616,506,'#fff1ce',4);
@@ -140,24 +141,25 @@ function enlarged(g,d,img,subject,f,place,exit,touch){
  g.drawImage(img,192,70,576,324);g.restore();
  d.lines(f.reply,196,425,569,18,24,ink);
  text('내가 본 모습',196,488,16,green,'left',160);
- button(594,466,172,38,touch?'현장 기록으로':'Esc  현장 기록으로',exit,true)
+
 }
 
 // The book and game have different clocks. Browse a copy of an already
 // handed-in record without changing its row in the live notebook.
 export function reports(c){
  let card=null,list=[],entry=null,steps=[],index=0,selected=0,map=null,turned=0;
+ const memory=pictureBack();
  let large=false;
  function zoom(){
    if(!large&&!photograph(entry?.survey?.sighting))return;
-   large=!large;c.pointer.inside=false;MarshAudio.play('page')
+   memory.reset();large=!large;c.pointer.inside=false;MarshAudio.play('page')
  }
  function remember(q,a){
    return {clock:localTime(c),sighting:q.type==='watch'?a.sighting:undefined,signs:a.sites.map(({x,y,type,note,dx,dy})=>({x,y,type,note,dx,dy})),
      grade:a.hide?Pelts.grade(a.hide.damage):null}
  }
  function load(index0){
-   large=false;
+   memory.reset();large=false;
    index=(index0+list.length)%list.length;
    card=list[index];
    entry=c.frontier.log.find(p=>p.id===card.id)||null;
@@ -173,7 +175,7 @@ export function reports(c){
  }
  function hide(){
    if(!card)return;
-   large=false;card=map=null;steps=[];list=[];c.pointer.inside=false;
+   memory.reset();large=false;card=map=null;steps=[];list=[];c.pointer.inside=false;
    MarshAudio.play('page')
  }
  function select(i){
@@ -184,6 +186,7 @@ export function reports(c){
  function key(code){
    if(!card)return false;
    if(code==='KeyN'||code==='KeyM'||code==='Tab'||code==='KeyL'){hide();return false}
+   if(large&&memory.key(code,c.book.time))return true;
    if(code==='KeyF'){zoom();return true}
    if(large){
      if(code==='Escape'||code==='KeyE'||code==='Enter')zoom();
@@ -208,7 +211,8 @@ export function reports(c){
    const subject=q.type==='food'?'고기 '+q.amount+'점':Contracts.name(q);
    const note=record?.sighting,img=photograph(note);
    if(large&&img){
-     enlarged(g,d,img,subject,note,place,zoom,c.pointer.touch);return true
+     memory.show(g,d,q.zone,c.book.time,c.pointer.touch,
+       ()=>enlarged(g,d,img,subject,note,place,zoom,c.pointer.touch),zoom);return true
    }
    // Left page. Numbered dots and keys use the same zero-based selection.
    cut(100,51,109,30,green,3);text('현장 기록',154,66,17,cream,'center',99);
@@ -280,6 +284,6 @@ export function reports(c){
    button(517,455,342,34,(c.pointer.touch?'':'Esc    ')+(c.book.receipt?'완료 화면으로':'의뢰 수첩으로'),hide,true);
    return true
  }
- return {show,hide,remember,key,render,get active(){return !!card},get enlarged(){return large},get card(){return card},
+ return {show,hide,remember,key,render,get active(){return !!card},get turned(){return large&&memory.turned},get enlarged(){return large},get card(){return card},
    get selection(){return selected}}
 }

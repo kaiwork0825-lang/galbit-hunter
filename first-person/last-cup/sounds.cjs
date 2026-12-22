@@ -39,7 +39,7 @@ module.exports=function voices(s,swap){
      playingTin.set(key,{source,amp});
      source.start(at,Math.min(source.buffer.duration-.01,Math.max(0,skip||0)))
   }
-  function play(name, pan = 0, soft = false) {
+  function play(name, pan = 0, soft = false, sheet) {
     if(name==='finishPour'){releaseTin();return}`);
  return swap(s,"      case 'glovePick':{",`      case 'writeGlyph':{
         const grain=random(2140,2730),weight=random(.025,.034);

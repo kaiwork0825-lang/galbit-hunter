@@ -594,7 +594,32 @@ module.exports=function environmentSound(s,patch,edit){
  s=patch(s,'breeze(.43,4900,.051,.191,showers.bus,.23);','breeze(.43,3890,.027,.131,showers.bus,.18);');
  s=patch(s,'breeze(-.48, 430, .054, .205, lake.bus, .94);','breeze(-.48,370,.028,.151,lake.bus,.68);');
  s=patch(s,'breeze(.52, 1190, .018, .217, lake.bus, .93);','breeze(.52,1040,.009,.197,lake.bus,.72);');
- s=patch(s,'window.MarshAudio = { unlock,',`window.MarshAudio = {
+ s=patch(s,'    const out = channel(pan);','    const out = channel(pan, sheet || volume);');
+ // Stop sounds as the page closes, including the ends of earlier cues.
+ s=patch(s,'window.MarshAudio = { unlock,',`function pictureSounds(){
+   if(!ctx||!active||muted||ctx.state==='closed')return;
+   const bus=ctx.createGain();bus.connect(volume);
+   let live=true;
+   return {
+     play(name,pan){
+       if(!live||!active||muted||ctx.state==='closed')return;
+       if(name==='otter'||name==='duck')surroundings?.grove.page(name,channel(pan,bus));
+       else play(name,pan,false,bus)
+     },
+     stop(){
+       if(!live)return;
+       live=false;bus.gain.setTargetAtTime(0,ctx.currentTime,.021);
+       // Use audio time so suspending a tab cannot truncate the release.
+       if(ctx.state==='closed'){bus.disconnect();return}
+       const tail=ctx.createBufferSource();
+       tail.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
+       tail.onended=()=>bus.disconnect();
+       tail.start(ctx.currentTime+.147)
+     }
+   }
+ }
+ window.MarshAudio = {
+    pictureSounds,
    sillBird:(...args)=>surroundings?.sillBird(...args),
    albumVoice:(...args)=>surroundings?.albumVoice(...args),
    companion:(...args)=>surroundings?.companion(...args),

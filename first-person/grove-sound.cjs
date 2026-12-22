@@ -901,6 +901,18 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      }
    };
  }
+ // A memory in the open journal should never advance a live flock's
+ // calls, timers or follow position. Use a dedicated recording.
+ grove.page=(id,out)=>{
+   if(!active||!ctx||ctx.state==='closed')return;
+   const src=ctx.createBufferSource(),gain=ctx.createGain();
+   src.buffer=id==='duck'?mallards('lowQuack'):render('swimStroke',1);
+   gain.gain.value=id==='duck'?.055:.078;
+   src.playbackRate.value=id==='duck'?.998:1.059;
+   src.connect(gain);gain.connect(out);
+   src.onended=()=>{src.disconnect();gain.disconnect()};
+   src.start(ctx.currentTime+.01)
+ };
  grove.follow=s=>{
    for(const {bus,target} of tracked){
      const dx=(target.x-s.hero.x)/8,dz=(target.y-s.hero.y)/8;
