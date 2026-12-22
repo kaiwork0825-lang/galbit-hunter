@@ -14,8 +14,8 @@ export function wolfCalls(c){
    a.state!=='run'&&a.activity!=='flee'&&!(a.warning>0&&(a.direct||a.worry>=1)));
  const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y)/8;
  function call(a,name,seconds,level){
-   const target={get x(){return a.x},get y(){return a.y},ambient:name!=='wolfWarn'};
-   const voice={start:c.now,seconds,name,weight:0,open:0};
+   const target=name==='wolfWarn'?a:{get x(){return a.x},get y(){return a.y},ambient:true};
+   const voice={start:c.now,seconds,name,weight:0,open:0,owner:a.pursuit};
    voices.set(a,voice);
    MarshAudio.grove(name,a.x/8,a.y/8,level,target)
  }
@@ -31,7 +31,7 @@ export function wolfCalls(c){
    call(leader,'wolfCall',3.42,1.05);
    delay={seed:c.runSeed,start:c.now,day:c.day,leader}
  };
- c.wolfAlert=a=>call(a,'wolfWarn',1.23,1);
+ c.wolfAlert=a=>call(a,'wolfWarn',.74,1);
  function update(){
    if(!delay)return;
    const {seed,start,day,leader}=delay,age=c.now-start;
@@ -54,10 +54,20 @@ export function wolfCalls(c){
    const q=voices.get(a);
    if(!q)return null;
    const t=c.now-q.start,short=q.name==='wolfWarn';
-   if(t<0||t>=q.seconds||!a.alive){voices.delete(a);return null}
-   const finish=smooth(q.seconds,q.seconds-(short?.321:.69),t);
-   q.weight=smooth(0,short?.22:.618,t)*finish;
-   q.open=smooth(.054,short?.23:.371,t)*finish;
+   if(t<0||t>=q.seconds||!a.alive||short&&(a.pursuit!==q.owner||q.owner?.stage!=='guard')){
+     voices.delete(a);return null
+   }
+   if(short){
+     // The lips part ahead of the short explosive note. Give the neck
+     // slightly longer to settle. Keep the pose with audio disabled.
+     const power=MarshAudio.throat(a)??smooth(.083,.18,t)*smooth(.373,.228,t);
+     q.open=min(1,.16*smooth(.052,.133,t)*smooth(.422,.249,t)+.91*power*smooth(.433,.32,t));
+     q.weight=smooth(0,.168,t)*smooth(.574,.207,t)
+   }else{
+     const finish=smooth(q.seconds,q.seconds-.69,t);
+     q.weight=smooth(0,.618,t)*finish;
+     q.open=smooth(.054,.371,t)*finish
+   }
    return q
  }
  return {update,gesture}

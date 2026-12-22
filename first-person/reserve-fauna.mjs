@@ -376,7 +376,7 @@ export function poseBeast(rig){
    const hip=get('Hip'+s+'/'+e),foot=hip.getObjectByName('Foot');
    return {s,e,hip,foot,paw:foot.getObjectByName('Paw'),knee:-foot.position.y};
  }));
- const bristle=wolf?raiseRuff(rig,ears,tail):null;
+ const neck=head.position.z,bristle=wolf?raiseRuff(rig,ears,tail):null;
  const display=bear||wolf?threatPose(rig,body,head,jaw,ears,limbs):null;
  let last,feeding=false,listening=false,water=0,resting=0,pending=false,immersed=false;
  let lapping=0,prowl=0,low=0;
@@ -525,14 +525,19 @@ export function poseBeast(rig){
      jaw.rotation.x+=.141*snarl;
      if(pursuit?.stage==='recover')head.rotation.x+=pulse(1.76-pursuit.t,.11,.11)*.19
    }
+   if(wolf)head.position.z=neck;
    if(wolf&&howl&&!fold){
      const close=howl.name==='wolfWarn',raise=howl.weight*(1-.96*snarl)*(1-w*(close?.29:.86));
-     const arch=raise*(close?.59:1);
+     const arch=raise*(close?.213:1);
+     if(close){
+       head.position.z+=.642*howl.open;
+       head.rotation.x+=.067*raise-.083*howl.open
+     }
      body.rotation.x-=.055*arch;
      head.rotation.x-=arch*(.74+.026*sin(9.13*t));
      head.rotation.y*=1-.74*arch;
      head.position.y+=2.02*arch;
-     jaw.rotation.x+=(.334+.033*sin(14.211*t)+.012*sin(29*t))*howl.open*(1-snarl);
+     jaw.rotation.x+=(close?.46:.334+.033*sin(14.211*t)+.012*sin(29*t))*howl.open*(1-snarl);
      if(arch>.1)cue=null
    }
    // This specific veterinary observation is about a tender right hind

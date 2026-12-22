@@ -63,10 +63,54 @@ async function voices({ev,key,step}){
      const release=stops.find(s=>s[0]===src);
      verify(release&&release[1]-release[2]>.2&&release[1]-release[2]<.34,'falloff '+id)
    }
+   const barks=[],short=[];
+   function warn(id){
+     const a={...residents.find(o=>o.id===id),state:'alert',activity:'stalk',alive:true,
+       x:405*8,y:-241*8,vx:0,vy:0,pursuit:{stage:'guard',t:0,pressure:0}};
+     verify(a.kind==='wolf','wrong species '+id);
+     Object.assign(c.hero,{x:a.x+33,y:a.y+45,running:false,moving:false});
+     c.marks=[a];v.eye.position.set(409,ground.height(405,-241)+1.69,-235.375);
+     MarshAudio.setEnvironment(c,0,ground,s.time);
+     const before=c.now;
+     game.animals.update(.43);
+     const rig=game.animals.ridgeStag(a).rig,skull=rig.getObjectByName('Skull');
+     const jaw=rig.getObjectByName('Jaw'),base=skull.position.z;
+     capture=[];c.wolfAlert(a);
+     verify(capture.length===1,'single guard call '+id);
+     const src=capture[0],buf=src.buffer;
+     capture=null;
+     verify(buf.numberOfChannels===1&&buf.length===17280&&buf.sampleRate===24000,'guard recording');
+     if(!short.includes(buf))short.push(buf);
+     barks.push([id,short.indexOf(buf),src.playbackRate.value]);
+     let open=0,pressure=0,at=0;
+     const pace=id===3482?1/15:1/60;
+     for(let i=0;i*pace<.7;i++){
+       const t=i*pace;
+       c.now=before+t;a.pursuit.t=t;
+       game.animals.update(pace);
+       verify(skull.position.z-base<.66&&skull.position.z>=base,'neck drift '+id);
+       const volume=MarshAudio.throat(a);
+       verify(volume>=0&&volume<=1&&!MarshAudio.heardChallenge(a),'guard mistaken for a howl');
+       if(jaw.rotation.x>open){at=t;open=jaw.rotation.x}
+       if(volume>.688)verify(jaw.rotation.x>.338,'mouth closed on strongest bark '+id);
+       pressure=Math.max(pressure,volume)
+     }
+     verify(pressure>.686&&at>=.087&&at<.35&&open>.345&&jaw.rotation.x<.068,'short jaw '+[id,pressure,at,open,jaw.rotation.x]);
+     verify(Math.abs(skull.position.z-base)<.001,'neck did not return '+id);
+     c.now=before+.222;a.pursuit.t=.222;
+     a.pursuit=null;
+     game.animals.update(pace);
+     MarshAudio.setEnvironment(c,0,ground,s.time);
+     verify(MarshAudio.throat(a)===undefined&&jaw.rotation.x<.067&&stops.some(v=>v[0]===src),'guard held on release');
+     c.now=before+.81
+   }
    try{
      let t=.015;
      for(const id of [5121,2619,5021,3459,2630,2606,5021,2606]){
        await advance(t);call(id);t+=.439
+     }
+     for(const id of [5118,3482,5086,5118]){
+       await advance(t);warn(id);t+=1.29
      }
      await ctx.resume();
      const mix=await done;
@@ -74,12 +118,15 @@ async function voices({ev,key,step}){
      for(let ch=0;ch<2;ch++)for(const value of mix.getChannelData(ch)){
        peak=Math.max(peak,Math.abs(value));power+=value*value
      }
-     return {heard,voices:samples.length,peak,power}
+     return {heard,barks,voices:samples.length,peak,power}
    }finally{proto.start=begin;proto.stop=end}
  });
  console.log('불곰과 늑대 · 개체, 체격, 울음, 재생 속도',result);
  const {heard}=result;
  assert.equal(result.voices,6);
+ assert.deepEqual(result.barks.map(row=>row[1]),[0,1,2,0]);
+ assert.deepEqual(result.barks[0],result.barks[3]);
+ assert(result.barks[0][2]>result.barks[1][2]&&result.barks[1][2]>result.barks[2][2]);
  assert.deepEqual(heard[2],heard[6]);assert.deepEqual(heard[5],heard[7]);
  for(const i of [0,3])assert(heard[i][3]>heard[i+2][3]);
  assert(result.peak>0&&result.peak<1&&result.power>.01);
@@ -87,7 +134,7 @@ async function voices({ev,key,step}){
 voices.install=()=>{
  const Offline=window.OfflineAudioContext;
  window.AudioContext=class extends Offline{
-   constructor(){super(2,48000*5,48000);window.voiceClock=this}
+   constructor(){super(2,48000*10,48000);window.voiceClock=this}
    get state(){return 'running'}
  };
 };

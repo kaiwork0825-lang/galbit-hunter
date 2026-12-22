@@ -19,7 +19,7 @@ function behavior(a){
    return word[a.mode]||(a.injured?'상처를 입었다':'반달 모양의 왼쪽 귀')
  }
  const howl=wolfVoice(a);
- if(howl)return howl==='wolfWarn'?'경계음을 내는 중':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
+ if(howl)return howl==='wolfWarn'?'':howl==='wolfReply'?'울음에 답하는 중':'길게 우는 중';
  if(a.warning>0||a.state==='alert')return '';
  if(a.kind==='swan'){const pose=swanActivity(a);if(pose)return pose}
  if(a.id===8712){const move=leavingPack(a);if(move)return move}
