@@ -60,7 +60,7 @@ function setting(p,ui,id,y,label,value,icon,toggle){
    }
  }
 }
-function guide(p,ui){
+function guide(p,ui,c){
  const {text,rect,bevel,key}=p,i=ui.guide;
  bevel(443,55,376,428,'#271d19',5);
  text(ui.touch?'터치 가이드':'키 가이드',463,80,20,ivory,'left',true);
@@ -86,7 +86,9 @@ function guide(p,ui){
    button(p,ui,id,x,y,107,i===1?33:45,name)
  });
  rect(462,421,338,1,'#845d37');
- const [top,sub]=ui.touch&&i===0?['사진을 찍으려면 사진을 누른 뒤 촬영하세요.','사진첩에서 촬영한 장소와 시간을 볼 수 있어요.']:tips[i];
+ const finalHunt=i===1&&c.tale.guided&&c.tale.current.id==='hunt';
+ const [top,sub]=finalHunt?[ui.touch?'은신한 채 2초 멈추면 호루라기를 불 수 있어요.':'C로 은신하고 2초 멈춘 뒤 O로 두 번 불어요.',
+   '반달귀가 소리를 쫓아와요. 조용히 옆으로 비켜요.']:ui.touch&&i===0?['사진을 찍으려면 사진을 누른 뒤 촬영하세요.','사진첩에서 촬영한 장소와 시간을 볼 수 있어요.']:tips[i];
  text(top,631,440,13,gold,'center',false,0,340);
  text(sub,631,463,13,paper,'center',false,0,340)
 }
@@ -116,7 +118,7 @@ export function menu(p,v,game,ui){
  button(p,ui,'resume',157,389,251,41,'계속하기',true);
  button(p,ui,'practice',157,441,122,36,c.tutorial?'연습 끝내기':'도윤과 연습');
  button(p,ui,'reset',286,441,122,36,'새 탐험');
- guide(p,ui);
+ guide(p,ui,c);
  if(!ui.confirm)return;
  ui.buttons.length=0;
  rect(0,0,960,540,'#150f13a6');plaque(285,177,390,182);

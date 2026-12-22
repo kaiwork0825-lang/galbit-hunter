@@ -377,7 +377,7 @@ export function poseBeast(rig){
 
  return (t,w,g,alert,look,cycle,lift,fold,flight,snarl=0,swim=0,rest=0,state,pursuit,howl)=>{
    const dt=t-last;last=t;
-   const drinking=state==='drink',dining=state==='graze'||drinking;
+   const drinking=state==='drink'||state==='scent',dining=state==='graze'||state==='drink';
    const calm=state==='rest'&&alert<.2,below=state==='submerged',stalking=cat&&state==='stalk';
    const feedingNow=dining&&g>.77&&w<.16&&alert<.22;
    const reset=!(dt>=0&&dt<=.3)||state==='dead'||fold;

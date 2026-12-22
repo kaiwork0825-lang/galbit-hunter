@@ -123,22 +123,7 @@ export function oldCamp(view,root,point){
  const mine=mug(ctx,root,true),held=glove(ctx,mine,-1);
  const steamAt=steam(root),duskAt=dusk(root,x,y,z);
  const fire={node:root,p:{x:(x-2.25)*8,y:(z+.49)*8},lit:true,level:1,struckAt:-7};
- const whistle=brush(root,'내 황동 호루라기');
- for(const j of [-1,1]){
-   whistle.box(j*.023,-.004,-.027,.011,.047,.079,0xa76b2a);
-   whistle.box(j*.027,.003,-.029,.009,.034,.052,0xfdda7f);
-   whistle.box(j*.021,.041,-.031,.005,.006,.065,0xffde8c,LAMP)
- }
- whistle.box(0,-.007,-.029,.048,.052,.071,0xd69c3b);
- whistle.box(0,.044,-.017,.026,.004,.023,0x54311d);
- whistle.box(0,.016,.042,.043,.023,.086,0xebb756);
- whistle.box(0,.038,.022,.033,.004,.027,0xffd56a);
- whistle.box(0,.019,.083,.033,.016,.01,0x643e24);
- whistle.box(0,.038,-.069,.023,.01,.024,0xfad776);
- for(let j=0;j<14;j++){
-   whistle.box(-.003-.0042*j,.031-.011*j,-.081+.002*j,.007,.014,.009,j%3?0x982e1e:0xcd4931)
- }
- whistle.finish();const response=glove(ctx,whistle.node,1);
+ const whistle=signalHand(material,root),{response}=whistle;
  return {x,y,z,guest,frame(t,eye,empty,answer,remaining,dawn=0){
    const setDown=smooth(2.14,4.11,t),lift=smooth(1.04,1.983,t)*(1-setDown);
    const shake=.007*sin(t*2.043);
@@ -174,4 +159,26 @@ export function oldCamp(view,root,point){
    view.storyFlame([fire],t+7.47,.146);
    if(!fire.lit)view.uniforms.firelight.value=(1-dawn)*(.071+.015*sin(2.44*t))
  },guestCup}
+}
+
+// The same brass, cord and right glove as in Doyun's camp.
+export function signalHand(material,root){
+ const ctx=fieldBrush(material),{brush}=ctx;
+ const whistle=brush(root,'내 황동 호루라기');
+ for(const j of [-1,1]){
+   whistle.box(j*.023,-.004,-.027,.011,.047,.079,0xa76b2a);
+   whistle.box(j*.027,.003,-.029,.009,.034,.052,0xfdda7f);
+   whistle.box(j*.021,.041,-.031,.005,.006,.065,0xffde8c,LAMP)
+ }
+ whistle.box(0,-.007,-.029,.048,.052,.071,0xd69c3b);
+ whistle.box(0,.044,-.017,.026,.004,.023,0x54311d);
+ whistle.box(0,.016,.042,.043,.023,.086,0xebb756);
+ whistle.box(0,.038,.022,.033,.004,.027,0xffd56a);
+ whistle.box(0,.019,.083,.033,.016,.01,0x643e24);
+ whistle.box(0,.038,-.069,.023,.01,.024,0xfad776);
+ for(let j=0;j<14;j++){
+   whistle.box(-.003-.0042*j,.031-.011*j,-.081+.002*j,.007,.014,.009,j%3?0x982e1e:0xcd4931)
+ }
+ whistle.finish();const response=glove(ctx,whistle.node,1);
+ whistle.node.visible=false;return {node:whistle.node,response}
 }

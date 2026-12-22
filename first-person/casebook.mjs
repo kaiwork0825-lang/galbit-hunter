@@ -35,6 +35,14 @@ const pages={
 };
 
 export function recap(id,q){
+ if(id==='hunt'&&q?.foundWhere)return q.pushedAway?
+    '방금 내가 서 있던 자리를 놈이 맡았다. 그날 네가 내 어깨를 밀지 않았다면… 도윤아, 내가 끝낼게.':
+    '내가 떠난 자리에 코를 댔다. 호루라기를 불고 빈자리를 내주면 된다. 이번에는 내가 놈의 뒤를 밟는다.';
+ if(id==='hunt'&&q?.sawItTurn)return '짧게 두 번 불었다. 풀잎이 갈라지기 전에 귀가 먼저 돌아갔다. 바람을 마주 보며 방금 있던 곳에서 비켜서자.';
+ if(id==='hunt'&&q?.sentSignal)return '둘이 길을 잃으면 두 번 불었다. 오늘은 대답 대신 무엇이 들릴까. 발을 멈추고 소리가 난 자리를 지켜보자.';
+ if(id==='hunt'&&q?.emptyReach)return '할미새를 보자 나도 모르게 빈 옆자리를 막았다. 네가 늘 그랬지. 몸을 낮추고 호루라기를 불어 볼까.';
+ if(id==='hunt'&&q?.sawWagtails&&!q.windLesson)return '폭포에서 본 할미새가 여기서도 부들에 앉는다. 총을 내리고 몸을 낮춰 보자. 새들이 먼저 알아챌지도 몰라.';
+ if(id==='farewell'&&q?.foundWhere)return '방금 내 자리까지 내려왔던 놈이다. 도윤아, 네게 보여 줄 얼굴을 한 번 더 가까이서 볼게.';
  if(id==='lake'&&q?.showedBook)return '범을 찾으면 그 자리에서 끝내겠다고 벼렀는데, 수첩부터 네 쪽으로 내밀었어. 호수에서 놈을 본 유림에게 이걸 가져가야겠다.';
  if(id==='lake'&&q?.printRead)return '도윤의 그림에 방금 뜬 자국을 겹쳤다. 발가락 하나가 빈 자리까지 맞았다. 호수에 사는 유림도 그 발을 봤을까?';
  if(id==='watch'&&q?.sawWagtails&&!q.firstAlarm)return '할미새 두 마리가 동시에 왼쪽을 봤다. 그날 밤에도 새가 먼저 날았지. 깃대에서 건너편을 보자.';

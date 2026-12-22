@@ -350,8 +350,10 @@ export function wildlife(view,scene){
        const rate=dt*(growl||charging?9:6.5);
        d.yaw+=clamp(angle(dir-d.yaw),-rate,rate);
      }
+     if(a.storyAnimal)scene.lastSignal?.face(a,d,dt);
      const listening=a.warning>0||a.state==='alert'||growl||charging;
-     const turn=angle(atan2(eye.x-x,eye.z-z)-d.yaw);
+     const toward=a.storyAnimal?scene.lastSignal?.toward(a):null;
+     const turn=angle((toward??atan2(eye.x-x,eye.z-z))-d.yaw);
      d.turn=damp(d.turn,listening||stalking?clamp(turn,-1,1):sin(t*.78)*.32,5,dt);
      d.alert=damp(d.alert,listening||a.state==='run'?1:0,7,dt);
      let nibble;
@@ -419,10 +421,12 @@ export function wildlife(view,scene){
    }
    if(a.kind==='lynx')rig.userData.limp=!dead&&Requests.owner(scene,a)?.id==='quest-25';
    if(a.kind==='duck')ducks.aim(d,dt);
-   let cue=d.pose(t,d.walk*(1-fold),d.graze*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
+   if(a.storyAnimal||d.scent)d.scent=dead?0:scene.lastSignal?.dip(a,d,dt,swim)||0;
+   let cue=d.pose(t,d.walk*(1-fold),(d.scent?max(d.scent,d.graze):d.graze)*(native?1:1-swim)*(1-drop)+.54*drop,d.alert*(1-fold),
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
-     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':fordSwim?'submerged':d.seep?.active||d.atDen?.active||d.shoulder?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
+     d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.scent?'scent':fordSwim?'submerged':d.seep?.active||d.atDen?.active||d.shoulder?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    if(a.kind==='duck')cue=ducks.pose(d,dt,t,cue,animals.onDrive);
+   if(a.storyAnimal)scene.lastSignal?.animate(a,d,swim);
    if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
    if(a.id===10063&&a.kind==='bear')atHive(d,apiary,dt);
    if(d.seep)lapSpring(d,dt,view,animals.onDrop);

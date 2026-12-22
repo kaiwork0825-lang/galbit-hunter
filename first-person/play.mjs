@@ -114,10 +114,11 @@ function run(){
    village(dt);game.animals.update(dt);
    const inspecting=examine(dt);
    if(!vista.wide&&!inspecting)game.target();
+   c.lastSignal.hand();
    const weather=vista.sky(c.weather);
    air(weather);trail(inspecting&&!c.tale.modal.showTracks||c.lens?.photo||vista.wide||!!s.cook||s.meal?.from==='fire'&&s.meal.time<.56);
    v.paint(s.time,refresh,weather);
-   c.fieldEye.frame(dt);
+   c.fieldEye.frame(dt);c.lastSignal.see();
    if(keeping)archive.paint();
    else if(c.lens?.photo)game.photos.expose();
    else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
@@ -133,7 +134,11 @@ function run(){
   }else if(vista.wide&&ui.playing){
    vista.overlay(p,ui)
   }else{
-   overlay(p,v,game,ui);game.wind.caption(p,ui);c.extraStep.street(p,ui);danger(p,c,s,ui);panels(p,v,game,ui)
+   const pause=ui.touch?0:c.lastSignal.shade();
+   if(pause>.001){p.g.save();p.g.globalAlpha*=1-pause}
+   overlay(p,v,game,ui);
+   if(pause>.001)p.g.restore();
+   game.wind.caption(p,ui);c.extraStep.street(p,ui);danger(p,c,s,ui);panels(p,v,game,ui);c.lastSignal.caption(p,ui)
   }
   ui.dirty=false
  }

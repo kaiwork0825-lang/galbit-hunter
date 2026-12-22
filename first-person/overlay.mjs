@@ -174,7 +174,7 @@ export function overlay(p,v,game,ui){
   if(brief)message(heard.line,390)
  }
  else if(guided&&t.cat?.listen&&!c.threat&&!c.meals.action){
-  listening(p,t.cat.listen,s.near?381:mobile?395:475)
+  if(!s.whistling)listening(p,t.cat.listen,s.near?381:mobile?395:475)
  }
  else if(c.tracking||c.reading||q.readTime>0){
   const [a,b]=guided&&s.track&&(t.cat?.message()||StoryField.sense(c,t))||Trails.message(c);

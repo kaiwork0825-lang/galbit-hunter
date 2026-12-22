@@ -95,7 +95,7 @@ export function glasses(p,v,c,s,ui,hidden){
    const x=mobile?480:874,y=mobile?109:212;
    if(mobile)p.bevel(x-132,y-14,264,28,'#151512c9');
    text(mobile?label+'   '+round(range)+' m':label,x,y,17,ivory,'center',true,1,mobile?249:145);
-   const act=animal?(c.fordActivity?.(animal)||c.mallardActivity?.(animal)||behavior(animal)):habits[found.action];
+   const act=animal?(c.lastSignal?.activity(animal)||c.fordActivity?.(animal)||c.mallardActivity?.(animal)||behavior(animal)):habits[found.action];
    if(!mobile){
      text(round(range)+' m',x,242,17,gold,'center');
      divider(p,x,263,89,muted);
@@ -146,7 +146,7 @@ export function scopeNotes(p,c,s,ui,reason){
  const mission=Requests.owner(c,animal),special=animal.storyAnimal;
  let kind;
  if(mission)kind=Requests.status(c,mission);
- else if(special)kind=behavior(animal);
+ else if(special)kind=c.lastSignal?.activity(animal)||behavior(animal);
  else if(c.tutorial)kind='연습 대상';
  else if(Quests.target(c,animal))kind=Quests.locked(c,animal)?'의뢰 · '+Quests.status(c.quest):'의뢰 대상 확인';
  else if(Trails.matches(c,animal))kind='추적 중';

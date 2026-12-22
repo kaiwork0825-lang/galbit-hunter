@@ -190,6 +190,10 @@ module.exports=(source,read)=>{
   }
   if(file==='weather.js')s=weather(s);
   if(file==='moontrail.js'){
+    // The tiger may hear the last whistle during its normal patrol.
+    // Leave charge, injury, terrain and ordinary detection to Moontrail.
+    s=patch(s,"      if(a.mode==='patrol'){\n        if(a.alert<.49)",
+       "      if(s.lastSignal?.steer(a,dt,aware,walk,change,pursuitSound))return;\n      if(a.mode==='patrol'){\n        if(a.alert<.49)");
     s=patch(s,"if(pursuit())return [n==='echo'",`if(n==='charcoal'&&s.extraStep?.heard)return [
         q.turnedAtKiln?'돌아보니 멎은 소리':'마지막 한 걸음',
         t.near()?(s.pointer.touch?'숯가마 조사하기':'E로 숯가마 조사하기'):'숯가마 입구로 다가가기'];
