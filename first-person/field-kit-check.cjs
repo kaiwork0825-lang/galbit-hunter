@@ -17,6 +17,7 @@ module.exports=async function fieldKit({page,ev,key,step}){
     const [mode,open,paused,ammo,shots]=await status();
     assert(mode==='play'&&!open&&!paused&&ammo===5&&!shots,id+' '+[mode,open,paused,ammo,shots])
  };
+ await ev(()=>{TrailPlan.newSeed=()=>917});
  await page.touchscreen.tap(422,331);await key('Enter');await step(.23);
  await tap('KeyK');
  await ev(()=>{
@@ -81,7 +82,18 @@ module.exports=async function fieldKit({page,ev,key,step}){
  });
  await ev(()=>{
    const {c,s,game,v,step}=review;
-   const x=382.25,z=-352.75;
+   // The winter pass now slopes upwards by a metre and wolves
+   // guard the old test point. Look for a clear, level patch of snow.
+   const {height,floorY,footing,blocked}=review.ground;
+   let x,z;
+   find:for(let i=-18;i<=18;i++)for(let j=-18;j<=18;j++){
+     const u=382.25+i,v=-352.75+j;
+     if(footing(u,v,false,c.weather.wet)!=='snow'||blocked(u,v)||blocked(u,v+1.38)||
+        Math.abs(height(u,v)-floorY(u,v+1.38))>.09||
+        c.marks.some(a=>a.alive&&Math.hypot(a.x/8-u,a.y/8-v-1.38)<(a.meta?.predator?24:4)))continue;
+     x=u;z=v;break find
+   }
+   if(x==null)throw Error('no clear snow');
    Object.assign(c.hero,{x:x*8,y:(z+1.38)*8});game.reset();
    Object.assign(s,{time:52,spent:56,pitch:-.696,yaw:0,crouch:true,creep:1,stowed:true,down:1});
    game.camera(0);step(.1);c.hintTime=0;

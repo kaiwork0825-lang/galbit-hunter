@@ -81,6 +81,22 @@ module.exports=function mealRules(file,s,patch,edit){
         if(m.consuming)m.source=source(s.hero);
         refresh(m.action,dt);return
       }`);
+  // One grill session can cook the whole stack. Retain the stove transform,
+  // posture and coals while carrying the last skewer out of view.
+  s=patch(s,"    function grill(){",`    function startPortion(c){
+      if(!stock.raw){packUp();return}
+      c.stage='song';c.beat=-1;c.time=0;c.outcome='';c.removedAt=0;
+      report('노래가 끝날 때 고기를 꺼내세요.');
+    }
+    function grill(){`);
+  s=edit(s,"      if(c.stage==='idle'&&!stock.raw)","      }else if(c.stage==='song'){",`      if(c.stage==='idle'){
+        startPortion(c);
+      }else if(c.stage==='result'&&c.time>.8&&stock.raw&&(!t||c.outcome!=='roast')){
+        c.stage='exchange';c.time=0;`);
+  s=patch(s,"}else if(c.stage==='result'&&c.time>3.35)packUp();",`}else if(c.stage==='exchange'&&c.time>=.42)startPortion(c);
+      else if(t&&c.stage==='result'&&c.time>3.35)packUp();`);
+  s=patch(s,"m.cook=null;use('roast','fire');",`if(m.refusal('roast')){report(m.refusal('roast'));return}
+          m.cook=null;use('roast','fire');`);
  }
  if(file==='tutorial.js'){
   s=s.replaceAll('한 모금 마셔 보세요.','물을 마셔 보세요.');
@@ -98,6 +114,22 @@ module.exports=function mealRules(file,s,patch,edit){
         else if(b.message)word(b.message,center,364`);
   s=patch(s,"const detail=!info?'':selected==='water'?", "const detail=!info?'':m.refusal(selected)|| (selected==='water'?");
   s=patch(s,"R(m.hydration+info.drink)):'');","R(m.hydration+info.drink)):''));");
+  s=patch(s,"if(c.stage==='close'||c.stage==='setup')return;", "if(c.stage==='close'||c.stage==='setup'||c.stage==='exchange')return;");
+  s=edit(s,"        word(win||late?'배낭에 보관'", "            const retry=!win&&m.stock.raw;",`        const more=!s.tutorial&&m.stock.raw>0;
+        const eat=win&&!s.tutorial&&!m.refusal('roast');
+        word(more?'남은 생고기 '+m.stock.raw+'개':win||late?'배낭에 보관':'다시 구울 수 있어요',659,y+28,15,cream,'right');
+        if(c.time>.8){
+          const by=y+height-45;
+          if(more){
+            tag('grill',289,by,eat?111:185,34,'또 굽기',true,'G');
+            if(eat)tag('eatNow',406,by,122,34,'바로 먹기',false,'E');
+            tag('close',eat?534:482,by,eat?137:189,34,'그만두기',false,'Esc');
+          }else if(eat){
+            tag('grill',297,by,174,34,'보관하고 접기',false,'G');
+            tag('eatNow',480,by,182,34,'바로 먹기',true,'E');
+          }else{`);
+  s=patch(s,"const textX=R(x+w/2+(shift?13:0));","const textX=R(x+w/2+(shift?button==='Esc'?22:13:0));");
+  s=patch(s,"word(win?'잘익었다!'","word(win?'잘 익었다!'");
  }
  if(file==='audio.js'){
   // One bite per cue instead of the overhead edition's triple crunch.

@@ -78,6 +78,7 @@ async function main(){
  const relief=process.argv.includes('--relief');
  const riverCrow=process.argv.includes('--river-crow');
  const paws=process.argv.includes('--paws');
+ const grill=process.argv.includes('--grill');
  const scutes=process.argv.includes('--scutes');
  const ruff=process.argv.includes('--ruff');
  const rill=process.argv.includes('--rill');
@@ -88,7 +89,7 @@ async function main(){
  const boughs=process.argv.includes('--boughs');
  const plates=process.argv.includes('--plates');
  const voices=process.argv.includes('--voices');
- const reserves=scutes||ruff||rill||calves||coats||hooves||contact||boughs||plates||voices||paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const reserves=grill||scutes||ruff||rill||calves||coats||hooves||contact||boughs||plates||voices||paws||riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -154,6 +155,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open(plates||supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(grill){
+    await require('./grill-check.cjs')({ev,key,step,page});
+    assert.deepEqual(errors,[]);return
+  }
   if(scutes){
     await require('./scutes-check.cjs')({ev,key,step});
     assert.deepEqual(errors,[]);return
@@ -774,11 +779,13 @@ async function main(){
   const onGround=await stoveLocation();
   await key('g');await step(1.1);
   assert(await ev(()=>review.c.meals.cook.outcome==='early'&&review.c.meals.stock.raw===2),'undercooked portion returned');
-  await key('g');await step(5.8);
+  await key('g');await step(6.35);
   assert(await ev(()=>review.c.meals.cook.outcome==='char'&&review.c.meals.stock.raw===1&&review.c.meals.stock.char===1),
    'overcooked portion consumed once');
   assert.deepEqual(await stoveLocation(),onGround,'turning the crank never moves the stove');
   await step(4.3);
+  assert(await ev(()=>review.c.meals.cook?.stage==='result'),'leave the stove open for the next serving');
+  await key('Escape');await step(.75);
   assert(await ev(()=>!review.c.meals.cook&&!review.v.scene.getObjectByName('Portable grill').visible),'put away stove');
   assert.deepEqual(await position(),stance,'stove placement leaves player position intact');
   await ev(()=>walkToTestPoint(230,455));await step(.5);

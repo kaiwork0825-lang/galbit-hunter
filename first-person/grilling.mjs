@@ -194,13 +194,15 @@ export function grilling(view){
    leg.position.y=-depth;
    leg.scale.y=(depth-.108)/.072
   }
-  const done=c.stage==='result'||c.stage==='close'&&!!c.outcome;
+  const exchange=c.stage==='exchange'?smooth(0,.42,c.time):0;
+  const done=c.stage==='exchange'||c.stage==='result'||c.stage==='close'&&!!c.outcome;
   const time=done?c.removedAt:c.stage==='song'?c.time:0;
-  const seated=smooth(.26,.69,time),picked=done?smooth(.015,.59,c.stage==='close'?1:c.time):0;
+  const seated=smooth(.26,.69,time),picked=done?smooth(.015,.59,c.stage==='close'||c.stage==='exchange'?1:c.time):0;
   const cooking=time>0||done;
   const approach=1-smooth(0,.41,time);
   const lift=.062*(1-seated)-.181*approach+.045*picked+.008*sin(4*t)*picked;
-  const y=.061+lift,z=.082*(1-seated)+.335*(1-smooth(.05,.61,time))+.071*picked;
+  const y=mix(.061+lift-.027*approach,-.085,exchange);
+  const z=mix(.082*(1-seated)+.365*(1-smooth(.05,.61,time))+.071*picked,.447,exchange);
   const turn=-2*PI*(smooth(.48,2.55,time)+smooth(2.52,4.75,time))+.047*sin(t*5);
   axle.position.set(0,y,z);axle.rotation.x=turn;
   axle.visible=cooking;
