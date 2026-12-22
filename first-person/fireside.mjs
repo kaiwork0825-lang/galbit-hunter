@@ -128,8 +128,9 @@ export function fireside(view,c){
    }
    target.y+=nudge;
    eye.lookAt(target);if(!empty)eye.rotateZ(-.061*leap);
+   if(m.camera||m.lowerLens)fov=c.portrait.frame(m,eye,target,guest,fov);
    eye.fov=fov;eye.updateProjectionMatrix();eye.updateMatrixWorld();
-   friend(t,empty,clock,m.waited);cat?.(t,eye);
+   friend(t,empty,clock,m.camera?0:m.waited,m.wavedAt,m.camera?-1:clock-m.printRequest);cat?.(t,eye);
    if(empty)hush();
    const skyHour=memory?.884+.003*age:mix(.826,1.108,smooth(1.5,17.61,t));
    stage.fireOnly=empty;stage.sun=Daylight.path(skyHour);stage.sun.skyDay=0;
@@ -141,7 +142,8 @@ export function fireside(view,c){
    stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
    home.frame(t,eye,empty,call,undefined,0,clock);
    m.clearing.heat=empty?.064:1;
-   view.paint(7.47+clock,refresh,w,stage)
+   view.paint(7.47+clock,refresh,w,stage);
+   if(m.camera)c.portrait.shutter(m)
  }
  return {prepare,frame,get listener(){return stage}}
 }

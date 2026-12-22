@@ -1,3 +1,4 @@
+import {fromWallet} from './first-night/cabin-photo.mjs';
 import {leafTurn,bindReverse,reverse} from './sujin/heel.mjs';
 import {glove} from './wool-glove.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
@@ -47,11 +48,13 @@ export function photograph(ctx){
  date.fillText('첫눈 오던 날',48,11);
  photo(node,date.canvas,'사진의 여백',0,-.198,.047,.246,.041);
  finish();
- return (k,u,t,p)=>{
+ const wallet=fromWallet(ctx,node,glove);
+ return (k,u,t,p,m)=>{
+   const up=wallet(k,u,t,m);
    hand(-.268,-.194,.029,smooth(.042,.55,k),-.21,1.126);
-   node.position.set(-2.444+.117*k,1.714+.044*k,-2.016+.707*k);
+   node.position.set(-2.444+.117*k-.073*up,1.714+.044*k+.051*up,-2.016+.707*k);
    node.rotation.set(-.082*k,.073*k*sin(t*1.02),-.042+.027*k*sin(.68*t),'YXZ');
-   p.copy(node.position)
+   p.copy(node.position);p.x+=.066*up;p.y-=.084*up
  }
 }
 

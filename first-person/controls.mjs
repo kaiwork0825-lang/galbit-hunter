@@ -169,6 +169,12 @@ export function controls(field,v,game){
    }
    if(ui.mode==='panel'){
     if(c.trailMemory?.owns(k))return;
+    const film=c.tale.modal;
+    if(film?.camera||film?.film==='prologue'&&film.prompt===1&&k==='KeyK'){
+       ev.preventDefault();
+       if(!ev.repeat||/^(Arrow|Key[WASD]|Equal|Minus)/.test(k))c.portrait.key(film,k);
+       sync();return
+    }
     core.onKey(ev);sync();
     return
    }

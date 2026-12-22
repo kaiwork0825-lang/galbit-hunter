@@ -69,7 +69,7 @@ function pivot(h,sign,u,rise){
 
 // The half glove opens before the hunter gets there. The leather at
 // the wrist stays under the cuff, with the exposed fingertips above it.
-function halfGlove(palm,side){
+export function halfGlove(palm,side){
  const old=palm.getObjectByName('Half glove'),out=group(palm,'손바닥을 펴는 도윤');
  const mitt=vox(out,'손등의 가죽',0,0,0,.337);
  mitt.b(-7,-4,-6,7,3,5,'5f3425',1).b(-6,-2,-5,6,4,4,'995032',1)

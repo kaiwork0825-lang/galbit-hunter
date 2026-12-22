@@ -1,3 +1,4 @@
+import {portrait} from './first-night/portrait.mjs';
 import {paperMemory} from './sujin/notebook.mjs';
 import {record} from './sujin/report.mjs';
 import {lastCup} from './last-cup/return.mjs';
@@ -50,7 +51,7 @@ function run(){
  c.trailEar=hearing(c);c.waypost=waypost(c);
  c.fieldEye=fieldEye(v,game);
  c.extraStep=extraStep(c,s);
- c.reports=reports(c);c.recap=recap;
+ c.reports=reports(c);c.portrait=portrait(c,canvas);c.recap=recap;
  c.chapterPath=chapterPath(c);
  c.mentor=mentor(c,game);
  c.sujinTracing=record(c);c.sujinBook=paperMemory(c);c.keepStudy=keepStudy;c.studyStrip=studyStrip;

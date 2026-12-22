@@ -1,3 +1,5 @@
+import {pocket} from './first-night/portrait.mjs';
+import {photoKey,photoTick,closer,notesForPhoto} from './first-night/cabin-photo.mjs';
 import {reveal,flipped,turnTime} from './sujin/heel.mjs';
 import {skyState} from './ephemeris.mjs';
 import {sillKey,sillPanel} from './sill-moment.mjs';
@@ -42,7 +44,7 @@ function panel(g,c,t,m,d){
    word((i+1)+'   /   5',x+w-23,y+31,15,paper,'right');
    rect(x+21,y+52,w-42,1,'#7c553d');
    word(Storyline.keepsakes[i],x+22,y+83,22,paper,'left',0,'journal');
-   const notes=flipped(m)&&turnTime(m)>.958?[
+   const notes=i===0&&m.roomView.wallet?notesForPhoto(c.tale.q,m):flipped(m)&&turnTime(m)>.958?[
       c.tale.q.readHeel==='heard'?'“왜, 또 터졌어?” 그날 네가 그랬지. 아직도 기억나. 빨간 실로 내가 꿰맨 자리야.':
       c.tale.q.readHeel?'지난겨울 눈에 찍혔던 세 땀. 네 오른발 뒤축도 여기 그려 놨네.':'네 장화는 해마다 같은 데가 터졌지. 그날은 빨간 실밖에 없어서 영 티가 났는데.',
       m.matchedHeel||c.tale.q.heelMatch?'내 앞을 가로지른 게 너였구나.':'세 땀. 수진의 그림에도 이런 자국이 있었는데…'
@@ -67,7 +69,7 @@ function panel(g,c,t,m,d){
      const on=m.hot===i||((m.hot??-1)<0&&m.index===i);
      const done=m.visited.includes(i),lock=i===4&&m.visited.length<4;
      const w=i===1||lock?102:88;
-     const x=round(min(945-w/2,max(w/2+16,spot.x)));
+     const x=round(min(945-w/2,max(w/2+16,spot.x+(i===1&&m.roomView.hung?22:0))));
      const y=round(min(377,max(i===0?74:57,spot.y-(i===1?62:i===4?55:81))));
      cut(x-w/2-1,y-1,w+2,33,'#251810e7',4);
      cut(x-w/2,y,w,30,on?'#f7c370':'#281d18ef',4);
@@ -84,6 +86,7 @@ function panel(g,c,t,m,d){
    cut(480-w/2,482,w,42,'#211713e5',4);
    word(info,480,503,17,m.lock?gold:paper,'center')
  }
+ if(m.detail&&m.index===0&&closer(g,c,m,d))return true;
  if(m.detail&&m.index===3){reveal(g,c,m,d);if(m.heelCompare)return true}
  btn(803,18,138,34,(touch?'':'Esc   ')+(m.detail?'내려놓기':'나가기'),9);
  const dim=m.entered?0:1-smooth(.02,.71,m.time);
@@ -108,6 +111,7 @@ function lodgeSound(m){
    }
    if(!m.detail){last=0;return}
    const hit=at=>last<at&&m.age>=at;
+   if(m.index===0&&m.roomView?.wallet&&hit(.552))MarshAudio.play('glovePick',.236);
    if(m.index===1&&!m.visited.includes(1)){
      if(hit(.153))MarshAudio.play('tinLift',-.319);
      if(hit(1.721))MarshAudio.play('tinSet',-.54)
@@ -124,6 +128,7 @@ function lodgeSound(m){
 }
 
 export function snowLodge(v,c,photos){
+ c.photoKey=photoKey;c.photoTick=photoTick;
  c.sillKey=sillKey;c.engravingKey=engravingKey;
  c.lodgePanel=panel;c.lodgeThreshold=thresholdTime;
  let session,ctx,animate,sill,items,carve,audio,entryDoor,blend,selected=-1;
@@ -131,7 +136,7 @@ export function snowLodge(v,c,photos){
    if(!session)return;
    session.roomView?.stopBirds?.();
    session.roomView?.window?.notes.forEach(stop=>stop?.());
-   sill=null;ctx.dispose();
+   sill=null;ctx.retired=true;ctx.dispose();
    if(__DEBUG__)delete v.lodge;
    delete session.roomView;
    session=ctx=items=carve=animate=audio=entryDoor=undefined;
@@ -143,10 +148,16 @@ export function snowLodge(v,c,photos){
    if(m?.film!=='cabin'||m.memory)return false;
    if(!session){
      session=m;
-     ctx=hearthLight();animate=logRoom(ctx);audio=lodgeSound(m);items=keepsakes(ctx);
+     ctx=hearthLight();ctx.pocket=pocket(c.tale.q);animate=logRoom(ctx);audio=lodgeSound(m);items=keepsakes(ctx);
      carve=engraving(ctx,photos);sill=winterSill(ctx);
      if(m.unlocking)entryDoor=porch(ctx);
      m.roomView={labels:items.points.map(()=>({}))};
+     if(ctx.pocket){
+       const room=m.roomView,loan=ctx.pocket;
+       room.hung=!!c.tale.q.sparePhoto;
+       if(loan.visible)room.wallet=loan.sheet;
+       loan.ready.then(ok=>{if(ok&&m.roomView===room)room.wallet=loan.sheet})
+     }
      blend=0;
      if(__DEBUG__)v.lodge=ctx
    }
@@ -173,7 +184,7 @@ export function snowLodge(v,c,photos){
    const i=max(0,selected);
    items.update(m,i,t,blend);
    const entry=m.entered?0:1-smooth(0,1.216,t),follow=smooth(0,1,blend);
-   const [radius,tilt,fov]=[[1.02,.094,42],[.91,.424,43],[1.64,.139,49],[1.032,.127,42],[.794,1.289,42]][i];
+   const [radius,tilt,fov]=[[m.roomView.wallet?1.163:1.02,.094,42],[.91,.424,43],[1.64,.139,49],[1.032,.127,42],[.794,1.289,42]][i];
    const spot=items.points[i];
    const dx=radius*.406*eye.aspect*Math.tan(fov*PI/360);
    const step=m.walking?.029*sin(m.hero.stride*2)*sin(follow*PI):0;

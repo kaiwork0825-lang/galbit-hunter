@@ -1,3 +1,4 @@
+import {halfGlove} from './winter-memory/warm-hand.mjs';
 import {mend} from './last-night/loose-thread.mjs';
 import {grassEdge} from './fireside-grass.mjs';
 import {group,V} from '../art/hunter/voxel.mjs';
@@ -16,8 +17,9 @@ export function seated(root,x,y,z,meal){
  head.scale.set(.91,.87,.91);
  const rise=1.61/rig.scale.y-head.position.y-eyes.position.y*head.scale.y;
  const reachTo=V();
+ let greeting;
  mend(h);root.add(rig);
- return (t,empty,clock=t,wait=0)=>{
+ return (t,empty,clock=t,wait=0,wavedAt=-12,request=-1)=>{
    rig.visible=!empty;
    if(empty)return;
    const whistle=smooth(6.887,7.493,t)*(1-smooth(8.289,8.598,t))+smooth(4.77,5.28,wait)*(1-smooth(6.11,6.52,wait));
@@ -72,7 +74,33 @@ export function seated(root,x,y,z,meal){
    hand(h,0,reachTo);
    h.palms[0].rotation.set(.083-.07*whistle,.118*whistle,-.085-.21*whistle);
    h.whistle.visible=whistle>.017;
-   hand(h,1,V(8+3*lift,12+3*lift,10-6*lift).lerp(V(12,18,14),shift).lerp(V(11,24.5,17.66),push));
+   if(request>0&&request<3.91&&t<9.06){
+     const ask=smooth(.143,.642,request)*smooth(3.48,2.741,request)*smooth(9.06,8.63,t);
+     head.rotation.z-=.093*ask;
+     head.rotation.x+=ask*(.108*sin(request*6.29)-.043);
+     h.torso.rotation.x+=.047*ask
+   }
+   const reply=clock-wavedAt;
+   const wave=smooth(.331,.943,reply)*smooth(2.973,2.175,reply);
+   const smile=smooth(.189,.589,reply)*smooth(3.314,2.089,reply);
+   const sway=sin((reply-.794)*7.81);
+   if(smile){
+      const chuckle=(.6*sin(reply*18.12)+.4*sin(reply*14.849))*wave;
+      head.rotation.y+=.148*smile;
+      head.rotation.x-=.069*smile+.062*chuckle;
+      head.rotation.z+=.084*smile-.068*wave*sway;
+      h.torso.rotation.x+=.059*smile+.036*chuckle;
+      eyes.scale.y*=1-.42*smile-.119*chuckle
+   }
+   hand(h,1,V(8+3*lift,12+3*lift,10-6*lift).lerp(V(12,18,14),shift).lerp(V(11,24.5,17.66),push)
+      .lerp(V(14.254+1.774*sway,30.426+.591*sway,8.918),wave));
+   if(wave&&!greeting)greeting=halfGlove(h.palms[1],1);
+   // The raised left hand opens toward the lens, thumb toward his face.
+   greeting?.(wave,-1);
+   if(wave){
+     const wrist=smooth(.113,.913,wave);
+     h.palms[1].rotation.set(.11-1.498*wrist,-.136*wrist,.08-(.208+.381*sway)*wrist,'ZXY')
+   }
    meal?.(h);
    rig.updateMatrixWorld(true)
  }

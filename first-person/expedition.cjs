@@ -146,9 +146,21 @@ module.exports=(source,read)=>{
   }
   if(file==='expedition.js'){
     // A full origin quota must never turn a picture into lost progress.
+    s=patch(s,'try{localStorage.setItem(key,JSON.stringify(p));s.saveError=false}',`s.walletNotSaved=false;
+    try{localStorage.setItem(key,JSON.stringify(p));s.saveError=false}`);
     s=patch(s,'catch{s.saveError=true}',`catch{
-      try{localStorage.setItem(key,JSON.stringify(p,(k,v)=>k==='fieldPlate'?undefined:v));s.saveError=false}
-      catch{s.saveError=true}
+      try{
+        localStorage.setItem(key,JSON.stringify(p,(k,v)=>k==='fieldPlate'?undefined:v));
+        s.saveError=false
+      }catch{
+        if(!p.frontier.story?.firePortrait){s.saveError=true;return}
+        s.walletNotSaved=true;
+        try{
+          localStorage.setItem(key,JSON.stringify(p,(k,v)=>
+              k==='fieldPlate'||k==='firePortrait'||k==='portraitWave'||k==='sparePhoto'?undefined:v));
+          s.saveError=false
+        }catch{s.saveError=true}
+      }
     }`)
   }
   if(file==='requests.js'){
@@ -454,9 +466,15 @@ module.exports=(source,read)=>{
   }
   if(file==='snowcabin.js'){
     s=patch(s,'  function key(s,t,m,code){',`  function key(s,t,m,code){
+    if(s.photoKey?.(s,m,code))return;
     if(s.sillKey?.(s,t,m,code))return;
     if(s.engravingKey?.(m,code))return;`);
     s=patch(s,'  function press(s,t,m,x,y,b){',`  function press(s,t,m,x,y,b){
+    if(m.index===0&&m.detail&&m.roomView?.wallet){
+       const which={9:'Escape',12:'KeyF',42:'KeyR'}[b?.i];
+       if(which){key(s,t,m,which);return}
+       if(m.walletAt||m.roomView.pin)return
+    }
     if(m.roomView?.window||b?.i===15){
        if(b)key(s,t,m,b.i===9?'Escape':b.i===15?'KeyF':'KeyE');return
     }
@@ -471,6 +489,7 @@ module.exports=(source,read)=>{
     m.unlocking=0;m.entered=true;s.openedPorch=t.q;
   }
   function tick(s,t,m,dt){
+    if(m.roomView?.pin)s.photoTick(s,m);
     if(m.unlocking&&m.time>=m.unlocking)cross(s,t,m);`);
     s=patch(s,"    if(m.walking)return;\n    if(['Enter'",`    if(m.unlocking){
       const proceed=['Enter','KeyE','Space'].includes(code);
