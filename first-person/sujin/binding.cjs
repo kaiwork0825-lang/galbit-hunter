@@ -46,6 +46,12 @@ module.exports=function sheet(file,s,swap,span){
  }
  if(file==='story.js'){
    s=swap(s,'    function scenario(){',`    function scenario(){
+      if(t.current.id==='reed'&&q.bridgePair){
+        const n=t.current;
+        const pair=q.keptGlove?'그 장갑에 수놓은 제비 둘 말이야. 작은 쪽이 도윤 씨래. 넌 늘 돌아와서 자길 기다려 준다고.':
+          '다리에 올해도 제비 둘이 왔어. 도윤 씨가 작은 쪽이 자기랬지. 넌 늘 돌아와서 자길 기다려 준다고.';
+        return {...n,lines:[pair,...n.lines.slice(1)]}
+      }
       if(t.current.id==='reed'&&q.keptGlove){
         const n=t.current;
         return {...n,lines:['그 장갑, 도윤 씨가 새 두 마리 수놓은 거지? 여태 갖고 있었구나.',...n.lines.slice(1)]}

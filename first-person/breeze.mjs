@@ -1,3 +1,4 @@
+import {crossings as bridgeWings} from './bridge-wings.mjs';
 import {pineBirds} from './pine-nuthatch.mjs';
 import {rubbedBark} from './rub-sign.mjs';
 import {turnedSoil} from './root-soil.mjs';
@@ -106,6 +107,7 @@ export function breeze(view,game){
    wing:(x,z)=>MarshAudio.habitat('rush',x,z),
    dive:(x,z,k)=>impact(x,z,k,k>.5?'plunge':'rise')
  });
+ const swallows=bridgeWings(view,game,impact);
  const duskBats=marshBats(view,game);
  const silver=risingFish(view,game,impact);
  const litter=forestFloor(view,game,{scatter:(x,z,k)=>MarshAudio.habitat('litter',x,z,k)});
@@ -378,6 +380,7 @@ export function breeze(view,game){
    const x=house.x+1.92+q*(1.92+.46*sin(.78*t+3*q)),z=house.z-2.41+q*.66;
    cube(cinders,x,6.17+q*4.71,z,w,w*.89,w,night?0xb8afad:0xfde5bb,.02,q*1.3,0)
   }
+  swallows(t,darkness,weather?.rain||0,stage);
   skein(t,stage);
   if(weather){
     family(t,darkness,weather.rain);

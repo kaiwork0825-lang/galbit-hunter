@@ -13,6 +13,9 @@ export function pageFor(q,n){
      line=q.askedAgain?'호루라기 부는 법, 사실 다 알았어. 그냥 한 번 더 듣고 싶어서 그랬어.':
        q.portraitWave?'찍고 보니 네 뒤로 해가 지고 있더라. 넌 손을 흔들고 있고.':'널 죽인 놈을 찾으러 왔어. 아무리 걸리더라도 내 손으로 잡을 거야.';
      if(q.askedAgain||q.portraitWave)end='널 죽인 놈을 찾으러 왔어. 이번엔 내가 먼저 알아챌 거야.';
+     if(q.bridgePair)start=saw('reed')?
+       '작은 제비가 너였다며. 난 네가 나 기다리느라 매번 한 바퀴씩 더 도는 줄 알았어.':
+       '제비 한 마리가 뒤처졌어. 먼저 간 녀석이 다리까지 돌아왔어. 갈 때는 둘이더라.';
      if(q.reedReply)start='우리 휘파람 기억나? 갈대 건너서 오리가 먼저 대답했어. 네가 웃으면서 셋이 됐다고 하던 그날처럼.';
      if(saw('reed')){
        end=undefined;

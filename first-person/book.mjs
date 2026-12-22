@@ -48,7 +48,7 @@ function fingers(p,v,game,ui){
  if(s.aiming&&!glasses)zone('fire',786,358,camera?'촬영':'사격',true,44);
  if(s.near&&!s.aiming){
    zone('KeyE',783,454,'조사',true,37);
-   ui.buttons.push({id:'KeyE',x:322,y:420,w:316,h:89})
+   if(ui.investigate)ui.buttons.push(ui.investigate)
  }
  if(s.stamina<.99||s.aiming)bar(55,337,90,s.aiming?s.breath:s.stamina,s.exhausted?red:gold,4)
 }

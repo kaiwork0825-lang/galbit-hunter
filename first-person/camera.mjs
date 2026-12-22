@@ -10,6 +10,7 @@ import {filmRoll} from './film-roll.mjs';
 import {gold,ivory,paper,ink,muted} from './paint.mjs';
 
 const residents=[
+ ['나무다리 제비 1','제비'],['나무다리 제비 2','제비'],
  ['솔바람 숲 · 동고비 1','동고비'],['솔바람 숲 · 동고비 2','동고비'],
  ['오색딱따구리','오색딱따구리'],['오리 가족','오리 가족'],['청설모','청설모'],['물가 물총새','물총새'],
  ['갈대숲 멧새','멧새'],['물가 청개구리','청개구리'],['기러기 떼','기러기 떼'],
@@ -49,6 +50,9 @@ export function subject(v,c,s,limit=.68,expose=false){
  // not tag scenery with the reply of a bird outside the viewfinder.
  if(expose&&subject.kind==='멧새'&&data.pairState&&subject.action===data.pairState){
    subject.echo=pairEcho(v.eye,data.duet,subject.action,s.time,mesh)
+ }else if(subject.kind==='제비'){
+   if(data.together)subject.action='pairFlight';
+   else if(subject.action==='together')subject.action='fly'
  }else if(subject.kind==='동고비'){
    const pose=data.state,echo=data.twig?.song?.echo?.();
    subject.action=pose?.air>.09?'fly':echo||pose?.sing>.09?'nuthatchCall':'sprig';
@@ -76,8 +80,9 @@ function caption(v,c,s){
  else if(Crossings.at(x,y,5))site='나무다리';
  if(site===place)site='야외';
  if(kind==='멧새'&&['reply','joining','feeding','perched','leaving'].includes(action))site='낡은 야영지';
+ if(kind==='제비')site='첫 나무다리';
  if(action==='spring')site='이끼 낀 옹달샘';
- const note={nuthatchCall:'잣나무 가지에서 짧게 우는 순간',sprig:'가지 끝에서 주위를 살피는 중',afterRoll:'껍질을 두드리고 귀를 기울이는 중',
+ const note={pairFlight:'먼저 간 제비가 돌아와 둘이 나란히',skim:'물 위에 부리가 스치는 순간',together:'다리 위로 돌아오는 길',nuthatchCall:'잣나무 가지에서 짧게 우는 순간',sprig:'가지 끝에서 주위를 살피는 중',afterRoll:'껍질을 두드리고 귀를 기울이는 중',
    spring:'혀로 샘물을 뜨는 순간',antler:'뿔로 나무껍질을 벗겨 내는 순간',leap:'피라미를 따라 고개를 돌리는 순간',dip:'물속에 머리를 넣고 사냥하는 중',held:'수염 사이에 피라미를 문 순간',reply:'낡은 천막과 나무 사이에서 짝을 부르는 중',joining:'짝이 부르는 나무로 날아가는 중',feeding:'짝에게 풀씨 한 알을 건네는 순간',
    perched:'오래된 나무 위에서 쉬는 중',leaving:'낡은 야영지에서 날아오르는 순간',wolfCall:'고개를 들고 길게 우는 순간',wolfReply:'멀리서 들린 울음에 답하는 중',wolfWarn:'짧게 경계음을 내는 순간',launch:'양발로 번갈아 물을 차며 날아오르는 순간',stretch:'물 위에서 양 날개를 활짝 편 순간',drum:'부리로 나무를 두드리는 중',listen:'나무에 붙어 귀를 기울이는 중',eat:'도토리를 먹는 중',watch:'고개를 든 순간',bolt:'숲으로 달리는 중',climb:'나무를 타는 중',
    cling:'나무에 매달려 쉬는 중',descend:'나무에서 내려오는 중',swim:'물 위를 헤엄치는 중',feed:'물속에서 먹이를 찾는 중',

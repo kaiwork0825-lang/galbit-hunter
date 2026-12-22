@@ -4,10 +4,11 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
  const {min,max,hypot,sin,PI}=Math;
  const next=Object.create(null),calls=new Map();
  const limits={
+   bridgeTurn:[23,.71],bridgeReply:[22,.85],
    bunting:[13,1.16],buntingReply:[13,1.16],fisher:[19,.67],riverAnswer:[15,.497],wingtip:[11,.079],riffle:[14,.122],flutter:[12,.084],rush:[15,.14],
    litter:[6.8,.148],rise:[12,.12],plunge:[14,.12]
  };
- // Store the two kinds of call as short, band-limited slurs. A bunting
+ // Store the kinds of call as short, band-limited slurs. A bunting
  // articulates three syllables, a kingfisher makes one clear falling sweep.
  function voice(kind){
    if(calls.has(kind))return calls.get(kind);
@@ -16,7 +17,10 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
    const air=(low,high)=>low+(high-low)*((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
    const b=ctx.createBuffer(1,Math.floor(rate*.71),rate),a=b.getChannelData(0);
    const mate=kind==='riverAnswer';
-   const phrase=mate?[[0,.153,3180,3810,2770,.87],[.19,.078,2910,3030,2770,.36]]:fisher?[[0,.307,3010,4060,2520,1]]:kind==='buntingReply'?
+   const phrase=kind==='bridgeTurn'?[[0,.087,2250,3710,2590,.85],[.132,.061,2320,3840,3160,.77],
+     [.211,.083,3240,4110,2110,.58],[.317,.052,2630,3340,2200,.43]]:
+     kind==='bridgeReply'?[[0,.093,2190,3670,2440,.77],[.154,.115,2740,3920,1810,.7]]:
+     mate?[[0,.153,3180,3810,2770,.87],[.19,.078,2910,3030,2770,.36]]:fisher?[[0,.307,3010,4060,2520,1]]:kind==='buntingReply'?
       [[0,.161,2900,3260,2430,.77],[.227,.224,2360,2950,3220,.94]]:
       [[0,.119,3220,4150,2860,1],[.142,.194,2710,3470,2490,.76],[.386,.084,2860,3810,3260,.53]];
    for(const [at,span,start,top,end,level] of phrase){
@@ -39,14 +43,14 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
    if(!s||!active||menu||s.awaitDeparture||s.journey.busy||!limits[kind])return;
    const now=ctx.currentTime,[reach,pause]=limits[kind];
    const dx=x-s.hero.x/8,dz=z-s.hero.y/8,d=hypot(dx,dz);
-   const call=kind==='bunting'||kind==='buntingReply'||kind==='fisher'||kind==='riverAnswer';
+   const call=kind==='bridgeTurn'||kind==='bridgeReply'||kind==='bunting'||kind==='buntingReply'||kind==='fisher'||kind==='riverAnswer';
    if(now<next[kind]||call&&now<quietUntil()||d>=reach||strength<=0)return;
    const t=now+.008,k=unit((reach-d)/(reach-1))**1.36*min(1.25,strength)*(1-.4*damp);
    if(k<.025)return;
    next[kind]=now+pause;
    const out=channel(.88*right(dx,dz)/hypot(d,1.09),outdoors);
    if(call){
-     next.riverAnswer=next.fisher=next.bunting=next.buntingReply=t+1.43;
+     next.bridgeTurn=next.bridgeReply=next.riverAnswer=next.fisher=next.bunting=next.buntingReply=t+1.43;
      occupy(t+1.43);
      const src=ctx.createBufferSource(),gain=ctx.createGain();
      src.buffer=voice(kind);src.playbackRate.value=random(.923,1.054);
