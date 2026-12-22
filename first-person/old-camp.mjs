@@ -1,3 +1,4 @@
+import {serving} from './last-cup/coffee.mjs';
 import {fieldBrush} from './field-hands.mjs';
 import {T,V} from '../art/hunter/voxel.mjs';
 import {canvas,lantern} from './sites.mjs';
@@ -80,7 +81,7 @@ export function steam(bag,opacity=.187){
 }
 // Both visits use the actual journal position. In the opening the tent
 // is intact. Its colour and fire stones match the abandoned site.
-export function oldCamp(view,root,point){
+export function oldCamp(view,root,point,firstLeaf){
  const {material}=view;
  const x=point.x/8+2,z=point.y/8-.32,y=max(.019,height(x,z));
  const guest={x:x-1.123,z:z-1.365};
@@ -98,13 +99,13 @@ export function oldCamp(view,root,point){
  box(-1.79,.499,.311,.441,.062,.254,0xeee2b5);
  box(-1.79,.552,.311,.473,.019,.273,0x6a3827);
  lantern(b,-1.731,.573,.29);
- const stump=brush(root,'도윤의 잔 받침',x-.343,y,z-1.164);
+ const stump=brush(root,'도윤의 잔 받침',x-.343,y,z-(firstLeaf===undefined?1.164:1.043));
  for(let i=0;i<4;i++){
    stump.b.local(0,0,0,i*PI/8);
    stump.box(0,-.11,0,.461,.531,.279,i%2?brown:0x713b23);
    stump.box(0,.412,0,.436,.039,.259,0xc68a4c)
  }
- stump.finish();
+ stump.finish();let coffee;
  b.reset();b.flush();
  const memory=brush(root,'빈 의자에 남은 붉은 목도리',guest.x,guest.y,guest.z);
  const ribbon=memory.box;
@@ -153,7 +154,11 @@ export function oldCamp(view,root,point){
    }
    root.userData.placeCups?.(guestCup,mine,held);
    if(root.userData.tin)steamAt(root.userData.tin.air,[guestCup],true);
-   else steamAt(clock,[guestCup,mine],!empty||remaining>.72);
+   let steaming=true;
+   if(remaining!==undefined){
+      coffee??=serving(ctx,root,guestCup,mine,firstLeaf);steaming=coffee(t,clock)
+   }
+   if(!root.userData.tin)steamAt(clock,steaming?[guestCup,mine]:[mine],!empty||remaining>.624);
    duskAt(clock,empty,dawn);
    fire.heat=remaining??1;
    fire.lit=!empty||remaining>.042;

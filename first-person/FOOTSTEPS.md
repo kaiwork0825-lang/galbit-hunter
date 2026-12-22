@@ -46,3 +46,5 @@
 ## 본부에 놓인 빈 잔
 
 엔딩 뒤 본부에 놓인 빈 잔을 내려다보고 E 또는 화면의 상호작용 버튼을 누르면 짧은 기억을 다시 볼 수 있습니다. 웃음은 [hsmith1986의 deep laugh chuckle](https://freesound.org/people/hsmith1986/sounds/458101/)과 [jodybruchon의 Voices · male laughter · mild chuckles](https://freesound.org/people/jodybruchon/sounds/459455/)을 사용했습니다. 두 녹음 모두 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)입니다. 앞뒤 무음과 바닥 잡음을 걷고 소리 크기와 방향을 조정했습니다. 1인칭판에 24 kHz 모노 μ-law로 포함해 오프라인에서도 재생합니다.
+
+[RealSquink의 Coffee Pour and Stir](https://freesound.org/people/RealSquink/sounds/788304/)는 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 공개되어 있습니다. 작가가 공유한 미리 듣기에서 약 0.150~1.224초와 3.243~4.345초를 골라 167밀리초씩 겹쳐 이었습니다. 잔이 차오르는 두 부분을 이어 원래 높이와 속도를 살렸습니다. 저역과 고역을 조금씩 걷어 내고 급한 음량 변화를 다듬어 24kHz 모노 μ-law로 저장했습니다.

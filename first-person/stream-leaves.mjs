@@ -113,3 +113,5 @@ export function streamLeaves(root,side){
    arm.open(open,sin(t*1.73))
  }}
 }
+
+export {willow,maple};

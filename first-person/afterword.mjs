@@ -1,3 +1,4 @@
+import {leaving} from './last-cup/coffee.mjs';
 import {lastSupper} from './returned-meal.mjs';
 import {lastRoad} from './last-road.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
@@ -73,7 +74,8 @@ export function homecoming(view,c,game){
    ruin=view.scene.getObjectByName(node.name);
    if(ruin)ruin.visible=false;
    const camp=group(root,'목도리와 두 잔');
-   return {camp,...oldCamp(view,camp,p)}
+   const home=oldCamp(view,camp,p,c.tale.q.leafRace||null);
+   return {camp,...home,distant:leaving(camp,home.x,home.y,home.z)}
  }
  function kneel(t){
    const m=session;
@@ -102,20 +104,37 @@ export function homecoming(view,c,game){
  function returnToCamp(t){
    home??=clearing();
    const {x,y,z,guest}=home;
-   const after=smooth(14,27.967,t),back=smooth(20.15,27.96,t);
-   const call=smooth(18.58,19.533,t)*(1-smooth(20.37,21.54,t));
+   const clock=t+(session.hold||0);
+   const after=smooth(18.487,27.967,t),back=smooth(21.15,27.96,t);
+   const leaf=c.tale.q.leafRace;
+   const lower=leaf?(home.visit?smooth(15.906,18.164,t):smooth(16.641,18.669,t)):0;
+   const approach=leaf?smooth(18.705,21.755,t):smooth(17.375,19.724,t);
+   const call=smooth(18.706,19.533,t)*(1-smooth(20.37,21.54,t));
    const dawn=smooth(21.8,28,t),heat=1-smooth(17,26.87,t);
-   eye.position.set(x+1.134+.49*after+1.311*back,y+1.023+.287*after+.721*back+.006*sin(t*1.926),z+.633+.731*after+1.872*back);
+   eye.position.set(x+1.134+.49*after+1.311*back,y+1.023+.287*after+.721*back+.006*sin(clock*1.926),z+.633+.731*after+1.872*back);
    aim.set(guest.x+.17+.291*after,guest.y+.674+.22*after,guest.z+.496+.351*after);
    const bite=c.tale.q.lastBite;
    if(bite==='half'||bite==='whole'){
      home.visit??=lastSupper(view,home,bite);
      home.visit(t,eye,aim)
    }
-   eye.lookAt(aim);eye.fov=42.75+10.68*after;
-   home.frame(t,eye,true,call,heat,dawn);
+   const tray=home.visit&&home.camp.getObjectByName('반합 두 개가 놓인 빈자리');
+   if(tray){
+     // The guest is farther across the tray than the hunter. Follow
+     // the leaf into his coffee as the kettle lifts out of shot.
+     const dip=lower*(1-approach);
+     if(dip>0){
+        eye.position.lerp(tray.localToWorld(V(.173,1.321+.004*sin(clock*1.926),1.053)),dip);
+        aim.lerp(tray.localToWorld(V(.287,.663,.633)),dip)
+     }
+   }else{
+     eye.position.lerp(V(x+.473-.349*lower,y+1.123+.144*lower+.004*sin(clock*1.926),z-.87-.071*lower),1-approach);
+     aim.lerp(V(x-.318+.021*lower,y+.695-.172*lower,z-1.155+.091*lower),1-approach)
+   }
+   eye.lookAt(aim);eye.fov=44.179+9.38*after-11.064*lower*(1-approach);
+   home.frame(t,eye,true,call,heat,dawn,clock);home.distant(t);
    // Ease the exposure while the lens is close to the white enamel.
-   if(home.visit)uniforms.firelight.value*=.47+.53*smooth(17.22,22.55,t);
+   if(home.visit)uniforms.firelight.value*=.47+.53*smooth(19.84,22.55,t);
    session.clearing.heat=heat;
    const hour=mix(1.116,1.227,smooth(21.6,23.73,t))+(1.299-1.227)*smooth(22.87,28.16,t);
    stage.sun=Daylight.path(hour);stage.sun.skyDay=0
@@ -141,10 +160,10 @@ export function homecoming(view,c,game){
    const {night,amber}=skyState(stage);
    const tone=night>.56?2:amber>.35?1:0;
    if(view.mode!==tone)view.light(tone);
-   w.fall=c.weather.fall+t;w.drift=c.weather.drift+42*w.wind*t;w.cloud=c.weather.cloud+.59*t;
+   const air=t+(m.hold||0);w.fall=c.weather.fall+air;w.drift=c.weather.drift+42*w.wind*air;w.cloud=c.weather.cloud+.59*air;
    stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
    m.clearing.x=eye.position.x;m.clearing.z=eye.position.z;
-   view.paint(game.s.time+t,refresh,w,stage)
+   view.paint(game.s.time+air,refresh,w,stage)
  }
  return {prepare,frame,get listener(){return stage}}
 }

@@ -56,7 +56,10 @@ module.exports=async function ending({page,ev,key,step}){
  assert(first.active&&first.pressed>0&&!first.page&&!first.gl);
  assert(turn.tuft&&open.reed&&!art.tuft&&art.left>120&&art.right>120,JSON.stringify(art));
  assert(open.writing&&open.page&&art.page&&!art.writing&&!art.gl);
- const evening=await frame(16.56),answer=await frame(19.74),dawn=await frame(26.97);
+ const evening=await frame(16.56);
+ await frame(18.83);assert(await ev(()=>review.c.tale.modal.offered));
+ await key('o');
+ const answer=await frame(19.74),dawn=await frame(26.97);
  assert(evening.mugs&&evening.fire&&evening.black>.9&&answer.whistle&&answer.heat<evening.heat);
  assert(!dawn.fire&&dawn.black<.2&&dawn.mugs&&!dawn.pressed&&!dawn.gl);
  const start=await frame(29.32),away=await frame(33.42);
@@ -103,7 +106,7 @@ module.exports=async function ending({page,ev,key,step}){
      await page.touchscreen.tap(...at)
    }
    if(method==='complete'){
-     await frame(19.88);await frame(33.7);
+     await frame(18.81);await key('e');await frame(19.88);await frame(33.7);
      await frame(45.99)
    }
    await step(.162);

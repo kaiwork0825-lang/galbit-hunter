@@ -8,7 +8,7 @@ function waveData(file){
  return wave.subarray(data+8,data+8+wave.readUInt32LE(data+4)).toString('base64')
 }
 module.exports=function voices(s,swap){
- const bank=Object.fromEntries(['friend','self'].map(file=>[file,waveData(file)]));
+ const bank=Object.fromEntries(['friend','self','pour'].map(file=>[file,waveData(file)]));
  s=swap(s,"function play(name, pan = 0, soft = false) {",`const tinSounds=${JSON.stringify(bank)};
   const tinBuffers={},playingTin=new Map();
   function releaseTin(){
@@ -41,7 +41,21 @@ module.exports=function voices(s,swap){
   }
   function play(name, pan = 0, soft = false) {
     if(name==='finishPour'){releaseTin();return}`);
- return swap(s,"      case 'glovePick':{",`      case 'friendLaugh':tinSound(out,t,'friend',.353);break;
+ return swap(s,"      case 'glovePick':{",`      case 'lastLeaf':{
+        rustle(out,t,.071,2451,1028,.012,.007);
+        tone(out,t+.003,.076,598,786,.007,'sine',.004);
+        rustle(out,t+.019,.164,684,322,.006,.021);
+        break
+      }
+      case 'farWings':{
+        for(const d of [0,.283,.646]){
+          rustle(out,t+d,.256,1400,520,.008,.092);
+          rustle(out,t+d+.03,.181,2893,2040,.004,.056)
+        }
+        break
+      }
+      case 'campPour':tinSound(out,t,'pour',.427,soft);break;
+      case 'friendLaugh':tinSound(out,t,'friend',.353);break;
       case 'ownLaugh':tinSound(out,t,'self',.218);break;
       case 'glovePick':{`)
 }

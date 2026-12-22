@@ -560,9 +560,6 @@ module.exports=(source,read)=>{
     s=patch(s,"m.follow=false;MarshAudio.play('identify');","m.follow=false;if(m.step===1)MarshAudio.play('sketchMatch');");
   }
   if(file==='afterword.js'){
-    s=patch(s,'    StoryFilm.caption(g,d,captions.find(([a,b])=>u>=a&&u<b),u);',`    let caption=captions.find(([a,b])=>u>=a&&u<b);
-    if(caption?.[0]===15.18&&s.trailMemory?.coffee)caption=[caption[0],caption[1],'나',s.trailMemory.coffee];
-    StoryFilm.caption(g,d,caption,u);`);
     // The field director supplies the live scene beneath the original
     // script, letterbox, page art, credits and replay/skip hit areas.
     s=patch(s,'}else if(u<35){','}else if(u<35&&!m.clearing){');
@@ -572,6 +569,7 @@ module.exports=(source,read)=>{
       "...Array.from({length:7},(_,j)=>[5.89+5.47*j/7,'sketchLine',j%2?.39:.21])");
     s=patch(s,"[14.3,'kindle']","[14.3,'hearthHiss',-.18]");
     s=patch(s,"[25.9,'leaves']","[25.9,'reedGust',.31]");
+    s=require('./last-cup/ending.cjs')(s,patch);
     s=patch(s,'window.Afterword={start','window.Afterword={engraving,notebook,start');
     s=patch(s,"'Esc  기록 후 건너뛰기'","document.pointerLockElement?'Enter  기록 후 건너뛰기':'Esc  기록 후 건너뛰기'");
   }
