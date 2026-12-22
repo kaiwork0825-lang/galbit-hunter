@@ -86,15 +86,23 @@ function band(ctx,book){
  for(let j=0;j<5;j++)box(.031+j*.015,-.041,.072,.007,.003,.004,0xe7aa62);
  finish();return flap
 }
+export function quillCount(q){
+ if(!q.read?.includes('ledge'))return 0;
+ const said=q.answers?.ledge;
+ return said===0?2:said===1?q.returnedQuill?2:1:0
+}
 export function keepQuills(ctx,node,c,side=false){
+ const set=quillHolder(ctx,node,side);
+ return (t,still,tilt)=>set(quillCount(c.tale.q),t,tilt)
+}
+export function quillHolder(ctx,node,side=true){
  const mount=group(node,'구름재에서 받은 깃');
  const flap=band(ctx,mount);
  const items=[false,true].map(red=>quill(flap,ctx.material,red));
- return (t,still,tilt)=>{
-   const q=c.tale.q,said=q.answers?.ledge;
-   mount.visible=q.read.includes('ledge')&&(said===0||said===1);
+ return (count,t,tilt)=>{
+   mount.visible=count>0;
    if(!mount.visible){if(!side)node.position.x=0;return false}
-   const two=said===0||!!q.returnedQuill;
+   const two=count===2;
    flap.rotation.y=-.193+.314*tilt+.036*sin(t*1.541);
    if(!side)node.position.x=-.052;
    for(const [i,item] of items.entries()){

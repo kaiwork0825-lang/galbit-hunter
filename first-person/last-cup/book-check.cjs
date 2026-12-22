@@ -76,6 +76,80 @@ module.exports=async function bookCheck({ev,key,page,step}){
     assert(back.count===1&&back.reward===home.reward&&!back.ref&&!back.gl);
     results.push([act,want,mid.yaw,end.cues.length])
  }
+ // A memory should show what the hunter had in hand at the time,
+ // including when the second feather is collected after returning home.
+ const branches=[];
+ for(const [count,portrait,hold] of [[2,false,false],[1,false,false],[1,true,false],[2,false,true]]){
+    await ev(([count,wave])=>{
+      review.begin();
+      const q=review.c.tale.q;
+      q.answers.ledge=1;q.portraitWave=wave;q.returnedQuill=count===2
+    },[count,portrait]);
+    const inspect=dt=>ev(dt=>{
+       const {v,c,e,step}=review;
+       step(dt);
+       const k=v.scene.getObjectByName('마지막 수첩');
+       const edge=k?.getObjectByName('구름재에서 받은 깃');
+       const hands=k?.children.filter(a=>a.name==='마지막 인사')||[],hand=hands[0];
+       const now=k?.getObjectByName('손을 드는 오른손');
+       const pins=['연두','붉은'].map(color=>edge?.getObjectByName(color+' 실을 감은 깃'));
+       const tips=pins.filter(n=>n?.visible).map(n=>{
+         const top=n.getObjectByName('흰 날개깃'),p=e.position.clone().set(0,.02,.149);
+         return top.localToWorld(p).project(e).toArray()
+       });
+       return {tips,number:hands.length,wave:!!hand?.visible,choice:c.tale.modal?.lastLook?.choice,
+         stored:c.tale.q.finalQuills,hand:now?.getWorldPosition(e.position.clone()).project(e).toArray(),
+         folded:k?.getObjectByName('안으로 접히는 깃 덮개')?.rotation.y,
+         fingers:now?.children.filter(k=>k.name==='손가락 첫 마디').map(k=>k.rotation.z),
+         gl:v.gpu.getContext().getError()}
+    },dt);
+    await key('e');const initial=await inspect(13.218),wave=count===2||portrait;
+    assert.equal(initial.tips.length,count);assert(!initial.stored&&!initial.wave);
+    assert(initial.tips.every(([u,v])=>Math.abs(u)<.996&&Math.abs(v)<.94),JSON.stringify(initial));
+    if(hold)await tap(22);else await key('e');
+    const one=await inspect(2.794),two=await inspect(.571);
+    assert.equal(two.choice,hold?'hold':'show');
+    assert.equal(one.wave,wave&&!hold);assert.equal(two.wave,one.wave);
+    assert.equal(two.number,Number(wave));
+    assert(!two.gl&&!two.stored);
+    if(one.wave){
+       assert.equal(two.fingers.length,4);assert(two.fingers[0]>two.fingers[3]);
+       assert(Math.abs(one.hand[0])<.894&&Math.abs(one.hand[1])<.728);
+       assert(Math.hypot(...two.hand.map((v,i)=>v-one.hand[i]))>.003);
+       const before=await ev(()=>review.v.scene.getObjectByName('마지막 수첩').children.length);
+       const after=await ev(()=>{
+          const {v,draw}=review;for(let i=0;i<3;i++)draw(true);
+          return v.scene.getObjectByName('마지막 수첩').children.length
+       });
+       assert.equal(after,before)
+    }
+    if(hold)assert(two.folded<-2.84);
+    const end=await frame(hold?1.962:3.927);
+    assert.equal(end.recorded,hold?'hold':'show');
+    await key('Enter');const home=await frame(.209);
+    assert(home.closed&&!home.gl&&!home.ref);
+    const preserved=await ev(()=>{
+       const {c}=review,q=c.tale.q;
+       q.returnedQuill=true;
+       delete q.portraitWave;
+       Expedition.save(c);
+       const stored=Expedition.read().frontier.story;
+       c.frontier.story=stored;
+       c.tale=Tale.create(c,c.tale.events,false);c.tale.preview('ending');
+       return [stored.finalQuills,stored.answers.ledge,c.letters.pageFor(stored,7).join(' '),stored.bookWave]
+    });
+    assert.equal(preserved[3],wave&&!hold);
+    assert.equal(preserved[0],count);assert.equal(preserved[1],1);
+    if(hold)assert(preserved[2].includes('붉은 깃'));
+    if(one.wave)assert(preserved[2].includes('흔들'));
+    const playback=await inspect(10.348);
+    assert.equal(playback.tips.length,count);
+    assert.equal(playback.wave,one.wave);
+    await key('Escape');const back=await frame(.337);
+    assert(back.reward===home.reward&&!back.gl&&!back.ref);
+    branches.push([count,portrait,hold,playback.wave])
+ }
+ console.log('마지막 두 장 · 그날의 깃 수, 손인사와 가슴에 안기, 재방문 뒤의 회상',branches);
  assert(await ev(()=>localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'));
  console.log('마지막 그림 · 두 자세, 방문 순서, 표지 경첩, 소리, 편지, 회상과 중단',results)
 }

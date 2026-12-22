@@ -9,6 +9,14 @@ export function foldOver(ctx,node){
  const left=group(node,'도윤 쪽 · 뒤표지',0,0,.012);
  const right=group(node,'내 쪽 · 앞표지',0,0,.012);
  const tassel=node.getObjectByName('말려 둔 갈대 한 줄기');
+ // Fold the narrow leather keeper first, then close the cover over it.
+ // The leather bends at the outer seam.
+ const edge=node.getObjectByName('마지막 장의 깃');
+ const hinge=edge?group(right,'안으로 접히는 깃 덮개',.319,0,-.01):null;
+ if(edge){
+    hinge.add(edge);
+    edge.position.sub(hinge.position).sub(right.position)
+ }
  const thumb=node.getObjectByName('왼손 장갑');
  const size=.3135;
  for(const s of [-1,1]){
@@ -90,6 +98,14 @@ export function foldOver(ctx,node){
     const finish=smooth(1.302,1.983,t);
     const angle=turn*(PI-.024);
     right.rotation.y=-angle;
+    if(edge){
+       const flap=smooth(.268,.984,t);
+       hinge.rotation.y=-(PI-.193)*flap;
+       hinge.position.z=-.01+.015*flap;
+       hinge.position.y=.036*flap;
+       edge.scale.z=edge.scale.x*(1-.69*flap);
+       right.position.z=.012+.019*turn
+    }
     if(tassel)tassel.position.x=-.023*smooth(.565,.981,t);
     if(thumb)thumb.position.x=-.312-.027*smooth(.535,1.276,t);
     hand.visible=reach>.006;

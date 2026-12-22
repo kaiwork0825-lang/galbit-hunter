@@ -1,3 +1,5 @@
+import {greeting} from './greeting.mjs';
+import {quillCount} from '../two-quills.mjs';
 import {foldOver} from './overleaf.mjs';
 import {V} from '../../art/hunter/voxel.mjs';
 import {glove} from '../wool-glove.mjs';
@@ -37,7 +39,12 @@ const play=(id,pan)=>MarshAudio.play(id,pan);
 const gesture=(a,start,top,leave,end)=>smooth(start,top,a)*(1-smooth(leave,end,a));
 function lastGesture(c,m){
  const replay=m.replay&&c.tale.q.bookGoodbye;
- return {delay:0,choice:replay||'',age:0,cued:{},done:false}
+ const q=c.tale.q;
+ // A browser may have kept the story after running out of space for
+ // the portrait. Recall the gesture independently of that large image.
+ const wave=m.replay&&typeof q.bookWave==='boolean'?q.bookWave:
+    (q.finalQuills??quillCount(q))===2||!!q.portraitWave;
+ return {delay:0,choice:replay||'',age:0,cued:{},done:false,wave}
 }
 export function bookSide(c){
  const goal=V(),p=V(),head=V();
@@ -66,6 +73,10 @@ export function bookSide(c){
    cue('hinge',.511,'bookCrease',.416);
    if(give){
      cue('out',1.015,'bookCoat',side*.122);
+     if(a.wave){
+       cue('lift',1.963,'emptySleeve',.282);
+       cue('hello',4.857,'glovePick',.27)
+     }
      cue('grass',3.61,'reedGust',side*.528);
      cue('back',5.322,'emptySleeve',side*.249);
      cue('grip',5.816,'bookCrease',.017)
@@ -77,7 +88,12 @@ export function bookSide(c){
    if(t>=(give?6.963:5.125)){
       if(!give)m.time=13.081;
       a.done=true;
-      if(!m.replay)c.tale.q.bookGoodbye=a.choice
+      if(!m.replay){
+         const q=c.tale.q;
+         q.bookGoodbye=a.choice;
+         q.bookWave=give&&a.wave;
+         q.finalQuills=quillCount(q)
+      }
    }
    return true
  }
@@ -113,7 +129,7 @@ export function bookSide(c){
      return true
    }
    const lines=a.choice==='show'?
-      [[.529,2.682,'나','야, 이것 좀 봐.'],[4.744,6.657,'나','…버릇이 돼서.']]:
+      [[.529,2.682,'나','야, 이것 좀 봐.'],[4.486,6.638,'나',a.wave?'나 여기 있어, 도윤아.':'…버릇이 돼서.']]:
       [[1.613,4.684,'나','잡았어. 도윤아, 내가 잡았어.']];
    StoryFilm.caption(g,d,lines.find(([l,r])=>a.age>=l&&a.age<r),a.age);
    return true
@@ -124,9 +140,10 @@ export function bookSide(c){
    const tail=a.done?max(0,m.time-13.081):0;
    const t=a.age+tail,wait=a.delay+tail,show=a.choice==='show';
    const node=book.node;
-   if(!a.grasp){
+   if(!a.grasp&&!a.hello){
       a.place=beside(eye,path);
-      a.grasp=glove(fieldBrush(view.material),node,1)
+      if(a.wave)a.hello=greeting(fieldBrush(view.material),node);
+      else a.grasp=glove(fieldBrush(view.material),node,1)
    }
    const hold=!show&&!!a.choice;
    const raise=show?gesture(t,.263,1.867,4.965,6.873):0;
@@ -141,7 +158,7 @@ export function bookSide(c){
       a.folder(t)
    }
    const fingers=show?gesture(t,.126,.621,5.857,6.829):0;
-   a.grasp(.31-.029*drawNear,-.128+.027*drawNear,.009,
+   a.grasp?.(.31-.029*drawNear,-.128+.027*drawNear,.009,
       fingers,-.31+.124*fingers,.887);
    const alpha=a.place.yaw*raise;
    const side=alpha>=0?1:-1;
@@ -164,13 +181,15 @@ export function bookSide(c){
    p.set(side*(.067*drift+.052*raise)+.127*folded+.017*drawNear,
      -.024*drift-.109*raise-.068*extend-.19*drawNear-.043*shut+breathe-.149*smooth(.032,.781,tail),
      -.037*drift-.081*raise-.158*extend+.116*drawNear-.212*shut);
-   const local=head.set(0,.008,-.508);
+   const wave=a.wave&&show?gesture(t,1.369,2.691,4.268,5.446):0;
+   const local=head.set(book.dx*(1-folded)-.167*wave,.008-.022*wave,-.508+book.dz*(1-folded));
    local.y+=.0015*sin(1.85*moment);
    node.position.copy(local.add(p).applyQuaternion(eye.quaternion)).add(eye.position);
    node.quaternion.copy(eye.quaternion);
    node.rotateX(-.055-.21*extend-.196*drift-.483*drawNear);
    node.rotateY(.012*sin(.937*moment)-side*(.331*raise+.162*drift)+.152*drawNear);
    node.rotateZ(.005*sin(1.85*moment)+side*(.085*drift-.054*extend)-.049*drawNear);
+   a.hello?.(eye,t,fingers)
  }
  return {tick,pose,key,press,draw}
 }

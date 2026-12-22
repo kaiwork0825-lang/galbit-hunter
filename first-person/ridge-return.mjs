@@ -45,7 +45,9 @@ export function ridgeReturn(c){
    else{
      if(m.step===2){
        // Keep the first reply: the letter remembers both visits.
-       c.tale.q.returnedQuill=true;
+       const q=c.tale.q;
+       if(q.closed)q.finalQuills??=1;
+       q.returnedQuill=true;
        c.saveRequested=true
      }
      close();c.book.close();return

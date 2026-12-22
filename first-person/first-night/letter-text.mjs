@@ -179,6 +179,11 @@ export function pageFor(q,n){
          '수첩에 그려 둔 두 마리까지 보여 주려고 옆으로 손을 뻗었어. 네가 앉곤 하던 쪽으로.':
          '그림을 다 그리자마자 옆에 내밀었어. 네가 코부터 고쳐 그리라고 할 줄 알았나 봐.';
        if(q.bookGoodbye==='hold')line='표지에 네 이름이 있었어. 한참 안고 있다 수첩을 내려놨는데도 가슴이 눌린 것 같았어.';
+       if(q.bookGoodbye==='show'&&q.finalQuills===2)line='빨간 깃이 보이길래 손을 흔들었어. 그 깃을 든 게 나라는 걸 잠깐 잊었어.';
+       if(q.bookGoodbye==='show'&&q.bookWave&&(q.portraitWave||q.finalQuills===1||q.finalQuills===0))
+         line='사진 찍던 저녁에 네가 흔들던 손이 생각났어. 오늘은 내가 너한테 손을 흔들었어.';
+       if(q.bookGoodbye==='hold'&&q.finalQuills===2)line='수첩을 가슴에 꼭 안았어. 삐져나온 붉은 깃 끝이 턱을 간질이더라.';
+       if(q.finalQuills===1&&!q.returnedQuill)start='네 깃은 아직 산장에 있어. 은경 씨한테도 이제는 말할 수 있을 것 같아.';
        end=q.tinLine?'커피가 식기 전에 한 줄 더 썼어.':q.leafRace==='willow'?
          '네 커피에 버들잎이 한 장, 잔 옆에 두 장. 이번에도 딱 셋이네.':q.leafRace==='maple'?
          '내 단풍잎이 네 커피에 빠졌어. 이번에는 네가 건져 줘.':'네 잔은 식을 때까지 거기 뒀어.';

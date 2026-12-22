@@ -1,3 +1,4 @@
+import {quillCount,quillHolder} from './two-quills.mjs';
 import {habitatStamp} from './fen-stamps.mjs';
 import {winterInk,bindingShade,lastReed} from './binding.mjs';
 import {pageMark} from './river-ink.mjs';
@@ -125,6 +126,10 @@ export function lastBook(view,root,q){
  box(.249,-.173,-.013,.019,.041,.003,0x9f321e);
  box(.255,-.173,-.011,.004,.041,.002,0xdb5c2d);
  finish();
+ const count=q.finalQuills??quillCount(q);
+ const edge=count?group(node,'마지막 장의 깃',.224,.018,-.018):null;
+ const quills=edge?quillHolder({material:view.material,brush:ctx.brush},edge):null;
+ if(edge)edge.scale.setScalar(.706);
  const {texture,redraw}=pages(q);
  const spread=new T.Mesh(new T.PlaneGeometry(.627,.282),new T.MeshBasicMaterial({map:texture}));
  spread.userData.visits=(q.visits||[]).slice();spread.name='도윤의 그림 옆에';spread.position.z=.006;node.add(spread);
@@ -132,17 +137,19 @@ export function lastBook(view,root,q){
  grasp(-.312,-.114,.011,1,-.179,.873);
  const sketch=pencil(ctx,node),reed=lastReed(ctx,node,q);
  view.skipReflection.push(node);
- return {node,frame(eye,t){
+ const dx=edge?-.044:0,dz=edge?-.072:0;
+ return {node,dx,dz,frame(eye,t){
    const lift=smooth(1.98,3.64,t),sink=smooth(13.12,14,t);
    node.visible=lift>0&&sink<1;
    if(!node.visible)return;
    const close=smooth(3.32,5.16,t),breath=sin(1.85*t);
    const y=mix(-.57,-.193,lift)+.201*close-.233*sink;
-   node.position.set(-.056*(1-close)-.044*sink,y+.0015*breath,-.627+.119*close-.025*sink);
+   node.position.set(-.056*(1-close)-.044*sink+dx*close,y+.0015*breath,-.627+.119*close-.025*sink+dz*close);
    node.position.applyQuaternion(eye.quaternion).add(eye.position);
    node.quaternion.copy(eye.quaternion);node.rotateX(-.41+.355*close-.36*sink);
    node.rotateY(.148*(1-close)+.012*sin(t*.937));node.rotateZ(.068*(1-close)+.005*breath+.05*sink);
-   redraw(t);sketch(t);reed?.(t)
+   redraw(t);sketch(t);reed?.(t);
+   quills?.(count,t,.087*sin(2.213*t))
  },release(){
    const i=view.skipReflection.indexOf(node);
    if(i>=0)view.skipReflection.splice(i,1);
