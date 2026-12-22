@@ -114,9 +114,10 @@ export function assignment(p,c,s,goal,d,mode,mobile){
  if(c.tutorial||mode==='return'||mode==='market')return;
  const done=c.fieldDone,closed=c.tale.q.closed;
  if(closed&&!done&&(c.frontier.settled||mode!=='job'))return;
- const line=done?'사냥 정산':story?(c.lastSignal?.hint(mobile)||side(c)):closed?c.quest.name+'  '+Quests.status(c.quest):'메인  '+thread(c.tale);
+ const detour=story&&c.station?.detour(c.tale);
+ const line=done?'사냥 정산':story?(detour||c.lastSignal?.hint(mobile)||side(c)):closed?c.quest.name+'  '+Quests.status(c.quest):'메인  '+thread(c.tale);
  const switcher=!done&&!closed;
- const btn=done?mobile?'조사':'Enter':switcher?(mobile?'안내':'Y')+'  '+(story?'전환':'복귀'):'Q  추적';
+ const btn=done?mobile?'조사':'Enter':switcher?(mobile?'안내':'Y')+'  '+(detour?'의뢰':story?'전환':'복귀'):'Q  추적';
  const tint=done||!story&&!closed?gold:mint;
  p.bevel(x+4,y+54,w-8,23,'#1d1714d9',3);
  rect(x+13,y+60,6,9,tint);

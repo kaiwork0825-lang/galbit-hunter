@@ -23,12 +23,13 @@ module.exports=async function relay({ev,key,page,step}){
      test(t.modal.seenAt===at&&c.sighting()!==at,'actual time changed on replay');
      k('KeyE',4.316);k('KeyE',5.03);k();test(!t.modal&&saved().seenAt===at,'replay');
      const p=c.station.site;
-     test(t.lead()===p,'direction');
-     place(t.mark());test(t.lead()!==p,'optional detour');
+     const toYurim=()=>t.lead()===t.mark()&&t.lead().name==='유림';
+     test(toYurim()&&c.station.point(t)===p&&c.station.detour(t).startsWith('선택'),'main and optional directions');
+     place(t.mark());test(toYurim()&&!c.station.detour(t),'optional detour');
      k();test(t.modal.person&&t.modal.node.id==='lake'&&t.modal.lines[0].includes('시각'),'fallback without relay');
      k('Escape');place(p);
      const read=()=>{test(t.near()===p,'no prompt');k();test(t.modal?.node?.id==='relay','relay')};
-     read();k();k('Escape');test(!saved().relayRead&&t.current.id==='lake','cancel');
+     read();k();k('Escape');test(!saved().relayRead&&t.current.id==='lake'&&toYurim()&&c.station.detour(t).includes('전보 읽기'),'cancel');
      const old=[c.hero.x,c.hero.y,review.s.yaw,review.s.pitch,review.s.ammo,review.readHealth()];
      const sounds=[],play=MarshAudio.play;
      MarshAudio.play=(name,...a)=>{if(name.startsWith('relay'))sounds.push(name);return play(name,...a)};
@@ -48,7 +49,7 @@ module.exports=async function relay({ev,key,page,step}){
      t.press(530,456,0);step(.24);
      const after=[c.hero.x,c.hero.y,review.s.yaw,review.s.pitch,review.s.ammo,review.readHealth()];
      test(old.every((v,i)=>Number.isFinite(v)&&Math.abs(v-after[i])<.0001),'hunter moved '+old+' / '+after);
-     test(!t.modal&&saved().relayRead&&t.lead()!==p&&!t.near(),'committed');
+     test(!t.modal&&saved().relayRead&&toYurim()&&!c.station.detour(t)&&!t.near(),'committed');
      test(stock===[c.frontier.supply.wood,c.frontier.supply.bandage,q.read.length].join(),'duplicate reward');
      place(t.mark());k();test(t.modal.lines[0].includes('전보'),'recognition');
      for(let i=0;i<7&&t.modal;i++)k();

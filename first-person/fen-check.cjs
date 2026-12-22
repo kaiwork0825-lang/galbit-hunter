@@ -93,9 +93,24 @@ module.exports=async function fen({page,ev,key,step}){
  await press('l');
  assert(await ev(()=>review.c.book.opened&&review.c.book.tab===4&&review.c.book.index===7));
  await press('Escape');await inspect(3,true);
+ // A third inspection is complete. A return marker is only useful here
+ // when the hunter has placed one or actually read a fresh print.
+ const field=()=>ev(()=>{
+   const g=document.querySelector('#hud').getContext('2d'),fill=g.fillText,lines=[];
+   g.fillText=function(str,x,y,...rest){
+     if(x<330&&y>47&&y<57)lines.push(str);
+     return fill.call(this,str,x,y,...rest)
+   };
+   try{review.draw()}finally{g.fillText=fill}
+   return lines.join(' / ')
+ });
+ const waiting=await field();
+ assert(!waiting.includes('조사')&&!waiting.includes(' m')&&waiting.includes('은신'),waiting);
+ assert(await ev(()=>!/(?:Q로|우클릭|Shift)/.test(review.c.tale.cat.help())));
  await press('m');await mapRow(4);
  assert.equal(await pinned(),4,'revisit on hunt');
  await press('m');
+ assert((await field()).includes('표시한 곳'),'pin hidden by last survey');
  assert.deepEqual(await ev(()=>{
    const {c}=review,t=c.tale;
    Expedition.save(c);

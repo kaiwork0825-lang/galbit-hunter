@@ -3,6 +3,35 @@ const assert=require('node:assert/strict');
 // reads the world to steer and aim. It neither moves the actor nor changes
 // health, weather, ammunition, hit chance, time, supplies or invulnerability.
 module.exports=async function expedition({page,ev,step,key},seed){
+ // node first-person/check.cjs --expedition 917 --resume
+ // Only the browser's ordinary save travels between sessions.
+ const reload=process.argv.includes('--resume');
+ let meals=0,restored=0;
+ const bookmark=()=>ev(()=>{
+   const c=review.c,t=c.tale,q=t.q;
+   return {seed:c.runSeed,chapter:q.chapter,index:q.index,id:t.current.id,hint:t.current.hint,
+     lead:t.lead()?.name,read:q.read,answers:q.answers,relics:q.relics,memories:q.memories,
+     visits:q.visits,traces:q.traces,walks:q.walks,seenAt:q.seenAt,permit:c.frontier.permit,
+     supplies:c.frontier.supply,guide:q.guide}
+ });
+ const resume=async chapter=>{
+   // Compare the same representation the game persists. JSON encodes
+   // -0 on the walking map as 0 and omits unset optional properties.
+   const before=JSON.parse(JSON.stringify(await bookmark()));
+   assert.equal(before.chapter,chapter);assert.equal(before.index,0);
+   assert(before.guide&&before.hint.includes(before.lead));
+   meals+=await ev(()=>review.care.length);
+   await page.reload();
+   assert(await ev(()=>review.c.resuming&&review.ui.mode==='ready'));
+   assert.deepEqual(JSON.parse(JSON.stringify(await bookmark())),before,'restored chapter '+(chapter+1));
+   await step(.12);await key('l');await step(.47);
+   assert(await ev(()=>!!review.ui.lastEvening));
+   await key('e');await step(.16);
+   assert(await ev(()=>review.ui.mode==='play'&&review.c.tale.guided&&!review.c.paused));
+   assert.equal((await bookmark()).id,before.id);
+   restored++;
+   console.log('저장 후 이어가기',chapter+1,before.hint,before.read.length)
+ };
  await require('./footpath-check.cjs')({page,ev,step,key},seed,async()=>{
    await ev(()=>{
      const {c,game,s,step,ui}=review, t=c.tale;
@@ -30,7 +59,8 @@ module.exports=async function expedition({page,ev,step,key},seed){
         }
       }
    })
- });
+ },reload?resume:null);
+ if(reload)assert.equal(restored,7);
  const ending=await ev(()=>{
  const {c,s,game,step,hike,v,e,core,ui}=review,t=c.tale,q=t.q,cat=t.cat,animal=cat.actor;
  const rows=[],dist=Ecology.dist;
@@ -116,6 +146,7 @@ module.exports=async function expedition({page,ev,step,key},seed){
  const summary=rows.filter((r,i)=>r[0]!=='moving'||i%12===0);
  return {rows:summary,rescues:c.frontier.rescues,walkTo,id:t.current.id,closed:q.closed,saved:stored.story.closed,places:q.visits.length,meals:review.care.length,chapters:q.read.length,home:c.home,cleared:c.frontier.cleared.length,shots:s.shots,ammo:s.ammo}
 });
+ if(ending.meals!=null)ending.meals+=meals;
  console.log('마지막 추적과 귀환',JSON.stringify(ending));
  assert(ending.closed&&ending.saved&&ending.chapters===49&&ending.home&&ending.cleared===0);
  assert(ending.meals>0&&ending.shots>0&&ending.places===3);

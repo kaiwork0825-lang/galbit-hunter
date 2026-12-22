@@ -149,7 +149,11 @@ export function chapterPath(c){
      Conversation.portrait(g,p,513,299,54);x=584;
      label(Quests.bearing(c.hero,p)+'  ·  '+round(Ecology.dist(c.hero,p)/8)+' m',x,341,16,mint,'left',263)
    }
-   label(direction(c,p),x,313,17,paper,'left',851-x);
+   // Separate the village from the action: don't squeeze both beside a portrait.
+   const action=direction(c,p),village=Districts.areas[m.chapter].village;
+   const start=p&&action.startsWith(village+' · ');
+   label(start?action.slice(village.length+3):action,x,313,17,paper,'left',851-x);
+   if(start)label(village,851,341,15,paper,'right',128);
    if(!p&&i===6)label(touch?'은신 후 조사  ·  부들 씨앗으로 바람 읽기':'C로 몸을 낮추고 E로 부들 씨앗 날리기',510,346,15,mint,'left',341);
    rect(509,371,342,1,'#825834');
    label(m.supplies,680,395,15,gold,'center',344);

@@ -1,14 +1,14 @@
 // Walk from the actual start. The path finder steers the player, never the
 // field coordinates. Back out of a stare or sidestep a committed rush.
 const assert=require('node:assert/strict');
-module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
+module.exports=async function onFoot({ev,step,key},seed=917,prepare=null,resume=null){
  for(const code of ['Enter','Enter','k'])await key(code);
  await ev(seed=>{TrailPlan.newSeed=()=>seed;review.start(true)},seed);
  await key('Enter');if(await ev(()=>!!review.c.tutorial))await key('k');
  assert.equal(await ev(()=>review.c.runSeed),seed);
  if(prepare)await prepare();
  await step(.08);
- const state=await ev(()=>{
+ const bindWalk=()=>ev(()=>{
    const {game,c,s,v,step,ui}=review,h=c.hero,t=c.tale;
    if(!review.stopForSupplies)c.peril.grace=3400;
    v.paint=t=>v.uniforms.clock.value=t;
@@ -113,7 +113,9 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
    };
    return [h.x,h.y,t.guided,t.current.id,c.frontier.permit,c.meals.stock.raw,c.meals.stock.roast]
  });
+ const state=await bindWalk();
  assert.deepEqual(state,[230,455,true,'reed',0,0,0]);
+ let chapter=0;
  const visit=async id=>{
    const arrival=await ev(id=>{
      const {c,hike,step}=review,t=c.tale,n=t.current;
@@ -174,6 +176,14 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
      if(!saved.story.read.includes(id)&&id!=='lair')throw Error('save missing '+id);
      return [t.current.id,saved.permit,saved.story.chapter]
    },id);
+   if(resume&&rows[2]!==chapter){
+     assert.equal(rows[2],++chapter);
+     await resume(chapter);
+     // Reloading destroys the route and supply callbacks along with the
+     // old page. Bind both to the new hunter before taking another step.
+     await prepare();
+     await bindWalk()
+   }
    if(!prepare)console.log(id,arrival,'next',rows)
  };
  for(const id of ('reed meal pages first silt overlay crossingWord boat bank reedbed burr netShred netJoin riverWord mill pack den resin scratch name ledge water watch tube timeSlip fallsWord lake north south smallTracks pace compare hut drift cabin oldPost mapTurn snowWord ridge post charcoal echo redLint windBend ridgeWord marsh lair lair lair').split(' '))await visit(id);

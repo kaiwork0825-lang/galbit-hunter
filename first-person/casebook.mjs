@@ -2,35 +2,35 @@ import {recollection} from './witness-lines.mjs';
 // Each line belongs to the step the player has reached, not the next
 // discovery. The journal and the HUD read the original story cursor.
 const pages={
- reed:['도윤의 행적','수진에게 도윤을 죽인 범 묻기','그날 밤 친구 도윤을 죽인 짐승의 흔적을 찾아 몇 달 만에 습지로 돌아왔다.'],
+ reed:['도윤의 행적'],
  meal:['두 사람의 야영지','보리의 노에 걸린 천 조각 살피기','장화 두 켤레와 세 발가락. 보리가 그날의 천막을 봤단다.'],
  pages:['노란 천막','물가에서 도윤의 노란 천막 찾기','물이 빠지며 노란 천막이 드러났다. 도윤은 늘 나무껍질 틈에 불쏘시개를 말렸다.'],
  first:['도윤의 수첩','오른쪽 앞발을 수첩과 대조하기','두 그림에 똑같이 빈자리 하나. 서쪽 진흙길에도 남았을까?'],
- boat:['강에서 끊긴 자국','복만에게 범이 강을 건넌 곳 묻기','세 발가락은 수첩의 그림과 같았다. 놈은 서쪽으로 갔다. 이 물길을 아는 어부를 찾자.'],
+ boat:['강에서 끊긴 자국'],
  bank:['강기슭의 사슴','강기슭에서 쓰러진 사슴 살피기','복만의 그물에 굵은 털이 딸려 왔다. 그물을 친 물가에 사슴 한 마리가 쓰러져 있다.'],
  reedbed:['건너간 자리','물살을 거슬러 누운 갈대 찾기','사슴이 끌린 홈이 물에서 끊겼다. 건너편 갈대가 물살과 다른 쪽으로 누워 있다.'],
- burr:['가시에 남은 털','북서쪽 가시덤불에서 털 찾기','강을 빠져나온 자리에서 세 발가락을 찾았다. 가시에 털이 걸렸는지 살펴보자.'],
- mill:['도윤의 털 표본','재인에게 검은 띠가 있는 털 보여 주기','도윤이 끼워 둔 표본과 같은 털이다. 잣나무 벌목장의 수의사라면 알아볼지도 모른다.'],
+ burr:['가시에 남은 털','북서쪽 가시덤불에서 검은 띠가 난 털 찾기','강을 빠져나온 자리에서 세 발가락을 찾았다. 가시에 털이 걸렸는지 살펴보자.'],
+ mill:['도윤의 털 표본'],
  pack:['달아난 늑대','흩어진 늑대의 발톱 자국 찾기','재인은 늑대 털이 아니라고 했다. 밤새 늑대 무리가 무언가에 쫓겨 내려왔다.'],
  den:['비어 버린 굴','늑대 굴과 나무에 남은 자국 조사','둥근 자국은 서쪽으로 이어진다. 낮에 굴이 보이면 거리를 두고 몸을 낮춰 보자.'],
  name:['벌목꾼의 기억','한솔에게 칼집과 발자국 보여 주기','늑대가 쓰러진 자리에서 내 키보다 높은 긁힌 자국을 찾았다. 간격을 칼집에 옮겼다.'],
- ledge:['반달귀의 물자리','은경에게 폭포가 보이는 곳 묻기','한솔은 그 범을 반달귀라 불렀다. 도윤도 떠나기 전 구름 폭포로 가는 길을 물었다.'],
+ ledge:['반달귀의 물자리'],
  water:['날아오른 새들','폭포 아래 젖은 바위와 깃털 조사','은경이 알려 준 물자리다. 깃대를 찾기 전에 물가의 새들이 남긴 흔적부터 살피자.'],
  watch:['물안개 속의 범','깃대에서 물 마시는 범 관찰','새들이 한꺼번에 날아올랐다. 한솔의 그림처럼 왼쪽 귀가 파였는지 직접 확인하자.'],
- lake:['호숫가의 목격담','연구소의 유림에게 목격담 듣기','수첩에 목격 시각을 적었다. 동쪽 산길의 관측함에 달물 연구소의 전보가 와 있을까?'],
+ lake:['호숫가의 목격담'],
  north:['두 마리의 범','북쪽 관찰막에서 귀와 어깨 확인','서로 닿을 수 없는 두 곳에서 같은 시각에 범이 나타났다. 두 마리 중 어느 쪽일까?'],
  south:['다른 물자리','동쪽 관찰막에서 오른쪽 앞발 확인','첫 번째 범의 모습은 그려 두었다. 수첩을 접고 동쪽에서 다른 범의 앞발을 살피자.'],
  compare:['두 장의 탁본','유림과 그림을 맞춰 반달귀 가리기','두 장의 그림을 포갰다. 한솔이 그린 왼쪽 귀와 발가락이 셋뿐인 오른발을 기억하자.'],
- hut:['도윤의 산막','백준에게 도윤의 산막 열쇠 받기','두 범 중 반달귀의 길을 가려냈다. 그쪽으로 고개를 넘으면 도윤의 산막이 있다.'],
+ hut:['도윤의 산막'],
  drift:['돌아본 발자국','북쪽 눈밭에서 크게 우회한 자국 찾기','백준에게 열쇠를 받았다. 도윤은 혼자서도 꼭 두 잔 분량의 커피를 갈았다고 한다.'],
  cabin:['두 개의 양철잔','산막에서 도윤이 남긴 유품 조사','눈길을 우회한 놈이 내가 온 방향을 바라봤다. 소나무 사이로 도윤의 산막이 보인다.'],
- ridge:['돌아가는 화살표','가을에게 도윤이 접어 둔 지도 보여 주기','지도에는 되돌아가는 화살표가 있다. 자국이 사라지면 온 길을 보라고 도윤은 썼다.'],
+ ridge:['돌아가는 화살표'],
  post:['바람이 부는 쪽','붉은 경계목에 손수건 묶기','가을의 장화 자국 위로 범이 지나갔다. 손수건을 묶어 내 냄새가 흐르는 쪽을 보자.'],
  charcoal:['뒤따르는 발소리','발소리를 들으며 숯가마로 걷기','손수건이 펄럭이자 새들이 날아올랐다. 숯가마까지 내 걸음을 남기고 되짚어 보자.'],
  echo:['내 뒤의 한 걸음','되돌아가 내 장화 위에 찍힌 자국 찾기','내가 멈춘 뒤에도 낙엽이 한 번 더 울렸다. 그날 도윤이 들은 소리와 닮았다.'],
- marsh:['늪으로 향한 범','마지막 나루에서 미루 만나기','세 발가락이 내 뒤꿈치를 밟았다. 나를 뒤쫓던 반달귀가 남쪽 늪으로 사라졌다.'],
+ marsh:['늪으로 향한 범'],
  lair:['다섯 갈래의 길','반달귀가 다닌 다섯 곳 중 세 곳 조사','새벽에는 물가, 낮에는 그늘, 저녁에는 먹이터. 미루가 아는 길을 직접 살핀다.'],
- hunt:['반달귀','바람을 읽고 반달귀 기다리기','모든 자국이 이 늪으로 이어진다. 도윤의 말대로 한 호흡 더 기다린다.'],
+ hunt:['반달귀','바람을 읽고 반달귀 기다리기','도윤을 죽인 반달귀가 이 늪에 있다. 성급히 쫓다 등을 보이지 말자. 한 호흡 더 기다린다.'],
  farewell:['마지막 장','반달귀 곁에서 도윤의 수첩 펼치기','추적이 끝났다. 도윤의 그림 옆에 오늘 내가 본 얼굴을 그려 주고 싶다.']
 };
 
@@ -127,16 +127,14 @@ export function recap(id,q){
    if(id==='cabin')return '돌아보니 흰 숨이 흩어졌다. 내 등 뒤에 발가락 셋. 도윤도 마지막에 이 소리를 들었을까.';
    if(id==='ridge')return '눈밭에서 돌아섰을 때 놈은 이미 내 뒤에 있었다. 도윤이 지도에 그린 화살표도 내 뒤를 가리킨다.'
  }
- const previous=['boat','mill','ledge','lake','hut','ridge','marsh'].indexOf(id);
+ const previous=Storyline.chapters.findIndex(ch=>ch.steps[0].id===id)-1;
  return recollection(q,id)||(previous>=0?Storyline.trail[previous][2]:pages[id]?.[2])
 }
-const goals=['범이 돌아온 증거','강을 건넌 자리','늑대 굴을 덮친 범','반달귀의 왼쪽 귀','어미와 반달귀','도윤이 돌아선 고개','내 뒤를 밟는 범','도윤의 복수'];
-export function chapterName(t){return (t.q.chapter+1)+'장  ·  '+(goals[t.q.chapter]||t.chapter.title)}
+export function chapterName(t){return (t.q.chapter+1)+'장  ·  '+t.chapter.title}
 export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[0]||t.current.name)}
 
 export function direction(c,point){
  const t=c.tale,n=t.current,near=point&&Ecology.dist(c.hero,point);
- if(point?.relay)return near<27?'관측함에서 전보 꺼내기':'동쪽 산길의 관측함  ·  선택';
  if(point?.village&&near<32&&c.tracking)return (c.pointer.touch?'추적 끄고 ':'Q로 추적 끄고 ')+point.name+'에게 말 걸기';
  if(n.id==='bank'&&point&&near<194&&!Fauna.night(c)){
     const a=c.marks.find(a=>a.id===8711&&a.alive&&a.state==='submerged');
@@ -147,13 +145,22 @@ export function direction(c,point){
     const watch=c.denWatch?.();
     if(watch)return watch
  }
- if(n.id==='charcoal'&&near<46&&t.q.shadow){
-    if(!c.extraStep?.heard)return c.hero.moving?'숯가마 앞에 멈추기':'발소리에 귀 기울이기';
+ if(n.id==='charcoal'&&point&&near<46&&t.q.shadow){
+    if(!c.extraStep?.heard)return c.hero.moving?'숯가마 앞에 멈추기':'잠시 멈춘 채 발소리 듣기';
     return t.near()?(c.pointer.touch?'숯가마 조사하기':'E로 숯가마 조사하기'):'숯가마 입구 살피기'
  }
  if(point?.search&&near<point.radius)return c.hero.moving?'붉은 흔적 가까이에서 멈추기':'붉은 흔적 옆에 잠시 머물기';
  if(n.id==='cabin'&&t.q.room?.length)return '산막에 남은 유품 확인  '+t.q.room.length+' / 5';
- if(n.id==='hunt'&&point)return (Number.isInteger(t.q.pin)?'표시한 곳  ·  ':t.q.last?'':'조사한 곳  ·  ')+(point.name||'흔적')+'  ·  '+Quests.bearing(c.hero,point);
+ if(n.id==='hunt'){
+   const detail=t.cat?.detail();
+   if(detail?.startsWith('잠복'))return detail;
+   if(!point&&(Number.isInteger(t.q.pin)||t.q.last))point=t.mark();
+   if(point)return (Number.isInteger(t.q.pin)?'표시한 곳  ·  ':t.q.last?'':'마지막 조사  ·  ')+(point.name||'흔적')+'  ·  '+Quests.bearing(c.hero,point);
+   if(c.hero.sneak&&!c.hero.moving)return '몸을 낮춘 채 2초간 발소리 듣기';
+   if(c.tracking)return t.q.beast?.injured?'핏자국 곁에서 멈춰 방향 읽기':'새 발자국 곁에서 멈춰 방향 읽기';
+   if(t.q.beast?.injured)return c.pointer.touch?'추적으로 새 핏자국 찾기':'Q로 새 핏자국 찾기';
+   return c.pointer.touch?'흔적 추적 또는 은신 후 멈춰 듣기':'Q로 새 흔적 찾기 · C로 잠복'
+ }
  return t.cat?.detail()||pages[n.id]?.[1]||n.hint
 }
 

@@ -58,6 +58,13 @@ module.exports=async function casebook({ev,key,step}){
    if(!saved.story.guide||saved.story.index!==0||!saved.active)throw Error('lost progress');
    const complete=[];
    c.frontier.permit=7;
+   const original=t.q.chapter;
+   for(let i=0;i<Storyline.chapters.length;i++){
+     t.q.chapter=i;
+     const header=lines();
+     if(!header.includes(t.chapter.title)||!header.includes(t.current.hint))throw Error('chapter card '+i+' '+header);
+   }
+   t.q.chapter=original;
    for(const id of ['pages','silt','netShred','netJoin','den','resin','watch','tube','north','south','smallTracks','cabin','oldPost','post','charcoal','redLint']){
      const index=Storyline.chapters.findIndex(ch=>ch.steps.some(n=>n.id===id));
      t.q.chapter=index;t.q.index=t.chapter.steps.findIndex(n=>n.id===id);

@@ -34,12 +34,19 @@ module.exports=async function trail({page,ev,key,step}){
        check(again.current.id===chapters[chapter].steps[0].id&&t.q.trailRevision===1,'legacy bookmark');
        for(const i of [2,4])if(chapter>i)check(again.q.walks[i].points[0][2]===5,'legacy stamp '+i);
        check(again.q.read.join()===old.join()&&gear===JSON.stringify([c.frontier.supply,c.frontier.vouchers,c.frontier.permit]),'invented reward');
-       formerly.push(again.current.id)
+       const first=again.current,area=Districts.areas[chapter],target=again.mark();
+       check(again.lead()===target&&first.hint.includes(area.village)&&first.hint.includes(target.name),'wrong chapter destination');
+       const firstLine=chapter?chapters[chapter-1].steps.at(-1).next:first.hint;
+       check(firstLine.endsWith(first.hint)&&(!chapter||firstLine.startsWith(area.name)),'different objective on arrival');
+       const reason=chapter?Storyline.trail[chapter-1][2]:Storyline.trail[0][1];
+       check(MenuArt.wrap(document.querySelector('#hud').getContext('2d'),reason,342,16,'journal').length<=2,'handoff too long');
+       formerly.push(first.id)
      }
      for(let i=0;i<7;i++){
        const list=chapters[i].steps;
        const start=list.findIndex(n=>n.evidence),task=list[start+1],boss=list.at(-1);
        check(start===list.length-3&&task.work&&boss.referral,'missing investigation '+i);
+       check(task.next===boss.hint,'evidence points to a different task '+task.id);
        const first=chapters[i+1].steps[0],listener=Villagers.spot({zone:i+1,person:first.person});
        check(boss.lines.at(-1).includes(listener.name)&&boss.lines.at(-1).includes(Districts.areas[i+1].village),'missing lead '+listener.name);
        for(let j=start;j<list.length;j++){

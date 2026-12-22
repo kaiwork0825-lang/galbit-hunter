@@ -13,7 +13,7 @@ module.exports=function relay(file,s,swap){
      "const modal={film,replay};if(film==='falls')modal.seenAt=replay?q.seenAt:s.sighting?.();");
    s=swap(s,'s.keepStudy?.(q,modal);',
      "if(modal?.film==='falls'&&modal.step===2&&modal.seenAt)q.seenAt=modal.seenAt;s.keepStudy?.(q,modal);");
-   s=swap(s,'lead:()=>StoryField.guide(s,t),','lead:()=>s.station?.point(t)||StoryField.guide(s,t),');
+   // The box accepts a local interaction but never replaces Yurim as the main objective.
    s=swap(s,"if(t.current.id==='hunt'||t.current.id==='echo'",
      "if(s.station?.near(t))return s.station.site;\n      if(t.current.id==='hunt'||t.current.id==='echo'");
    s=swap(s,'function openStep(a){',`function openStep(a){
@@ -35,6 +35,10 @@ module.exports=function relay(file,s,swap){
    s=s.replaceAll('습지에 범이 나타난 그 시각에 저도 호수에서 한 마리를 봤어요.', '폭포에서 보셨을 때 저도 호수에서 범을 봤어요.');
  }
  if(file==='storyui.js'){
+   s=swap(s,'      const close=t.near();\n      const dest=a?.village?',`      const detour=s.station?.detour(t);
+      if(detour)text(detour,518,377,15,green,'left',342,'ui');
+      const nearby=t.near(),close=nearby&&!nearby.relay;
+      const dest=a?.village?`);
    s=swap(s,'vignette(g,m.chapter,309,144,m.time);',`if(m.chapter!==4||!s.station?.summary(g,t.q,309,144))vignette(g,m.chapter,309,144,m.time);`)
  }
  if(file==='audio.js'){

@@ -221,7 +221,9 @@ function objective(c,story,job,ticket){
  }
  if(c.returning||c.fieldDone)return {title:'남쪽 야영지',line:c.fieldDone?'사냥을 마치고 다음 기록으로':'이동 키로 자동 복귀 중단',point:c.camp,label:'본부'};
  if(story){
-  const n=t.current,point=t.lead();
+  const n=t.current,lead=t.lead();
+  // The last surveyed habitat is a way back to the marsh, not a new clue.
+  const point=n.id==='hunt'&&lead&&!Number.isInteger(t.q.pin)&&!t.q.last&&Ecology.dist(lead,c.hero)<64?null:lead;
   const alarm=n.id==='mill'&&c.riverAlarm?.()||n.id==='pack'&&c.packWatch?.();
   if(alarm)return {title:chapterName(t),sound:true,line:alarm};
   return {title:chapterName(t),point,label:point?.name||n.name,line:direction(c,point)}

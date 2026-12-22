@@ -47,12 +47,17 @@ export function station(c){
    const dy=c.hero.y-site.y;
    return dy>-340&&dy<Math.max(340,west*(lodge.y-site.y)+148)?site:null
  };
+ function detour(t){
+   if(!point(t))return '';
+   return near(t)?'선택 · 관측함에서 전보 읽기':
+     '선택 · 관측함 '+Quests.bearing(c.hero,site)+' '+Roaming.metres(c.hero,site)+' m'
+ }
  function summary(g,q,x,y){
    if(!q.seenAt)return false;
    g.save();g.fillStyle='#e1c28c';g.fillRect(x,y,342,76);
    g.fillStyle='#ab7e4d';g.fillRect(x+9,y+6,3,64);
    type(g,'구름 폭포    ·    '+q.seenAt,x+172,y+23,18,teal);
-   type(g,'산길의 관측함에 소식이 와 있을까?',x+172,y+52,16);
+   type(g,'선택 · 산길 관측함에서 전보 읽기',x+172,y+52,16);
    g.restore();return true
  }
  function draw(g,m,d){
@@ -111,5 +116,5 @@ export function station(c){
    button(pair?341:589,432,278,0,(touch?'':'E    ')+(pair?'두 기록을 챙긴다':'내 기록 꺼내기')+'    ›');
    button(817,18,122,-1,touch?'닫기':'Esc    닫기')
  }
- return {near,point,site,summary,draw}
+ return {near,point,site,detour,summary,draw}
 }
