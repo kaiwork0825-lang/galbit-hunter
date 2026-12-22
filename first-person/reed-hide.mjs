@@ -1,6 +1,6 @@
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,WOOD,GRASS,tint,choose} from './blocks.mjs';
-import {sin,cos,abs,atan2,max,smooth,height} from './land.mjs';
+import {sin,cos,abs,atan2,max,min,hypot,smooth,height} from './land.mjs';
 import {sightingBar} from './watch-bank.mjs';
 
 // A hide is placed by the seeded chapter. Face its opening toward the
@@ -15,7 +15,14 @@ export function reedHide(b,p,id,r,block){
  const dry=[0xe8c274,0xb88c49,0xd2af5c,0xe3b55a];
  const tea=0x473329,cut=0x9f6837,wood=0x644029,rope=0xcca260,edge=0x87532d;
  const strip=north?0x33645e:0xa13c22,light=north?0x72a69a:0xec7434;
- const H=2.394,desk=.969;
+ // Set the survey shelf below the line from a crouched eye to the
+ // sandbar. On high banks a full-height desk hides the animal's feet.
+ const H=2.394,reach=max(1.36,hypot(x-water.x,z-water.z));
+ const desk=min(.969,max(.493,1.11-1.41*(y+1.18-.34)/reach));
+ const toe=(dx,dz)=>{
+   const p=spot(dx,dz);
+   return min(-.704,height(p.x,p.z)-y-.19)
+ };
  const box=(x,y,z,w,h,d,c,k=WOOD,wind=0)=>b.brick(x,y,z,w,h,d,c,k,true,wind);
  b.node.userData.hide={x,y,z,yaw,id,window:spot(0,u),water};
  b.local(x,y,z,yaw);
@@ -25,7 +32,8 @@ export function reedHide(b,p,id,r,block){
  for(let i=-32;i<=32;i++){
    const dx=i*.068,h=H+.08+r()*.135,c=choose(tied,r());
    const d=u+.021*sin(.41*i);
-   box(dx,-.691,d,.069,1.611,.073,c);
+   const bottom=toe(dx,d);
+   box(dx,bottom,d,.069,desk-.049-bottom,.073,c);
    box(dx,2.132,d,.069,h-2.112,.074,tint(c,.936));
    if(abs(i)>20)box(dx,.914,d,.071,1.25,.084,tint(c,1.03));
    if(i%4===1||i%4===-1){
@@ -37,24 +45,26 @@ export function reedHide(b,p,id,r,block){
  for(const j of [-1,1])for(let i=0;i<24;i++){
    const dx=j*(2.175+.017*sin(.7*i)),dz=u+.067*i;
    const h=H+.11-.86*smooth(8,23,i)+.104*r();
-   box(dx,-.67,dz,.084,h+.67,.068,choose(tied,r()));
+   const bottom=toe(dx,dz);
+   box(dx,bottom,dz,.084,h-bottom,.068,choose(tied,r()));
    for(const l of [.157,.798,1.361])box(dx,l,dz,.103,.056,.069,tint(rope,.91));
-   if(i%3===1)post(dx,dz,.123,-.66,h)
+   if(i%3===1)post(dx,dz,.123,bottom,h)
  }
  for(let i=-10;i<=10;i++){
    const dx=.221*i;
-   if(abs(dx)>1.369)post(dx,u,.135,-.68,H+.24);
+   if(abs(dx)>1.369)post(dx,u,.135,toe(dx,u),H+.24);
    else{
      // Distinguish collision under the sill and above the aperture.
      // An animal visible in the middle can be identified and targeted.
-     post(dx,u,.142,-.68,desk);
+     post(dx,u,.142,toe(dx,u),desk);
      post(dx,u,.142,2.052,H+.24)
    }
  }
  for(const j of [-1,1]){
    const dx=2.177*j;
    for(const d of [u+.101,.302]){
-     box(dx,-.774,d,.186,3.372,.188,wood);
+     const low=toe(dx,d)-.084;
+     box(dx,low,d,.186,2.598-low,.188,wood);
      box(dx-.033*j,-.04,d+.095,.075,2.568,.014,edge);
      for(const h of [.154,.981,1.861,2.264])for(let l=0;l<3;l++)
        box(dx,h+l*.028,d,.211,.021,.215,l===1?cut:rope)
@@ -62,13 +72,13 @@ export function reedHide(b,p,id,r,block){
    for(const h of [.16,.796,1.34])box(dx,h,u+.78,.134,.079,1.67,edge);
    box(1.433*j,.927,u,.124,1.478,.184,wood)
  }
- for(const h of [.126,.554,.866,2.052,2.347]){
+ for(const h of [.126,desk*.572,desk-.103,2.052,2.347]){
    box(0,h,u+.053,4.592,.108,.169,wood);
    box(0,h+.023,u+.141,4.512,.029,.015,edge)
  }
  for(let j=0;j<2;j++){
-   box(0,.902,u+.025+j*.239,3.883,.067,.231,cut);
-   box(0,.953,u+.143+j*.239,3.872,.016,.009,0xc68a47)
+   box(0,desk-.067,u+.025+j*.239,3.883,.067,.231,cut);
+   box(0,desk-.016,u+.143+j*.239,3.872,.016,.009,0xc68a47)
  }
  // Stagger the rows of thatch. A dark, continuous underside prevents
  // pinholes of sky sparkling as the observer looks over the notebook.

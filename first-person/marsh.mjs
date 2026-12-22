@@ -1,3 +1,4 @@
+import {outcrop} from './scarps.mjs';
 import {sandbanks} from './watch-bank.mjs';
 import {ferryWreck,wreckPerch} from './ferry-wreck.mjs';
 import {swampCrown,fenMargin,peat,fenGrass,silt as wetSilt,darkWood,isAlder} from './swamp-wood.mjs';
@@ -52,7 +53,8 @@ function terrain(view,left,north){
    const value=cl*.47+.3*stain+gravel*.23;
    const way=onTrack(path,stain,gravel);
    const region=Land.region(x*8,z*8);
-   const pine=region==='pine'&&Districts.index(x*8,z*8)===2;
+   const zone=Districts.index(x*8,z*8),pine=region==='pine'&&zone===2;
+   const stone=(zone===5||zone===3||zone===6)&&path>2.1&&b>1.84;
    const soil=pine&&moss+.47*cl<.68?pineDuff:region==='lake'?(z<-202.5?moonShore:biome.river):biome[region]||groundColors;
    let pal=way?road:pine?soil:moss+.35*cl>.64?soil:shade;
    if(b<.75+.64*(stain-.5))pal=b<.3?silt:edge;
@@ -63,7 +65,9 @@ function terrain(view,left,north){
    land.face(x,y,z,grid,0,grid,2,col,SOIL);
    for(const [index,ix] of [[0,k+1],[1,k-1],[4,k+n],[5,k-n]]){
      const lower=heights[ix];
-     if(y>lower+.005)land.face(x,lower-.012,z,grid,y-lower+.012,grid,index,tint(col,.81),BARK);
+     if(y<=lower+.005)continue;
+     if(stone&&outcrop(land,x,y,z,lower,index,col,zone,cl,moss,gravel))continue;
+     land.face(x,lower-.012,z,grid,y-lower+.012,grid,index,tint(col,.81),BARK);
    }
    if(gravel>.8){
      const f=hash(z/grid+6,x/grid),w=.04+.17*f;
@@ -71,7 +75,7 @@ function terrain(view,left,north){
      if(f>.45)land.cap(x+.33,y+.006,z+.28,.068,.075,tint(col,1.19))
    }
  }
- return land.flush()
+ return {land:land.flush(),heights}
 }
 // Match the world grid used in Woodland.generate. Sampling just the root,
 // species and tree form avoids rasterising 240 offscreen painting layers.
@@ -180,7 +184,9 @@ function trees(view,plot){
   for(let j=0;j<s;j++){
     const w=rad*2*(1.08-.54*j/s),baseY=y-.16+j*h*.75/s,len=h*.75/s+.19;
     const col=pick(base,.22+.41*(j/s)+r()*.33);
-    trunk.brick(tx,baseY,tz,w,len,w,col,conifer&&zone===2?PINE:BARK,false);
+    const root=j===0&&zone?max(0,baseY-min(height(x-rad,z-rad),height(x+rad,z-rad),
+       height(x-rad,z+rad),height(x+rad,z+rad))+.09):0;
+    trunk.brick(tx,baseY-root,tz,w,len+root,w,col,conifer&&zone===2?PINE:BARK,false);
     for(let k=0;k<4;k++){
      const l=r(),mark=pale?pick(bark,r()*.58):pick(bark,r());
      const side=r()<.5,a=range(.2,.97)*w,d=range(.028,.10)*max(.6,w*2);
@@ -192,7 +198,9 @@ function trees(view,plot){
   }
   for(let i=0;i<4;i++){
     const a=i*PI/2+r()*.6;
-    trunk.brick(x+cos(a)*rad,y-.09,z+sin(a)*rad,rad*1.28,rad*1.09+.07,rad*1.2,pale?0x93846d:0x493126);
+    const xx=x+cos(a)*rad,zz=z+sin(a)*rad;
+    const foot=zone?min(y,height(xx,zz),height(x+cos(a)*rad*1.58,z+sin(a)*rad*1.58)):y;
+    trunk.brick(xx,foot-.09,zz,rad*1.28,rad*1.09+.07+y-foot,rad*1.2,pale?0x93846d:0x493126);
   }
   if(fen)return swampCrown(trunk,tx,y,tz,h,rad,r,entry);
   if(zone===6&&type===2&&!pale)return mapleTop(trunk,tx,y,tz,h,rad,r,entry);
@@ -250,7 +258,11 @@ function trees(view,plot){
  return trunk.flush()
 }
 function basePale(pale,bark,birch){return pale?birch:bark}
-function grasses(view,left,north,plot,cover,stems){
+function grasses(view,left,north,plot,cover,stems,heights){
+ // Each blade has a small offset from its clump. Use the very same
+ // half-metre cell that was meshed, even across the tile boundary.
+ const n=size/grid+2;
+ const surface=(x,z)=>heights[floor((x-left)/grid)+1+n*(floor((z-north)/grid)+1)];
  const r=rng(seed(left,north)),grass=new Blocks(view.scene,view.material,'meadow',0),rock=grass;
  // Store only contact-sized plants, alongside the meshes that own them.
  // Their coordinates come from the same draws as the blades and seed heads.
@@ -279,7 +291,10 @@ function grasses(view,left,north,plot,cover,stems){
    const y=max(-.22,height(x,z)),h=w*range(.34,.71),co=pick(stone);
    cover.push({x,z,w:w*.5,d:w*.385,top:y+h*(frost?1.19:.98)});
 
-   rock.brick(x,y-.17,z,w,h*.8+.16,w*.77,co);
+   const bottom=Districts.index(x*8,z*8)?min(y,
+     height(x-w*.49,z-w*.38),height(x+w*.49,z-w*.38),
+     height(x-w*.49,z+w*.38),height(x+w*.49,z+w*.38)):y;
+   rock.brick(x,bottom-.17,z,w,h*.8+.16+y-bottom,w*.77,co);
    rock.brick(x+.04,y+h*.65,z,w*.82,h*.33,w*.66,tint(co,1.16));
    if(frost){
     rock.brick(x+.04,y+h*.9,z,w*.86,h*.19,w*.69,pick(powder));
@@ -362,7 +377,7 @@ function grasses(view,left,north,plot,cover,stems){
  // Dense, uneven islands of wheat grass and gold/ivory umbels.
  for(let i=0;i<1450;i++){
    const x=left+r()*size,z=north+r()*size;
-   const y=height(x,z);if(y<=0||Crossings.at(x*8,z*8,1))continue;
+   const y=surface(x,z);if(y<=0||Crossings.at(x*8,z*8,1))continue;
    const road=track(x,z),n=noise(x*.31+3,z*.31),m=noise(x*.82,z*.82);
    const open=road<1.33+.71*(m-.42)||protectedSite(x,z);
    if(open&&r()>.06||n+.74*m<.64&&r()>.17)continue;
@@ -384,7 +399,8 @@ function grasses(view,left,north,plot,cover,stems){
      if(j===3&&plot?.length&&(region==='pine'||region==='maple'||i%2===0))continue;
      if(h>tallest){tallest=h;sx=u+dx*.57;sz=v+dz*.57}
      if(winter)snowStalks.push(grass.chunk(u,v).pos.length/3);
-     grass.blade(u,y-.09,v,w,.082+h,a,dx,dz,c,h*.23,GRASS,.24)
+     const base=zone?surface(u,v):y;
+     grass.blade(u,base-.09,v,w,.082+h,a,dx,dz,c,h*.23,GRASS,.24)
    }
    if(winter)continue;
    if(sx!==undefined)grass.stem(sx,y+tallest,sz);
@@ -627,15 +643,15 @@ export function marsh(view){
    pending.shift();
    let tile=tiles.get(id);
    if(!tile){
-    const land=terrain(view,left,north);
+    const {land,heights}=terrain(view,left,north);
     land.push(...trees(view,plots.get(id)));
     if(id===tileId(wreck.x,wreck.z))land.push(...ferryWreck(view));
-    tile={left,north,land};tiles.set(id,tile)
+    tile={left,north,land,heights};tiles.set(id,tile)
    }
    if(d<38&&!tile.grass){
     tile.cover=[];tile.stems=[];
     if(id===tileId(wreck.x,wreck.z))wreckPerch(tile.cover);
-    tile.grass=grasses(view,left,north,plots.get(id),tile.cover,tile.stems);
+    tile.grass=grasses(view,left,north,plots.get(id),tile.cover,tile.stems,tile.heights);
     view.skipReflection.push(...tile.grass)
    }
   }

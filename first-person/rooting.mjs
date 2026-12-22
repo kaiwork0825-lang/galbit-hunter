@@ -50,14 +50,21 @@ export function dig(d,now,dt,begin,can,wetness,emit){
    const p=endOf(mouth);
    return (p.y-height(p.x,p.z))/k
  }
- // A little shoulder movement takes up the last centimetres. On high
+ // A short nod takes up the last centimetres. On high
  // banks let the animal sniff instead of stretching to a different tier.
  const gap=clearance(),goal=boar?.12+lift*2.68:.89+lift*.97;
  if(abs(gap)<(boar?7.4:6.83)){
    head.rotation.x+=amount*clamp((gap-goal)/(boar?10:13.8),-.185,.319);
    head.updateMatrixWorld(true);
-   head.position.y-=amount*clamp(clearance()-goal,-1.54,2.127);
-   head.updateMatrixWorld(true)
+   head.position.y-=amount*clamp(clearance()-goal,boar?-2.78:-1.54,2.127);
+   head.updateMatrixWorld(true);
+   if(boar){
+     // A sideways sweep can put the snout on the next block after
+     // the head has turned. Share that last rise with the shoulders.
+     // Only the torso moves, so the planted hooves keep their purchase.
+     body.position.y+=clamp(goal-clearance(),-1.31,3.13)*amount;
+     body.updateMatrixWorld(true)
+   }
  }
  if(!boar)for(let i=0;i<2;i++){
    const mesh=d.feet[i].mesh,foot=mesh.parent,leg=foot.parent;
@@ -70,7 +77,7 @@ export function dig(d,now,dt,begin,can,wetness,emit){
    leg.updateMatrixWorld(true);
    const p=endOf(mesh);
    const dh=(height(p.x,p.z)-p.y)/k;
-   leg.position.y+=clamp(dh,-3.64,2.42)*pulse(delay,-.158,-.047,.082,.209)*fade+1.89*tuck+.64*recovery;
+   leg.position.y+=clamp(dh,-3.64,3.64)*pulse(delay,-.158,-.047,.082,.209)*fade+1.89*tuck+.64*recovery;
    leg.updateMatrixWorld(true)
  }
  if(!dt||!can||m.fade!==Infinity||m.beat>1||age+.46*min(.085,dt)<contact[m.beat])return;

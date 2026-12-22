@@ -1,5 +1,6 @@
+import {watershed} from './relief.mjs';
 import {stoneLevel} from './stepping-stones.mjs';
-import {barLevel} from './sandbars.mjs';
+import {bars,barLevel} from './sandbars.mjs';
 // One metre in the field is one world unit. North is -Z.
 export const {sin,cos,PI,abs,min,max,floor,round,ceil,hypot,atan2,sqrt,exp,pow}=Math;
 export const tau=2*PI,clamp=(x,a=0,b=1)=>max(a,min(x,b)),mix=(a,b,t)=>a+(b-a)*t;
@@ -208,7 +209,10 @@ export function lodgeSeat(p){
    const n=min(15,ceil(rise/.184)),run=min(length,n*.49);
    flight={n,length:run,step:run/n,rise:rise/n}
  }
- return foundation={x,z,y,site:p,length,landing,flight}
+ // Let the last few snow cells keep the grade of the hillside. A
+ // level strip followed by a short fade would double the downhill slope.
+ const exitGrade=clamp((ground(x,z+length+1.43)-landing)/1.43,-.55,.55);
+ return foundation={x,z,y,site:p,length,landing,flight,exitGrade}
 }
 
 export function onLodgeWood(x,z){
@@ -234,6 +238,15 @@ export function reserveSite(p,w=2.6,h=w,dz=-.54){
  const {x,z}=fromMap(p);
  indexBox(clues,{x,z:z+dz,w,h},w,h,changed??=new Set())
 }
+// Keep a single narrow view between this expedition's reed window
+// and the sandbar. Leave the rest of both stands of trees intact.
+function surveyWindow(p,id){
+ const [x,z]=bars[id],u=p.x/scale-x,v=p.y/scale-z;
+ const span=hypot(u,v);
+ const line={x:x+u/2,z:z+v/2,w:abs(u/2)+1,h:abs(v/2)+1,
+   clear:(dx,dz)=>abs(dx*v-dz*u)<.96*span};
+ indexBox(clues,line,line.w,line.h,changed)
+}
 // Use the simulation's seeded locations. Merely visiting a tile must not
 // commit a cabin position or reveal anything in the journal.
 export function refreshClues(){
@@ -248,7 +261,10 @@ export function refreshClues(){
    if(p&&n.id==='pages'){
      rememberCamp(p);
      reserveSite(p,6.39,5.29,-.51)
-   }else if(p)reserveSite(p,3,3.35)
+   }else if(p){
+     reserveSite(p,3,3.35);
+     if(n.id==='north'||n.id==='south')surveyWindow(p,n.id==='north'?'lakeA':'lakeB')
+   }
   }
   reserveSite({x:-1552,y:-2404},2.67,2.44,0);
   for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
@@ -267,7 +283,8 @@ export function refreshClues(){
  const dirty=changed;changed=null;
  return dirty
 }
-const inside=(sites,x,z)=>sites?.some(p=>abs(x-p.x)<p.w&&abs(z-p.z)<p.h);
+const inside=(sites,x,z)=>sites?.some(p=>abs(x-p.x)<p.w&&abs(z-p.z)<p.h&&
+  (!p.clear||p.clear(x-p.x,z-p.z)));
 export const clueSite=(x,z)=>!!inside(clues.get(tileId(x,z)),x,z);
 // A low, flooded hull off the final ferry path. Its open stern remains
 // wadeable and does not change a single source navigation or water cell.
@@ -286,6 +303,27 @@ export function protectedSite(x,z,story=true){
    (X-265)**2+(Y-221)**2<36**2||
    (x-jeep.x)**2+(z-jeep.z)**2<10||(x-home.x)**2+(z-home.z)**2<3;
 }
+// The source collision rectangle stops just beyond the planks. Ground
+// must keep blending beyond that rectangle. Use every span that can
+// reach this tile so the lowest apron survives a joint or a turn.
+const aprons=new Map();
+for(const span of new Set([...bridges,landing,...[...landings.values()].flat().map(a=>a.span)])){
+ const pad=span.r/scale+8.4;
+ const x=(span.x+span.u)/16,z=(span.y+span.v)/16;
+ indexBox(aprons,{x,z,span},abs(span.x-span.u)/16+pad,abs(span.y-span.v)/16+pad)
+}
+function approachGap(x,z){
+ const at=aprons.get(tileId(x,z));
+ let best=Infinity;
+ if(at)for(const {span:b} of at){
+   const dx=x-b.x/scale,dz=z-b.y/scale;
+   const along=dx*b.dx+dz*b.dy,side=abs(dz*b.dx-dx*b.dy);
+   const u=max(0,-along,along-b.length/scale),v=max(0,side-b.r/scale);
+   best=min(best,u*u+v*v)
+ }
+ return sqrt(best)
+}
+const {upland,margin}=watershed(limit,bank,track,noise,protectedSite,approachGap);
 // Keep the shallow margins and every bridge end walkable. Only the relief
 // between source landmarks is new. Heights are quantised after blending.
 export function ground(x,z,b=bank(x,z)){
@@ -295,24 +333,23 @@ export function ground(x,z,b=bank(x,z)){
  const edge=max(limit.west-x,x-limit.east,limit.north-z,z-limit.south);
  let h=.055+min(b*.2,.42)+smooth(.25,4,b)*(.09+n*.33+l*.63)
    +smooth(3,12,b)*(.25+ridge)+smooth(3,29,edge)*(2.7+ridge*4);
- // Long shoulders of rock under the firs. They taper to the source
- // stream and forest road without adding an obstruction to either.
- if(x>97.5&&z< -202.5&&b>1.21){
-   const alpine=smooth(97.5,142,x)*smooth(-202.5,-254,z);
-   const furrow=abs(noise(x*.024-38,z*.026+49)-.5);
-   const shelf=.56+.82*noise(x*.049,z*.04);
-   const open=smooth(1.3,10.1,track(x,z));
-   h+=alpine*smooth(2.41,14,b)*(.176+open*(.36+furrow*2.91)*shelf)
- }
  const X=x*scale,Y=z*scale;
- // Taper each approach down to the plank height instead of cutting a
- // vertical step across the path on the higher banks.
- const apron=x>97.5&&z< -202.5?49:22;
- const span=Crossings.at(X,Y,apron);
- if(span){
-   const u=X-span.x,v=Y-span.y,t=u*span.dx+v*span.dy;
-   const d=max(-t,t-span.length,abs(v*span.dx-u*span.dy)-span.r);
-   h=mix(min(h,bridgeY-.12),h,smooth(4,apron,d))
+ if(!Districts.index(X,Y)){
+   // The starting marsh keeps its exact ground, right up to the border.
+   const span=Crossings.at(X,Y,22);
+   if(span){
+     const u=X-span.x,v=Y-span.y,t=u*span.dx+v*span.dy;
+     const d=max(-t,t-span.length,abs(v*span.dx-u*span.dy)-span.r);
+     h=mix(min(h,bridgeY-.12),h,smooth(4,22,d))
+   }
+ }else{
+   // The source bank includes fine, pixel-sized details for the reeds.
+   // Sample only the broad part of its slope on the landscape grid.
+   const dist=max(-180-x,x-300,-202.5-z);
+   const away=smooth(0,3.66,dist);
+   h+=away*((margin(x,z)-smooth(3,12,b))*(.25+ridge)+upland(x,z))*smooth(.42,1.46,b);
+   const gap=approachGap(x,z);
+   if(gap<7.72)h=mix(min(h,bridgeY-.12),h,smooth(.47,7.72,gap))
  }
  const local=pads.get(tileId(x,z));
  if(local)for(const p of local){
@@ -331,8 +368,8 @@ export function ground(x,z,b=bank(x,z)){
      const flight=p.flight,run=flight?.length??p.length;
      const along=clamp((dz+.03)/(run+.03));
      const grade=flight?along:smooth(0,1,along);
-     let slope=mix(p.y,p.landing,grade);
-     if(flight)slope-=.182*smooth(-.12,.52,dz)*(1-smooth(run-.114,run+.466,dz));
+     let slope=mix(p.y,p.landing,grade)+p.exitGrade*max(0,dz-p.length);
+     if(flight)slope-=.182*smooth(-.12,.52,dz)*(1-smooth(run-.365,run+.074,dz));
      // Narrow the cut as it reaches the original track. Outside the
      // apron these exact map cells retain their old trail and water tests.
      const bySide=1-smooth(1.08,3.31,side),byEnd=1-smooth(run,p.length+1.43,dz);

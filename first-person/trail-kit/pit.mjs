@@ -9,7 +9,7 @@ const clock=c=>c.frontier.days*Outposts.cycle*c.dayLength+c.phase;
 const trees=[];
 const sample=Array.from({length:12},(_,i)=>[.615*sin(i*tau/12),.615*cos(i*tau/12)]);
 
-function test(c,x,z){
+function test(c,view,x,z){
  const bad=reason=>({x,z,reason});
  if(wet(c.hero.x/8,c.hero.y/8)||wet(x,z)||deck(x,z)||bank(x,z)<1.12)
    return bad('물에서 떨어진 마른 땅을 골라 주세요.');
@@ -28,6 +28,10 @@ function test(c,x,z){
    if(wet(u,v)||deck(u,v))return bad('마른 땅에서만 불을 피울 수 있어요.');
    if(blocked(u,v,.34)||protectedSite(u,v))return bad('조금 더 탁 트인 자리를 골라 주세요.');
    high=max(high,b);low=min(low,b)
+ }
+ for(const p of view.coverNear(x,z)){
+   if(p.top>y+.073&&hypot(max(0,abs(x-p.x)-p.w),max(0,abs(z-p.z)-p.d))<.54)
+     return bad('바위와 덤불을 피해 자리를 골라 주세요.')
  }
  if(high-low>.095)return bad('경사가 완만한 자리를 골라 주세요.');
  return {x,z,y:high,reason:''}
@@ -95,7 +99,7 @@ export function pitched(view,c,game){
  }
  function locate(){
    const reach=clamp(2.57+.95*s.pitch,1.45,2.65);
-   return test(c,s.x+sin(s.yaw)*reach,s.z-cos(s.yaw)*reach)
+   return test(c,view,s.x+sin(s.yaw)*reach,s.z-cos(s.yaw)*reach)
  }
  function confirm(){
    const k=c.frontier.kit;
