@@ -22,7 +22,7 @@ module.exports=async function ferry({ev,key,page,step}){
    review.find=k=>v.scene.getObjectByName(k);
    review.stage=(raw,roast)=>{
      c.tale.close();c.conversation=Conversation.create(c);
-     Object.assign(c.tale.q,{chapter:0,index:1,guide:true,read:['reed'],answers:{},ferryHelp:null});
+     Object.assign(c.tale.q,{chapter:0,index:1,guide:true,read:['reed'],answers:{},ferryHelp:null,redThread:false});
      Object.assign(c.meals.stock,{raw,roast});
      step(.12)
    };
@@ -30,6 +30,13 @@ module.exports=async function ferry({ev,key,page,step}){
    review.stock=()=>[c.meals.stock.raw,c.meals.stock.roast];
    const voice=MarshAudio.grove;review.cues=[];
    MarshAudio.grove=(k,...args)=>{if(['takeFood','lash','corkTap'].includes(k))review.cues.push(k);return voice(k,...args)};
+   review.scrap=()=>{
+     const cloth=review.find('노에 걸린 천막 조각'),hand=review.find('천막 조각을 받는 손');
+     const project=y=>cloth.localToWorld(cloth.position.clone().set(0,y,.28)).project(review.e);
+     const a=project(0),b=project(-3);
+     if(!cloth.visible||!hand.visible||!(a.x>-.94&&b.x<.103&&a.y<.951&&b.y>-.9&&a.y>b.y+.178))throw Error('cloth out of frame '+[a.x,a.y,b.x,b.y]);
+     if(!c.tale.modal.touchedThread||review.saved().redThread)throw Error('thread before turn-in')
+   };
    review.preview=seconds=>{
      const paint=v.paint,counts=[],ranges=[];
      v.paint=t=>v.uniforms.clock.value=t;
@@ -60,10 +67,12 @@ module.exports=async function ferry({ev,key,page,step}){
    return [Math.max(...parts),parts.at(-1),review.cues.filter(k=>k==='lash').length,review.c.tale.modal.at,saved.ferryHelp]
  });
  assert.deepEqual(tied,[68,66,4,0,null]);
- await step(.1);await tap(0);await press('e',.96);
+ await step(.1);await tap(0);
+ await ev(()=>{review.preview(2.53);review.scrap()});
+ await press('e',.96);
  assert(await ev(()=>{
    const {c,saved,find}=review;
-   return c.tale.current.id==='pages'&&saved().ferryHelp==='oar'&&find('노 손질 돕기').visible&&find('금에 감은 삼끈').count===66
+   return c.tale.current.id==='pages'&&saved().ferryHelp==='oar'&&saved().redThread&&!find('노에 걸린 천막 조각').visible&&!find('천막 조각을 받는 손').visible&&find('노 손질 돕기').visible&&find('금에 감은 삼끈').count===66
  }),'the repair remains on the shaft');
  for(const [raw,roast,source] of [[0,2,'roast'],[2,1,'raw']]){
    await ev(([a,b])=>review.stage(a,b),[raw,roast]);await press('e',1.21);await press('1');await step(1.57);
@@ -82,9 +91,16 @@ module.exports=async function ferry({ev,key,page,step}){
    assert(await ev(source=>review.saved().ferryHelp===source&&!review.find('노 손질 돕기').visible&&
      review.c.tale.current.id==='pages'&&!review.find('한 점을 건네다').visible,source))
  }
+ await ev(()=>review.stage(1,0));await press('e',1.2);await press('1');
+ await ev(()=>review.preview(4.35));await press('e');
+ await ev(()=>{review.preview(2.44);review.scrap()});
+ await press('Escape',1.02);
+ assert(await ev(()=>!review.saved().redThread&&review.find('노에 걸린 천막 조각').visible&&
+   !review.find('천막 조각을 받는 손').visible&&review.c.tale.current.id==='meal'&&!review.c.paused),'return cloth');
+ assert.deepEqual(await ev(()=>review.stock()),[1,0]);
  await ev(()=>review.stage(1,1));await press('e',1.19);await press('2');await press('e');await press('e');await press('e',1);
  assert.deepEqual(await ev(()=>review.stock()),[1,1]);
  assert(await ev(()=>review.saved().ferryHelp==='oar'&&review.c.tale.current.id==='pages'&&
    review.v.gpu.getContext().getError()===0&&localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'));
- console.log('보리 · 노 손질 네 바퀴와 매듭, 생고기와 구운 고기 전달, 취소와 건너뛰기, 다시 찾아간 노, 보유분 검증')
+ console.log('보리 · 노 손질 네 바퀴와 매듭, 생고기와 구운 고기 전달, 빨간 실 회수와 반환, 취소와 건너뛰기, 다시 찾아간 노, 보유분 검증')
 }

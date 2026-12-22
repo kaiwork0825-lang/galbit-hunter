@@ -69,6 +69,12 @@ module.exports=async({ev,page,step})=>{
    const text=(n,q)=>pageFor({chapter:n,read:[],...q},n).join(' ');
    const first=n=>text(0,{read:['reed'],reedStudy:n});
    if(!first(1).includes('나란히')||!first(2).includes('진흙')||!first(3).includes('포개져'))throw Error('reed');
+   if(text(0,{read:['meal'],ferryHelp:'oar'}).includes('바느질')||!text(0,{read:['meal'],ferryHelp:'oar',redThread:true}).includes('바느질'))throw Error('thread');
+   const net=q=>text(1,{read:['boat'],answers:{boat:1},...q});
+   if(!net({}).includes('다리')||net({tiedNet:true}).includes('소매')||!net({tiedNet:true,netMemory:true}).includes('소매'))throw Error('net');
+   if(!text(1,{read:['burr'],pairedFur:true}).includes('오른손')||text(1,{read:['burr']}).includes('오른손'))throw Error('both tufts');
+   if(text(2,{read:['burr'],pairedFur:true}).includes('묶어 준')||!text(2,{read:['burr','mill'],pairedFur:true}).includes('묶어 준'))throw Error('mill');
+   if(!text(2,{read:['burr','mill'],pairedFur:true,millStory:true,sawFlight:true}).includes('혼자서')||!text(2,{read:['mill'],millStory:true}).includes('우리'))throw Error('our story');
    if(!text(0,{portraitWave:true}).includes('널 죽인'))throw Error('lost purpose');
    if(!text(5,{room:[2],keptCarving:true}).includes('새긴'))throw Error('carving');
    if(!text(5,{room:[0,3],sparePhoto:true,heelMatch:true}).includes('오른발'))throw Error('map');

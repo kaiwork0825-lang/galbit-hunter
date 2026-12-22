@@ -1,3 +1,4 @@
+import {bracing,wrist} from './ferry/seine.mjs';
 import {report} from './sujin/impression.mjs';
 import {listenIn} from './witness.mjs';
 import {sampleView} from './pine-vet.mjs';
@@ -10,7 +11,7 @@ import {ferryChoice} from './boatman.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {sin,cos,angle,atan2,abs,hypot,floorY,clamp,smooth,mix,obstacleBetween} from './land.mjs';
 
-const handwork=c=>report(c)||ferryChoice(c)||charcoalPass(c)||surveyLesson(c)||passKey(c)||ridgeLesson(c)||fenTour(c);
+const handwork=c=>bracing(c)||report(c)||ferryChoice(c)||charcoalPass(c)||surveyLesson(c)||passKey(c)||ridgeLesson(c)||fenTour(c);
 const ink='#251a16',gold='#ffd17e',paper='#ffedc7',dull='#d8ba93',mint='#b9e3bf';
 const ribbons=['#a25b29','#366b6c','#57643a','#555c83','#386573','#596885','#913925','#605932'];
 function voice(s,person,line){
@@ -92,6 +93,7 @@ function dialogue(g,s,{word,cut,rect},{person,line,choices,cursor,tag,page,hit,o
  if(act&&act.t<act.end-.42){
    // The player may still dismiss or fast-forward this part of the reply.
    s.speakerLine=null;s.conversation.last=null;
+   if(act.grip!==undefined)wrist(g,{word,cut,rect},act.t);
    workSlip(g,s,cut,word,rect,hit,act,alpha*smooth(.014,.276,act.t)*smooth(act.end-.42,act.end-.696,act.t));
    return true
  }

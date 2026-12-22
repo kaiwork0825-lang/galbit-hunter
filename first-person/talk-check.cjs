@@ -93,7 +93,10 @@ module.exports=async function talk({ev,key,step,page}){
   if(samples.size<5||mouth.scale.y>=.34||c.phase!==before[4]||c.weather.fall<=start+7)throw Error([samples.size,mouth.scale.y,c.phase,before[4],c.weather.fall,start]);return true
  }),'talk, then wait for a choice');
  await tap(1);
- assert(await ev(()=>review.c.tale.modal.choice===1&&review.c.speakerLine.line.includes('갈대')));
+ await step(2.137);
+ assert(await ev(()=>review.c.tale.modal.choice===1&&!review.c.speakerLine&&review.c.tale.modal.feltSlip),'wet knot before the reply');
+ await step(3.352);
+ assert(await ev(()=>review.c.speakerLine?.line.includes('검은 줄')&&!review.c.tale.q.tiedNet),'wait for Bokman');
  await tap(0);
  assert(await ev(()=>review.c.tale.modal.at===1&&review.c.conversation.last.objective.title==='다음 목표'));
  await tap(-1);await step(.93);
@@ -102,8 +105,15 @@ module.exports=async function talk({ev,key,step,page}){
    return !c.tale.modal&&!c.book.opened&&!c.paused&&!c.speakerLine&&!c.storyFacing&&
     s.yaw===before[0]&&s.pitch===before[1]&&c.hero.x===before[2]&&c.hero.y===before[3]&&c.weather.fall>before[5]+8
  }),'touch dismissal returns to the same viewpoint');
+ await press('e',1.26);await tap(0);await step(.678);
+ await tap(0);
+ assert(await ev(()=>review.c.tale.modal?.at===0&&review.c.speakerLine?.line.includes('놓아도 돼')),'tap skips the grip without losing the reply');
+ await tap(-1);await step(.973);
+ assert(await ev(()=>!review.c.tale.q.tiedNet&&!review.c.tale.modal&&!review.c.paused),'cancel after skipping');
  await press('e',1.21);await press('ArrowDown');await press('Enter');
  assert(await ev(()=>review.c.tale.modal?.choice===1));
+ await press('e');
+ assert(await ev(()=>review.c.tale.modal?.at===0&&review.c.speakerLine?.line.includes('검은 줄')),'skip only the gesture');
  await press('e');await press('e');await step(.93);
  assert(await ev(()=>review.c.tale.current.id==='bank'&&!review.c.paused));
  await ev(()=>{review.at(Villagers.spot({zone:0,person:1}));review.c.tale.q.guide=false});

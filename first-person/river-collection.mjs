@@ -1,3 +1,4 @@
+import {packet} from './ferry/pair-slips.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {fieldBrush} from './field-hands.mjs';
 import {glove} from './wool-glove.mjs';
@@ -6,8 +7,9 @@ import {smooth,sin,PI,mix} from './land.mjs';
 // Collect a single physical tuft. Its parent stays fixed at the thorn.
 // Until the original story transaction succeeds the player can leave and
 // recover the exact same specimen. The field does not own a second save.
-export function riverCollection(b,sample,stem,yaw){
+export function riverCollection(b,sample,stem,yaw,tuft){
  const ctx=fieldBrush(b.material);
+ const compare=packet(ctx,sample,b.material,tuft);
  const board=ctx.brush(sample,'여울강 표본지');
  const q=board.box;
  const sand=0xe0b574,paper=0xffedbc,ochre=0xb98348,ink=0x773d25;
@@ -36,12 +38,13 @@ export function riverCollection(b,sample,stem,yaw){
    const pull=smooth(1.149,1.928,t),present=smooth(1.516,2.491,t);
    const letGo=smooth(2.592,3.256,t);
    const sway=(.052+.19*c.weather.wind)*sin(clock*3.13+sin(clock*1.39));
-   const drift=m?.at ? .28 : -.125;
+   const align=m?.at?smooth(0,.92,m.time):0;
+   const drift=mix(-.125,.28,align);
    sample.rotation.y=yaw+drift*pull;
    const breath=.005*sin(2.31*clock);
-   const u=.041*pull-.063*present;
+   const u=.041*pull-.063*present-.112*align;
    const v=.069*pull+.052*present+breath*pull;
-   const z=.311*pull+.022*present+(m?.at ? .144 : 0);
+   const z=.311*pull+.022*present+.144*align;
    const lift=.017*snag+.054*sin(PI*pull)+.009*present;
    stem.position.set(u+.014*sin(pull*PI)-.042*present,v+lift,z-.035*present);
    const free=1-snag;
@@ -62,6 +65,7 @@ export function riverCollection(b,sample,stem,yaw){
      strap.rotation.y=mix(-1.28,0,smooth(2.403,2.798,t));
      left(-.125,-.285,.008,1,-.258,.89)
    }
+   compare(m,u,v,z);
    if(!m)return;
    if(!m.pulledFur&&t>=1.123){
      m.pulledFur=true;if(!m.at)MarshAudio.play('thornSlip',.086)

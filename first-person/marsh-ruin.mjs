@@ -228,7 +228,10 @@ function scattered(ctx,root,x,z,r){
    b.local(u,h,z-.277);
    for(let i=0;i<panels;i++){
      const cloth=j<7?0xce862e:0xa86727;
-     box(0,-len*(i+1),.037*i,.118,.029+len,.069,cloth,WOOD,.009+.036*i)
+     box(0,-len*(i+1),.037*i,.118,.029+len,.069,cloth,WOOD,.009+.036*i);
+     if(i===1&&side===1&&j<6){
+       for(const stitch of [.37,.74])box(0,-len*(i+stitch),.037*i+.036,.084,.019,.008,0x973928,WOOD,.009+.036*i)
+     }
    }
  }
  finish()

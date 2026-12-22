@@ -282,7 +282,7 @@ function bramble(b,x,z,r){
    {x:tx,y:y+1.248,z:tz,yaw:yaw+.393,radius:1.673,h:.38,fov:46}
  ];
  b.node.userData.trunk={x:X,z:Z};
- return riverCollection(b,node,stem,yaw)
+ return riverCollection(b,node,stem,yaw,stripedTuft)
 }
 
 export function riverSigns(b,x,z,r,art,body){

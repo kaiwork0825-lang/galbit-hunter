@@ -1,3 +1,4 @@
+import {brace,bracing} from './ferry/seine.mjs';
 import {stripedTuft} from './river-signs.mjs';
 import {V,vox,group} from '../art/hunter/voxel.mjs';
 import {sin,cos,smooth,clamp,damp,rng} from './land.mjs';
@@ -6,6 +7,7 @@ import {grip,linework,contact} from './craft-tools.mjs';
 // The upper rope slides through the right fist as the fisherman gathers
 // the next mesh. Corks sit on the headrope. Sinker knots settle with a lag.
 export function fishingNet(a,waist,head,c,material){
+ const help=brace(waist,material,a);
  const tuft=group(waist,'복만의 그물에 걸린 털');
  stripedTuft(tuft,material,rng(917^0x682));
  tuft.scale.set(12.4,11.6,8.2);tuft.visible=false;
@@ -28,7 +30,7 @@ export function fishingNet(a,waist,head,c,material){
    const f=t%1;
    const age=now-(c.storyFacing?.netAt??now);
    const hold=talking&&c.storyFacing?.person===a?smooth(.57,1.24,age)*smooth(4.83,3.75,age):0;
-   const showing=Math.max(hold,speech?smooth(.33,1.38,line.age)*smooth(4.57,3.42,line.age):0);
+   const showing=Math.max(hold,talking&&bracing(c)?.lean||0,speech?smooth(.33,1.38,line.age)*smooth(4.57,3.42,line.age):0);
    const tighten=smooth(.25,.48,f)*smooth(.87,.6,f);
    const gather=smooth(.03,.159,f)*smooth(.36,.248,f);
    const liftTo=talking?.28+.72*showing:.1+.48*tighten;
@@ -54,6 +56,7 @@ export function fishingNet(a,waist,head,c,material){
    left.set(.34,.65,2.58).applyQuaternion(l.quaternion).add(l.position);
    right.set(.18,.81,2.48).applyQuaternion(r.quaternion).add(r.position);
    const taut=clamp((right.x-left.x-8)/13),t=now*.257;
+   const act=talking?bracing(c):null;
    const lag=Math.min(dt,.16);
    stretching=damp(stretching,taut,6.8,lag);
    sway=damp(sway,(taut-stretching)*3.7+.31*sin(5.41*now)+wind*1.23*cos(now*1.92),6,lag);
@@ -65,6 +68,12 @@ export function fishingNet(a,waist,head,c,material){
        p.y-=(1.14+(1-taut)*3.26)*sag+v*(11.5-3.14*stretching);
        p.z+=v*(sway+sin(u*11+now*2)*.58)+.59*sag;
        p.x+=v*(sway+.52*sin(now*2.5+v))+.64*v*(.5-u);
+       if(act){
+         const influence=Math.max(0,1-Math.hypot(i-4,j-1)*.22);
+         p.x+=(-1.24*act.drag+act.shake)*influence;
+         p.z+=2.06*act.drag*influence;
+         p.y+=(-.57*act.drag+act.shake*.46)*influence
+       }
        if(j===0){
          if(i)stretch(row[i-1],p,.572,i%3?0xd3b172:0xa88559);
          if(i===2||i===5||i===8){
@@ -88,6 +97,7 @@ export function fishingNet(a,waist,head,c,material){
      tuft.rotation.set(-.133-.157*stretching,-.15+.112*sin(now*2),
       .206+.164*wind+.127*sin(now*3.2)+.19*sway,'YXZ')
    }
+   help(act,grid[1][4],tuft);
    // A separate line passes from the tool eye into the nearest diamond.
    spare.set(.15,5.79,2.14).applyQuaternion(l.quaternion).add(l.position);
    link.lerpVectors(spare,grid[2][2],.5);link.y-=1.03-.87*taut;

@@ -15,6 +15,10 @@ export function ferryChoice(c){
  const end=m.handEnd=food?3.58:4.97;
  if(m.at>0)m.handTime=Math.min(m.handTime,c.now-end);
  const t=c.now-m.handTime;
+ if(m.at>0){
+   const show=m.time;
+   return {food,t,end,show,page:m,lean:smooth(.08,1.27,show),turn:.074,tilt:.394,distance:1.32}
+ }
  const lean=smooth(.068,.881,t)*smooth(end,end-.95,t);
  return {food,t,lean,end}
 }
@@ -42,7 +46,47 @@ function paddle(parent){
    const x=49+4*j;
    o.b(x,-3,-3,x+3,4,5,'754326',1).b(x,2,3,x+3,4,5,'bc8650')
  }
- o.build();return oar
+ o.build();
+ const snag=group(oar,'노에 걸린 천막 조각',-3.045,.037,.91);
+ const thread=vox(snag,'두 줄로 기운 노란 천',0,0,0,.193);
+ for(let j=0;j<6;j++){
+    const cut=j===2?3:j===0?1:0;
+    thread.b(-6+j*2,-15+cut+(j%2),j>>1,-4+j*2,1,j+1,j%2?'ed9c1d':'e3a32c',1);
+    for(const row of [-6,-9])if(j%3!==1)thread.b(-6+j*2,row,j+1,-4+j*2,row+1,j+2,'a82f1c')
+ }
+ thread.b(-7,-12,-1,-3,0,1,'d58427',1).b(-5,-14,0,-2,-7,2,'e39223')
+  .b(-7,-9,1,-6,-6,2,'cd6d2e').b(-8,-2,0,-4,1,2,'f3a62d');
+ thread.b(-5,-1,0,-1,2,1,'ffb437').b(0,0,0,9,1,1,'eaa634');
+ thread.b(-2,-17,2,0,-12,4,'efa837').b(4,-16,5,5,-13,6,'cf722a')
+  .b(-6,-7,1,-4,-6,3,'b63526').b(-4,-9,2,-2,-8,4,'a82f1c')
+  .b(-7,-9,1,-6,-6,3,'963121').b(-8,-12,1,-7,-8,2,'ba3421');
+ thread.build();oar.userData.snag=snag;
+ return oar
+}
+
+// Hold the same scrap that was caught in the split. It returns to the
+// oar on a cancelled conversation, until Story records the exchange.
+function takeCloth(oar,ctx){
+ const scrap=oar.userData.snag;
+ const hand=group(oar,'천막 조각을 받는 손');
+ const pinch=glove(ctx,hand,-1);
+ return (act,now,done)=>{
+   const time=act?.show??0,grasp=smooth(.25,1.13,time),pull=smooth(1.14,1.92,time);
+   const release=sin(PI*pull),near=sin(.97*now)*pull;
+   const settle=Math.max(0,time-1.62);
+   const swing=.235*sin(8.67*settle)*Math.exp(-2.28*settle);
+   const x=-3.045-.12*pull+.161*near;
+   const y=.037+7.76*pull-1.27*release+.091*near;
+   const z=.91+5.79*pull+.91*release+.065*near;
+   scrap.visible=!done;
+   scrap.position.set(x,y,z);
+   scrap.rotation.set(-.149+.076*sin(now*3.6)-.229*pull,-.09-.061*pull,.054*sin(now*2.4)+.066*pull+.169*release+swing);
+   hand.visible=!done&&grasp>0;
+   if(hand.visible)pinch(x-.733,y-.796,z+.126,grasp,-.361+.305*pull,20.17);
+   if(time>1.16&&time<1.45&&!act.page.touchedThread){
+     act.page.touchedThread=true;MarshAudio.play('glovePick',-.23)
+   }
+ }
 }
 
 function lashing(oar,ctx){
@@ -117,15 +161,17 @@ function handover(waist,ctx){
 export function ferryKeeper(a,waist,head,c,material){
  const ctx=fieldBrush(material),{hands,move}=grip(waist);
  const oar=paddle(waist),lash=lashing(oar,ctx),give=handover(waist,ctx),sound=contact(a);
+ const cloth=takeCloth(oar,ctx);
  const axis=V(1,0,0),direction=V();
  let offer=0,take=0,lift=0;
  function pose(now,dt,d,talking,line){
    const act=ferryChoice(c);
    const t=act?.t||0;
    const eat=!!act?.food;
-   const pass=eat?smooth(.63,1.57,t):0;
-   const hold=eat?smooth(1.8,3.07,t):0;
-   const present=act&&!eat?act.lean:0;
+   const serving=eat?smooth(.68,.04,act.show||0):0;
+   const pass=serving*smooth(.63,1.57,t);
+   const hold=serving*smooth(1.8,3.07,t);
+   const present=act&&(!eat||act.show!==undefined)?act.lean:0;
    const idle=sin(now*1.291);
    offer=damp(offer,pass,10.5,dt);
    take=damp(take,hold,10.5,dt);
@@ -145,6 +191,7 @@ export function ferryKeeper(a,waist,head,c,material){
    oar.position.copy(one.position).addScaledVector(direction,9.78);
    oar.quaternion.setFromUnitVectors(axis,direction);
    const q=c.tale.q;
+   cloth(act,now,q.read.includes('meal'));
    const repaired=q.read.includes('meal')&&(q.ferryHelp==='oar'||!q.ferryHelp&&q.answers.meal===1);
    lash(eat?0:t,repaired);give(eat,t,two);
    if(!act||t>4.5)return;

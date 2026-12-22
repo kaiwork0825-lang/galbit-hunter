@@ -134,7 +134,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
      g.restore();
      label(n.name,l+113,y+95,20,gold,'left',w-155);
      const wInfo=n.id==='post'?Moontrail.wind(c):null;
-     const result=straw&&!straw.search?(straw.done?'갈대 책갈피':'불쏘시개 한 줌'):n.id==='burr'?(m.at?'검은 띠가 있는 털':'털 표본 채취'):n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
+     const result=straw&&!straw.search?(straw.done?'갈대 책갈피':'불쏘시개 한 줌'):n.id==='burr'?(m.at?'도윤의 표본과 대조':'털 표본 채취'):n.id==='pages'?(m.at?'기름종이 수첩':'찌그러진 양철잔'):reading?habitatText(m.site.id):wInfo?'바람이 '+bearing(atan2(wInfo.x,-wInfo.y))+'쪽으로 분다':m.solved?'그림 대조 완료':'현장 관찰';
      label(result,l+113,y+130,15,mint,'left',w-161);
    }
    story.forEach((v,i)=>label(v,l+1,y+188+(compare?81:0)+i*26,18,paper,'left',w-42,'journal'));
@@ -174,7 +174,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    }
    rect(l,y+h-67,w-38,1,'#715234');
    label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
-   const next=straw&&!straw.search&&!straw.done?(straw.placing?'계속 보기':'한 줄기 끼우기'):n.id==='burr'&&m.at?'표본 챙기기':n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
+   const next=straw&&!straw.search&&!straw.done?(straw.placing?'계속 보기':'한 줄기 끼우기'):n.id==='burr'?(m.at?'표본 챙기기':'수첩과 맞춰 보기'):n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
    btn(r-174,y+h-52,174,36,(touch?'':'E   ')+next+'  ›',0)
  }
  return true

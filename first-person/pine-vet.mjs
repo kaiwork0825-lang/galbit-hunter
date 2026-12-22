@@ -1,3 +1,5 @@
+import {oldSpecimen} from './ferry/pair-slips.mjs';
+import {fieldBrush} from './field-hands.mjs';
 import {T,group,vox} from '../art/hunter/voxel.mjs';
 import {sin,cos,smooth,damp,rng} from './land.mjs';
 import {grip,contact} from './craft-tools.mjs';
@@ -62,18 +64,48 @@ function comparison(plate){
  strand.build();return flap
 }
 
+// After the vet has shown the wolf hair, the hunter takes out the
+// folded slip seen at the river. The two samples face each other again.
+function returnSample(waist,material){
+ let note;
+ return (m,now,show)=>{
+   if(!show){
+     if(note)note.visible=false;
+     return
+   }
+   if(!note){
+     const {old,hold}=oldSpecimen(fieldBrush(material),waist,material,stripedTuft,-1);
+     note=old;note.name='재인이 묶어 준 붉은 실';
+     note.scale.set(21.68,20.49,20.9);
+     hold(-.135,-.259,.009,1,-.208,.886)
+   }
+   const t=m.time,lift=smooth(.131,1.32,t),lag=1-lift;
+   const examine=smooth(.817,1.63,t),breath=.102*sin(now*2.14);
+   note.visible=lift>.001;
+   note.position.set(-5.94-3.46*lag+.819*examine,13.7-20.82*lag+breath-.279*examine,17.38+4.86*lag-.72*examine);
+   note.rotation.set(-.196-.41*lag+.046*examine,.132+.057*lag,-.08-.25*lag+.071*examine);
+   if(!m.threadSound&&t>.212){m.threadSound=true;MarshAudio.play('mapFold',-.243)}
+   if(!m.alongside&&t>1.36){m.alongside=true;MarshAudio.play('glovePick',-.14)}
+ }
+}
+
 export function sampleView(c){
  const m=c.tale.modal;
  if(!m?.person||m.node?.id!=='mill')return;
  m.studyAt??=c.now;
  const t=c.now-m.studyAt;
- const out=m.at?smooth(.03,.78,m.time):0;
+ const out=m.at?smooth(.03,.91,m.time):0;
+ if(m.at&&c.tale.q.pairedFur){
+   const from=smooth(.52,1.565,t-m.time)*smooth(6.56,5.34,t-m.time);
+   const back=smooth(2.96,4.88,m.time);
+   return {lean:from*(1-out)+(.812-.52*back)*out,distance:1.442,tilt:.288,turn:.032}
+ }
  return {lean:smooth(.52,1.565,t)*smooth(6.56,5.34,t)*(1-out),distance:1.442,tilt:.281,turn:.032}
 }
 
 export function pineVet(a,waist,head,c,material){
  const {hands,move}=grip(waist);
- const lens=loupe(hands[0]);
+ const lens=loupe(hands[0]),showNote=returnSample(waist,material);
  const plate=group(hands[1],'기록판의 표본 봉투',-5.71,4.297,-1.689);
  const card=vox(plate,'수의사의 표본지',0,0,0,.251);
  card.b(-13,-31,-2,13,1,0,'e6bf79').b(-12,-30,-1,12,1,1,'fff1ba');
@@ -83,17 +115,20 @@ export function pineVet(a,waist,head,c,material){
  stripedTuft(fur,material,rng(c.runSeed^0x682));
  fur.scale.set(19.2,20.1,9.2);
  const sound=contact(a),flap=comparison(plate),glass=lens.getObjectByName('유리');
- let turn=0;
+ let turn=0,attend=0;
  let up=0,show=0,zoom=0,age=0,seen=false;
  function pose(now,dt,d,talking){
    const m=c.tale.modal;
    const reading=talking&&m?.person===a&&m.node.id==='mill';
    const close=reading&&!m.at;
+   const second=reading&&m.at&&c.tale.q.pairedFur;
+   showNote(m,now,second);
    if(!reading)age=0;else age+=dt;
+   if(!seen&&!reading)attend=0;
    const look=smooth(.64,1.64,age)*smooth(6.08,5.01,age);
    const reference=smooth(2.73,3.75,age);
    turn=damp(turn,close?reference:0,8,dt);
-   const unfold=smooth(.57,1.52,age);
+   const unfold=smooth(.57,1.52,age)*(second?smooth(.697,.046,m.time):1);
    flap.visible=reading&&unfold>.006;
    flap.rotation.set(-.197*unfold,-3.089*(1-unfold)+.406*unfold,0,'YXZ');
    if(reading){
@@ -102,18 +137,20 @@ export function pineVet(a,waist,head,c,material){
      m.readingLens.power=look*(close?1:smooth(.315,.016,m.time))
    }
    const idle=.5+.5*sin(now*1.354);
-   const frame=reading?close?.58+.42*look:.2:0;
+   const frame=reading?close?.58+.42*look:second?.93:.2:0;
    up=damp(up,frame,6.09,dt);
    show=damp(show,reading?1:0,8.375,dt);
-   zoom=damp(zoom,close?look:0,8,dt);
+   zoom=damp(zoom,close?look:second?.093:0,8,dt);
    seen=reading||show>.01;
    const study=sin(age*2.43);
    if(seen){
      const x=-9.57+(8.01-5.938*turn)*zoom+.35*study*zoom;
      move(0,x,-.76+.19*up-.389*zoom+.236*turn*zoom+.167*study*zoom,4.74+6.86*up+2.915*zoom+1.637*turn*zoom,-.081-.136*up,.17*up,-.53*up+.123*study);
      move(1,7.21+.647*zoom,4.02+3.34*up+.21*idle,12.56+.91*up,-.464+.165*up,-.058*up,.031*study*zoom);
-     head.rotation.x+=.387*zoom+.059*up;
-     head.rotation.y+=.067*zoom-.032*study*zoom
+     const glance=second?smooth(.22,1.13,m.time)*smooth(4.65,3.13,m.time):0;
+     attend=damp(attend,glance,7.61,dt);
+     head.rotation.x+=.387*zoom+.059*up+.308*attend;
+     head.rotation.y+=.067*zoom-.032*study*zoom-.217*attend
    }
    lens.rotation.set(-.184*up,.16*sin(age*1.87),.453*up);
    const magnitude=.68+.32*up;lens.scale.setScalar(magnitude);

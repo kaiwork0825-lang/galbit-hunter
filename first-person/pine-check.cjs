@@ -77,11 +77,16 @@ module.exports=async function pineCheck({ev,press,step,go,tap,close}){
    return [c.tale.modal?.node?.id,c.tale.modal?.at,c.speakerLine?.line,c.frontier.permit]
  });
  assert.deepEqual(portrait.slice(0,2),['name',2]);
+ // The sketch now ends with a question before Hansol hands it over.
+ await press('2',1.83);
+ assert(await ev(()=>{const t=review.c.tale;
+   return t.modal?.choice===1&&t.modal.answer.includes(t.q.sawEyes?'옷깃':'휘파람')&&t.q.answers.name===undefined
+ }),'hear the second reply before handing over the sketch');
  await press('e');
  assert(await ev(()=>{
    const {c}=review,t=c.tale;
    return t.modal?.summary&&t.q.chapter===3&&c.frontier.permit===3&&
-     t.q.relics.includes('한솔의 목탄화')&&Gear.rank(c,'glass')===1
+     t.q.answers.name===1&&t.q.relics.includes('한솔의 목탄화')&&Gear.rank(c,'glass')===1
  }),'charcoal drawing, optics and falls permit');
  await press('e');
  console.log('솔바람 숲 · 늑대 울음과 자세 · 발톱과 둥근 발 · 눈금 0 → 3 · 건너뛰기와 산장 허가',event[0]);
