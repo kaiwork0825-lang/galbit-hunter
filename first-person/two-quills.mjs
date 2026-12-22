@@ -8,6 +8,12 @@ import {sin,cos,PI,smooth,mix} from './land.mjs';
 // The reply is still a normal Story choice. While it opens, let Eungyeong
 // notice the empty space behind the hunter before she extends her hand.
 export function featherPass(c){
+ const visit=c.witness?.pass?.motion();
+ if(visit){
+   const {t,end}=visit,lean=smooth(.286,1.375,t)*smooth(end,end-1.21,t);
+   return {t,end,lean,distance:1.376,turn:.163,tilt:.25,returning:true,
+     name:'도윤의 붉은 깃',verb:t<1.517?'젖은 매듭':t<2.856?'실 풀기':t<4.356?'붉은 깃 받기':'나란히 끼우기'}
+ }
  const m=c.tale?.modal;
  if(!m?.person||m.node?.id!=='ledge'||m.choice==null||m.at!==0)return;
  const two=m.choice===0;
@@ -88,7 +94,7 @@ export function keepQuills(ctx,node,c,side=false){
    const q=c.tale.q,said=q.answers?.ledge;
    mount.visible=q.read.includes('ledge')&&(said===0||said===1);
    if(!mount.visible){if(!side)node.position.x=0;return false}
-   const two=said===0;
+   const two=said===0||!!q.returnedQuill;
    flap.rotation.y=-.193+.314*tilt+.036*sin(t*1.541);
    if(!side)node.position.x=-.052;
    for(const [i,item] of items.entries()){
@@ -156,7 +162,63 @@ export function twoQuills(a,waist,head,c,material,staff,hands,move){
    o.scale.setScalar(PLUME*amount);
    item.plume.rotation.z=.166+.066*sin(t*5.17)+.074*c.weather.wind*sin(t*12.7+r)
  };
+ // When the hunter comes back, only the red quill changes hands.
+ // The green one is already under the strap when the cover swings up.
+ function untie(pass,now,dt){
+   const {t}=pass;
+   const reach=smooth(.132,1.274,t),draw=smooth(2.259,3.233,t),free=smooth(3.271,4.275,t);
+   const look=smooth(.043,.866,t)*smooth(5.714,4.684,t);
+   const twist=smooth(1.139,1.498,t)*smooth(2.337,1.933,t);
+   const strain=sin(t*15.79)*twist;
+   waist.updateWorldMatrix(true,false);
+   rest.localToWorld(home.set(.269,.02,.086));waist.worldToLocal(home);
+   const palm=hands[0];
+   const x=mix(mix(-10.67,home.x-2.28,reach),-3.348,draw);
+   const y=mix(mix(-.985,home.y-.702,reach),10.225,draw);
+   const z=mix(mix(5.619,home.z-3.293,reach),11.044,draw);
+   move(0,x-.339*strain-6.956*free,y+.297*strain+1.064*sin(draw*PI)-10.886*free,
+      z+.185*twist-5.321*free,-.069-.094*twist,.058*strain,-.321*reach*(1-draw)+.192*strain);
+   head.rotation.x+=.273*look+.081*twist;
+   head.rotation.y+=.284*look*(1-draw)-.164*draw*look;
+   head.rotation.z+=.069*twist;
+   rest.visible=t<2.135;
+   const angle=.736+.069*sin(now*3.61)+.175*strain;
+   if(rest.visible)tilt(waiting,.269,.02,.086,angle,now,1);
+   const age=t-.252;
+   book.page(age);
+   pair.visible=t>=2.135&&age<6.602;
+   red.root.visible=pair.visible;
+   green.root.visible=book.node.visible;
+   hand.visible=t>1.36&&age<6.039;
+   if(pair.visible){
+     p.set(1.14,.496,3.616).applyQuaternion(palm.quaternion).add(palm.position);
+     at.copy(home).lerp(p,draw);
+     at.x=mix(at.x,2.069,free);
+     at.y=mix(at.y,10.344,free)+2.057*sin(PI*free);
+     at.z=mix(at.z,21.03,free);
+     tilt(red,at.x,at.y,at.z,mix(angle,-.203,draw),now,1);
+     book.place(red,1,true,age);
+     if(green.root.visible){
+        tilt(green,0,0,0,0,now,1);
+        book.place(green,0,true,5.442)
+     }
+   }
+   if(hand.visible){
+     const takeUp=smooth(1.46,2.146,t),lower=smooth(5.061,6.007,age);
+     stem.copy(rest.visible?home:red.root.position);
+     take(stem.x+.634,stem.y-1.262+.674*smooth(4.117,4.667,age),stem.z+.31,
+       takeUp*(1-lower),-.256+.127*lower,20.48)
+   }
+   if(dt<.238&&t-last<.329){
+      const cue=(at,name,side)=>{if(last<at&&t>=at)MarshAudio.play(name,side)};
+      cue(.609,'emptySleeve',-.26);cue(1.311,'pinchStem',.142);cue(2.113,'glovePick',.163);
+      cue(3.139,'emptySleeve',-.127);cue(3.841,'openPacket',-.104);cue(4.916,'oilWipe',.017);cue(6.103,'page',-.236)
+   }
+   last=t;return true
+ }
  function pose(now,dt,d,talking,blend,age){
+   const returning=talking&&c.witness?.pass?.active?.person===a&&featherPass(c);
+   if(returning?.returning)return untie(returning,now,dt);
    const m=c.tale?.modal,live=talking&&m?.node?.id==='ledge'&&m.person===a;
    const pass=live&&featherPass(c),t=pass?.t??-1;
    const two=m?.choice===0;
@@ -164,7 +226,7 @@ export function twoQuills(a,waist,head,c,material,staff,hands,move){
    if(!direct||m!==page){offered=saved=false;page=m;last=-1}
    const fade=smooth(.031,.946,blend);
    const idle=live&&m.choice==null;
-   const kept=c.tale?.q?.answers?.ledge===1&&!live;
+   const kept=c.tale?.q?.answers?.ledge===1&&!c.tale.q.returnedQuill&&!live;
    // On a later visit the red one is still tied to her staff.
    rest.visible=kept||live&&m.choice===1&&(m.at!==0||t>=4.536);
    if(rest.visible)tilt(waiting,.269,.02,.086,.736+.069*sin(now*3.61),now,1);

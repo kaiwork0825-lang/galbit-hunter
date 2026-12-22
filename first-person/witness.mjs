@@ -1,3 +1,4 @@
+import {ridgeReturn} from './ridge-return.mjs';
 import {atFerry,comingBack,fordStory,nickname,signAtFord} from './ford-return.mjs';
 import {wordsFrom} from './witness-lines.mjs';
 import {photograph} from './field-eye.mjs';
@@ -22,6 +23,7 @@ function available(c,p){
 // row, portrait and reward callback intact even after a return visit.
 export function listenIn(c){
  let session,sheet;
+ const pass=ridgeReturn(c);
  const signing=signAtFord(c,returned);
  const written=i=>i===7&&comingBack(c.tale.q)&&!!c.tale.q.fordReturn;
  const heardOtter=i=>i===1&&[1,2].includes(c.tale.q.riverTale);
@@ -36,6 +38,7 @@ export function listenIn(c){
    MarshAudio.play(name?'glovePick':'page',-.146)
  }
  function close(){
+   pass.close();
    if(signing.writing)signing.close();
    if(session)c.speakerLine=null;
    session=sheet=null
@@ -118,6 +121,7 @@ export function listenIn(c){
       else if(/^Arrow|^Key[ASDW]$/.test(code))m.cursor=1-m.cursor;
       return true
     }
+    if(pass.key(code))return true;
     if(code==='KeyF'&&c.book.contact){
       const job=available(c,c.book.contact);
       if(job){show(c.book.contact,job);return true}
@@ -143,6 +147,7 @@ export function listenIn(c){
  function talk(g,d,hit){
    const m=live(),p=c.book.contact;
    if(!m){
+     if(pass.talk(g,d,hit))return true;
      const job=available(c,p);
      if(job){
        const x=27,y=27,w=232,h=43,hot=hit(x,y,w,h,()=>show(p,job));
@@ -229,7 +234,7 @@ export function listenIn(c){
     button(661,439,200,36,(c.pointer.touch?'':'Esc  ')+'이야기로',back,true);
     return true
  }
- return {key,talk,label,archive,returnNote,close,get active(){return live()},get page(){return sheet},
+ return {key,talk,label,archive,returnNote,close,pass,get active(){return live()},get page(){return sheet},
    look(p){
       const a=live();
       if(a?.person!==p)return 0;

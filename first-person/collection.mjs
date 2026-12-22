@@ -190,7 +190,7 @@ export function collection(view,c){
    if(!note)return false;
    const {zone,place}=note,touch=c.pointer.touch;
    const q=c.tale.q,tie=k==='기름종이 수첩'&&q.read.includes('ledge')?q.answers?.ledge:null;
-   const plume=tie===0?'은경이 두 깃을 다 건넸다. 붉은 실이 도윤이 것, 연두색이 내 것.':
+   const plume=tie===1&&q.returnedQuill?'산장으로 돌아가 도윤이 소식을 전했다. 은경이 지팡이에서 붉은 깃을 풀어 줬다.':tie===0?'은경이 두 깃을 다 건넸다. 붉은 실이 도윤이 것, 연두색이 내 것.':
       tie===1?'내 깃만 끼웠다. 도윤이 몫은 구름재 산장에 있다. 은경이 지팡이에 묶어 두었다.':'';
    const text=plume?'도윤이 그린 오른발. 바깥쪽 발가락 하나가 비어 있다. '+plume:echo()&&c.tale.q.missedSleeve?
       '내 장화 뒤축을 덮은 오른발. 그날은 도윤이 먼저 돌아섰다. 소매를 붙들었던 장갑에 초록 실 한 올이 남았다.':snow()?(c.tale.q.joinedHands?

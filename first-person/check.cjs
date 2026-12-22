@@ -172,6 +172,8 @@ async function main(){
   }
   if(quill){
     await require('./two-quills-check.cjs')({page,ev,key,step});
+    await page.close();
+    await require('./ridge-return-check.cjs')(await open({hasTouch:true,viewport:{width:844,height:390}}));
     assert.deepEqual(errors,[]);return
   }
   if(cuff){
