@@ -81,7 +81,7 @@ export function steam(bag,opacity=.187){
 }
 // Both visits use the actual journal position. In the opening the tent
 // is intact. Its colour and fire stones match the abandoned site.
-export function oldCamp(view,root,point,firstLeaf){
+export function oldCamp(view,root,point,firstLeaf,shortStem){
  const {material}=view;
  const x=point.x/8+2,z=point.y/8-.32,y=max(.019,height(x,z));
  const guest={x:x-1.123,z:z-1.365};
@@ -156,7 +156,7 @@ export function oldCamp(view,root,point,firstLeaf){
    if(root.userData.tin)steamAt(root.userData.tin.air,[guestCup],true);
    let steaming=true;
    if(remaining!==undefined){
-      coffee??=serving(ctx,root,guestCup,mine,firstLeaf);steaming=coffee(t,clock)
+      coffee??=serving(ctx,root,guestCup,mine,firstLeaf,shortStem);steaming=coffee(t,clock)
    }
    if(!root.userData.tin)steamAt(clock,steaming?[guestCup,mine]:[mine],!empty||remaining>.624);
    duskAt(clock,empty,dawn);

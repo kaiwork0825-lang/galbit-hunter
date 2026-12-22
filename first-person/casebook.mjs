@@ -67,6 +67,7 @@ export function recap(id,q){
  if(id==='den'&&q?.sawFleeingWolf&&!q.sawReturn)return '늑대는 숲을 빠져나왔고 둥근 발 하나만 굴로 갔다. 굴에 남은 녀석은 왜 달아나지 못했을까.';
  if(id==='den'&&q?.sawReturn)return '한 마리가 굴로 돌아왔다. 쓰러진 늑대에게 코를 대고 조용히 기다렸다.';
  if(id==='name'&&q?.sawReturn)return '쓰러진 늑대 곁에서 울던 소리가 자꾸 떠오른다. 칼집에 옮긴 세 줄을 한솔에게 보여 주자.';
+ if(id==='reedbed'&&q?.riverTale===1&&q.sawEyes)return '악어가 있을지 몰라. 기슭을 돌아 갈대 앞에 잎자루 짧은 단풍잎을 띄워 보자.';
  if(id==='reedbed'&&q?.sawEyes)return q.sawPass?
    '풀이 갈라지던 게 생각나 뛰어들 뻔했다. 꽃잎 사이로 악어의 눈이 솟았다. 기슭을 따라 누운 갈대를 찾자.':
    '악어였다. 물 위로 눈만 내밀고 나를 보고 있었다. 기슭을 돌아 건너편에 누운 갈대를 찾자.';

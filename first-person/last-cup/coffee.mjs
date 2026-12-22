@@ -63,8 +63,8 @@ function pot(ctx,root){
  return kettle
 }
 
-export function serving(ctx,root,guest,mine,firstLeaf){
- const showLeaf=finalLeaf(ctx,root,guest,firstLeaf);
+export function serving(ctx,root,guest,mine,firstLeaf,shortStem){
+ const showLeaf=finalLeaf(ctx,root,guest,firstLeaf,shortStem);
  const target=guest.position.clone();
  const brew=surface(ctx,guest,'도윤의 커피'),sugar=surface(ctx,mine,'설탕 두 숟갈');
  sugar.position.y=.134;

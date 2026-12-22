@@ -422,7 +422,7 @@ export function poseBeast(rig){
      if(reset||!swim||alert>.29||w>.42){
        catchAt=-Infinity;wait=1.69+.67*sin(.68*t)
      }else if(dt){
-       wait-=dt;
+       if(!rig.userData.pendingLeaf)wait-=dt;
        if(wait<=0){
          catchAt=t;wait=8.7+2.8*sin(1.337*t);cue='dip'
        }

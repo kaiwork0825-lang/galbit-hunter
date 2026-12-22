@@ -76,7 +76,7 @@ export function homecoming(view,c,game){
    ruin=view.scene.getObjectByName(node.name);
    if(ruin)ruin.visible=false;
    const camp=group(root,'목도리와 두 잔');
-   const home=oldCamp(view,camp,p,c.tale.q.leafRace||null);
+   const home=oldCamp(view,camp,p,c.tale.q.leafRace||null,!!c.tale.q.shortStem);
    return {camp,...home,distant:leaving(camp,home.x,home.y,home.z)}
  }
  function kneel(t){

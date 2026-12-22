@@ -1,3 +1,4 @@
+import {otterLeaves} from './otter-leaf.mjs';
 import {observingBank,bankEyes,ambushBearing} from './bank-eyes.mjs';
 import {mallardPair} from './marsh-pair.mjs';
 import {journey,flutter,skimming} from './mallard-flight.mjs';
@@ -112,6 +113,7 @@ export function wildlife(view,scene){
  const wakes=view.uniforms.impulses.value.slice(4),toe=V(),passers=view.uniforms.passers.value;
  const swimmers=view.uniforms.swimmers.value;
  const river=riverHunt(view,splash),wolves=wolfCalls(scene),seep=wolfSpring(scene,view),lake=sails(scene,view);
+ const eddy=scene.eddy=otterLeaves(scene,view,splash);
  const ducks=mallardPair(scene,view),den=denReturn(scene,view),scatter=packFlight(scene,view);
  const herd=ridgeHerd(scene,view),apiary=bearVisit(scene,view),crossing=marshFord(scene,view);
  const animals={update,sight,center,pond:ducks.pond,duckSubject:ducks.reframe,duckFrame(a,lens,box){
@@ -212,7 +214,7 @@ export function wildlife(view,scene){
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
  function remove(d){
-   view.scene.remove(d.rig,d.shade);d.soak?.dispose();d.fishing?.dispose();
+   view.scene.remove(d.rig,d.shade);d.soak?.dispose();d.fishing?.dispose();eddy.remove(d);
  }
  // A single material per wet rig keeps its coat damp as it climbs
  // back ashore. The dry master and every other animal stay untouched.
@@ -438,6 +440,7 @@ export function wildlife(view,scene){
    if(a.kind==='otter'&&(d.fishing||fishNear&&rig.userData.dart!=null)){
      d.fishing??=fishing(view,d);
      d.fishing.pose(rig.userData.dart,fishNear);
+     eddy.pose(d,dt,swim,fishNear);
    }
    rig.updateMatrixWorld(true);
    if(a.kind==='deer'){
@@ -445,7 +448,10 @@ export function wildlife(view,scene){
      rig.userData.subject=a.uid;
      rig.userData.rubbing=!!(d.rub?.raking&&d.rub.mark)
    }
-   if(d.fishing)d.fishing.tick(rig.userData.dart,dt,fishNear,splash,animals.onDrop);
+   if(d.fishing){
+     d.fishing.tick(rig.userData.dart,dt,fishNear,splash,animals.onDrop);
+     eddy.hold(d,animals.onDrop)
+   }
    if((a.kind==='boar'||a.kind==='badger')&&(d.dig||cue==='root')){
      const allowed=!dead&&behavior==='graze'&&!(a.warning>0)&&d.alert<.21&&swim<.03&&range<24**2;
      dig(d,t,dt,cue==='root',allowed,scene.weather.wet,animals.onDig)
@@ -527,7 +533,7 @@ export function wildlife(view,scene){
    frame++;clock+=dt;
    const m=scene.tale.modal,bankView=observingBank(m);
    if(bankView)m.bankOffer=null;
-   river.begin(dt);wolves.update();seep.update();lake.update(dt);ducks.update(dt);herd.update(dt);apiary.update(dt);crossing.update();
+   eddy.begin(dt);river.begin(dt);wolves.update();seep.update();lake.update(dt);ducks.update(dt);herd.update(dt);apiary.update(dt);crossing.update();
    firstSwim=lastSwim=17**2;
    for(const path of swimmers)path.set(0,0,0,0);
    near=far=16**2;passers[0].w=passers[1].w=0;

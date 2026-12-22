@@ -84,14 +84,30 @@ const places=[
    '선화가 네 이름을 한번 불러 줬어. 바람을 읽고 놈이 가까이 올 때까지 몸을 낮춘다.']]
 ];
 
-export function wordsFrom(zone,f){
+// Keep the old conversation even if the hunter returns after the race.
+const mapleStory={
+ opening:'그 녀석이 또 단풍잎을 물어 갔나? 그날 자네가 먼저 가고도 도윤이는 한참을 저 물가에 쪼그려 앉아 있었어.',
+ pair:[
+  ['뭘 찾고 있었어요?',
+   '단풍잎. 잎자루가 짧아야 수달이 못 문다더군. “다음엔 걔가 이겨야죠. 나도 커피 한 번 사 줘야지.”',
+   '이번엔 자기가 살 차례라고.',
+   '네가 골라 뒀다는 잎자루 짧은 단풍잎. 건너편 갈대 앞에 띄워 볼게.'],
+  ['그때도 갈대가 누워 있었나요?',
+   '그땐 멀쩡했지. 며칠 뒤에 녀석이 날 깨우더군. 잎은 이리 오는데 갈대가 저리 누웠다고. 해 뜨기도 전이었어.',
+   '해도 뜨기 전에.',
+   '놈이 물을 건넌 아침을 복만 아저씨도 기억하고 있었다. 잎을 띄우고 건너편 갈대를 보자.']]
+};
+
+export function wordsFrom(zone,f,otter=false){
  const [step,place,detail,begin,...pair]=places[zone];
+ if(zone===1&&otter)return {step,place,otter:true,...mapleStory};
  return {step,place,opening:detail(f)+' '+begin,pair}
 }
 
 // A two-bit journal entry per place. The observed facts remain in the
 // original receipt, including when storage pressure stripped its photo.
 export function recollection(q,id){
+ if(id==='reedbed'&&[1,2].includes(q?.riverTale))return mapleStory.pair[q.riverTale-1][3];
  if(!Array.isArray(q?.words))return;
  const i=places.findIndex(p=>p[0]===id),n=q.words[i];
  if(i>=0&&(n===1||n===2))return places[i][3+n][3]

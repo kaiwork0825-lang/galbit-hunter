@@ -95,7 +95,7 @@ export function glasses(p,v,c,s,ui,hidden){
    const x=mobile?480:874,y=mobile?109:212;
    if(mobile)p.bevel(x-132,y-14,264,28,'#151512c9');
    text(mobile?label+'   '+round(range)+' m':label,x,y,17,ivory,'center',true,1,mobile?249:145);
-   const act=animal?(c.lastSignal?.activity(animal)||c.fordActivity?.(animal)||c.mallardActivity?.(animal)||behavior(animal)):habits[found.action];
+   const act=animal?(c.lastSignal?.activity(animal)||c.fordActivity?.(animal)||c.mallardActivity?.(animal)||c.eddy?.activity(animal)||behavior(animal)):habits[found.action];
    if(!mobile){
      text(round(range)+' m',x,242,17,gold,'center');
      divider(p,x,263,89,muted);
@@ -122,9 +122,10 @@ export function glasses(p,v,c,s,ui,hidden){
  const duck=c.now-c.pairPrintAt>=0&&c.now-c.pairPrintAt<3.713?paired:animal?.id===10000&&watch&&job.fulfilled&&
    (job.sighting?.together?paired:
      c.mallardActivity?.(animal)?'관찰 완료   ·   울음이 들린 쪽으로 시야를 넓혀 보세요':'');
- const sub=detail||honey||ford||duck||(more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
+ const maple=c.eddy?.line();
+ const sub=detail||maple||honey||ford||duck||(more?job.sighting?.cutWing?'날개 끝이 잘렸습니다   ·   배율을 낮춰 보세요':'조금 더 지켜보면 날개를 편 모습도 남길 수 있습니다':
    sails&&job.sighting?.wings?'양쪽 날개 확인   ·   유림에게 사진 전달':watch?Requests.status(c,job):animal&&!animal.journalled&&!c.tutorial?'시선을 맞추면 사냥 일지에 기록됩니다':place);
- text(c.hintTime>0&&!honey&&!ford&&!duck?c.alert:sub,480,525,13,c.hintTime>0||honey||ford||duck?gold:muted,'center',false,1,640);
+ text(c.hintTime>0&&!honey&&!ford&&!duck&&!maple?c.alert:sub,480,525,13,c.hintTime>0||honey||ford||duck||maple?gold:muted,'center',false,1,640);
  g.restore()
 }
 

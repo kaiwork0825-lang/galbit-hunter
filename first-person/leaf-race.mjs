@@ -39,9 +39,9 @@ export function raceCourse(shore,track){
  return best
 }
 
-function scene(parent,course){
+function scene(parent,course,short){
  const root=group(parent,'도윤과 나뭇잎 경주');
- const pair=[-1,1].map(side=>({side,...streamLeaves(root,side)}));
+ const pair=[-1,1].map(side=>({side,...streamLeaves(root,side,short)}));
  const {x,z,u,v,turn,span,at}=course,aim=V();
  const speed=min(.79,span/4.25);
  function draw(m,view,time){
@@ -103,7 +103,7 @@ export function leafRace(view,c){
     const r=m.race;
     if(!r){
        if(key!=='KeyF'&&key!==open)return false;
-       m.race={start:m.time,first:0,wet:[],rub:[]};
+       m.race={start:m.time,first:0,wet:[],rub:[],short:!!c.tale.q.stemStory};
        m.buttons=[];m.hot=-1;MarshAudio.play('glovePick',.049);return true
     }
     if(['KeyF','Escape',close,-1].includes(key)){
@@ -124,8 +124,10 @@ export function leafRace(view,c){
    if(!plan||!m.race){
      field?.hide();field=null;return false
    }
-   if(!sites.has(plan))sites.set(plan,scene(plan.site(),plan.course));
-   field=sites.get(plan);
+   const k=+m.race.short;
+   if(!sites.has(plan))sites.set(plan,[]);
+   const versions=sites.get(plan);
+   field=versions[k]??=scene(plan.site(),plan.course,k);
    field.draw(m,view,time);
    return true
  }
@@ -152,14 +154,16 @@ export function floatPage(c,m,{g,cut,label}){
    cut(249,31,52,52,'#deb068',3);
    c.mentor.portrait(g,251,33,m.time-r.start);
    label('도윤',319,57,16,'#ffcc70','left');
-   label('“난 버들잎. 넌 또 단풍잎이지?”',531,57,18,'#ffedc1','center',336,'journal');
+   label(r.short?'“넌 이거 해. 짧아서 못 물어 가.”':'“난 버들잎. 넌 또 단풍잎이지?”',531,57,18,'#ffedc1','center',336,'journal');
    button(willow,169,449,249,49,(touch?'':'Q   ')+'도윤의 버들잎 먼저');
    button(maple,542,449,249,49,(touch?'':'E   ')+'내 단풍잎 먼저')
  }else{
    const age=m.time-r.release;
    if(age>.728&&age<4.97){
      cut(236,451,488,46,'#231913d9',4);
-     const line=age<2.719?r.first<0?'먼저 가, 도윤아.':'이번엔 내가 앞장설게.':'잎은 나란히 흘러가는데, 저 갈대는……';
+     const line=age>=2.719?'잎은 나란히 흘러가는데, 저 갈대는……':r.short?
+       r.first<0?'먼저 가. 한 판 더 하면 되잖아.':'이번엔 네가 사는 거다, 도윤아.':
+       r.first<0?'먼저 가, 도윤아.':'이번엔 내가 앞장설게.';
      label(line,480,474,18,'#ffedc6','center',461,'journal')
    }
  }

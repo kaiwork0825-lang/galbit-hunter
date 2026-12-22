@@ -24,7 +24,8 @@ export function listenIn(c){
  let session,sheet;
  const signing=signAtFord(c,returned);
  const written=i=>i===7&&comingBack(c.tale.q)&&!!c.tale.q.fordReturn;
- const recorded=i=>choice(c.tale.q,i)>=0||written(i);
+ const heardOtter=i=>i===1&&[1,2].includes(c.tale.q.riverTale);
+ const recorded=i=>choice(c.tale.q,i)>=0||written(i)||heardOtter(i);
  const writing=m=>m?.returning&&m.at===0&&m.signedAt!=null&&c.now-m.signedAt<1.99;
  function returned(m,name){
    if(!m.returning||m!==live()||!atFerry(c.tale.q,m.person))return;
@@ -50,7 +51,7 @@ export function listenIn(c){
    const f=subject(c,job);
    sheet=null;
    const q=c.tale.q,returning=!past&&atFerry(q,person);
-   const story=returning?fordStory(q):wordsFrom(job.zone,f);
+   const story=returning?fordStory(q):wordsFrom(job.zone,f,!past&&q.leafOtter);
    if(!returning&&job.zone===0&&q.reedReply)
       story.opening='오리가 휘파람에 대답하던가요? 도윤 씨도 저쪽에서 배를 잡고 웃었어요. 그 뒤론 오리랑 자기 친구 중에 누가 먼저 올지 내기를 걸더군요.';
    const done=returning&&written(7),name=returning?nickname(q):'';
@@ -71,15 +72,22 @@ export function listenIn(c){
    if(m.returning){if(i===0)signing.edit(m);else returned(m,'');return}
    const {q}=c.tale;
    m.at=i;m.t=c.now;m.cursor=0;
-   if(!Array.isArray(q.words))q.words=[];
-   if(q.words[m.job.zone]!==i+1){q.words[m.job.zone]=i+1;c.saveRequested=true}
+   if(m.story.otter){
+     q.riverTale=i+1;
+     if(i===0)q.stemStory=true;
+     c.saveRequested=true
+   }else{
+     if(!Array.isArray(q.words))q.words=[];
+     if(q.words[m.job.zone]!==i+1){q.words[m.job.zone]=i+1;c.saveRequested=true}
+   }
    MarshAudio.play('page',-.21)
  }
  function read(i,past=false){
     const q=c.tale.q,job=watch(i),returning=!past&&written(i);
-    const ix=returning?nickname(q)?0:1:choice(q,i);
+    const otter=!past&&heardOtter(i);
+    const ix=returning?nickname(q)?0:1:otter?q.riverTale-1:choice(q,i);
     if(!job||ix<0)return;
-    const f=subject(c,job),story=returning?fordStory(q):wordsFrom(i,f);
+    const f=subject(c,job),story=returning?fordStory(q):wordsFrom(i,f,otter);
     sheet={i,person:Villagers.spot(job),job,ix,f,story,returning};
     MarshAudio.play('page',.17)
  }
@@ -115,8 +123,8 @@ export function listenIn(c){
       if(job){show(c.book.contact,job);return true}
     }
     if(sheet&&page()){
-      if(['ArrowLeft','ArrowRight'].includes(code)&&written(sheet.i)&&choice(c.tale.q,sheet.i)>=0){
-         read(sheet.i,sheet.returning);return true
+      if(['ArrowLeft','ArrowRight'].includes(code)&&(written(sheet.i)||heardOtter(sheet.i))&&choice(c.tale.q,sheet.i)>=0){
+         read(sheet.i,sheet.returning||sheet.story.otter);return true
       }
       const eat=['KeyR','Escape','Backspace','KeyE','Enter','Space','KeyL','KeyN'].includes(code);
       if(eat)back();else sheet=null;
@@ -129,6 +137,7 @@ export function listenIn(c){
     return false
  }
  function canRecall(m){
+    if(m.job.zone===1&&c.tale.q.leafOtter)return true;
     return atFerry(c.tale.q,m.person)&&(choice(c.tale.q,7)>=0||Requests.complete(c,m.job)||Requests.ready(c,m.job))
  }
  function talk(g,d,hit){
@@ -141,6 +150,7 @@ export function listenIn(c){
        d.cut(x,y,w,h,hot?'#ffdd92':'#aa743e',5);
        d.cut(x+2,y+2,w-4,h-4,hot?'#67472a':'#251914f5',4);
        const label=atFerry(c.tale.q,p)?written(7)?'다시 인사하기':'돌아왔다고 말하기':
+         p.zone===1&&c.tale.q.leafOtter?'단풍잎 얘기 꺼내기':
          choice(c.tale.q,p.zone)<0?'도윤 얘기 꺼내기':'도윤 얘기 더 듣기';
        d.word((c.pointer.touch?'':'F   ')+label,x+w/2,y+21,17,'#ffdf9d','center',0,'journal')
      }
@@ -158,7 +168,7 @@ export function listenIn(c){
    if(canRecall(m)){
      const x=27,y=27,w=203,h=41,hot=hit(x,y,w,h,()=>show(m.person,m.job,!m.past));
      d.cut(x,y,w,h,'#ad7744',4);d.cut(x+2,y+2,w-4,h-4,hot?'#65442c':'#251914ef',4);
-     d.word((c.pointer.touch?'':'R   ')+(m.returning?'나가기 전 이야기':'돌아온 뒤 이야기'),x+w/2,y+20,16,'#ffe5ac','center',0,'journal')
+     d.word((c.pointer.touch?'':'R   ')+(m.job.zone===1?m.past?'단풍잎 이야기':'그물 이야기':m.returning?'나가기 전 이야기':'돌아온 뒤 이야기'),x+w/2,y+20,16,'#ffe5ac','center',0,'journal')
    }
    const choices=m.returning?(follow?['이야기 마치기','부르는 이름 바꾸기']:
      ['도윤이가 부르던 이름 적기',m.story.pair[1][0]]):follow?['이야기 마치기','다른 얘기도 듣기']:m.story.pair.map(o=>o[0]);
@@ -186,6 +196,7 @@ export function listenIn(c){
     const {text,cut,ink,dull,rule,button,green,red}=d;
     const [question,line,caption]=story.pair[ix];
     text(a.returning?'돌아온 날':'함께 본 것',518,69,18,green);
+    if(heardOtter(i)&&choice(c.tale.q,i)>=0)button(693,52,165,32,(c.pointer.touch?'':'↔  ')+(story.otter?'그물 이야기':'단풍잎 이야기'),()=>read(i,!!story.otter),true);
     if(written(i)&&choice(c.tale.q,i)>=0)button(693,52,165,32,(c.pointer.touch?'':'↔  ')+(a.returning?'나가기 전':'돌아온 날'),()=>read(i,a.returning),true);
     text(person.name+'의 말',518,108,23,ink);
     text(Districts.areas[i].name,860,109,15,dull,'right',145);

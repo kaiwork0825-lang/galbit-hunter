@@ -4,12 +4,12 @@ import {smooth,sin,cos,PI,clamp} from '../land.mjs';
 
 // The 2nd chapter was optional. Don't populate the stump or make
 // the sound of a leaf for a hunter who never stopped at the bend.
-export function finalLeaf(ctx,root,cup,first){
+export function finalLeaf(ctx,root,cup,first,shortStem=false){
  if(first!=='willow'&&first!=='maple')return ()=>{};
  const at=group(root,'진 사람이 커피 사기');
  at.position.copy(cup.position);
  const me=first==='maple';
- const flag=(me?maple:willow)(at);
+ const flag=me?maple(at,shortStem):willow(at);
  flag.name=me?'커피에 빠진 단풍잎':'커피에 빠진 버들잎';
  flag.scale.setScalar(.469);
  // Two of Doyun's spectators on the cut surface of the log.

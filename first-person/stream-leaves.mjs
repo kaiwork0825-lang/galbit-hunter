@@ -1,9 +1,10 @@
 import {group,vox,V} from '../art/hunter/voxel.mjs';
 import {sin,cos,abs,min,max,round,smooth} from './land.mjs';
 
-// Both petioles end at the same point, between the pads of the thumb
-// and forefinger. All dimensions below are metres or 5 mm voxels.
-function maple(root){
+// Shorter stems are pinched closer to the blade. Both hand and mesh
+// use the same tip, in 5 mm voxels, even while the hand turns.
+const stem=short=>short?15:21;
+function maple(root,short=false){
  const b=vox(root,'내 단풍잎',0,0,0,.005);
  const arms=[[0,17,4.31],[.754,17,3.89],[1.584,14,3.617],[2.197,10,2.49]];
  for(let z=-17;z<=12;z++)for(let x=-16;x<=16;x++){
@@ -25,8 +26,9 @@ function maple(root){
     b.at(x,h,z,color);
     if(h||z===3)b.at(x,h-1,z,'a9321d')
  }
- b.b(0,0,2,1,1,22,'ef8c32').b(0,-1,11,1,0,22,'9f4e1f');
- b.at(0,0,21,'ffda83');
+ const tip=stem(short);
+ b.b(0,0,2,1,1,tip+1,'ef8c32').b(0,-1,11,1,0,tip+1,'9f4e1f');
+ b.at(0,0,tip,'ffda83');
  return b.build()
 }
 function willow(root){
@@ -97,9 +99,9 @@ function gdepth(root,side){
    }
  }}
 }
-const pinch=V(0,.002,.106);
-export function streamLeaves(root,side){
- const leaf=side>0?maple(root):willow(root);
+export function streamLeaves(root,side,short=false){
+ const pinch=V(0,.002,stem(side>0&&short)*.005+.001);
+ const leaf=side>0?maple(root,short):willow(root);
  const arm=gdepth(root,side);
  return {leaf,arm:arm.hand,hold(open,withdraw,turn,t){
    const o=arm.hand;
