@@ -51,7 +51,7 @@ module.exports=async function(page){
   const c=s.frontier,jobs=Contracts.jobs;
   const base=s.wallet.gold;
   assert(!c.permit&&jobs.length===80&&!Requests.available(s,jobs[9]),'legend starts locked');
-  let clues=0,regionalClues,localGold,withdrawals=0;
+  let clues=0,regionalClues,localGold,withdrawals=0,dressings=0;
   function investigate(b,zone=0){
    assert(b&&Districts.index(b.x,b.y)===zone,'missing evidence in district '+zone);
    place(b);
@@ -192,6 +192,22 @@ module.exports=async function(page){
    assert(Requests.ready(s)&&goals().filter(g=>!g.done).length===1,'handoff '+q.id);
    place(s.camp);
    assert(!Requests.claim(s,q),'remote payment '+q.id);
+   // This route spans 80 jobs and skips the walks home. Tend wounds
+   // with actual supplies at the camp between jobs (seed 423283329).
+   if(c.bleed>0||c.health<65){
+     const before=c.health,stock=c.supply.bandage;
+     assert(before>0,'fallen on the return trip '+q.id);
+     if(stock){
+       key('KeyH');
+       assert(s.meals.action?.type==='bandage','first aid '+q.id);
+       tick(83);
+       assert(!s.meals.action&&!c.bleed&&c.health>before&&c.supply.bandage===stock-1,'wound care '+q.id);
+       dressings++
+     }else{
+       for(let i=0;i<30&&(c.bleed||c.health<65);i++)tick(60);
+       assert(s.home&&!c.bleed&&c.health>=65,'rest at camp '+q.id)
+     }
+   }
    const gold=s.wallet.gold,wood=c.supply.wood,skill=c.skills[q.kind]||0;
    const rice=s.meals.stock.rice,bandage=c.supply.bandage,vouchers=c.vouchers;
    visit(q);
@@ -262,7 +278,7 @@ module.exports=async function(page){
   const saved=Expedition.read();
   assert(saved?.frontier.settled&&saved.frontier.cleared.length===jobs.length&&saved.frontier.permit===7&&saved.done,'final save');
   assert(calls===67,'calls '+calls);
-  return {story:story.q.read,calls,contracts:jobs.length,regionalClues,localGold,withdrawals,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
+  return {story:story.q.read,calls,contracts:jobs.length,regionalClues,localGold,withdrawals,dressings,totalClues,totalGold,reports:c.log.length,daily,dailyClues:clues-totalClues};
  });
  console.log('황금 습지 1장 · 전 지역 의뢰',report);
  return report;

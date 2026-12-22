@@ -208,7 +208,7 @@ export function wildlife(view,scene){
    rig.traverse(o=>{
      if(!o.isMesh)return;
      if(o.name.startsWith('Antler'))o.visible=!(a.bare??Wildlife.bare(a));
-     else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Paw|Horn|Minnow|Whiskers/.test(o.name))body.push(o);
+     else if(!/Tail|_ear|hoof|Flight|Brush|Pinna|Fang|Webbing|Shank|Paw|Horn|Minnow|Whiskers/.test(o.name))body.push(o);
      // Follow toes after posing, including any scale applied to juveniles.
      // The rigs build the right foot first, then the left.
      if(o.name==='Webbing'||o.name.startsWith('Split_hoof_')||o.name==='Paw'){
@@ -258,6 +258,26 @@ export function wildlife(view,scene){
    if(now-first.z<.53)return;
    first.set(x,z,now,strength);
    if(!quiet)animals.onSplash?.(x,z,strength,kind)
+ }
+ // Sample each crane toe in world space. A fast push can cover a
+ // quarter metre between frames, so interpolate back to the waterline.
+ function craneFeet(d,air,dt,ds){
+   const valid=d.footFrame===frame-1&&dt>0&&dt<=.22&&ds<1.7;
+   if(!valid&&dt>0)d.landingUntil=0;
+   if(air)d.landingUntil=clock+.19;
+   for(const f of d.feet){
+     const last=f.water??=V();
+     toe.copy(f.pad).applyMatrix4(f.mesh.matrixWorld);
+     if(valid&&clock<d.landingUntil&&(last.y<0)!==(toe.y<0)&&Math.abs(toe.y-last.y)<1.12){
+       const u=last.y/(last.y-toe.y),x=last.x+(toe.x-last.x)*u,z=last.z+(toe.z-last.z)*u;
+       if(wet(x,z)&&height(x,z)<=0&&floorY(x,z)<=0){
+         const lift=toe.y>last.y,force=lift?.54:.42;
+         animals.onDrive?.(x,z,force,.76*sin(d.yaw),.76*cos(d.yaw),lift?.55:.44)
+       }
+     }
+     last.copy(toe)
+   }
+   d.footFrame=frame
  }
  function footfall(d,ds,dt,previous,jump){
    if(!dt||dt>.25||ds<.0001||ds>1.35)return;
@@ -413,7 +433,14 @@ export function wildlife(view,scene){
    const bounce=abs(sin(d.cycle*PI*(jump?1:2)));
    // Reserve animals keep their feet planted and lift the spine instead.
    const hop=afloat||joining||anatomy[a.kind]&&!jump?0:(a.kind==='squirrel'?.064:jump?.122:.049)*bounce*d.walk*(1-fold);
-   const y=ground+.013+hop+altitude/scale+dip*(1-drop)-h*k*.19*fold*(1-drop)+r*k*.94*drop;
+   const crane=a.kind==='crane'&&!dead,leaving=crane&&a.state==='fly';
+   let rise=altitude/scale;
+   if(crane){
+     rig.userData.landIn=leaving&&a.goal&&a.velocity>0?hypot(a.goal.x-a.x,a.goal.y-a.y)/a.velocity:2;
+     // Ease the first and last fraction of a metre at the surface.
+     rise*=smooth(0,1.08,rise)
+   }
+   const y=ground+.013+(leaving?0:hop)+rise+dip*(1-drop)-h*k*.19*fold*(1-drop)+r*k*.94*drop;
    // Compensate for the rotation around the feet so the fallen chest
    // comes to rest at the original dressing location, including on banks.
    const shift=d.side*k*h*drop*.82;
@@ -533,6 +560,7 @@ export function wildlife(view,scene){
    }
    if(rig.userData.bend)drinkContact(d,t,range,dt,animals.onSip,animals.onDrop);
    if(a.kind==='swan')splashFeet(d,dt,animals.onDrive);
+   if(crane&&range<32**2)craneFeet(d,leaving,dt,ds);
    if(a.kind==='reindeer'&&range<31**2){
      const air=rig.userData.chestBreath;
      if(dt>0&&dt<=.25&&d.air>=.87&&air<.87){

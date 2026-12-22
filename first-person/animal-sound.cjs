@@ -86,6 +86,11 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
    const flight=cue==='wing',voice=cue==='call'||cue==='grunt'||cue==='bark';
    if(!flight&&ctx.currentTime<quietUntil())return;
    const tiny=kind==='rabbit'||kind==='snowhare'||kind==='squirrel',small=kind==='duck'||kind==='pheasant';
+   if(kind==='crane'&&cue==='call'){
+     const q=space('voice',x,z,alert?30:14.5,alert?.54:.38);
+     if(q)craneCall(q.out,q.t,q.amp,q.d,alert);
+     return
+   }
    const q=space(flight?'wing':voice?'voice':'brush',x,z,
      flight?35:voice?32:tiny?5.6:9.5,flight?.084:voice?.54:.24);
    if(!q)return;
@@ -145,6 +150,61 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
      rustle(out,t+.014,.199,2476,977,.044*k,.026)
    }else if(voice)voiceNote(out,t,k,kind,cue)
  }
+ // A single, short alarm over the reeds. At rest the breath breaks
+ // into pulses that only carry to a nearby listener.
+ const craneVoices=[];
+ function craneCall(out,t,k,distance,alert){
+   const pick=Math.floor(random(0,3)),index=pick+(alert?0:3);
+   if(!craneVoices[index]){
+     const hz=24000,clip=ctx.createBuffer(1,Math.ceil(hz*.859),hz);
+     craneWave(clip.getChannelData(0),hz,alert,pick);
+     craneVoices[index]=clip
+   }
+   const src=ctx.createBufferSource(),gain=ctx.createGain();
+   const filter=ctx.createBiquadFilter();
+   filter.frequency.value=1450+3600*unit(1-distance/(alert?28:15));
+   filter.type='lowpass';filter.Q.value=.32;
+   src.buffer=craneVoices[index];src.playbackRate.value=random(.962,1.032);
+   gain.gain.value=k*(alert?.041:.026);
+   src.connect(filter);filter.connect(gain);gain.connect(out);src.start(t);
+   rustle(out,t+.04,alert?.43:.39,1450,640,k*(alert?.031:.022),.049)
+ }
+ const craneWave=(audio,hz,alert,variant)=>{
+ const {sin,cos,exp,PI,max,abs}=Math;
+ const seedStart=6181+variant*127+(alert?613:0),tau=2*PI;
+ let seed=seedStart,ph=0,rough=0,lip=0,osc=0,trace=0;
+ const noise=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2147483648-1);
+ const unit=x=>Math.min(1,Math.max(0,x)),ease=x=>{x=unit(x);return x*x*(3-2*x)};
+ const duration=alert?.445+.046*variant:.477+.067*variant;
+ const gap=variant-1,rate=alert?823+gap*38:446+gap*18;
+ const count=Math.floor(hz*duration);
+ let amp=.001;
+ for(let i=0;i<count;i++){
+    const u=i/count,t=i/hz;
+    const q=noise();rough=.94*rough+.06*q;lip=.996*lip+.004*noise();
+    const flutter=tau*t*(29.73+3.3*gap+1.07*sin(8.56*t+1.1))+.24*sin(t*48)+.28*gap;
+    const rattle=sin(t*258.9+sin(t*47.6)*1.974+lip*8+rough*.25);
+    const pulse=.5+.5*sin(flutter),breath=sin(t*22.4);
+    const pitch=alert?
+      .654+.397*ease((u+.01)/(.15+.029*gap))-.084*u-.241*ease((u-.61+gap*.047)/.422)+.013*breath+.013*sin(flutter+8.794*t):
+      1+.045*breath-.119*u+.031*sin(flutter)-.034*cos(8.52*t);
+    ph+=tau*rate*(pitch+.177*lip+.06*rough)/hz;
+    const a=sin(ph+.055*rattle+.087*sin(2*ph)+.04*rough);
+    const b=sin(2*ph+.086*sin(ph)+.075*sin(2*flutter));
+    const h=sin(3*ph+.29*cos(2*ph)+.159*sin(flutter));
+    const v=alert?(.66+.21*u)*a+(.693-.283*u)*b+.34*h+.16*sin(4*ph+.8*lip)+.099*sin(5*ph):.79*a+.277*b+.28*h+.12*sin(4*ph);
+    const gate=alert?.609+.153*pulse+.121*sin(t*34.87)+(.14+.16*u)*rattle:.038+.622*pulse**2.61+.098*rattle+.024*sin(ph*.5);
+    const wind=(alert?.062:.061)*q+(alert?.36:.193)*rough;
+    const swell=alert?ease(u/.107)*ease((1-u)/.466)*(.969-.236*ease((u-.192)/.207)):ease(u/.272)*ease((1-u)/.413);
+    osc=.64*osc+.36*(v*(gate+.4*lip)+wind*(.86+.38*gate));
+    trace=.88*trace+.12*osc;
+    audio[i]=swell*(osc-.7*trace);
+    amp=max(amp,abs(audio[i]))
+ }
+ const delay=Math.floor(hz*(.075+.007*variant)),echo=Math.floor(hz*.143);
+ for(let i=audio.length-1;i>=delay;i--)audio[i]+=.187*audio[i-delay]+(i>=echo?.051*audio[i-echo]:0);
+ for(let j=0;j<audio.length;j++)audio[j]/=amp
+};
  // A short breath excites two resonances. Vary the pressure within
  // a pitch cycle for rough throats, and let a little of the air pass
  // unvoiced. Generate only the animals actually heard on this outing.
@@ -153,7 +213,6 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
    const rate=24000;
    // Length, initial/peak/final pitch, two resonances, breath and level.
    const settings={
-     crane:[.67,430,658,556,1120,1940,.31,.058],
      swan:[.52,274,426,326,635,1230,.13,.062],
      duck:[.205,275,362,192,1070,1740,.23,.081],
      pheasant:[.31,725,1220,760,1450,2790,.32,.06],
@@ -186,7 +245,7 @@ module.exports=function animalSound(right,scene,quietUntil,imprint,powder){
        if(ph>=1)ph--;
        const valve=bird?.16:bark?.26:grunt?.21:.38;
        const wave=ph<valve?sin(ph*PI/valve):-.25*sin((ph-valve)*PI/(1-valve));
-       const throat=kind==='crane'?.41:kind==='swan'?.28:.0;
+       const throat=kind==='swan'?.28:0;
        const breathNoise=airiness*(grunt?(.64+.74*wave):bark?(.84+.71*u):1);
        const pulse=wave*(1-airiness)+fuzz*breathNoise+
          throat*(.58*sin(2*tau*ph)+.21*sin(3*tau*ph))*(1+.46*sin(183*at+4*sin(13*at)));

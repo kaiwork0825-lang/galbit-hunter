@@ -74,6 +74,17 @@ module.exports=async function faunaCheck(ev){
        act('alert',25);
        check(alarm?count(alarm)===1:!events.length,'alarm count');
        if(kind==='duck')check(events.length===1,'overlapping alarm');
+       if(kind==='crane'){
+         const bill=rig.getObjectByName('Mandible'),eye=rig.getObjectByName('Head');
+         act('graze',52);
+         const rest=eye.matrixWorld.clone();
+         act('alert',7);
+         check(!count('call')&&bill.rotation.x<.05&&!eye.matrixWorld.equals(rest),'watch without repeating the alarm');
+         act('graze',242);
+         act('alert',7);
+         check(count('call')===1&&bill.rotation.x>.11,'new alarm after a full stretch of quiet');
+         advance(12);check(Math.abs(bill.rotation.x)<.003,'bill closes after an alarm')
+       }
        act('graze',44,{activity:'drink'});
        check(events.every(k=>bird&&k==='peck'||k==='wade'),'food sound while drinking');
        act('walk',48,{},.4);
@@ -102,6 +113,27 @@ module.exports=async function faunaCheck(ev){
            check(!wake.z&&!wake.w,'no second wake from the tail');
          }else check(wake.z<-.15&&Math.abs(wake.w)<.001,'wake must trail the swimmer');
          act('idle',54);
+         if(kind==='crane'){
+           const drive=animals.onDrive,marks=[];
+           animals.onDrive=(x,z,k,dx,dz)=>marks.push([x,z,k,dx,dz]);
+           try{
+             const one=rig.getObjectByName('Hock-1'),two=rig.getObjectByName('Hock1');
+             for(let i=1;i<=26;i++){
+               const remaining=26-i;
+               act('fly',1,{flight:Math.min(15,1.27*i,1.27*remaining),velocity:7,goal:{x:a.x+(remaining+1)*.35,y:a.y}},.35);
+               if(i===2)check(one.rotation.x<two.rotation.x-.44,'legs push together');
+               if(i===13){
+                 check(marks.length===2&&marks.every(q=>q[2]>.5&&q[3]>.5),'push off the surface');
+                 check(Math.hypot(marks[0][0]-marks[1][0],marks[0][1]-marks[1][1])>.09,'same toe twice');
+                 check(!one.rotation.x&&!two.rotation.x,'hocks fail to straighten')
+               }
+             }
+             act('idle',12);
+             check(marks.length===4&&marks[2][2]<marks[0][2],'quiet landing');
+             act('idle',3,{x:244,y:480});act('fly',4,{flight:12},.4);
+             check(marks.length===4,'splash over dry ground')
+           }finally{animals.onDrive=drive}
+         }
          check(!wake.z&&!wake.w&&v.uniforms.riverLanes.value.every(p=>p.w===0),'wake remains after stopping')
        }
        c.marks.length=0;c.bodies[0]=a;a.alive=false;

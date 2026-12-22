@@ -153,9 +153,13 @@ export function bird(kind,coat,hen=false){
  const rig=group(null,kind),h=long?25:10,body=group(rig,'Plumage',0,h,0);
  ({crane,duck:mallard,swan,pheasant})[kind](body,ramp,coat,hen);
  for(const s of [-1,1]){
-   const foot=group(rig,'Foot'+s,s*(long?3:2),h,s*2),leg=vox(foot,'Webbing');
-   if(long)leg.b(0,-h,0,1,0,1,black).b(-1,-12,0,1,-10,2,ink)
-    .b(-1,-7,-1,2,3,2,ash).b(-1,-4,-1,2,4,2,ink).b(-1,-h,0,1,-h+1,4,black);
+   const foot=group(rig,'Foot'+s,s*(long?3:2),h,s*2);
+   const hock=long?group(foot,'Hock'+s,0,-11,0):foot,leg=vox(hock,'Webbing');
+   if(long){
+     vox(foot,'Shank').b(0,-11,0,1,0,1,black)
+       .b(-1,-7,-1,2,3,2,ash).b(-1,-4,-1,2,4,2,ink).build();
+     leg.b(0,-14,0,1,0,1,black).b(-1,-1,0,1,1,2,ink).b(-1,-14,0,1,-13,4,black)
+   }
    else leg.b(-1,-h,-1,1,0,1,'e28923').b(-2,-h,0,2,-h+1,5,'ffa931',1);
    leg.build();
    const arm=group(body,'Wing'+s,5*s,3,0),v=vox(arm,'Flight');
@@ -186,11 +190,13 @@ export function poseBird(rig){
  const jaw=get('Mandible'),tail=get('Tail'),feet=[get('Foot-1'),get('Foot1')];
  const wings=[get('Wing-1'),get('Wing1')],wrists=[get('Wrist-1'),get('Wrist1')];
  const crane=rig.name==='crane',duck=rig.name==='duck',swan=rig.name==='swan';
+ const hocks=crane&&[get('Hock-1'),get('Hock1')];
  const [hz,duration,period,reach]=rhythms[rig.name];
  const [tuck,twist,roll,curl,pitch]=grooming[rig.name];
  const paddler=duck||swan;
  let fanAt,unfold=0,strokeIndex=0;
  let last,feedAt,preenAt,callAt,voiceAt,flightAt,called,contact,down,side=1,dip=0,tidy=0;
+ let listenAt=-100,alarmAt=-100,settled=0,watching=false,guardCall=false;
  return (t,w,g,alert,look,cycle,lift,fold,flight=0,snarl,afloat=0,rest,state)=>{
    const run=swan&&rig.userData.shoreRun;
    const neckCall=swan||duck?rig.userData.headCall||0:0;
@@ -215,7 +221,8 @@ export function poseBird(rig){
    let cue;
    if(cut){
      feedAt=preenAt=null;callAt=t+16+6*sin(t);voiceAt=t-10;flightAt=t;
-     dip=tidy=0;called=alert>.4;contact=down=false
+     dip=tidy=0;called=alert>.4;contact=down=false;
+     listenAt=alarmAt=t-22;settled=0;watching=called;guardCall=false
    }
    if(!eating)feedAt=null;
    else if(feedAt===null){feedAt=t;contact=false}
@@ -238,13 +245,25 @@ export function poseBird(rig){
    const phase=run?(run.age-.173)*TAU*(run.out?2.56:2.28):(t-flightAt)*TAU*hz;
    const beat=cos(phase),sweep=sin(phase);
    const stroke=flight>.13&&sweep>0;
-   if(alert<.19)called=false;
+   // A nearby, intermittent walker still draws a look. Hold the call
+   // until the crane has had a stretch of quiet to start feeding again.
+   if(crane){
+     if(alert<.19){
+       if(!cut)settled+=dt;
+       watching=false;
+       if(settled>=3.55&&t-alarmAt>=12.8)called=false
+     }else if(!watching&&alert>=.43){
+       watching=true;listenAt=t;settled=0
+     }else if(alert>.32)settled=0
+   }else if(alert<.19)called=false;
    if(age<reach*.8)contact=false;
    if(!cut&&dt>0){
      if(displaying&&strokeIndex<2&&show>=(strokeIndex?1.765:.96)){
        cue='bathe';strokeIndex++
-     }else if(!called&&alert>=.48||quiet&&t>=callAt&&!tidy){
-       called=true;voiceAt=t;callAt=t+23+4.6*sin(t);
+     }else if(!called&&alert>=.48||quiet&&t>=callAt&&!tidy&&(!crane||settled>3.55)){
+       guardCall=alert>=.48;
+       if(guardCall)alarmAt=t;
+       called=!crane||guardCall;voiceAt=t;callAt=t+23+4.6*sin(t);
        cue='call'
      }else if(stroke&&!down)cue='wing';
      else if(!contact&&age>=reach*.95&&age<reach*1.27){
@@ -262,7 +281,10 @@ export function poseBird(rig){
      body.position.y=10+fan*(3.1+.96*pump);
      rig.userData.display=fan
    }
-   const voice=max(neckCall,pulse(t-voiceAt,0,duration,.065,duration*.38)*ground);
+   const after=t-voiceAt;
+   const liftHead=crane?pulse(t-listenAt,0,2.06,.167,.871)*ground:0;
+   const call=crane?guardCall?pulse(after,0,.52,.049,.189):pulse(after,0,.606,.114,.203)*(.23+.073*sin(after*174)):pulse(after,0,duration,.065,duration*.38);
+   const voice=max(neckCall,call*ground);
    const breath=sin(t*(duck?3.91:2.54)),stride=sin(cycle*TAU),water=paddler*afloat;
    const scan=sin(t*.84+.5*sin(t*1.72));
    const combing=tidy*ground,touch=dip*ground;
@@ -281,7 +303,7 @@ export function poseBird(rig){
    let arch=mix(idle,dive,touch);
    arch=mix(arch,tuck+lean,combing);
    arch=mix(arch,-.091+.108*trail,fan);
-   arch=mix(arch,1.51,flight)+.31*fold+.275*neckCall;
+   arch=mix(arch,1.51,flight)+.31*fold+.275*neckCall-.071*liftHead;
    const crook=(swan?.23+.13*scan:crane?-.065+.05*breath:0);
    const curve=mix(mix(crook,tilt,touch),curl,combing)*ground;
    const focus=1-max(touch,flight,combing);
@@ -289,10 +311,11 @@ export function poseBird(rig){
    const rake=side*combing;
    neck.rotation.set(arch-lean,focus*.17*scan+twist*rake,focus*.025*scan+roll*rake,'YXZ');
    if(nape)nape.rotation.set(curve,0,0);
-   const turn=(.46*scan*resting+.17*sin(2.04*t)+.27*look)*(1-alert)+.84*look*alert;
+   const turn=(.46*scan*resting+.17*sin(2.04*t)+.27*look)*(1-alert)+.84*look*alert+
+      liftHead*(.19*look+.079*sin((t-listenAt)*5.74));
    const pick=sin(18*groom)*combing;
    head.rotation.set(mix(nose-arch-curve,pitch+.08*pick,combing)-voice*.32,
-     focus*turn+2.89*rake,.051*scan*focus,'YXZ');
+     focus*turn+2.89*rake,.051*scan*focus+.086*liftHead*sin((t-listenAt)*4.87),'YXZ');
    jaw.rotation.x=voice*(crane?.16:.27)+touch*(.048+.048*sin(t*23))+.069*(combing+pick);
    if(tail)tail.rotation.set(.028*breath-.1*touch-.13*flight,.064*stride*walk+.077*scan,0);
    for(let i=0;i<2;i++){
@@ -313,6 +336,17 @@ export function poseBird(rig){
      }
      const paddle=water*(.67+.29*sin(t*3+s));
      feet[i].rotation.x=flight*1.48+fold*1.21+ground*(paddle+.38*w*s*stride);
+     if(crane){
+       // One last push, then let the toes trail behind the body. On
+       // approach the leading foot reaches forward before its partner.
+       const out=t-flightAt-i*.087,inward=(rig.userData.landIn??2)-(1-i)*.062;
+       const reach=smooth(out/.515)*smooth(inward/.512);
+       const push=pulse(out,0,.417,.109,.293)*smooth(inward/.126);
+       const brake=pulse(inward,0,.39,.106,.241)*smooth(out/.18);
+       const step=.38*w*s*stride;
+       feet[i].rotation.x=fold*1.21+live*(mix(step*(1-flight),1.48,reach)+.916*push+.312*brake);
+       hocks[i].rotation.x=-live*(.807*push+.74*brake)
+     }
      if(run){
        // Keep the primary tips above the lake on the first downstroke.
        const low=1-smooth((run.age-(run.out?1.11:.014))/.79)*smooth((left-.112)/.79);
