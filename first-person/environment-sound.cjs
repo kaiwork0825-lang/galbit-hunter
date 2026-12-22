@@ -571,7 +571,7 @@ function fieldSound(layer){
    if(!end)return false;
    occupied=end+.68;return true
  }
- return {bankBird,sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {bankBird,sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt,grove),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){

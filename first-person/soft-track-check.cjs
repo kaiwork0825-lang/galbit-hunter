@@ -81,6 +81,14 @@ module.exports=async function softTracks({ev,key,step}){
      const mesh=v.scene.getObjectByName('눈과 진흙을 디딘 자리');
      const checkMesh=()=>check(mesh.visible&&mesh.geometry.instanceCount===marks.reduce((n,m)=>n+m.area.length,0),'batch mismatch');
      checkMesh();
+     // A large bear can straddle three rows and three columns. Keep
+     // the whole print on the actual snow of an uneven mountainside.
+     const big={alive:true,kind:'bear',scale:1.283};
+     check(contact(big,376.25,-358.75,1.2,false,2)==='snow','bear on slope');
+     const sole=marks.at(-1),spread=sole.area.length;
+     check(Math.abs(sole.len-.33358)<.00001&&sole.x===376.25&&sole.z===-358.75,'large impression');
+     check(spread===9&&new Set(sole.area.map(c=>c[1])).size===2,'three snow rows and columns '+spread);
+     run();checkMesh();
      const landAnimal={alive:true,kind:'reindeer',scale:1.55};
      for(let j=0;j<10;j++)for(let i=0;i<16;i++)
        contact(landAnimal,x0+(i-8)*.31,z0+(j-5)*.31,1,true,2);
@@ -139,6 +147,11 @@ module.exports=async function softTracks({ev,key,step}){
      const wait=(n=11)=>{for(let i=0;i<n;i++)run(0,0,.114);return v.stepSeen};
      const make=(kind,angle)=>contact({kind:kind==='moon'?'tiger':kind,alive:true,coat:kind==='moon'?'halfear':undefined},
        x0,z0,angle,true,1.15);
+     // The new ascent puts the impression close to eye level.
+     wait(6);
+     const gaze=Math.atan2(height(x0,z0)+.018-v.eye.position.y,1.38);
+     check(gaze<-.075&&gaze>-.165,'uphill gaze '+gaze);
+     s.pitch=gaze;
      make('reindeer',Math.PI*.5);
      check(wait()?.fade===1&&!v.stepSeen.m,'prompt');
      game.act('KeyQ');check(wait(8)?.where==='동쪽','heading');
@@ -165,12 +178,12 @@ module.exports=async function softTracks({ev,key,step}){
      check(wait(9)?.m.kind==='moon','restore');
      c.quest.readTime=1;check(!wait(4),'text over evidence');c.quest.readTime=0;
      s.pitch=0;check(!wait(5),'not looking');
-     s.pitch=-.696;check(wait(8)?.m.kind==='moon','read again');
+     s.pitch=gaze;check(wait(8)?.m.kind==='moon','read again');
      step(.076,{x:.8,z:0,shift:false});
      check(!v.stepSeen,'reading on the move');
      check(quest===c.quest.count&&c.frontier.gold===score&&skill===JSON.stringify(c.frontier.skills),'passive tracking reward');
      check(document.querySelector('#world').getContext('webgl2').getError()===0,'graphics');
-     return {species:seen.size-1,right,left,split,dust,cap,takes,bank:Object.keys(spots)}
+     return {species:seen.size-1,right,left,split,spread,dust,cap,takes,bank:Object.keys(spots)}
    }finally{
      v.paint=paint;
      Object.assign(animals,{update:sceneMotion,onHoof:hoof,onPaw:paw,onPlant:contact})

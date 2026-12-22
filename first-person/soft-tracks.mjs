@@ -1,16 +1,10 @@
+import {lengths,printLength} from './print-size.mjs';
 import {stepReader} from './read-step.mjs';
 import {T} from '../art/hunter/voxel.mjs';
-import {PI,abs,sin,cos,min,max,clamp,floor,height,floorY,wet,footing,rng,hypot} from './land.mjs';
+import {PI,abs,sin,cos,min,max,clamp,floor,ground,height,floorY,wet,footing,rng,hypot} from './land.mjs';
 
 // The native 24-unit cuts face north on paper. Keep their toes and pads,
 // including the notch on the right forepaw, at the actual scale of a step.
-const lengths={
- crane:.218,duck:.104,pheasant:.115,swan:.147,waterdeer:.131,deer:.161,
- moose:.23,ibex:.165,mouflon:.159,reindeer:.216,boar:.172,buffalo:.247,
- rabbit:.221,snowhare:.274,squirrel:.103,badger:.124,fox:.119,raccoon:.127,
- lynx:.182,wolf:.193,leopard:.212,bear:.26,tiger:.244,moon:.244,otter:.134,
- beaver:.163,croc:.198
-};
 const ids=Object.keys(lengths),capacity=148,span=8,pixels=40;
 function stamps(){
  const c=document.createElement('canvas');
@@ -31,7 +25,7 @@ function stamps(){
 function groundLayer(v){
  const g=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(.5,.5));
  const attr=(name,n=4)=>{
-   const a=new T.InstancedBufferAttribute(new Float32Array(capacity*4*n),n);
+   const a=new T.InstancedBufferAttribute(new Float32Array(capacity*9*n),n);
    a.setUsage(T.DynamicDrawUsage);g.setAttribute(name,a);
    return a
  };
@@ -122,10 +116,12 @@ export function softTracks(v,game,cube,spray){
    const soil=footing(x,z,false,c.weather.wet);
    const snow=soil==='snow',mud=soil==='mud';
    if(!snow&&!mud&&(soil!=='earth'||c.weather.wet<.46))return;
-   const h=height(x,z);
-   if(h<=0||abs(h-floorY(x,z))>.135)return;
+   // A mountainside can rise farther across half a voxel than the
+   // height of a step. Reject raised walkways, not the slope itself.
+   const h=height(x,z),walk=floorY(x,z);
+   if(h<=0||abs(h-walk)>.135&&abs(ground(x,z)-walk)>.001)return;
    const kind=a.kind==='tiger'&&a.coat==='halfear'&&right?'moon':a.kind;
-   const len=clamp(lengths[kind]*(a.scale||1),.092,.294),R=.772*len;
+   const len=printLength(kind,a.scale),R=.772*len;
    const dx=sin(yaw),dz=cos(yaw),area=[];
    for(let i=floor((x-R)*2);i<=floor((x+R)*2);i++)
    for(let j=floor((z-R)*2);j<=floor((z+R)*2);j++){

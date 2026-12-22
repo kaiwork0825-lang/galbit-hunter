@@ -46,7 +46,8 @@ export function stepReader(v,game,marks,wear){
    const digs=game.digs,rubs=game.rubs;
    // Bark may be at the height of a crouching observer's eyes. Read
    // only the exposed side, keeping the toe reader tilted downwards.
-   const floor=dir.y<=-.236&&s.pitch<-.165,base=marks.length+digs.length;
+   // On an uphill step the toes can be just below a crouched eye.
+   const floor=dir.y<-.065&&s.pitch<-.075,base=marks.length+digs.length;
    for(let i=base+rubs.length-1;i>=(floor?0:base);i--){
      const bark=i>=base;
      const m=bark?rubs[i-base]:i>=marks.length?digs[i-marks.length]:marks[i],x=m.x-eye.x,z=m.z-eye.z;
@@ -55,11 +56,11 @@ export function stepReader(v,game,marks,wear){
      if(m.surface&&s.time-m.when<.68)continue;
      const y=(bark?m.y:height(m.x,m.z)+.018)-eye.y;
      const along=x*dir.x+y*dir.y+z*dir.z;
-     if(along<=0)continue;
+     if(along<=0||!bark&&y>-.05)continue;
      const radius=(bark?.131+.303*(m.hi-m.lo):.075+.58*m.len)+.057*along;
      const delta=hypot(x-dir.x*along,y-dir.y*along,z-dir.z*along)/radius;
      // A glance around the edge shouldn't flicker between neighbouring toes.
-     const score=delta*(held===m ? .76 : 1);
+     const score=delta*(held===m ? .76 : 1)*(!bark&&dir.y>-.236?1.66:1);
      if(score>=best)continue;
      target.set(m.x,y+eye.y,m.z);
      if(obstacleBetween(eye,target)<hypot(x,z)-.012)continue;
@@ -68,7 +69,7 @@ export function stepReader(v,game,marks,wear){
    return found
  }
  return allowed=>{
-   const m=allowed&&(game.rubs.length||(marks.length||game.digs.length)&&s.pitch<-.165)&&!c.hero.moving&&s.walk<.25&&nearest();
+   const m=allowed&&(game.rubs.length||(marks.length||game.digs.length)&&s.pitch<-.075)&&!c.hero.moving&&s.walk<.25&&nearest();
    if(!m||m!==held||last>s.time||s.time-last>.325){held=m;since=s.time}
    last=s.time;
    if(!m)return;

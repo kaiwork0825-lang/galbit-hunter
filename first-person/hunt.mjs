@@ -24,7 +24,7 @@ export function hunt(view,core){
  const notes=c.lastSignal=signalHunt(c,s,view,animals);
  const compose=villageTalk(c);
  const stall=market(c,s,core);
- const photos=cameraBook(view,c,s);
+ const photos=cameraBook(view,c,s,animals);
  c.findTrader=()=>{
   if(c.tutorial)return;
   s.findUntil=s.time+28;
