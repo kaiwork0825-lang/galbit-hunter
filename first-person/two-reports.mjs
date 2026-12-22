@@ -42,13 +42,13 @@ function report(q){
  box(11,188,392,3,'#966534');
  for(const [i,x] of [84,329].entries()){
    const color=i?night:ochre;
-   word(i?'은달 호수':'황금 습지',x,218,24,color,123);
+   word(i?'은달 호수':q.seenAt?'구름 폭포':'황금 습지',x,218,24,color,123);
    box(x-57,239,114,2,color);box(x-2,237,4,12,color);
    box(x-6,248,12,6,color)
  }
  box(84,251,245,2,ink);
  box(152,211,111,54,'#bf8e52');box(155,209,105,52,ink);
- word('같은 시각',207,235,22,'#ffe4ab',95);
+ word(q.seenAt?.slice(-5)||'같은 시각',207,235,22,'#ffe4ab',95);
  return canvas
 }
 
@@ -82,7 +82,7 @@ export function firstReport(board){
  function present(c,m){
    if(session===m)return;
    session=m;previous=-1;
-   const q=c.tale.q,code=q.studies?.falls;
+   const q=c.tale.q,code=(q.studies?.falls||'')+(q.seenAt||'');
    if(!leaf.material.map||value!==code){
      value=code;
      const map=new T.CanvasTexture(report(q));

@@ -1,3 +1,4 @@
+import {stamp} from './silver-lake/timekeeper.mjs';
 import {loggerStrip} from './solbaram/charcoal.mjs';
 import {tracing} from './sujin/impression.mjs';
 import {inspection} from './lake-glass.mjs';
@@ -105,7 +106,7 @@ export function studyStrip(g,q,chapter,x,y){
  g.fillStyle='#6b4426';g.fillRect(x,y,342,76);
  g.fillStyle='#eac996';g.fillRect(x+1,y+1,340,74);
  if(chapter===3){
-   study(g,set.falls,x+5,y+2,141,72);
+   study(g,set.falls,x+5,y+2,141,72);stamp(g,q,x+5,y+54);
    g.fillStyle='#af8748';g.fillRect(x+155,y+6,1,64);
    g.translate(x+248,y+37);g.scale(3.02,3.02);
    StoryArt.comparison(g,{q},'pair',q.lake,0)

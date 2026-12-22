@@ -725,6 +725,7 @@ module.exports=(source,read)=>{
   s=require('./silver-lake/visit.cjs')(file,s,patch);
   s=require('./sujin/binding.cjs')(file,s,patch,edit);
   s=require('./sujin/heel.cjs')(file,s,patch);
+  s=require('./silver-lake/relay.cjs')(file,s,patch);
   s=require('./rifle-rules.cjs')(file,s,patch);
   scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }

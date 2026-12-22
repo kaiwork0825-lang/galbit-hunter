@@ -17,7 +17,7 @@ const pages={
  ledge:['반달귀의 물자리','은경에게 폭포가 보이는 곳 묻기','한솔은 그 범을 반달귀라 불렀다. 도윤도 떠나기 전 구름 폭포로 가는 길을 물었다.'],
  water:['날아오른 새들','폭포 아래 젖은 바위와 깃털 조사','은경이 알려 준 물자리다. 깃대를 찾기 전에 물가의 새들이 남긴 흔적부터 살피자.'],
  watch:['물안개 속의 범','깃대에서 물 마시는 범 관찰','새들이 한꺼번에 날아올랐다. 한솔의 그림처럼 왼쪽 귀가 파였는지 직접 확인하자.'],
- lake:['호숫가의 목격담','연구소의 유림에게 목격담 듣기','왼쪽 귀와 어깨의 흰 흉터를 그렸다. 호수에서 범을 본 유림도 같은 모습을 기억할까?'],
+ lake:['호숫가의 목격담','연구소의 유림에게 목격담 듣기','수첩에 목격 시각을 적었다. 동쪽 산길의 관측함에 달물 연구소의 전보가 와 있을까?'],
  north:['두 마리의 범','북쪽 관찰막에서 귀와 어깨 확인','서로 닿을 수 없는 두 곳에서 같은 시각에 범이 나타났다. 두 마리 중 어느 쪽일까?'],
  south:['다른 물자리','동쪽 관찰막에서 오른쪽 앞발 확인','첫 번째 범의 모습은 그려 두었다. 수첩을 접고 동쪽에서 다른 범의 앞발을 살피자.'],
  compare:['두 장의 탁본','유림과 그림을 맞춰 반달귀 가리기','두 장의 그림을 포갰다. 한솔이 그린 왼쪽 귀와 발가락이 셋뿐인 오른발을 기억하자.'],
@@ -49,6 +49,8 @@ export function recap(id,q){
  if(id==='hunt'&&q?.emptyReach)return '할미새를 보자 나도 모르게 빈 옆자리를 막았다. 네가 늘 그랬지. 몸을 낮추고 호루라기를 불어 볼까.';
  if(id==='hunt'&&q?.sawWagtails&&!q.windLesson)return '폭포에서 본 할미새가 여기서도 부들에 앉는다. 총을 내리고 몸을 낮춰 보자. 새들이 먼저 알아챌지도 몰라.';
  if(id==='farewell'&&q?.foundWhere)return '방금 내 자리까지 내려왔던 놈이다. 도윤아, 네게 보여 줄 얼굴을 한 번 더 가까이서 볼게.';
+ if(id==='lake'&&q?.relayRead)return '관측함에서 읽은 전보에 내가 적은 시각이 찍혀 있다. 같은 시각에 두 마리. 유림에게 직접 물어보자.';
+ if(id==='lake'&&!q?.seenAt)return '폭포에서 본 범이 호수까지 갔을까? 달물 연구소의 유림에게 목격담을 듣자.';
  if(id==='lake'&&q?.showedBook)return '범을 찾으면 그 자리에서 끝내겠다고 벼렀는데, 수첩부터 네 쪽으로 내밀었어. 호수에서 놈을 본 유림에게 이걸 가져가야겠다.';
  if(id==='lake'&&q?.printRead)return '도윤의 그림에 방금 뜬 자국을 겹쳤다. 발가락 하나가 빈 자리까지 맞았다. 호수에 사는 유림도 그 발을 봤을까?';
  if(id==='lake'&&q?.calledAtFalls)return '호루라기를 불자 파인 왼쪽 귀가 먼저 돌았다. 호숫가의 유림도 그 범을 봤을까?';
@@ -117,6 +119,7 @@ export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[
 
 export function direction(c,point){
  const t=c.tale,n=t.current,near=point&&Ecology.dist(c.hero,point);
+ if(point?.relay)return near<27?'관측함에서 전보 꺼내기':'동쪽 산길의 관측함  ·  선택';
  if(point?.village&&near<32&&c.tracking)return (c.pointer.touch?'추적 끄고 ':'Q로 추적 끄고 ')+point.name+'에게 말 걸기';
  if(n.id==='bank'&&point&&near<194&&!Fauna.night(c)){
     const a=c.marks.find(a=>a.id===8711&&a.alive&&a.state==='submerged');

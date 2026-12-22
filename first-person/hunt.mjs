@@ -159,6 +159,7 @@ export function hunt(view,core){
   s.facility=null;
   if(c.work||c.approach||c.lens||c.meals.action||j.busy||c.returning)return '';
   if(c.near)return c.species[c.near.kind].name+' 무두질';
+  if(c.tale.near()?.relay)return '관측함 열기';
   if(c.tale.near())return c.tale.current.name;
   if(inspectTin(c,s))return '도윤의 빈 잔 살펴보기';
   if(stall.nearby())return '상인 태수와 거래';

@@ -1,3 +1,5 @@
+import {station} from './silver-lake/timekeeper.mjs';
+import {localTime} from './field-hud.mjs';
 import {readyWeapon} from './silver-lake/still-water.mjs';
 import {backtrack} from './solbaram/turn-back.mjs';
 import {parting} from './last-cup/last-line.mjs';
@@ -59,7 +61,7 @@ function run(){
  c.reports=reports(c);c.portrait=portrait(c,canvas);c.letters=letterBook(c);c.parting=parting(c);c.bookSide=bookSide(c);c.recap=recap;
  c.chapterPath=chapterPath(c);
  c.mentor=mentor(c,game);
- c.sujinTracing=record(c);c.sujinBook=paperMemory(c);c.keepStudy=keepStudy;c.studyStrip=studyStrip;
+ c.sujinTracing=record(c);c.sujinBook=paperMemory(c);c.sighting=()=>(c.frontier.days+1)+'일차   '+localTime(c);c.station=station(c);c.keepStudy=keepStudy;c.studyStrip=studyStrip;
  const examine=investigation(v,c),watch=observation(v,c),lodge=snowLodge(v,c,game.photos),memory=fireside(v,c);
  const farewell=homecoming(v,c,game);
  const archive=collection(v,c);

@@ -1,3 +1,4 @@
+import {receiver} from './silver-lake/receiver.mjs';
 import {restingPlace} from './den-sites.mjs';
 import {watchPost} from './guide-flag.mjs';
 import {firstPaw} from './first-paw.mjs';
@@ -81,6 +82,7 @@ export function fieldSites(view,s,kit){
  }
  function populate(){
    const t=s.tale,q=t.q;
+   if(q.seenAt&&q.read.includes('watch')&&s.station)place(s.station.site,'relay',s.station.site.name);
    for(const {step,zone} of stops){
      const flag=step.id==='watch'&&t.current?.id==='water';
      const roof=step.id==='cabin'&&t.modal?.node?.id==='drift'&&t.modal.at===1;
@@ -169,6 +171,7 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater,view)
  const post=(dx,dz,w,h,top)=>block({x:x+dx,z:z+dz,w,h,top:y+top,floor:y-.38});
  at();
  switch(art){
+ case 'relay':return receiver(b,x,y,z,block);
  case 'first':return firstPaw(b,x,z,r);
  case 'ruin':
    canvas(b,x-1.39,z-1.82,3,true);

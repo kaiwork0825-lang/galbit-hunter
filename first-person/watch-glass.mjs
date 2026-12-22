@@ -16,7 +16,7 @@ function card(g,c,t,m,{rect,cut,word}){
  cut(x+3,y+3,w-6,378,'#2d211afc',5);
  for(const v of [34,339])cut(x-4,y+v,9,23,'#b48248',2);
  word('도윤의 수첩',x+19,y+25,16,gold,'left',1,'journal');
- word(m.replay?'다시 보기':'관찰 완료',x+w-19,y+25,15,mint,'right');
+ word(m.seenAt||(m.replay?'다시 보기':'관찰 완료'),x+w-19,y+25,15,mint,'right');
  rect(x+19,y+45,w-38,1,'#825f3a');
  word(m.observation.place+'의 탁본',mid,y+71,20,paper,'center',2,'journal');
  cut(x+21,y+91,w-42,112,'#e5c48d',4);

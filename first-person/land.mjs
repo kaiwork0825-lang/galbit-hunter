@@ -250,6 +250,7 @@ export function refreshClues(){
      reserveSite(p,6.39,5.29,-.51)
    }else if(p)reserveSite(p,3,3.35)
   }
+  reserveSite({x:-1552,y:-2404},2.67,2.44,0);
   for(const p of scene.tale.cat.sites())reserveSite(p,3.2,3.5)
  }
  if(actual&&actual!==cabin){
