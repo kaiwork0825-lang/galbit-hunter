@@ -1,3 +1,4 @@
+import {readyWeapon} from './silver-lake/still-water.mjs';
 import {backtrack} from './solbaram/turn-back.mjs';
 import {parting} from './last-cup/last-line.mjs';
 import {bookSide} from './last-cup/empty-side.mjs';
@@ -121,6 +122,7 @@ function run(){
   }else if(watching){
    watch.frame(s.time);
    trail(true);v.paint(s.time,refresh,c.weather);
+   readyWeapon(c.tale.modal,s,weapon);
    drawStudy(c.tale.modal,canvas);watch.overlay()
   }else if(ui.mode!=='panel'||refresh||!c.tale.modal?.film){
    village(dt);game.animals.update(dt);

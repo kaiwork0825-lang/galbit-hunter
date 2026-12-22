@@ -18,7 +18,8 @@ function page(){
 export function drawStudy(m,source){
  // Use the instant the lifted head clears the shoulder, before the
  // animal dips to drink. Replays do not modify the original page.
- const age=m.canyonAt===undefined?m.time:m.time-m.canyonAt+.231;
+ if(m.line&&!m.line.done)return;
+ const age=m.line?.done?2.48:m.canyonAt===undefined?m.time:m.time-m.canyonAt+.231;
  if(m.replay||m.sketch!==undefined||age<2.31||age>2.9||m.step)return;
  m.sketch=null;
  const a=page();

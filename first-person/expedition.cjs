@@ -722,6 +722,7 @@ module.exports=(source,read)=>{
     .replaceAll('원 밖을 누르면 시야를 닫습니다.','해제로 시야를 닫습니다.')
     .replaceAll('쓰러진 동물을 눌러','쓰러진 동물 곁에서 조사 버튼을 눌러');
   s=require('./solbaram/route.cjs')(file,s,patch);
+  s=require('./silver-lake/visit.cjs')(file,s,patch);
   s=require('./sujin/binding.cjs')(file,s,patch,edit);
   s=require('./sujin/heel.cjs')(file,s,patch);
   s=require('./rifle-rules.cjs')(file,s,patch);

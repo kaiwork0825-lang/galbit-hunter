@@ -1,3 +1,4 @@
+import {lakeVisit,panAcross} from './silver-lake/still-water.mjs';
 import {signalHand} from './old-camp.mjs';
 import {signalTime,heldOpen,handUp} from './canyon-call.mjs';
 import {shoalInput,shoalCamera} from './shoal-family.mjs';
@@ -12,7 +13,7 @@ import {watchGlass} from './watch-glass.mjs';
 // Keep StoryWatch in charge of time windows, quest flags, replay and
 // input. Only the optical projection and journal layout live here.
 export function observation(view,c){
- c.watchOverlay=watchGlass;
+ c.watchOverlay=watchGlass;c.northBank=lakeVisit;
  c.watchInput={
    key:(m,k)=>fallsBook.key(m,k)||shoalInput.key(m,k)||eastBank.key(m,k),
    press:(m,b)=>fallsBook.press(m,b)||shoalInput.press(m,b)||eastBank.press(m,b),
@@ -77,6 +78,7 @@ export function observation(view,c){
    if(!m.kitPlay)perch?.(t);
    shoal?.frame(t);
    if(m.leaf)besideTheFlag(c,m,eye,root,at);
+   if(m.film==="lakeA")panAcross(view,bank,m,origin,at,t,pose);
    const lowered=heldOpen(signalTime(m));
    if(lowered>0){
      if(!bank.call)bank.call=signalHand(view.material,root);

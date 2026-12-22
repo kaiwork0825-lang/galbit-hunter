@@ -86,7 +86,14 @@ export function pageFor(q,n){
      if(saw('lake'))line='같은 시각에 두 곳에서 범을 봤대. 눈을 감고도 그릴 만큼 네 그림을 들여다봤어.';
      if(saw('north'))line='북쪽 물자리를 그렸어. 귀 한쪽이 자꾸 마음에 걸려서 종이가 닳도록 지웠어.';
      if(saw('south'))end='내가 그린 두 장을 한 번 더 맞춰 볼게. 그다음에 너한테도 보여 줄게.';
-     if(saw('north')&&q.smallPaw)line='작은 발 하나가 큰 발자국에 쏙 들어가더라. 우리도 눈길에서 꼭 그랬지.';
+     if(saw('north')&&q.crossing){
+        start=q.crossing==='early'?'네가 하던 말이 떠올라서 총부터 내렸어. 그제야 범 뒤로 배가 보이더라.':
+          q.crossing==='heard'?'노가 물을 가르는 소리에 총을 내렸어. 바로 뒤에 사람이 둘이나 타고 있었어.':
+          '조준경을 오래 들여다봤어. 사람들이 배 한 척을 저어 오는데도 내 눈엔 범밖에 없었어.';
+        if(q.sawSip)line='한 사람이 잔을 건네더라. 넌 나한테 줄 때 늘 먼저 한 모금 마셨잖아. 뜨거운지 본다고.';
+        if(saw('south'))end='두 장을 포개 보고 네게 얘기할게. 내가 본 놈이 반달귀가 맞는지.'
+     }
+     if(saw('north')&&q.smallPaw&&!q.sawSip)line='작은 발 하나가 큰 발자국에 쏙 들어가더라. 우리도 눈길에서 꼭 그랬지.';
      if(saw('south')&&q.sawGift)start=q.lastBite==='half'?'물총새가 옆에 앉은 녀석한테 한 마리를 건네더라. 반만 먹겠다던 네 목소리가 떠올랐어.':
         '물총새가 한참을 입에 물고 있다가 옆에 앉은 녀석한테 주더라. 나는 너한테 준다고 말만 했는데.';
      if(saw('compare'))end='유림하고 귀랑 발을 맞춰 봤어. 이제 어느 쪽인지 알아. 네 산막이 있는 쪽으로 넘어갔어.';
@@ -126,6 +133,7 @@ export function pageFor(q,n){
      break;
    case 7:
      start='놈이 늪으로 내려갔어. 이번엔 내가 앞에 설게.';
+     if(q.crossing&&saw('north')&&!saw('hunt'))start='호수에서 본 배가 떠올라. 이번엔 조준경을 들기 전에 저 너머부터 살폈어.';
      if(saw('marsh'))line='물에 들어가기 전에 한 번 더 멈췄어. 네가 늘 뒤에서 내 배낭을 잡아당기던 게 떠올라서.';
      if(q.visits?.length)line=habitatText(q.visits[0])+'. 처음 찾은 흔적이야. 네가 하듯 걸은 순서대로 적어 뒀어.';
      if(q.emptyReach)line='새들이 고개를 돌리니까 나도 모르게 손이 나갔어. 그때 네가 그랬듯이. 손등에 갈대만 닿더라.';

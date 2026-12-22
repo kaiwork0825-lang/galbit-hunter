@@ -1,3 +1,4 @@
+import {watchBoat,optionF} from './silver-lake/still-water.mjs';
 import {signalTime,heldOpen,fieldNote} from './canyon-call.mjs';
 import {throughGlass,shoalOffer} from './shoal-family.mjs';
 import {leafOffer,leafPage} from './inside-cover.mjs';
@@ -72,6 +73,7 @@ export function watchGlass(g,c,t,m,d){
  if(throughGlass(g,c,m,d)||leafPage(g,c,t,m,d)||watchPerch(g,c,m,d))return true;
  const {rect,cut,word}=d,touch=c.pointer.touch;
  g.save();
+ if(watchBoat(g,m,d,touch)){g.restore();return true}
  if(m.step===2){
    rect(0,0,960,540,'#201a111c');card(g,c,t,m,d);perchOffer(g,c,m,d);leafOffer(g,c,m,d);shoalOffer(g,c,m,d)
  }else{
@@ -99,7 +101,7 @@ export function watchGlass(g,c,t,m,d){
    for(let j=-6;j<=6;j++)rect(u-21,cy+j*8,j%3?8:17,1,'#907858');
    rect(u-22,cy+48-round(96*m.focus)-1,24,3,m.focus?mint:gold);
    word(round(100*m.focus)+'%',u+22,cy,15,paper,'center');
-   g.restore();fieldNote(g,m,d,touch)
+   g.restore();fieldNote(g,m,d,touch);optionF(g,m,d,touch)
  }
  StoryFilm.button(g,d,m,801,12,134,36,touch?'접기':'Esc   접기',5);
  if(m.time<.29)rect(0,0,960,540,'rgba(9,11,10,'+max(0,1-m.time/.29)+')');

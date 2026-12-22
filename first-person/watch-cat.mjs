@@ -1,3 +1,4 @@
+import {oarDelay,watchOar} from './silver-lake/still-water.mjs';
 import {signalTime,respond} from './canyon-call.mjs';
 import {windward} from './lake-reeds.mjs';
 import {scree} from './scree.mjs';
@@ -49,8 +50,8 @@ export function watchCat(v,c,m,{root,stamp}){
    const cycle=(travel+2.55)/1.184;
    const alive=t<2.28||since>.63;
    const phase=(t+5.67)%8.29;
-   const sudden=signalTime(m);
-   const down=(1-smooth(.583,.976,sudden)*smooth(6.378,5.622,sudden))*smooth(.142,.97,phase)*smooth(4.26,3.49,phase)*smooth(.826,.137,since);
+   const sudden=signalTime(m),oar=oarDelay(m);
+   const down=(1-smooth(.098,.633,oar)*smooth(5.15,4.21,oar))*(1-smooth(.583,.976,sudden)*smooth(6.378,5.622,sudden))*smooth(.142,.97,phase)*smooth(4.26,3.49,phase)*smooth(.826,.137,since);
    const drink=smooth(.04,.88,down);
    const look=.274+.62*smooth(1.011,1.931,t)*smooth(3.33,2.248,t)+.41*smooth(.43,.949,since)*smooth(2.32,1,since);
    const scan=(1-down)*(.13+.43*smooth(1.19,2.21,t)*smooth(3.33,2.21,t));
@@ -65,7 +66,7 @@ export function watchCat(v,c,m,{root,stamp}){
    stride(t,walk,down,scan,look*(1-down),cycle,0,0,0,0,0,0,down>.01?'drink':alive?'walk':'idle');
    // Tilt the head down to the real surface without submerging the
    // muzzle. Extend the tongue on each lap, lift a bead on recovery.
-   respond(m,head,ear,spine);
+   respond(m,head,ear,spine);watchOar(oar,head,ear,spine);
    jaw.rotation.x+=drink*(.106+.203*lap);
    tongue.visible=down>.83;tongue.scale.y=.427+.883*lap;
    head.rotation.x+=.037*lap*drink;
