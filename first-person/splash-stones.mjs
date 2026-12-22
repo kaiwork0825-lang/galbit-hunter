@@ -1,3 +1,4 @@
+import {pile} from './solbaram/spray-hand.mjs';
 import {waitForFlock} from './still-stone.mjs';
 import {WOOD,WET,GRASS,tint} from './blocks.mjs';
 import {bed} from './earth-signs.mjs';
@@ -59,6 +60,7 @@ export function splashStones(b,x,z,r){
    const voice={x:mark.x*8,y:mark.z*8,ambient:true};
    return {p:mark,delay:[.17,0,.114,.281,.382][i],phase,pose:wagtail(b,mark,phase,yaw),feather,voice}
  });
+ const place=pile(b,front);
  const wait=waitForFlock(b,birds);
  let started=null,heading=0,before=-1,distant=false,still=false;
  const state=b.node.userData.pool={departure:0,airborne:0,landed:0};
@@ -69,6 +71,7 @@ export function splashStones(b,x,z,r){
      const x=p.x/8,z=p.y/8;
      plans.push({x,y:top(x,z)+2.51,z,yaw:.213,radius:4.162,h:.537,fov:43.4})
    }
+   place(c);
    const read=c.tale.q.read.includes('water');
    const dx=x-c.hero.x/8,dz=z-c.hero.y/8,d=hypot(dx,dz);
    if(d>31&&started===null&&distant)return;

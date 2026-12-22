@@ -1,3 +1,4 @@
+import {attachSign,liftBoard} from './solbaram/piled-sign.mjs';
 import {T,V,group,vox} from '../art/hunter/voxel.mjs';
 import {grip} from './craft-tools.mjs';
 import {sin,cos,smooth,damp,clamp,PI,mix} from './land.mjs';
@@ -82,6 +83,7 @@ export function woodcutter(a,waist,head,c){
    .b(-60,-33,-2,60,34,0,'d9a768');
  for(let i=0;i<3;i++)backing.b(-3,-26+25*i,0,4,-23+25*i,2,'8c4d24');
  backing.b(-51,-44,-5,-43,-32,-3,'a04326').build();
+ attachSign(board);
  const {texture,draw}=sketch();
  const page=new T.Mesh(new T.PlaneGeometry(bw,bh),new T.MeshLambertMaterial({map:texture}));
  page.name='세 발가락과 반달 모양의 귀';page.position.z=.074;board.add(page);
@@ -103,6 +105,7 @@ export function woodcutter(a,waist,head,c){
    board.visible=holding>.011;
    pencil.visible=board.visible;
    if(!board.visible){previous=-1;return}
+   liftBoard(board,head,active?m:null,c,dt);
    const reach=smooth(.427,1.085,t)*smooth(5.075,4.618,t);
    const x=8.77-.75*lean,breath=.17*sin(now*1.72);
    const y=2.96+1.83*holding-.36*lean+breath;

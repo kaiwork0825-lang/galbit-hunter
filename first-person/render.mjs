@@ -73,7 +73,7 @@ const frag=air+shadowing+`
  uniform vec3 lodge,bonfire;
  uniform vec4 stove,cabin,spring;
  uniform vec3 springRing;
- uniform float lantern,firelight;
+ uniform float lantern,firelight,nearTable;
  void main(){
   if(mirror>.5&&world.y<.015)discard;
   vec3 toEye=cameraPosition-world;
@@ -218,6 +218,11 @@ const frag=air+shadowing+`
     float lambert=max(.0,-dot(nor,normalize(diff)));
     color+=vec3(1.,.52,.111)*jetty.w*glow*glow*(.76+.65*lambert)*(.49+.61*base);
   }
+  if(nearTable>0.&&range<2.4){
+     float hot=max(color.r,max(color.g,color.b));
+     float roll=max(0.,hot-.582);
+     color*=1.-nearTable*(1.-smoothstep(1.33,2.4,range))*roll*(1.-1./(1.+2.43*roll))/max(.01,hot);
+  }
   if(fire)color=paint*(.98+.07*sin(clock*4.)+.03*sin(clock*11.));
   gl_FragColor=vec4(atmosphere(color,range),1.);
  }`;
@@ -240,7 +245,7 @@ export function renderer(canvas){
   clock:{value:0},mirror:{value:0},night:{value:0},haze:{value:.021},optics:{value:0},
   weather:{value:new T.Vector4(0,0,0,0)},dampness:{value:new T.Vector2()},
   jetty:{value:new T.Vector4(0,0,0,0)},stove:{value:new T.Vector4(0,0,0,0)},cabin:{value:new T.Vector4()},
-  lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},firelight:{value:0},
+  nearTable:{value:0},lantern:{value:7.9},lodge:{value:V(house.x,height(house.x,house.z)+1.56,house.z+.75)},bonfire:{value:V()},firelight:{value:0},
   sun:{value:V()},mist:{value:V()},skyColor:{value:V()},castColor:{value:V()},
   eye:{value:new T.Matrix3()},windowSize:{value:new T.Vector2()},
   horizon:{value:null},horizonB:{value:null},cloudLayer:{value:clouds()},
@@ -333,6 +338,8 @@ export function renderer(canvas){
    uniforms.clock.value=t;
    const field=window.expeditionView?.scene;
    if(field){
+     const meeting=field.tale?.modal;
+     uniforms.nearTable.value=meeting?.byCup&&meeting.time<21?Math.min(1,(21-meeting.time)/2.23):0;
      uniforms.lantern.value=skySource?.fireOnly ? .697 : 7.9+1.8*Gear.rank(field,'lantern');
      const w=weather||field.weather;
      if(w){

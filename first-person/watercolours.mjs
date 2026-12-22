@@ -1,3 +1,4 @@
+import {loggerStrip} from './solbaram/charcoal.mjs';
 import {tracing} from './sujin/impression.mjs';
 import {inspection} from './lake-glass.mjs';
 import {treeStrip} from './tree-study.mjs';
@@ -83,6 +84,7 @@ export function study(g,value,x,y,w,h){
 // The chapter strip turns into the actual field drawings on completion.
 // If an older expedition has no plate, keep its original landscape.
 export function studyStrip(g,q,chapter,x,y){
+ if(chapter===2&&q.read.includes('name'))return loggerStrip(g,x,y);
  if(chapter===0&&q.read.includes('reed')){
    const known=q.read.includes('cabin')||q.room?.includes(3);
    g.save();g.fillStyle='#ddba7e';g.fillRect(x,y,342,76);

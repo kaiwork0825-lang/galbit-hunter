@@ -1,3 +1,5 @@
+import {readSign} from '../solbaram/piled-sign.mjs';
+import {halfMoon} from '../solbaram/charcoal.mjs';
 import {align,compare,turn,gripSheet,pullSheet,dropSheet} from './overlay-trace.mjs';
 import {tracing} from './impression.mjs';
 import {study,detail} from './study.mjs';
@@ -10,12 +12,13 @@ export function record(c){
    const id=m.node.id;
    if(id==='reed')return m.at>=2||m.at===1&&c.now-m.handTime>=m.handEnd-.12;
    if(!c.tale.q.read.includes('reed'))return false;
+   if(id==='name')return m.at===1||m.at===2&&c.now-m.handTime>=m.handEnd-.1;
    return id==='pages'&&m.at>0||id==='first'||id==='compare'&&m.asking
  }
  const shortcut=m=>m.node?.id==='pages'?'R':m.node?.id==='compare'?'T':'F';
  function fold(m){
    if(!m.unfolded&&!available(m))return false;
-   m.unfolded=!m.unfolded;m.buttons=[];m.hot=-1;m.trackPart=0;
+   m.unfolded=!m.unfolded;m.spreadAt=c.now;m.buttons=[];m.hot=-1;m.trackPart=0;
    if(m.node.id==='compare'){
       if(m.unfolded)align(m,m.cursor===1?1:0);else m.carbon=null
    }
@@ -25,7 +28,7 @@ export function record(c){
    if(code==='Key'+shortcut(m))return fold(m);
    if(!m.unfolded)return false;
    if(m.carbon&&turn(m,code))return true;
-   if(!m.carbon){
+   if(!m.carbon&&m.node?.id!=='name'){
      if(code==='ArrowLeft'||code==='KeyA')return detail(m,1);
      if(code==='ArrowRight'||code==='KeyD')return detail(m,2)
    }
@@ -47,7 +50,13 @@ export function record(c){
  }
  function draw(g,m,d){
    if(m.unfolded){
-     if(m.carbon)compare(g,c,m,d);
+     if(m.node.id==='name'&&m.at===2){
+       d.rect(0,0,960,540,'#130e12ab');
+       (m.choice===undefined?halfMoon:readSign)(g,m,d,c.now-m.spreadAt);
+       d.cut(375,462,210,42,m.hot===-8?'#764522f5':'#281c16f1',5);
+       d.word((c.pointer.touch?'':'F   ')+'접어서 넣기',480,483,17,'#ffdc95','center',1,'journal');
+       m.buttons.push({x:375,y:456,w:210,h:54,i:-8})
+     }else if(m.carbon)compare(g,c,m,d);
      else study(g,c,m,d);
      return
    }
@@ -60,7 +69,9 @@ export function record(c){
      g.save();g.imageSmoothingEnabled=false;
      g.drawImage(tracing(false),left,y-h,w,h);g.restore()
    }
-   const text=(c.pointer.touch?'':shortcut(m)+'   ')+'수진의 그림 펼치기';
+   const name=m.node.id==='name'&&m.at===2?
+     (m.choice===undefined?'도윤의 그림 겹치기':'화판 뒷면 읽기'):'수진의 그림 펼치기';
+   const text=(c.pointer.touch?'':shortcut(m)+'   ')+name;
    d.cut(left,y,w,38,m.hot===-8?'#764522f5':'#281c16f1',5);
    d.rect(left+6,y+1,w-12,1,'#bb8951');
    d.word(text,left+w*.5,y+19,17,'#ffdc95','center',1,'journal');

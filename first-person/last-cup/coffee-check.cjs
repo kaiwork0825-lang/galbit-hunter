@@ -97,10 +97,59 @@ module.exports=async({ev,key,page,step})=>{
         rows.push([bite,leaf]);review.game.core.key('Escape');step(.22);
         if(g('마지막 발자국 · 돌아가는 길'))throw Error('scene leaked')
       }
+      for(const bite of [undefined,'half','whole'])for(const stone of ['third','kept']){
+        q.lastBite=bite;q.bringStone=stone;q.sawStone=true;
+        const count=()=>review.music.filter(n=>n==='stoneWood').length;
+        const before=count(),held=stone==='kept',rock=()=>g('폭포에서 챙긴 붉은 돌');
+        const home=()=>g('마지막 발자국 · 돌아가는 길');
+        c.tale.preview('ending');
+        const m=c.tale.modal;
+        Object.assign(m,{time:13.898,lastLook:{done:true,choice:'show'}});
+        // Check the moving glove against both rims in the real table
+        // layout. A still of the stone alone misses a sleeve in the coffee.
+        let frames=0;
+        const clearance=()=>{
+          const arm=rock()?.parent.getObjectByName('조약돌을 집는 오른손');
+          if(!arm?.visible)return;
+          frames++;
+          const point=arm.position.clone(),centre=point.clone();
+          arm.updateWorldMatrix(true,true);
+          for(const name of ['찌그러진 양철잔','도윤의 양철잔']){
+             const mug=g('커피 끓이기 전').parent.getObjectByName(name);
+             mug.getWorldPosition(centre);
+             arm.traverse(o=>{
+                if(!o.isMesh)return;
+                const verts=o.geometry.attributes.position;
+                for(let i=0;i<verts.count;i++){
+                   point.fromBufferAttribute(verts,i).applyMatrix4(o.matrixWorld).sub(centre);
+                   if(point.y>-.001&&point.y<.181&&Math.hypot(point.x,point.z)<.102)throw Error('잔에 닿은 소매 '+[name,bite,m.byCup,o.name,point.toArray()])
+                }
+             })
+          }
+        };
+        const follow=d=>{
+          if(!held||bite==='whole'){step(d);return}
+          for(let i=0;i<d-.00001;i+=1/30){step(Math.min(d-i,1/30));clearance()}
+        };
+        follow(2.392);
+        if(!!rock()?.visible!==held||held&&rock().position.y<.025||count()!==before)throw Error('돌을 꺼낸 손 '+[bite,stone,m.byCup,rock()?.position.y]);
+        follow(1.376);
+        if(count()!==before+Number(held)||held&&Math.abs(rock().position.y)>.001)throw Error('돌이 나무에 닿는 순간 '+[bite,stone,m.byCup,rock()?.position.y]);
+        if(held&&!bite){
+          const s=rock(),stump=s.parent.parent.getObjectByName('도윤의 잔 받침');
+          const at=stump.worldToLocal(s.getWorldPosition(s.position.clone()));
+          if(Math.abs(at.y-.451)>.0001||Math.hypot(at.x,at.z)>.173)throw Error('돌 받침 '+at.toArray())
+        }
+        follow(2.333);
+        if(held&&bite!=='whole'&&frames<85)throw Error('missing wrist '+[bite,stone,frames]);
+        if(held&&!(m.byCup>=4.53&&m.time>14.3)||!held&&m.byCup||count()!==before+Number(held))throw Error('기억이 이어지는 시간 '+[bite,stone,m.byCup,m.time]);
+        review.game.core.key('Escape');step(.22);
+        if(home()||rock())throw Error('돌이 야영지에 남음')
+      }
     }finally{v.paint=paint}
     return rows.length
  });
  assert.equal(cases,9);assert.deepEqual(await ev(()=>review.where()),done.got);
  assert(await ev(()=>localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'));
- console.log('두 번째 잔 · 한 번의 답신, 대기와 새벽, 입력 7종, 보상 1회',saved)
+ console.log('두 번째 잔 · 한 번의 답신, 대기와 새벽, 입력 7종, 돌과 식사 6가지 조합, 보상 1회',saved)
 }

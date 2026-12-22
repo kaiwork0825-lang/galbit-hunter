@@ -1,3 +1,4 @@
+import {firstHush} from './solbaram/before-step.mjs';
 import {billNote} from './wagtail.mjs';
 import {sin,cos,atan2,smooth,clamp,PI} from './land.mjs';
 import {group} from '../art/hunter/voxel.mjs';
@@ -35,7 +36,7 @@ export function stonePlan(m,p){
 export function stonePage(c,m,{g,cut,label,btn}){
  if(!m.rockSeat)return false;
  const t=age(m),touch=c.pointer.touch;
- const paper='#ffe8c0';
+ const paper='#ffe8c0';firstHush(g,m,cut,label);
  g.save();
  if(t<2.46||t>7.56||touch){
     g.globalAlpha*=touch?1:Math.max(smooth(2.46,1.776,t),smooth(7.56,8.17,t));
@@ -48,11 +49,11 @@ export function stonePage(c,m,{g,cut,label,btn}){
     cut(28,353,157,32,'#251b15c9',5);label('‹   돌 구르는 소리',106,370,15,paper,'center',139,'journal');
     g.restore()
  }
- if(t>7.56){
-    g.save();g.globalAlpha*=smooth(7.56,8.07,t)*smooth(14,13.24,t);
+ if(t>8.426){
+    g.save();g.globalAlpha*=smooth(8.426,8.884,t)*smooth(14,13.24,t);
     cut(273,403,414,58,'#211b15de',6);
     label('날기 직전, 둘 다 왼쪽을 봤다.',480,421,17,paper,'center',384,'journal');
-    label('나는 꼼짝도 하지 않았는데.',480,444,16,'#efbd7d','center',384,'journal');
+    label('아직도 네 손이 가슴에 닿는 것 같아.',480,444,16,'#efbd7d','center',384,'journal');
     g.restore()
  }
  return true

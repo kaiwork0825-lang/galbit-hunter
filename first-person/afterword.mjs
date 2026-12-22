@@ -1,3 +1,4 @@
+import {byCup} from './solbaram/beside-cup.mjs';
 import {farewellSlip} from './last-cup/tin-slip.mjs';
 import {leaving} from './last-cup/coffee.mjs';
 import {lastSupper} from './returned-meal.mjs';
@@ -105,7 +106,7 @@ export function homecoming(view,c,game){
  function returnToCamp(t){
    home??=clearing();
    const {x,y,z,guest}=home;
-   const clock=t+(session.hold||0);
+   const clock=t+(session.hold||0)+(session.byCup||0);
    const after=smooth(18.487,27.967,t),back=smooth(21.15,27.96,t);
    const leaf=c.tale.q.leafRace;
    const lower=leaf?(home.visit?smooth(15.906,18.164,t):smooth(16.641,18.669,t)):0;
@@ -133,7 +134,12 @@ export function homecoming(view,c,game){
      aim.lerp(V(x-.318+.021*lower,y+.695-.172*lower,z-1.155+.091*lower),1-approach)
    }
    eye.lookAt(aim);eye.fov=44.179+9.38*after-11.064*lower*(1-approach);
-   home.frame(t,eye,true,call,heat,dawn,clock);home.distant(t);
+   if(session.byCup){
+      home.setStone??=byCup(view,home);
+      home.setStone(session.byCup,eye,aim)
+   }
+   home.frame(t,eye,true,call,heat,dawn,clock);
+   if(session.byCup)uniforms.firelight.value*=.61+.39*smooth(17.88,20.37,t);home.distant(t);
    if(c.tale.q.tinLine&&t>=18.18&&t<19.31)slip??=farewellSlip(view,root);
    if(slip)slip.frame(session,c.tale.q,eye);
    // Ease the exposure while the lens is close to the white enamel.
@@ -163,7 +169,7 @@ export function homecoming(view,c,game){
    const {night,amber}=skyState(stage);
    const tone=night>.56?2:amber>.35?1:0;
    if(view.mode!==tone)view.light(tone);
-   const air=t+(m.hold||0)+(m.lastLook?.delay||0);w.fall=c.weather.fall+air;w.drift=c.weather.drift+42*w.wind*air;w.cloud=c.weather.cloud+.59*air;
+   const air=t+(m.hold||0)+(m.lastLook?.delay||0)+(m.byCup||0);w.fall=c.weather.fall+air;w.drift=c.weather.drift+42*w.wind*air;w.cloud=c.weather.cloud+.59*air;
    stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
    m.clearing.x=eye.position.x;m.clearing.z=eye.position.z;
    view.paint(game.s.time+air,refresh,w,stage)
