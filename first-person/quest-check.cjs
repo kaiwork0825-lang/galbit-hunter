@@ -13,7 +13,7 @@ module.exports=async function(page){
   assert(s.tale.guided&&s.mode==='play'&&!s.frontier.permit,'new expedition');
   const story=s.tale,first=s.frontier;
   const {wood,bandage}=first.supply;
-  for(const id of ['reed','meal','pages','first']){
+  for(const id of ['reed','meal','pages','first','silt','overlay','crossingWord']){
    assert(story.current.id===id,'story order '+id);
    if(id==='first'){
     const zone=story.lead();
@@ -31,6 +31,11 @@ module.exports=async function(page){
     key('Digit2');
     assert(story.modal.solved,'retry paw comparison');
    }
+   if(id==='overlay'){
+    use();key('Digit3');assert(story.modal.wrong&&!first.permit,'wrong comparison of dated tracks');
+    key('Digit2');assert(story.modal.solved&&!first.permit,'compare dated tracks')
+   }
+   if(id==='crossingWord')assert(!first.permit,'left before speaking to Sujin');
    for(let i=0;i<8&&story.modal?.node;i++)use();
    assert(story.q.read.includes(id),'unfinished dialogue '+id);
   }

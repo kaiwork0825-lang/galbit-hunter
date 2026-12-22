@@ -7,7 +7,7 @@ module.exports=async function study({ev,page,key,step}){
    const check=(ok,msg)=>{if(!ok)throw Error('tree study '+msg)};
    c.runSeed=917;c.frontier.permit=2;c.roaming.settle();c.peril.grace=120;
    const q=c.tale.q;
-   Object.assign(q,{chapter:2,index:2,guide:true,read:Storyline.chapters.flatMap(a=>a.steps.map(n=>n.id)).slice(0,10)});
+   Object.assign(q,{chapter:2,index:2,guide:true,read:Storyline.chapters.flatMap(a=>a.steps.map(n=>n.id)).slice(0,16)});
    const deer=c.marks.find(a=>a.kind==='deer'&&a.id===2624);
    const x=deer.x/8,z=deer.y/8;
    Object.assign(deer,{face:-1,time:11});
@@ -39,7 +39,7 @@ module.exports=async function study({ev,page,key,step}){
      check(c.tracking&&v.stepSeen?.m===m,'read the mark');
      const p=q.treeStudy;
      check(p&&p.zone===2&&p.low===Math.round(100*(m.lo-m.tree.y))&&p.high===Math.round(100*(m.hi-m.tree.y)),'height');
-     check(strip(q)&&q.read.length===10&&c.tale.current.id==='den','side effects');
+     check(strip(q)&&q.read.length===16&&c.tale.current.id==='den','side effects');
      check(p.edge.length===12&&JSON.stringify(p).length<160,'size');
      const copy=structuredClone(p);
      look(15);
@@ -72,6 +72,6 @@ module.exports=async function study({ev,page,key,step}){
     const {c}=review;Expedition.save(c);
     return [c.tale.current.id,c.tale.q.read.length,Expedition.read().frontier.story.treeStudy]
  });
- assert.deepEqual(report,['name',11,mark]);
+ assert.deepEqual(report,['resin',17,mark]);
  console.log('숲에서 읽은 뿔 자국 · 높이와 모양 저장 · 옛 수첩과 터치 조작',mark.low,mark.high)
 };

@@ -117,7 +117,7 @@ module.exports=async function expedition({page,ev,step,key},seed){
  return {rows:summary,rescues:c.frontier.rescues,walkTo,id:t.current.id,closed:q.closed,saved:stored.story.closed,places:q.visits.length,meals:review.care.length,chapters:q.read.length,home:c.home,cleared:c.frontier.cleared.length,shots:s.shots,ammo:s.ammo}
 });
  console.log('마지막 추적과 귀환',JSON.stringify(ending));
- assert(ending.closed&&ending.saved&&ending.chapters===30&&ending.home&&ending.cleared===0);
+ assert(ending.closed&&ending.saved&&ending.chapters===49&&ending.home&&ending.cleared===0);
  assert(ending.meals>0&&ending.shots>0&&ending.places===3);
  const traces=await ev(()=>{
     const q=Expedition.read().frontier.story;
@@ -125,10 +125,11 @@ module.exports=async function expedition({page,ev,step,key},seed){
  });
  console.log('걸어온 길과 방문 기록',JSON.stringify(traces));
  assert.deepEqual(traces.map(([,n,stops])=>stops.map(p=>p[0])),[
-    [0,1,2,3],[0,1,2,3],[0,1,2,3],[0,1,2],[0,1,2,3],[0,1,2],[0,1,2,3],[0,1,1,1,2,3]
+    [0,1,2,3,4,5,6],[0,1,2,3,4,5,6],[0,1,2,3,4,5],[0,1,2,3,4,5],
+    [0,1,2,3,4,5],[0,1,2,3,4,5],[0,1,2,3,4,5,6],[0,1,1,1,2,3]
  ]);
  for(const [m,n] of traces)assert(m>10&&n>5&&n<=240);
  assert.equal(new Set(traces[7][2].slice(1,4).map(p=>p[1])).size,3);
  const check=await ev(()=>[Expedition.read().frontier.story.read.length,localStorage.getItem('goldmarsh.expedition.v1')]);
- assert.deepEqual(check,[30,'2D preserved'])
+ assert.deepEqual(check,[49,'2D preserved'])
 }

@@ -65,7 +65,7 @@ function stroke(rim,beta,pitch,face,lean){
  return {yaw,bend,pitch,tip,level,neck:atan2(length,-drop),swing:atan2(u,v),poll,
    ax:x+face.ux*n*k+face.uz*w*k,az:z+face.uz*n*k-face.ux*w*k}
 }
-function pick(d,y,tree,rim,best){
+function pick(d,y,tree,rim,best,short=false){
  const {k,x,z}=d,dx=tree.x-x,dz=tree.z-z,r=tree.rad*1.08;
  const ground=max(floorY(tree.x,tree.z),height(tree.x,tree.z));
  if(tree.h<4.8||r<.103||abs(y-ground)>.278)return best;
@@ -81,8 +81,8 @@ function pick(d,y,tree,rim,best){
        const mid=stroke(rim,beta,1.367,face);
        if(!mid)continue;
        const lean=angle(mid.yaw-phi);
-       const top=stroke(rim,beta,1.174,face,lean);
-       const base=stroke(rim,beta,1.579,face,lean);
+       const top=stroke(rim,beta,short?1.187:1.174,face,lean);
+       const base=stroke(rim,beta,short?1.555:1.579,face,lean);
        if(!top||!base||abs(top.level-base.level)<.14)continue;
        const steer=abs(angle(mid.yaw-d.yaw));
        const cost=steer*.37+abs(mid.bend)*.51+abs(offset)*.217+abs(beta-.68)*.42+
@@ -109,7 +109,12 @@ export function antlerPatch(d,y){
  for(const tree of trees){
    const gap=hypot(tree.x-d.x,tree.z-d.z)-tree.rad;
    if(gap<d.k*27||gap>d.k*66)continue;
-   best=pick(d,y,tree,outerRack(rack),best)
+   const rim=outerRack(rack);
+   best=pick(d,y,tree,rim,best);
+   // A larger rack may touch the bark before a full stroke. Keep the
+   // four soles anchored and shorten the nod only if it still gives
+   // continuous contact through all 25 samples and 14 cm of travel.
+   if(!best)best=pick(d,y,tree,rim,best,true)
  }
  return best
 }

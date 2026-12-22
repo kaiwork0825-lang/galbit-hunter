@@ -36,7 +36,7 @@ module.exports=async function(page){
       const m=t.modal;
       if(m.asking){
         const correct=m.test[2];
-        if(id==='compare'||id==='echo'){
+        if(m.node.work||id==='compare'||id==='echo'){
           key('Digit'+(1+(correct+1)%m.test[1].length));
           assert(m.wrong&&!q.read.includes(id),'incorrect answer advanced');
         }
@@ -49,10 +49,10 @@ module.exports=async function(page){
   const sequence=list=>list.split(' ').forEach(id=>visit(id));
   sequence('reed meal pages');
   place(t.lead());tick(65);assert(q.traces.includes('first'),'first search');
-  sequence('first boat bank reedbed burr mill pack den name ledge water');
+  sequence('first silt overlay crossingWord boat bank reedbed burr netShred netJoin riverWord mill pack den resin scratch name ledge water');
   assert(f.profile.canteen&&f.profile.glass,'canteen and glass');
   for(const [id,film] of [['watch','falls'],['north','lakeA'],['south','lakeB']]){
-    if(id==='north')visit('lake');
+    if(id==='north')sequence('tube timeSlip fallsWord lake');
     visit(id);
     assert(t.modal?.film===film,'observation start');
     const phase=c.phase;
@@ -61,7 +61,7 @@ module.exports=async function(page){
     if(id!=='watch')assert(t.modal.moon===(q.lake===(id==='north'?0:1)),'wrong tiger');
     use();if(t.modal?.summary)summary();
   }
-  sequence('compare hut drift cabin');
+  sequence('smallTracks pace compare hut drift cabin');
   assert(f.profile.scope&&f.profile.coat&&t.modal?.film==='cabin','snow cabin');
   key('Digit5');assert(t.modal.lock>0,'cabin journal should be locked');
   const range=c.range;
@@ -80,7 +80,7 @@ module.exports=async function(page){
     }
   }
   assert(t.modal.memory,'cabin memory');
-  tick(540);summary();
+  tick(540);sequence('oldPost mapTurn snowWord');
   assert(t.special&&c.range===range+45,'rifle range');
   sequence('ridge post');
 
@@ -124,7 +124,7 @@ module.exports=async function(page){
   assert(calls.some(p=>p.name==='pad'||p.name==='squelch')&&calls.some(p=>p.name==='rumble')&&
     calls.some(p=>p.name==='flush')&&calls.every(p=>p.anchor)&&t.cat.scatter,'directional pursuit');
   MarshAudio.grove=sound;
-  visit('echo',true);visit('marsh');
+  visit('echo',true);sequence('redLint windBend ridgeWord marsh');
   assert(t.cat.map().length===5&&t.cat.blocked(t.cat.actor),'early shot');
   const feeding=t.cat.map().find(p=>p.name==='먹이터');
   t.cat.pin(feeding);

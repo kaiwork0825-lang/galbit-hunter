@@ -82,7 +82,7 @@ module.exports=async function denCheck({ev,key,step}){
    const {c,v}=review;
    Expedition.save(c);
    const q=Expedition.read().frontier.story;
-   return q.sawReturn&&c.tale.current.id==='name'&&q.read.includes('den')&&c.frontier.permit===2&&
+   return q.sawReturn&&c.tale.current.id==='resin'&&q.read.includes('den')&&c.frontier.permit===2&&
      localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'&&!v.gpu.getContext().getError()
  }));
  console.log('솔바람 숲 · 첫 부름은 등지고 듣기, 두 번째 접촉, 코와 네 발, 같은 늑대, 조사 취소와 기록',age,gap,up,pads)

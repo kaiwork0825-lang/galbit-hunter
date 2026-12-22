@@ -81,6 +81,7 @@ module.exports=async function west({page,key,ev,step}){
  const cues=await ev(()=>review.westCues.map(a=>a[0]));
  for(const n of ['soilScrape','reedDrop','reedBrush','bramble'])assert.ok(cues.includes(n),n);
  await press('e');
+ await ev(()=>review.followEvidence('silt'));
  assert(await ev(()=>{
    const {c,v}=review;Expedition.save(c);
    const q=Expedition.read().frontier.story;

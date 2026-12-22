@@ -1,3 +1,4 @@
+import {evidence} from './inquiry/sites.mjs';
 import {receiver} from './silver-lake/receiver.mjs';
 import {restingPlace} from './den-sites.mjs';
 import {watchPost} from './guide-flag.mjs';
@@ -94,7 +95,7 @@ export function fieldSites(view,s,kit){
      // Guidance owns the ink and the prompts. Turning to a local hunt
      // must not remove a building or let the player walk through it.
      if(zone>q.chapter||!(q.read.includes(step.id)||step===t.current||flag))continue;
-     place(t.mark(step,zone),step.art||step.id,step.name,step.art==='blind'?step.film:step.art==='flag'?step.id:undefined)
+     place(t.mark(step,zone),step.art||step.id,step.name,step.art==='evidence'?step.id:step.art==='blind'?step.film:step.art==='flag'?step.id:undefined)
    }
    if(t.modal?.node?.id==='echo'&&q.overlap&&q.shadow){
      const a=q.overlap,stride=q.boots.find(b=>b.x===a.x&&b.y===a.y&&b.over);
@@ -171,6 +172,7 @@ function build(b,p,art,kind,{lodge,canvas,hearth,lantern},block,touchWater,view)
  const post=(dx,dz,w,h,top)=>block({x:x+dx,z:z+dz,w,h,top:y+top,floor:y-.38});
  at();
  switch(art){
+ case 'evidence':return evidence(b,x,y,z,kind,r);
  case 'relay':return receiver(b,x,y,z,block);
  case 'first':return firstPaw(b,x,z,r);
  case 'ruin':

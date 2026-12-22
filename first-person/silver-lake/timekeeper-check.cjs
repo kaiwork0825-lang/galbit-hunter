@@ -16,6 +16,7 @@ module.exports=async function relay({ev,key,page,step}){
      test(!saved().seenAt&&!q.read.includes('watch')&&t.current.id==='watch','cancelled observation');
      k();const at=t.modal.seenAt;test(at===c.sighting(),'not current time');
      k('KeyE',4.31);k('KeyE',5.03);k();
+     review.followEvidence('tube');
      test(t.modal.summary&&saved().seenAt===at&&t.current.id==='lake','observation');
      k();const stock=[c.frontier.supply.wood,c.frontier.supply.bandage,q.read.length].join();
      c.sun=Daylight.path(.394);t.preview('falls');step(.061);

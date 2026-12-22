@@ -112,6 +112,7 @@ module.exports=async function ruin({ev,key,step,page}){
    return a[2].x<a[0].x&&!review.find('진흙 위에 맞춰 든 속표지').visible
  }),'westward view');
  await tap(0);
+ await ev(()=>review.followEvidence('silt'));
  assert(await ev(()=>{
    const {c,saved,v}=review;
    return c.tale.modal.summary&&c.frontier.permit===1&&saved().chapter===1&&saved().grassMark===true&&c.frontier.vouchers===review.old+1&&

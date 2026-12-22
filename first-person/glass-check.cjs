@@ -33,7 +33,7 @@ module.exports=async function glass({page,ev,key,step}){
  await ev(()=>{
    const {c,s,game,step}=review,t=c.tale,q=t.q;
    c.runSeed=917;c.frontier.permit=4;c.roaming.settle();c.peril.grace=380;
-   Object.assign(q,{chapter:4,index:3,read:['reed','meal','pages','first','name','watch','lake','north','south'],
+   Object.assign(q,{chapter:4,index:5,read:['reed','meal','pages','first','name','watch','lake','north','south'],
      guide:true,lake:0,relics:[]});
    delete q.studies;
    const p=t.mark();Object.assign(c.hero,{x:p.x+4,y:p.y+14});game.reset();

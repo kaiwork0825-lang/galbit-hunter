@@ -120,11 +120,13 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
      if(n.id!==id)throw Error('expected '+id+' got '+n.id);
      const lead=t.lead(),scan=lead.search&&hike(lead,12);
      if(scan){
-       step(.87);
-       for(let n=0;n<4&&!t.q.traces.includes(id)&&review.clearTrail();n++){
-         hike(lead,12);step(.87)
+       // A returning animal or another trail can interrupt the first
+       // inspection. Let the hunter finish reading before moving on.
+       for(let n=0;n<5&&!t.q.traces.includes(id);n++){
+         if(c.threat?.alive&&review.clearTrail())hike(lead,12);
+         step(.87,{x:0,z:0})
        }
-       if(!t.q.traces.includes(id))throw Error(id+' missing track '+JSON.stringify([lead,t.search?.progress,c.alert,c.tracking,c.threat?.kind]))
+       if(!t.q.traces.includes(id))throw Error(id+' missing track '+JSON.stringify([lead,t.search?.progress,c.alert,c.tracking,c.threat?.kind,!!c.reading,!!c.reward,!!c.near,c.hero.x,c.hero.y,c.hero.moving,c.warmth,c.frontier.health]))
      }
      const leg=hike(t.mark(),n.person===undefined?21:23);
      if(!t.near())throw Error('no prompt for '+id+' '+[t.interactive,t.guided,c.tracking,c.lens?.photo,c.hero.x,c.hero.y,t.mark().x,t.mark().y,c.arriving,c.journey.busy]);
@@ -161,7 +163,7 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
    },id);
    if(!prepare)console.log(id,arrival,'next',rows)
  };
- for(const id of ('reed meal pages first boat bank reedbed burr mill pack den name ledge water watch lake north south compare hut drift cabin ridge post charcoal echo marsh lair lair lair').split(' '))await visit(id);
+ for(const id of ('reed meal pages first silt overlay crossingWord boat bank reedbed burr netShred netJoin riverWord mill pack den resin scratch name ledge water watch tube timeSlip fallsWord lake north south smallTracks pace compare hut drift cabin oldPost mapTurn snowWord ridge post charcoal echo redLint windBend ridgeWord marsh lair lair lair').split(' '))await visit(id);
  const end=await ev(()=>{const {c}=review;return [c.tale.current.id,c.frontier.permit,c.tale.q.read.length,c.tale.q.visits.length,!!c.frontier.profile.canteen,c.frontier.cleared.length,localStorage.getItem('goldmarsh.expedition.v1')]});
- assert.deepEqual(end,['hunt',7,28,3,true,0,'2D preserved'])
+ assert.deepEqual(end,['hunt',7,47,3,true,0,'2D preserved'])
 };

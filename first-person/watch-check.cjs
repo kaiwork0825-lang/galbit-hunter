@@ -263,6 +263,7 @@ module.exports=async function watch({page,ev,key,step}){
  }
  await sighting('watch',true,true);
  assert(await ev(()=>review.c.tale.q.showedBook&&review.c.tale.q.printRead));
+ await ev(()=>review.followEvidence('tube'));
  assert(await ev(()=>review.c.tale.modal?.summary&&review.c.tale.q.relics.includes('물가의 초상')));
  const four=await ledger();assert.equal(four[0],4);assert.equal(four[3],1);
  await press('e');await go('lake');await press('e');await fast(.895);
@@ -299,6 +300,7 @@ module.exports=async function watch({page,ev,key,step}){
    await sighting(id,moon,moon);
    assert(await atHide(),'the sandbar remains after observation')
  }
+ await ev(()=>review.followEvidence('smallTracks'));
  await go('compare');await press('e');
  assert(await ev(()=>review.c.tale.q.smallPaw==='lakeA'&&review.c.tale.modal.lines[0].includes('어미 자국')));
  await press('e');

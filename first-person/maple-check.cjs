@@ -224,6 +224,7 @@ module.exports=async function maple({page,ev,key,step}){
      'the head turns, the animal moves off and the hazel reacts '+[facing,fleeing]);
  await step(1.194);assert(!await eyes());
  await press('e');await press('e');
+ await ev(()=>review.followEvidence('redLint',true));
  assert(await ev(()=>{
    const {c,v,find}=review,q=c.tale.q;
    return !c.paused&&!c.tale.modal&&!c.extraStep.origin&&q.chapter===7&&c.frontier.permit===7&&c.frontier.profile.aid===1&&

@@ -40,7 +40,7 @@ module.exports=async({ev,key,page,step})=>{
  assert(rest<-.25&&rest>-3.13&&Math.abs(await turn())<.01,'paper returned to its pins');
  await act('Escape');assert(!await ev(()=>!!review.v.lodge));
  await ev(()=>Expedition.save(review.c));
- await page.reload();await speed();await act('Enter',.122);
+ await page.reload();await ev(require('../inquiry/stage.cjs'));await speed();await act('Enter',.122);
  assert(await ev(()=>review.c.tale.q.room.join(',')==='3'&&review.c.tale.q.heelMatch));
  await act('l');await act('t');await act('ArrowRight',1.11);
  assert(await ev(()=>review.c.sujinBook.part===2&&review.c.book.index===5));
@@ -54,6 +54,7 @@ module.exports=async({ev,key,page,step})=>{
  }
  assert(await ev(()=>review.c.tale.modal.memory));
  await act();
+ await ev(()=>review.followEvidence('oldPost'));
  const state=await ev(()=>{const {c}=review,t=c.tale;
    return [t.current.id,c.frontier.permit,t.q.room.length,t.q.relics.length,t.q.rifle,t.modal.summary]
  });

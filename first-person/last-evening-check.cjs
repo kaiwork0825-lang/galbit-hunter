@@ -83,7 +83,7 @@ module.exports=async({page,ev,key,step})=>{
        if(snapshot!==JSON.stringify(q))throw Error('bookmark changed '+n.id);
        count++
      }
-     Object.assign(q,{chapter:4,index:3});step(.04);
+     Object.assign(q,{chapter:4,index:5});step(.04);
      const early=captures.some(row=>row.includes('고기 한 점'));
      q.sawGift=true;step(.04);
      const gift=captures.some(row=>row.includes('고기 한 점'));
@@ -96,7 +96,7 @@ module.exports=async({page,ev,key,step})=>{
    }
  });
  assert(lengths[1]>0&&lengths[1]<=4,JSON.stringify(lengths));
- assert.deepEqual(lengths,[30,lengths[1],false,true,true]);
+ assert.deepEqual(lengths,[49,lengths[1],false,true,true]);
  assert.equal(await ev(()=>review.saved()),before[4]);
  await tap('resumeStory');
  const after=await ev(()=>{

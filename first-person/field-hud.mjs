@@ -86,7 +86,7 @@ export function assignment(p,c,s,goal,d,mode,mobile){
  const m=d==null?'':round(d)+' m';
  const line2=m?goal.line.replace(/\s*\d+\s*m$/,'').trimEnd()||goal.line:goal.line;
  g.font='400 13px Galmuri,monospace';
- const story=mode==='story',tag=c.tutorial?'연습':story?'메인':mode==='job'?'의뢰':mode==='hunt'?'사냥':'';
+ const story=mode==='story',tag=c.tutorial?'연습':story?'메인':mode==='job'?'서브':mode==='hunt'?'사냥':'';
  const type=goal.sound||c.tutorial?'':mode==='market'?'B':story?'L':mode==='job'?'N':
    mode==='free'?'N':mode==='finish'?'B':mode==='return'?'':'Q';
  const tone=story||!tag?gold:mint;

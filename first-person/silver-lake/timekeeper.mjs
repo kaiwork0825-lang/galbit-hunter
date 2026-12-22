@@ -38,7 +38,15 @@ function ticket(g,m,stamp,x,y,lake,small,t){
 export function station(c){
  const open=t=>t.current?.id==='lake'&&t.q.read.includes('watch')&&!t.q.relayRead&&t.q.seenAt;
  const near=t=>open(t)&&Ecology.dist(c.hero,site)<27;
- const point=t=>open(t)&&c.hero.x<site.x+33&&Math.abs(c.hero.y-site.y)<340?site:null;
+ // Both paths join at the box. Keep the detour available from the
+ // waterfall and from Eungyeong's lodge until the hunter passes it.
+ const point=t=>{
+   if(!open(t)||c.hero.x>=site.x+33)return null;
+   const lodge=Villagers.spot({zone:3,person:0});
+   const west=Math.min(1,Math.max(0,(site.x-c.hero.x)/(site.x-lodge.x)));
+   const dy=c.hero.y-site.y;
+   return dy>-340&&dy<Math.max(340,west*(lodge.y-site.y)+148)?site:null
+ };
  function summary(g,q,x,y){
    if(!q.seenAt)return false;
    g.save();g.fillStyle='#e1c28c';g.fillRect(x,y,342,76);

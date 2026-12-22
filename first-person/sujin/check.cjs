@@ -91,12 +91,12 @@ module.exports=async function inspect({page,ev,key,step}){
  const supply=()=>ev(()=>{const {wood,bandage}=review.c.frontier.supply;return [wood,bandage]});
  const [wood,bandage]=await supply();
  for(let j=0;j<3;j++)await press('e');
- assert.equal(await ev(()=>review.c.tale.current.id),'boat');
+ assert.equal(await ev(()=>review.followEvidence('silt',true)),'boat');
  assert.deepEqual(await supply(),[wood+2,bandage+1]);
  console.log('수첩에서 다시 펼치기, 접은 뒤 오답 유지, 1장 보상 한 번');
  await ev(()=>{
    const {c,toSite}=review;c.frontier.permit=4;c.roaming.settle();
-   Object.assign(c.tale.q,{chapter:4,index:3,guide:true,read:['reed','name','watch','lake','north','south']});
+   Object.assign(c.tale.q,{chapter:4,index:5,guide:true,read:['reed','name','watch','lake','north','south']});
    toSite()
  });
  const pair=()=>ev(()=>{

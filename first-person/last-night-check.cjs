@@ -127,6 +127,7 @@ module.exports=async function night({ev,page,key,step}){
  assert.equal((await state()).page,1);
  assert(!await ev(()=>review.c.tale.q.pushedAway));
  await hit('e',.25);await hit('e',.162);
+ await ev(()=>review.followEvidence('redLint',true));
  const sounds=await ev(()=>{
    const {c,v}=review,q=c.tale.q;
    Expedition.save(c);

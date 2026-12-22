@@ -140,10 +140,13 @@ function dialogue(g,s,{word,cut,rect},{person,line,choices,cursor,tag,page,hit,o
    rect(u,v,3,3,'#825930');rect(u,v,2,2,'#ffebaa')
  }
  const a=l+106;
- label(Districts.areas[person.zone].village,a,top+30,14,dull,'left',190);
+ const band=story?gold:mint;
+ cut(a,top+18,51,23,band,3);
+ label(story?'메인':'서브',a+25,top+30,15,'#30251a','center',46);
+ label(Districts.areas[person.zone].village,a+61,top+30,14,dull,'left',145);
  label(person.name,a,top+60,24,gold,'left',70);
  label(person.job,a+72,top+62,16,paper,'left',177);
- label(tag||'',a,top+93,15,mint,'left',right-a);
+ label((tag||'').replace(/^메인 +/,''),a,top+93,15,band,'left',right-a);
  const close=hit?.(right-25,top+14,33,33,-1);
  cut(right-25,top+14,33,33,close?'#8e6036':'#473328',4);
  label('×',right-9,top+29,20,paper,'center',23);

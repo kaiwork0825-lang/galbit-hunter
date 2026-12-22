@@ -92,6 +92,7 @@ module.exports=async function signs({page,ev,key,step}){
  assert(await sample(),'sample still at site');
  await press('e');await press('e',.673);await close();await press('e');
  assert.equal(await sample(),false);
+ await ev(()=>review.followEvidence('netShred'));
  assert(await ev(cap=>{
    const {c}=review,t=c.tale;
    return t.modal?.summary&&t.q.chapter===2&&c.frontier.permit===2&&

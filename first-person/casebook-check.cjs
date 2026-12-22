@@ -28,8 +28,8 @@ module.exports=async function casebook({ev,key,step}){
     return [ui.mode,recaps.length,recaps.filter(([k,n])=>n>2)]
  });
  console.log('Recaps',pages);
- assert.deepEqual(pages,['play',30,[]]);
- assert.match(await inspect(),/메인.*1장.*도윤.*수진.*별등이/);
+ assert.deepEqual(pages,['play',49,[]]);
+ assert.match(await inspect(),/메인.*1장.*수진.*도윤.*별등이/);
  await press('y');
  assert.match(await inspect(),/사냥.*별등이.*메인.*도윤.*복귀/);
  await press('l');
@@ -47,7 +47,7 @@ module.exports=async function casebook({ev,key,step}){
    return [line,lines(),t.current.id,card.name,card.id]
  });
  assert.match(focus[0],/추적 끄고 수진/);
- assert(focus[1].includes('의뢰')&&focus[1].includes(focus[3])&&focus[1].includes('메인')&&focus[2]==='reed');
+ assert(focus[1].includes('서브')&&focus[1].includes(focus[3])&&focus[1].includes('메인')&&focus[2]==='reed');
  await press('y');const main=await inspect();
  assert(main.includes('메인')&&main.includes('주민 의뢰')&&main.includes(focus[3])&&!main.includes('별등이'));
  const landmarks=await ev(()=>{
@@ -58,7 +58,7 @@ module.exports=async function casebook({ev,key,step}){
    if(!saved.story.guide||saved.story.index!==0||!saved.active)throw Error('lost progress');
    const complete=[];
    c.frontier.permit=7;
-   for(const id of ['pages','den','watch','north','south','cabin','post','charcoal']){
+   for(const id of ['pages','silt','netShred','netJoin','den','resin','watch','tube','north','south','smallTracks','cabin','oldPost','post','charcoal','redLint']){
      const index=Storyline.chapters.findIndex(ch=>ch.steps.some(n=>n.id===id));
      t.q.chapter=index;t.q.index=t.chapter.steps.findIndex(n=>n.id===id);
      const a=t.mark(),name=t.current.name;
@@ -78,6 +78,6 @@ module.exports=async function casebook({ev,key,step}){
    const free=lines();if(free.includes('복귀')||free.includes('메인'))throw Error('stale objective '+free);
    return [complete,mobile,localStorage.getItem('goldmarsh.expedition.v1')]
  });
- assert.equal(landmarks[0].length,8);assert.equal(landmarks[2],'2D preserved');
+ assert.equal(landmarks[0].length,16);assert.equal(landmarks[2],'2D preserved');
  console.log('Daily, villager, main story and landmarks after changing guide',focus,main,landmarks)
 };

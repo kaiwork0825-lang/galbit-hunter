@@ -2,11 +2,11 @@ import {recollection} from './witness-lines.mjs';
 // Each line belongs to the step the player has reached, not the next
 // discovery. The journal and the HUD read the original story cursor.
 const pages={
- reed:['도윤의 행적','도윤이 죽은 밤을 수진에게 묻기','그날 밤 친구 도윤을 죽인 짐승의 흔적을 찾아 몇 달 만에 습지로 돌아왔다.'],
+ reed:['도윤의 행적','수진에게 도윤을 죽인 범 묻기','그날 밤 친구 도윤을 죽인 짐승의 흔적을 찾아 몇 달 만에 습지로 돌아왔다.'],
  meal:['두 사람의 야영지','보리의 노에 걸린 천 조각 살피기','장화 두 켤레와 세 발가락. 보리가 그날의 천막을 봤단다.'],
  pages:['노란 천막','물가에서 도윤의 노란 천막 찾기','물이 빠지며 노란 천막이 드러났다. 도윤은 늘 나무껍질 틈에 불쏘시개를 말렸다.'],
  first:['도윤의 수첩','오른쪽 앞발을 수첩과 대조하기','두 그림에 똑같이 빈자리 하나. 서쪽 진흙길에도 남았을까?'],
- boat:['강에서 끊긴 자국','복만과 그물에 걸린 털 살피기','세 발가락은 수첩의 그림과 같았다. 놈은 서쪽으로 갔다. 이 물길을 아는 어부를 찾자.'],
+ boat:['강에서 끊긴 자국','복만에게 범이 강을 건넌 곳 묻기','세 발가락은 수첩의 그림과 같았다. 놈은 서쪽으로 갔다. 이 물길을 아는 어부를 찾자.'],
  bank:['강기슭의 사슴','강기슭에서 쓰러진 사슴 살피기','복만의 그물에 굵은 털이 딸려 왔다. 그물을 친 물가에 사슴 한 마리가 쓰러져 있다.'],
  reedbed:['건너간 자리','물살을 거슬러 누운 갈대 찾기','사슴이 끌린 홈이 물에서 끊겼다. 건너편 갈대가 물살과 다른 쪽으로 누워 있다.'],
  burr:['가시에 남은 털','북서쪽 가시덤불에서 털 찾기','강을 빠져나온 자리에서 세 발가락을 찾았다. 가시에 털이 걸렸는지 살펴보자.'],
@@ -34,7 +34,11 @@ const pages={
  farewell:['마지막 장','반달귀 곁에서 도윤의 수첩 펼치기','추적이 끝났다. 도윤의 그림 옆에 오늘 내가 본 얼굴을 그려 주고 싶다.']
 };
 
+const entries=new Map(Storyline.chapters.flatMap(ch=>ch.steps.map(n=>[n.id,n])));
 export function recap(id,q){
+ const study=entries.get(id);
+ if(study?.reason)return study.reason;
+ if(id==='reed'&&!q?.keptGlove&&!q?.askedAgain&&!q?.answeredAtFire)return Storyline.trail[0][1];
  if(id==='meal'&&q?.reedStudy===3)return '우리 발끝 바로 앞에 세 발가락. 보리에게 옛 천막을 묻자.';
  if(id==='meal'&&q?.reedStudy===2)return '오른쪽 앞발에 발가락 셋. 보리라면 옛 천막을 봤을 거다.';
  if(id==='meal'&&q?.reedStudy===1)return '내 발자국을 밟은 건 너였을까? 보리에게 천막을 묻자.'
@@ -123,9 +127,11 @@ export function recap(id,q){
    if(id==='cabin')return '돌아보니 흰 숨이 흩어졌다. 내 등 뒤에 발가락 셋. 도윤도 마지막에 이 소리를 들었을까.';
    if(id==='ridge')return '눈밭에서 돌아섰을 때 놈은 이미 내 뒤에 있었다. 도윤이 지도에 그린 화살표도 내 뒤를 가리킨다.'
  }
- return recollection(q,id)||pages[id]?.[2]
+ const previous=['boat','mill','ledge','lake','hut','ridge','marsh'].indexOf(id);
+ return recollection(q,id)||(previous>=0?Storyline.trail[previous][2]:pages[id]?.[2])
 }
-export function chapterName(t){return (t.q.chapter+1)+'장  ·  '+t.chapter.title}
+const goals=['범이 돌아온 증거','강을 건넌 자리','늑대 굴을 덮친 범','반달귀의 왼쪽 귀','어미와 반달귀','도윤이 돌아선 고개','내 뒤를 밟는 범','도윤의 복수'];
+export function chapterName(t){return (t.q.chapter+1)+'장  ·  '+(goals[t.q.chapter]||t.chapter.title)}
 export function thread(t){return (t.q.chapter+1)+'장  '+(pages[t.current.id]?.[0]||t.current.name)}
 
 export function direction(c,point){

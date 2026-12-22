@@ -14,6 +14,7 @@ function nextLine(i,p,q){
     '놈은 먹이를 숨겨 두고 어두워진 뒤에 되돌아온다.',
     '깊은 밤이면 놈은 이 경계를 따라 돈다.'
  ][p[3]];
+ if(steps[p[2]]?.referral)return Storyline.trail[i][2];
  const next=steps[p[2]+1]||Storyline.chapters[i+1]?.steps[0];
  return next?recap(next.id,q):'도윤의 그림 곁에 마지막 한 장을 그렸다. 이제 집으로 돌아갈 시간이다.'
 }
@@ -93,7 +94,7 @@ export function chapterPath(c){
    button(707,55,154,35,(touch?'':'Esc  ')+'수첩으로',hide);
    rule(517,98,343);
    for(let j=0;j<pins.length;j++){
-     const item=pins[j],y=113+j*37,on=pick===j;
+     const item=pins[j],y=107+j*(pins.length>6?34:37),on=pick===j;
      const hot=hit(517,y,344,34,()=>select(j));
      cut(517,y,344,34,on?green:hot?'#e3ae69':'#69361016',3);
      text(''+(j+1),538,y+17,16,on?gold:red,'center',24,'ui');
@@ -140,7 +141,7 @@ export function chapterPath(c){
    label((m.chapter+1)+'장  '+t.chapter.title,510,93,21,gold,'left',233,'journal');
    label(Districts.areas[m.chapter].name,851,93,16,mint,'right',111);
    StoryUI.vignette(g,m.chapter,509,123,m.time);
-   const rows=MenuArt.wrap(g,recap(n.id,t.q)||t.chapter.lead,338,17,'journal');
+   const rows=MenuArt.wrap(g,Storyline.trail[i]?.[2]||recap(n.id,t.q)||t.chapter.lead,338,17,'journal');
    rows.forEach((line,j)=>label(line,510,227+j*23,17,paper,'left',341,'journal'));
    let x=510;
    if(p){
@@ -149,7 +150,7 @@ export function chapterPath(c){
      label(Quests.bearing(c.hero,p)+'  ·  '+round(Ecology.dist(c.hero,p)/8)+' m',x,341,16,mint,'left',263)
    }
    label(direction(c,p),x,313,17,paper,'left',851-x);
-   if(i===6)label(touch?'은신 후 조사  ·  부들 씨앗으로 바람 읽기':'C로 몸을 낮추고 E로 부들 씨앗 날리기',510,346,15,mint,'left',341);
+   if(!p&&i===6)label(touch?'은신 후 조사  ·  부들 씨앗으로 바람 읽기':'C로 몸을 낮추고 E로 부들 씨앗 날리기',510,346,15,mint,'left',341);
    rect(509,371,342,1,'#825834');
    label(m.supplies,680,395,15,gold,'center',344);
    btn(509,419,342,41,(touch?'':'E   ')+'수첩에 남기고 계속  ›',0);

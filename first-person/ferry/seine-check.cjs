@@ -42,6 +42,7 @@ module.exports=async function test({ev,key}){
      const cap=c.meals.capacity;k('Escape');
      check(!p.visible&&!saved().pairedFur&&!saved().read.includes('burr')&&c.meals.capacity===cap,'cancel both');
      k();k();go(1.47);k();
+     review.followEvidence('netShred');
      check(q.pairedFur&&t.modal.summary&&c.meals.capacity===cap+250&&c.frontier.permit===2,'reward');
      k();check(t.current.id==='mill'&&ui.mode==='play','forest');
      at('mill');k();

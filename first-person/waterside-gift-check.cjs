@@ -10,7 +10,7 @@ module.exports=async({page,ev,key,step})=>{
     c.runSeed=917;c.peril.grace=390;c.frontier.permit=4;c.roaming.settle();
     const t=c.tale=Tale.create(c,c.tale.events,false);
     Object.assign(t.q,{chapter:4,index:2,guide:true,lake:1,
-      read:Storyline.chapters.slice(0,5).flatMap(a=>a.steps.map(n=>n.id)).slice(0,-2),
+      read:Storyline.chapters.slice(0,5).flatMap(a=>a.steps.map(n=>n.id)).slice(0,-4),
       traces:['north','south'],memories:['prologue','falls','lakeA']});
     const p=t.mark();Object.assign(c.hero,{x:p.x+4,y:p.y+17});
     game.reset();Object.assign(s,{stowed:true,down:1});
@@ -116,7 +116,8 @@ module.exports=async({page,ev,key,step})=>{
     return [t.current.id,t.q.sawGift,prior.sawGift,prior.studies.lakeB===mark,
       prior.read.filter(n=>n==='south').length,!!v.scene.getObjectByName('버드나무에 앉은 한 쌍'),localStorage.getItem('goldmarsh.expedition.v1')]
  },actual);
- assert.deepEqual(ok,['compare',true,true,true,1,false,'2D preserved']);
+ assert.deepEqual(ok,['smallTracks',true,true,true,1,false,'2D preserved']);
+ await ev(()=>review.followEvidence('smallTracks'));
  await ev(()=>{const t=review.c.tale;delete t.q.sawGift;t.preview('lakeB')});await fast(.18);
  await finishStudy();await press('f',13.19);await press('e');
  assert(await ev(()=>{const t=review.c.tale;return !t.modal&&!t.q.sawGift&&t.current.id==='compare'}));

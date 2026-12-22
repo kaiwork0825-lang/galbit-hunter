@@ -67,6 +67,7 @@ module.exports=async function pineCheck({ev,press,step,go,tap,close}){
  await press('Escape');
  assert(await ev(()=>!review.c.tale.modal&&!review.c.tale.q.read.includes('den')&&!review.v.inspectTool),'cancel at den');
  await press('e');await press('e');await press('e');
+ await ev(()=>review.followEvidence('resin'));
  await go('name');
  // Let Hansol speak and finish his charcoal sketch before leaving.
  await press('e',1.33);await press('e');await press('e');
@@ -82,7 +83,7 @@ module.exports=async function pineCheck({ev,press,step,go,tap,close}){
  assert(await ev(()=>{const t=review.c.tale;
    return t.modal?.choice===1&&t.modal.answer.includes(t.q.sawEyes?'옷깃':'휘파람')&&t.q.answers.name===undefined
  }),'hear the second reply before handing over the sketch');
- await press('e');
+ await press('e');await press('e');
  assert(await ev(()=>{
    const {c}=review,t=c.tale;
    return t.modal?.summary&&t.q.chapter===3&&c.frontier.permit===3&&

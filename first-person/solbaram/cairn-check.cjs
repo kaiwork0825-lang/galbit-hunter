@@ -38,7 +38,7 @@ module.exports=async function cairn({key,ev}){
         c.frontier.story=null;
         const t=c.tale=Tale.create(c,c.tale.events,false),q=t.q;
         c.runSeed=917;c.frontier.permit=2;c.roaming.settle();c.peril.grace=500;
-        Object.assign(q,{guide:true,chapter:2,index:3,read:['reed','meal','pages','first','boat','bank','reedbed','burr','mill','pack','den'],sawEyes:true});
+        Object.assign(q,{guide:true,chapter:2,index:5,read:['reed','meal','pages','first','boat','bank','reedbed','burr','mill','pack','den'],sawEyes:true});
         c.pointer.touch=answer===1;
         here();press();press();press();
         check(t.modal.choice==null&&t.modal.at===2&&!q.answers.name,'그리기 건너뛰기는 대답이 아님');
@@ -57,7 +57,7 @@ module.exports=async function cairn({key,ev}){
         if(answer===0){press('KeyF',1.468);press('Escape')}
         if(answer===1){tap(-8);time(1.18);tap(-8)}
         check(!save().sawStone&&q.answers.name===undefined,'기록 전');
-        press();
+        press();check(t.modal.lines[t.modal.at].includes('은경'),'다음 안내인');press();
         check(q.answers.name===answer%2&&!!q.sawStone===(answer!==2)&&t.current.id==='ledge','기록');
         press();here();for(let j=0;j<8&&t.modal;j++)press();
         check(t.current.id==='water','은경의 안내');

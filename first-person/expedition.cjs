@@ -729,6 +729,7 @@ module.exports=(source,read)=>{
   s=require('./rifle-rules.cjs')(file,s,patch);
   s=require('./territory.cjs')(file,s,patch,edit);
   s=require('./resilience.cjs')(file,s,patch);
+  s=require('./inquiry/route.cjs')(file,s,patch);
   scripts.push(require('./armory-book.cjs')(file,s,patch,edit));
  }
  // Scope *all* storage calls, including settings, notes and field survey data.

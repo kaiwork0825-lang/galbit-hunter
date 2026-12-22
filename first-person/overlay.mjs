@@ -187,7 +187,8 @@ export function overlay(p,v,game,ui){
  }else if(c.meals.action)message('준비 중…',390);
  else if(!s.scatter&&!c.threat?.alive&&c.peril.status<=0&&c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
-   const label=fieldPrint&&context?'근처 '+context+' 조사':s.near;
+   const main=s.near===c.tale.current.name&&c.tale.near();
+   const label=fieldPrint&&context?'근처 '+context+' 조사':main?'메인  ·  '+s.near:s.near;
    const w=label.length*14+66;
    plaque(480-w/2,446,w,36);
    if(mobile){

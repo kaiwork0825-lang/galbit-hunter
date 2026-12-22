@@ -228,6 +228,7 @@ module.exports=async function shelter({page,ev,key,step}){
  }
  assert((await active())[3],'the diary opens the memory');
  await step(8.39);
+ await ev(()=>review.followEvidence('oldPost'));
  assert(await ev(()=>review.c.tale.modal?.summary&&review.c.tale.special&&Armory.current(review.c)===4));
  const earned=await progress();
  assert.deepEqual(earned.slice(0,4),[6,6,0,[1,2,3,0,4]]);

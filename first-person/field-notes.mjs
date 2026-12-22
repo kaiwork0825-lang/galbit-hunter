@@ -1,3 +1,4 @@
+import {drawCase,evidenceBoard} from './inquiry/board.mjs';
 import {stoneUI,possible,pebbleView,touchStone} from './solbaram/third-stone.mjs';
 import {beforeStep} from './solbaram/before-step.mjs';
 import {supperInput,dinnerLink,offerSupper,supperPage} from './shared-supper.mjs';
@@ -17,6 +18,7 @@ import {atan2,abs,sin,cos,clamp,smooth,hypot,PI,max,floorY} from './land.mjs';
 // boxes. Leave the left side open so an illustration can be compared to
 // the evidence in the world while making a choice.
 function notes(g,c,t,m,{cut,rect,label,panel,btn}){
+ if(m.asking&&m.node?.work)return evidenceBoard(g,c,t,m,{cut,rect,label,panel,btn});
  if(m.asking&&m.node?.test==='pair')return comparePages(g,c,t,m,{cut,rect,label,panel,btn});
  if(!m.closeView)return false;
  if(supperPage(c,m,{cut,rect,label}))return true;
@@ -32,9 +34,9 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const cairn=possible(c,m)&&!m.bringStone;
  const west=traceSite(m),water=n.id==='bank'&&m.bankOffer;
  const stoneWord=m.bringStone==='kept'?'돌 하나가 주머니 안에서 나침반에 닿는다.':'두 돌 위에 내 돌을 포갰다. 나도 이제 여기 왔어.';
- const trace=pool&&m.bringStone?stoneWord+' 바위에 내려앉은 물방울이 깃털 끝에 맺혔다.':m.sawEyes?'수면 위의 두 눈이 줄곧 이쪽을 보고 있었다. 기슭을 따라가며 건너편의 누운 갈대를 찾자.':west?m.sawPass?'풀이 갈라진 자리가 여울강으로 이어진다. 그물을 걷는 어부에게 물어보자.':'서쪽에서 풀 스치는 소리가 들린다. 저 너머가 여울강 하류다. 어부들이 봤을지도 모른다.':null;
+ const trace=pool&&m.bringStone?stoneWord+' 바위에 내려앉은 물방울이 깃털 끝에 맺혔다.':m.sawEyes?'수면 위의 두 눈이 줄곧 이쪽을 보고 있었다. 기슭을 따라가며 건너편의 누운 갈대를 찾자.':west?m.sawPass?'서쪽으로 풀이 갈라졌다. 저 둑의 버들잎 위에도 놈의 발자국이 남았을까?':'서쪽에서 풀 스치는 소리가 들린다. 밤새 물에 잠겼던 버드나무 둑을 먼저 살펴보자.':null;
  const quiet=n.id==='pages'&&!m.at&&m.howFound?(m.howFound==='me'?'먼저 부른 사람이 사는 거였지. 내일부터라고 우겼는데. 나 아직 너한테 한 잔 빚졌다.':'그날 네가 먼저 불었잖아. 내일부터라며 웃더니. 도윤아, 네 잔은 내가 가져갈게.'):null;
- const thread=n.id==='den'&&m.at===1&&m.mendedCuff?'칼집에 실 한 올이 걸려 있다. 네 소매를 기운 색이다. 오늘 새긴 눈금은 한솔에게 보여 주자.':null;
+ const thread=n.id==='den'&&m.at===1&&m.mendedCuff?'칼집에 실 한 올이 걸려 있다. 네 소매를 기운 색이다. 동쪽 잣나무에도 이 눈금과 같은 자국이 있을까.':null;
  const story=asking?[]:MenuArt.wrap(g,thread||quiet||trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
@@ -47,7 +49,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
  cut(x-4,y+18,8,24,'#a77848',2);cut(x-4,y+h-42,8,24,'#a77848',2);
- label(n.id==='pages'?'남겨진 흔적':'도윤의 수첩',l,y+26,15,gold,'left',177,'journal');
+ label(n.id==='pages'?'남겨진 흔적':'메인  ·  도윤의 수첩',l,y+26,15,gold,'left',177,'journal');
  label((t.q.chapter+1)+'장  ·  '+Districts.areas[t.q.chapter].name,r-42,y+26,14,'#d6b78f','right',168);
  btn(r-25,y+12,30,28,'×',-1);
  rect(l,y+47,w-38,1,'#89623a');
@@ -95,7 +97,8 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
      cut(l,y+65,94,89,'#e2bf86',4);
      g.save();g.beginPath();g.rect(l,y+65,94,89);g.clip();
      g.translate(l+46,y+111);g.scale(2.5,2.5);
-     if(reading)habitatStamp(g,m.site.id);
+     if(n.evidence||n.work)drawCase(g,n,t.q,m.time);
+     else if(reading)habitatStamp(g,m.site.id);
      else if(n.id==='charcoal'){
        const b=(x,y,w,h,ink)=>{g.fillStyle=ink;g.fillRect(x,y,w,h)};
        b(1,-14,7,9,'#553427');b(0,-15,9,2,'#40251b');
@@ -178,7 +181,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
    }
    rect(l,y+h-67,w-38,1,'#715234');
    label((m.at+1)+' / '+m.lines.length,l+2,y+h-34,15,'#d7b38a','left');
-   const next=straw&&!straw.search&&!straw.done?(straw.placing?'계속 보기':'한 줄기 끼우기'):n.id==='burr'?(m.at?'표본 챙기기':'수첩과 맞춰 보기'):n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?'그림 대조':m.at+1===m.lines.length?'기록하기':'계속 읽기';
+   const next=straw&&!straw.search&&!straw.done?(straw.placing?'계속 보기':'한 줄기 끼우기'):n.id==='burr'?(m.at?'표본 챙기기':'수첩과 맞춰 보기'):n.id==='pages'?(m.at?'수첩 챙기기':'껍질 살피기'):m.test&&!m.solved?(n.work?'증거 맞추기':'그림 대조'):m.at+1===m.lines.length?'기록하기':'계속 읽기';
    btn(r-174,y+h-52,174,36,(touch?'':'E   ')+next+'  ›',0)
  }
  return true

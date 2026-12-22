@@ -80,7 +80,7 @@ module.exports=async function lumber({ev,key,page,step}){
  await tap(0);await press('e');await step(1.39);
  assert(await ev(()=>review.c.tale.current.id==='pack'&&!review.find('기록판의 표본 봉투').visible));
  await ev(()=>{
-   const q=review.c.tale.q;q.index=3;q.read.push('pack','den');
+   const q=review.c.tale.q;q.index=5;q.read.push('pack','den','resin','scratch');
    review.at(2,6,18);
    review.ink=()=>{
       const paper=review.find('세 발가락과 반달 모양의 귀').material.map.image;
@@ -108,7 +108,7 @@ module.exports=async function lumber({ev,key,page,step}){
  assert(done[0]>part+900&&done[1]===4);
  await step(1.64);
  assert(await ev(()=>review.c.speakerLine.line.includes('구름 폭포')));
- await press('e');
+ await press('e');await press('e');await press('e');
  assert(await ev(()=>{
     const {c,saved,v}=review,story=saved();
     return c.tale.modal?.summary&&c.frontier.permit===3&&story.chapter===3&&
