@@ -89,6 +89,56 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 #ford-name.small p{font-size:12px;margin:0 0 4px}
 #ford-name.small label{font-size:16px;padding:0}
 #ford-name.small button{min-height:34px}
+#parting{
+ --ink:#493126;--leaf:#284a3c;--edge:#9b6d40;--paper:#ebd09d;
+ color:var(--ink);background:#352219;
+ width:min(534px,97vw);max-height:96dvh;padding:6px;
+ border:2px solid #cd9c58;outline:3px solid #211619;
+ box-shadow:0 9px 0 #15111388;
+ overflow:auto;touch-action:pan-y;font:16px/1.45 Galmuri,monospace
+}
+#parting::backdrop{background:#180f11a8}
+#parting section{
+ padding:clamp(10px,3.8vh,23px) clamp(12px,4vw,27px);
+ border:2px solid #b28b59;
+ background:linear-gradient(101deg,#c19c66 0,#edd2a0 3%,#f3dbac 71%,#e9c893);
+ box-shadow:inset 0 0 0 3px #f8e2ac
+}
+#parting[open]{position:fixed;inset:var(--mid,50%) 0 auto;margin:0 auto;transform:translateY(-50%);max-height:var(--room,96dvh)}
+#parting header,#parting footer,#parting aside{display:flex;align-items:center;justify-content:space-between;gap:7px}
+#parting label{font-size:21px;color:#294a3b}
+#parting output{color:#735035;font-size:14px}
+#parting textarea{
+ color:#38241e;width:100%;resize:none;display:block;
+ font:18px/1.42 Galmuri,serif;padding:10px 8px;
+ background:#ffeac2;border:1px solid #ccaa74;border-bottom:2px solid #916340;
+ margin:13px 0;touch-action:auto;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default
+}
+#parting button{cursor:pointer;font:15px Galmuri,monospace;color:var(--ink);
+ border:1px solid #a37b47;border-bottom-width:3px;background:#eacc95;padding:7px 12px;min-height:36px}
+#parting button:hover,#parting button:focus-visible{background:#ffe4a0}
+#parting textarea:focus,#parting button:focus-visible{outline:2px solid #47765a;outline-offset:1px}
+#parting aside{justify-content:start;flex-wrap:wrap}
+#parting aside button{font-size:14px;padding:4px 9px;min-height:32px}
+#parting p{font-size:13px;line-height:1.36;color:#664728;margin:16px 0 13px}
+#parting footer{border-top:1px solid #b78a53;padding-top:13px}
+#parting [data-confirm]{background:var(--leaf);border-color:#1c352b;color:#ffedc9;min-width:121px}
+#parting [data-confirm]:hover{background:#3b654a}
+#parting [data-confirm]:disabled{background:#796548;color:#ecce97;cursor:default}
+@media(max-width:500px){
+ #parting textarea{font-size:16px;padding:6px}
+ #parting button{padding:6px;min-width:48px}
+}
+#parting.tight aside,#parting.tight p{display:none}
+#parting.tight textarea{margin:4px 0;padding:2px 5px;font-size:16px}
+#parting.tight section{padding:4px 8px}
+#parting.tight footer{padding-top:4px}
+#parting.tight label{font-size:16px}
+@media(max-height:360px){
+ #parting aside{display:none}
+ #parting textarea,#parting p{margin:6px 0}
+ #parting footer{padding-top:6px}
+}
 </style>
 <!-- LICENSE -->
 </head>
@@ -105,6 +155,15 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 <input id="ford-ink" type="text" maxlength="64" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-describedby="ford-count">
 <output id="ford-count" for="ford-ink">0 / 8</output>
 <footer><button type="button" data-leave>접어 두기</button><button type="button" data-sign>이름 건네기</button></footer>
+</dialog>
+<dialog id="parting" aria-labelledby="parting-title" aria-describedby="slip-description">
+ <section>
+   <header><label id="parting-title" for="last-word">도윤아,</label><output for="last-word">0 / 28</output></header>
+   <textarea id="last-word" rows="2" placeholder="마지막으로 남기고 싶은 말" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="done" aria-describedby="slip-description" maxlength="180"></textarea>
+   <aside><button type="button" data-option>그날 내 앞에 서 줘서 고마워.</button><button type="button" data-option>한 번만 더 웃어 봐.</button></aside>
+   <p id="slip-description">이 기기의 1인칭 저장에만 남습니다.</p>
+   <footer><button type="button" data-back>취소</button><button type="button" data-erase>비우기</button><button type="button" data-confirm>한 줄 남기기</button></footer>
+ </section>
 </dialog>
 </main>
 <div id="tilt">가로로 돌리면 숲이 더 넓게 보여요.</div>

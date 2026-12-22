@@ -1,3 +1,4 @@
+import {farewellSlip} from './last-cup/tin-slip.mjs';
 import {leaving} from './last-cup/coffee.mjs';
 import {lastSupper} from './returned-meal.mjs';
 import {lastRoad} from './last-road.mjs';
@@ -35,14 +36,14 @@ function approach(a,from,animals){
 }
 export function homecoming(view,c,game){
  const {eye,uniforms}=view,aim=V();
- let session,stage,root,book,home,ruin,path,road;
+ let session,stage,root,book,home,ruin,path,road,slip;
  function close(){
    if(!session)return;
    delete session.clearing;
    uniforms.pressed.value.w=0;
    if(ruin)ruin.visible=true;
    view.storyFlame([],0,0);
-   book?.release();
+   book?.release();slip?.release();slip=null;
    view.scene.remove(root);
    root.traverse(o=>{
      o.geometry?.dispose();
@@ -133,6 +134,8 @@ export function homecoming(view,c,game){
    }
    eye.lookAt(aim);eye.fov=44.179+9.38*after-11.064*lower*(1-approach);
    home.frame(t,eye,true,call,heat,dawn,clock);home.distant(t);
+   if(c.tale.q.tinLine&&t>=18.18&&t<19.31)slip??=farewellSlip(view,root);
+   if(slip)slip.frame(session,c.tale.q,eye);
    // Ease the exposure while the lens is close to the white enamel.
    if(home.visit)uniforms.firelight.value*=.47+.53*smooth(19.84,22.55,t);
    session.clearing.heat=heat;

@@ -86,8 +86,8 @@ export function pages(q={}){
  }
  return {texture,redraw}
 }
-function pencil(ctx,book){
- const child=group(book,'그림을 새기는 오른손');
+export function charcoalPencil(ctx,book,name){
+ const child=group(book,name);
  const {box,finish}=ctx.brush(child,'짧아진 목탄 연필');
  for(let i=0;i<32;i++){
    const h=i<2?.004:i<4?.008:.012;
@@ -97,6 +97,10 @@ function pencil(ctx,book){
  finish();
  const write=glove(ctx,child,1);
  write(.056,-.074,.064,1,-.47,.653);
+ return child
+}
+function pencil(ctx,book){
+ const child=charcoalPencil(ctx,book,'그림을 새기는 오른손');
  return t=>{
    const lift=smooth(5.298,5.873,t)*(1-smooth(11.37,12.09,t));
    child.visible=lift>.001;

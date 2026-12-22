@@ -1,3 +1,4 @@
+import {lastLine as note} from '../last-cup/last-line.mjs';
 import {pageFor as compose} from './letter-text.mjs';
 import {pocket} from './portrait.mjs';
 import {habitatStamp} from '../fen-stamps.mjs';
@@ -47,7 +48,7 @@ function mount(g,d,sheet,x,y,w,tilt,caption){
  d.text(caption,0,h*.5+21,18,'#603422','center',w);
  g.restore()
 }
-export function letterBook(c,pageFor=compose,lastLine=()=>''){
+export function letterBook(c,pageFor=compose,lastLine=note){
  let sound=null,lastLayout;
  const canyon=q=>index===3&&q.calledAtFalls&&q.read.includes('watch');
  function listen(){
@@ -92,6 +93,8 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
    if(next===index)return;
    index=next;sound=null;showAt=c.book.time;MarshAudio.play('page')
  }
+ const canWrite=()=>active&&book()&&!large&&index===7&&c.tale.q.closed;
+ function write(){if(canWrite())c.parting?.edit(c.book)}
  function closer(){large=!large;MarshAudio.play('glovePick',-.09)}
  function key(k){
    if(!book())return false;
@@ -99,7 +102,8 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
       if(k!=='KeyK'||c.collection?.active||c.reports?.active||c.chapterPath?.active||c.sujinBook?.active)return false;
       open();return true
    }
-   if(k==='KeyO')listen();
+   if(k==='KeyR'&&canWrite())write();
+   else if(k==='KeyO')listen();
    else if(['KeyF','KeyE','Enter','Space'].includes(k))closer();
    else if(['Escape','KeyK','KeyL','KeyN','Backspace'].includes(k)){
      if(large)closer();else hide()
@@ -135,22 +139,24 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
    text(tier+'   '+Districts.areas[index].name,843,84,17,green,'right',219);
    rule(520,109,326);
    for(let i=0;i<10;i++)rect(518,155+i*27,330,1,'#a4703930');
-   const letter=pageFor(q,index);
+   const letter=pageFor(q,index),line=canWrite()?lastLine(q):'';
+   const limit=line?6:9;
    let size=19,rows;
    for(;size>=15;size--){
       rows=letter.map(p=>MenuArt.wrap(g,p,321,size,'journal'));
-      if(rows.flat().length<=9||size===15)break
+      if(rows.flat().length<=limit||size===15)break
    }
    const k=smooth(.01,.243,c.book.time-showAt);
    g.save();g.globalAlpha*=.47+.53*k;g.translate(round(7*(1-k)),0);
    let y=141;
+   const spacing=line?Math.min(25,Math.floor(146/rows.flat().length)):27;
    if(__DEBUG__)lastLayout={size,rows:rows.flat().length,index,large,photo:!!sheet};
    for(const para of rows){
-     for(const row of para){text(row,521,y,size,ink,'left',325);y+=27}
+     for(const row of para){text(row,521,y,size,ink,'left',325);y+=spacing}
      y+=8
    }
-   if(index===7&&q.closed&&lastLine(q)){
-     const line=lastLine(q),chunks=MenuArt.wrap(g,line,289,17,'journal');
+   if(line){
+     const chunks=MenuArt.wrap(g,line,289,17,'journal');
      const top=295;
      g.save();g.translate(521,top);g.rotate(-.018);
      rect(3,5,322,79,'#91614076');rect(0,0,322,77,'#ffe5af');
@@ -174,10 +180,11 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
      g.restore()
    }
    g.restore();
+   if(canWrite())button(521,384,193,36,key('R')+(line?'쪽지 고치기':'한 줄 남기기'),write);
    button(521,437,72,36,'이전',()=>change(-1),false,index===0);
    button(600,437,72,36,'다음',()=>change(1),false,index>=q.chapter);
    button(691,437,153,36,key('K')+'수첩으로',hide,true);
    return true
  }
- return {tab,draw,hide,key,tick:playWords,...(__DEBUG__?{pageFor,layout:()=>lastLayout}:{}),get active(){return active}}
+ return {tab,draw,hide,key,tick:playWords,...(__DEBUG__?{pageFor,layout:()=>lastLayout}:{}),get active(){return active},get canWrite(){return canWrite()}}
 }

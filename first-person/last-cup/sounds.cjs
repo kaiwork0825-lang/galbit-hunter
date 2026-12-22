@@ -41,7 +41,14 @@ module.exports=function voices(s,swap){
   }
   function play(name, pan = 0, soft = false) {
     if(name==='finishPour'){releaseTin();return}`);
- return swap(s,"      case 'glovePick':{",`      case 'bookCoat':{
+ return swap(s,"      case 'glovePick':{",`      case 'writeGlyph':{
+        const grain=random(2140,2730),weight=random(.025,.034);
+        rustle(out,t,.068,grain,grain*.54,weight,.014);
+        rustle(out,t+.038,.059,grain*1.28,grain*.92,weight*.76,.011);
+        if(soft)rustle(out,t+.089,.051,grain*.97,grain*.78,weight*.65,.008);
+        break
+      }
+      case 'bookCoat':{
         rustle(out,t,.392,927,284,.031,.083);
         rustle(out,t+.114,.419,2114,1694,.013,.066);
         tone(out,t+.263,.129,132,112,.006,'sine',.049);

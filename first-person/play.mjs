@@ -1,3 +1,4 @@
+import {parting} from './last-cup/last-line.mjs';
 import {bookSide} from './last-cup/empty-side.mjs';
 import {letterBook} from './first-night/letters.mjs';
 import {portrait} from './first-night/portrait.mjs';
@@ -53,7 +54,7 @@ function run(){
  c.trailEar=hearing(c);c.waypost=waypost(c);
  c.fieldEye=fieldEye(v,game);
  c.extraStep=extraStep(c,s);
- c.reports=reports(c);c.portrait=portrait(c,canvas);c.letters=letterBook(c);c.bookSide=bookSide(c);c.recap=recap;
+ c.reports=reports(c);c.portrait=portrait(c,canvas);c.letters=letterBook(c);c.parting=parting(c);c.bookSide=bookSide(c);c.recap=recap;
  c.chapterPath=chapterPath(c);
  c.mentor=mentor(c,game);
  c.sujinTracing=record(c);c.sujinBook=paperMemory(c);c.keepStudy=keepStudy;c.studyStrip=studyStrip;
@@ -159,7 +160,7 @@ function run(){
   }
   c.extraStep.update(dt,ui);
   if(ui.playing)c.waypost.tick();
-  c.mentor.update(dt,ui);
+  c.mentor.update(dt,ui);c.parting.tick();
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
   const ready=ui.mode==='ready',listener=ready?title.stage:early.listener||farewell.listener||memory.listener||watch.listener||listen();
