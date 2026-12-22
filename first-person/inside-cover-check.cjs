@@ -53,7 +53,32 @@ module.exports=async function insideCover({ev,press,tap,fast,replay}){
  const side=await state();
  assert(side.shared&&side.turn&&Math.abs(side.yaw-page.yaw)>.623&&!side.gl);
  assert.equal(side.stored,start.stored);
- if(!replay){await fast(1.669);await tap(51)}else await press('Escape');
+ if(!replay){
+    await fast(4.172);
+    const landed=await ev(()=>{
+      const {c,v,draw}=review,{scene}=v.tracings,q=c.tale.q;
+      const old=v.paint,rain=c.weather.rain,answer=q.answers.ledge;
+      const insect=scene.getObjectByName('물자리의 푸른 실잠자리');
+      function snap(reply,dark=0,rain=0){
+        q.answers.ledge=reply;c.weather.rain=rain;
+        v.paint=()=>{v.uniforms.night.value=dark};
+        draw(true);
+        if(!insect.visible)return false;
+        const feather=scene.getObjectByName((reply?'연두':'붉은')+' 실을 감은 깃').getObjectByName('흰 날개깃');
+        const foot=insect.getWorldPosition(insect.position.clone());
+        const tip=feather.localToWorld(foot.clone().set(0,.02,.149));
+        return [foot.x,foot.distanceTo(tip)]
+      }
+      try{return [snap(0),snap(1),snap(0,1),snap(1,0,.88),snap(undefined)]}
+      finally{q.answers.ledge=answer;c.weather.rain=rain;v.paint=old;draw(true)}
+    });
+    assert(landed[0][1]<.0001&&landed[1][1]<.0001&&Math.abs(landed[0][0]-landed[1][0])>.005,JSON.stringify(landed));
+    assert.deepEqual(landed.slice(2),[false,false,false]);
+    await fast(4.22);
+    assert(!await ev(()=>review.v.tracings.scene.getObjectByName('물자리의 푸른 실잠자리').visible));
+    console.log('폭포 물가 · 깃 끝과 실잠자리 발 사이 거리',landed[0][1],landed[1][1]);
+    await tap(51)
+ }else await press('Escape');
  await fast(.613);
  const result=await state();
  assert(result.step===2&&!result.open&&result.buttons.includes(1)&&result.buttons.includes(48));

@@ -5,7 +5,7 @@ import {abs,sin,cos,max,smooth,PI,wet,cell,deck} from './land.mjs';
 
 // A single damselfly folds its paired wings above the abdomen at
 // rest. Fore and hind pairs open with a small lead on the downbeat.
-function damselfly({root,brush}){
+export function damselfly({root,brush}){
  const body=brush.brush(root,'물자리의 푸른 실잠자리');
  for(let j=0;j<10;j++){
    body.box(0,.014,-.011*j,.008,.008,.013,j%2?0x164457:0x26afb2);
@@ -28,12 +28,12 @@ function damselfly({root,brush}){
    }
    wings.push({s,i,node:w.finish()})
  }
- return (x,y,z,yaw,time,flight,k)=>{
+ return (x,y,z,yaw,time,flight,k,fan=0)=>{
    rig.position.set(x,y,z);rig.visible=k>.003;
    rig.scale.setScalar(k);rig.rotation.set(-.087-.146*flight,yaw,.21*flight*sin(time*11.1),'YXZ');
    for(const {s,i,node} of wings){
      const roll=.151+.05*sin(3*time+i)+flight*(.34+.802*sin(time*48.3-i*.714));
-     node.rotation.set(.1,s*(1.344*(1-flight)+.266*i-.122),s*roll,'YXZ')
+     node.rotation.set(.1,s*(1.344*(1-flight)-.83*fan+.266*i-.122),s*(roll+.174*fan),'YXZ')
    }
  }
 }

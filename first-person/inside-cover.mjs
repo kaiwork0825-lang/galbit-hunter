@@ -1,3 +1,4 @@
+import {damselfly} from './fen-water.mjs';
 import {keepQuills} from './two-quills.mjs';
 import {mix,smooth,sin,cos,atan2,floorY,max} from './land.mjs';
 import {T,group} from '../art/hunter/voxel.mjs';
@@ -220,6 +221,35 @@ function openBook(ctx,node){
  finish()
 }
 
+
+// Rest in the quiet space beside the book. Work in eye space so the feet
+// ride the feather through every breath and every change of wrist angle.
+function nearSpray(scene,ctx,edge){
+ const pose=damselfly({root:scene,brush:ctx}),landing=new T.Vector3();
+ const feathers=['연두 실을 감은 깃','붉은 실을 감은 깃'].map(name=>
+   edge.getObjectByName(name).getObjectByName('흰 날개깃'));
+ return (u,t,enabled)=>{
+   for(const plume of feathers)plume.rotation.x=0;
+   if(!enabled||u<3.133||u>9.886){pose(0,0,-2,0,0,0,0);return}
+   const feather=feathers[1].parent.visible?feathers[1]:feathers[0];
+   const hover=smooth(3.133,4.507,u),alight=smooth(4.568,5.483,u);
+   const lift=smooth(7.659,8.469,u),away=smooth(8.092,9.886,u);
+   const weight=smooth(5.34,5.583,u)*smooth(7.998,7.743,u);
+   const tremor=.049*sin(26*(u-5.445))*smooth(6.181,5.46,u);
+   feather.rotation.x=-(.081+tremor)*weight;
+   landing.set(0,.02,.149);
+   feather.localToWorld(landing);
+   const drift=1-hover,arc=sin(Math.PI*hover),flit=1-alight+lift;
+   const x=landing.x+2.19*drift+.063*(1-alight)+arc*.169+.021*flit*sin(u*6.824)+.088*lift-1.889*away;
+   const y=landing.y+.48*drift+.078*(1-alight)+.069*arc+.011*flit*sin(u*10.81)+.138*lift+.159*away;
+   const z=landing.z-1.871*drift-.102*(1-alight)-.125*lift-1.757*away;
+   const flight=1-smooth(5.369,5.855,u)+smooth(7.616,7.828,u);
+   const open=smooth(6.166,6.638,u)*smooth(7.238,6.805,u);
+   const yaw=-1.269+.696*arc+.105*sin(3.257*t)*flit+.347*open-1.077*lift;
+   pose(x,y,z,yaw,t,flight,.404,open)
+ }
+}
+
 // Draw at the same field of view as the hunter's hands. The far bank
 // remains behind the pages, with its own time, water and weather.
 export function printHands(view,c){
@@ -234,7 +264,8 @@ export function printHands(view,c){
  const left=glove(ctx,book,-1),right=glove(ctx,slip,1);
  left(-.107,-.063,.004,1,-.168,.714);right(.091,-.048,-.003,1,-.236,.694);
  const colour=new T.Color();
- wrists.traverse(o=>{
+ const visitor=nearSpray(scene,ctx,edge);
+ scene.traverse(o=>{
    if(!o.isMesh)return;
    const a=o.geometry.attributes.tint,colors=new Float32Array(a.count*3);
    for(let i=0;i<a.count;i++)colour.setRGB(a.getX(i),a.getY(i),a.getZ(i),T.SRGBColorSpace).toArray(colors,3*i);
@@ -275,6 +306,12 @@ export function printHands(view,c){
    wrists.rotation.y+=.49*side+.216*give;
    wrists.rotation.z+=.119*side;
    wrists.rotation.x-=.198*side;
+   const shown=a.show==null?-1:t-a.show;
+   const visitorDay=marked&&c.weather.rain<.307&&view.uniforms.night.value<.289;
+   const hold=visitorDay?smooth(3.176,4.925,shown)*smooth(9.928,8.558,shown):0;
+   wrists.position.y+=.039*hold-(marked?.014:0)*(1-side);
+   wrists.position.x-=.018*hold;
+   visitor(shown,t,visitorDay);
    const transfer=smooth(.944,.998,over);
    fresh.material.opacity=.992*(1-transfer);
    fresh.visible=transfer<1;

@@ -95,6 +95,7 @@ export function keepQuills(ctx,node,c,side=false){
      const o=item.root;
      o.visible=!i||two;
      seam(i,two,o.position);
+     if(side)o.position.y+=.024;
      o.scale.setScalar(PLUME/PAPER);
      o.rotation.set(-1.572+.143*tilt,-.032,spread(i,two)+.015*sin(2.18*t+i),'ZXY');
      item.plume.rotation.z=(.114+.019*sin(t*1.614+i))*(1+tilt*.793)

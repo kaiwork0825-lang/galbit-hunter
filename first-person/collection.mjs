@@ -189,7 +189,10 @@ export function collection(view,c){
    const list=items(),k=selected,i=list.indexOf(k),note=log.get(k);
    if(!note)return false;
    const {zone,place}=note,touch=c.pointer.touch;
-   const text=echo()&&c.tale.q.missedSleeve?
+   const q=c.tale.q,tie=k==='기름종이 수첩'&&q.read.includes('ledge')?q.answers?.ledge:null;
+   const plume=tie===0?'은경이 두 깃을 다 건넸다. 붉은 실이 도윤이 것, 연두색이 내 것.':
+      tie===1?'내 깃만 끼웠다. 도윤이 몫은 구름재 산장에 있다. 은경이 지팡이에 묶어 두었다.':'';
+   const text=plume?'도윤이 그린 오른발. 바깥쪽 발가락 하나가 비어 있다. '+plume:echo()&&c.tale.q.missedSleeve?
       '내 장화 뒤축을 덮은 오른발. 그날은 도윤이 먼저 돌아섰다. 소매를 붙들었던 장갑에 초록 실 한 올이 남았다.':snow()?(c.tale.q.joinedHands?
       '장갑에 묻은 눈이 녹을 때까지 내 손을 놓지 않았다. 그 겨울, 우리는 번갈아 길을 내며 산막까지 걸었다.':
       '백준이 맡아 둔 산막 열쇠다. 그 겨울에도 눈이 깊어서 도윤과 번갈아 길을 냈다.') :zone===0&&c.tale.q.lastBite?note.text+
@@ -240,9 +243,12 @@ export function collection(view,c){
        write('↑  ↓   손목 기울이기',139,45,15,paper,'center',203)
      }
    }else{
-     cut(26,26,286,42,'#241812ea',4);
-     write(k,44,47,18,paper,'left',212,'journal');
-     write((i+1)+' / '+list.length,294,47,15,gold,'right',61)
+     // Leave the first-hunt shortcut fully visible when zooming both
+     // keepsakes, even after all thirteen have been collected.
+     const width=firstHunt()?226:286;
+     cut(26,26,width,42,'#241812ea',4);
+     write(k,44,47,18,paper,'left',width-92,'journal');
+     write((i+1)+' / '+list.length,width+8,47,15,gold,'right',61)
    }
    if(list.length>1){
      button(268,472,114,touch?'‹  이전':'←  이전',()=>change(-1));
