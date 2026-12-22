@@ -8,7 +8,7 @@ module.exports=async function insideCover({ev,press,tap,fast,replay}){
     const p=t.places.watch,cam=Math.hypot(e.position.x-p.x/8,e.position.z-p.y/8);
     return {buttons,open:!!a,over:a?.covered!=null,matched:!!m.printRead,
        read:!!t.q.printRead,shared:!!m.showedBook,turn:a?.show!=null,step:m.step,
-       actor:[c.hero.x,c.hero.y,c.hero.hp,c.phase,c.now,c.marks.length,c.frontier.permit,c.frontier.vouchers],
+       actor:[c.hero.x,c.hero.y,review.readHealth(),c.phase,c.now,c.marks.length,c.frontier.permit,c.frontier.vouchers],
        cam,gl:v.gpu.getContext().getError(),yaw:e.rotation.y,
        stored:JSON.stringify([t.q.studies,t.q.read,t.q.printRead,t.q.showedBook,t.q.memories])}
  });

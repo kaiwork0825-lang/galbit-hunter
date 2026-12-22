@@ -46,7 +46,7 @@ module.exports=async function winterWalk({page,ev,key,step}){
      if(args[0]==='snow'&&c.trailMemory.inspect())review.sounds.push([args[3],!!args[4]]);
      return play(...args)
    };
-   review.pose=()=>[c.hero.x,c.hero.y,s.pitch,s.yaw,c.hero.hp,s.ammo,c.frontier.permit,c.frontier.vouchers,c.now,c.phase];
+   review.pose=()=>[c.hero.x,c.hero.y,s.pitch,s.yaw,review.readHealth(),s.ammo,c.frontier.permit,c.frontier.vouchers,c.now,c.phase];
    return [paths.size,...sides,far]
  });
  assert(routes[0]>27&&routes[1]>4&&routes[2]>4&&routes[3]<32);

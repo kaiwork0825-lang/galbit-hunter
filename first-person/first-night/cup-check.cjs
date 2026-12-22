@@ -16,7 +16,7 @@ module.exports=async({page,ev,key,step})=>{
    review.callouts=[];
    MarshAudio.play=(k,...args)=>{review.callouts.push([k,...args]);return play(k,...args)};
    review.saved=()=>{Expedition.save(c);return Expedition.read().frontier.story};
-   review.still=()=>[c.hero.x,c.hero.y,c.hero.hp,s.yaw,s.pitch,c.frontier.vouchers,c.frontier.permit,c.weather.rain];
+   review.still=()=>[c.hero.x,c.hero.y,review.readHealth(),s.yaw,s.pitch,c.frontier.vouchers,c.frontier.permit,c.weather.rain];
    review.start=review.still();step(.22);
    review.mem=()=>c.trailMemory.inspect();
    window.statusCup=()=>{

@@ -21,7 +21,7 @@ module.exports=async({ev,key,page,step})=>{
      return play(name,pan,...args)
    };
    r.snapshot=()=>JSON.stringify([c.hero.x,c.hero.y,s.yaw,s.pitch,s.ammo,
-       c.meals.stock,c.frontier.vouchers,c.frontier.pin,c.frontier.permit,c.hero.hp]);
+       c.meals.stock,c.frontier.vouchers,c.frontier.pin,c.frontier.permit,review.readHealth()]);
    r.fps=20;r.before='';r.raw=v.paint;
    v.paint=(time,...args)=>{
      if(r.showFrame)return r.raw(time,...args);

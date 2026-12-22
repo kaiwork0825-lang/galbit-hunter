@@ -14,7 +14,7 @@ module.exports=async function ending({page,ev,key,step}){
    Object.assign(s,{down:1,stowed:true,time:21,permit:7});
    step(.16);
    review.find=n=>v.scene.getObjectByName(n);
-   review.where=()=>[c.hero.x,c.hero.y,c.hero.hp,c.frontier.days,c.frontier.vouchers,
+   review.where=()=>[c.hero.x,c.hero.y,review.readHealth(),c.frontier.days,c.frontier.vouchers,
      c.frontier.supply.wood,c.frontier.supply.bandage,c.runSeed,q.memories.join('/'),q.read.join('/')];
    review.before=review.where();
    const play=MarshAudio.play;review.cues=[];

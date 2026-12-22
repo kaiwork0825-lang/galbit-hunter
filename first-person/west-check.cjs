@@ -24,7 +24,7 @@ module.exports=async function west({page,key,ev,step}){
        sites.add(p.x+'/'+p.y);directions.add(site.turn)
     }
     game.reset();Object.assign(s,{stowed:true,down:1});
-    review.stillWest=()=>[c.hero.x,c.hero.y,s.yaw,s.pitch,c.hero.hp,s.ammo];
+    review.stillWest=()=>[c.hero.x,c.hero.y,s.yaw,s.pitch,review.readHealth(),s.ammo];
     return [sites.size,directions.size]
  });
  assert.ok(locations[0]>96&&locations[1]===2);

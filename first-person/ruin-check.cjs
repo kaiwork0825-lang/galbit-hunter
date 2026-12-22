@@ -23,7 +23,7 @@ module.exports=async function ruin({ev,key,step,page}){
    review.saved=()=>{Expedition.save(c);return Expedition.read().frontier.story};
    const p=c.tale.mark();
    Object.assign(c.hero,{x:p.x+5,y:p.y+18});
-   review.still=()=>[c.hero.x,c.hero.y,c.hero.hp,s.yaw,s.pitch];
+   review.still=()=>[c.hero.x,c.hero.y,review.readHealth(),s.yaw,s.pitch];
    review.before=review.still();
    review.old=c.frontier.vouchers
  });

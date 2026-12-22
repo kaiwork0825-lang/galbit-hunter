@@ -99,7 +99,7 @@ module.exports=async function fireside({page,ev,key,step}){
    const p=t.mark();
    Object.assign(c.hero,{x:p.x+5,y:p.y+19});
    step(.212);
-   review.where=()=>[c.hero.x,c.hero.y,c.hero.hp,c.now,t.q.index,t.q.chapter,t.q.read.slice(),t.q.memories.slice(),c.runSeed];
+   review.where=()=>[c.hero.x,c.hero.y,review.readHealth(),c.now,t.q.index,t.q.chapter,t.q.read.slice(),t.q.memories.slice(),c.runSeed];
    review.before=review.where();
    t.preview('prologue');step(.11)
  });

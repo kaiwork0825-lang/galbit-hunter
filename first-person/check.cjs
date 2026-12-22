@@ -93,6 +93,15 @@ async function main(){
   await page.goto(pathToFileURL(file).href);
   const ev=(f,a)=>page.evaluate(f,a);
   assert(await ev(()=>!!window.review&&document.getElementById('boot').hidden),'renderer startup '+errors.join());
+  if(reserves)await ev(()=>{
+    // Both snapshots must contain a real value. Two undefined fields
+    // otherwise compare equal even if health changed during a cut.
+    review.readHealth=()=>{
+      const value=review.c.frontier.health;
+      if(!Number.isFinite(value))throw Error('missing expedition health');
+      return value
+    }
+  });
   return {page,ev,step:n=>ev(n=>review.step(n),n),key:k=>page.keyboard.press(k)}
  }
  try{

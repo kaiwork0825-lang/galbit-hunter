@@ -18,7 +18,7 @@ module.exports=async function bank({page,key,ev,step}){
     };
     step(.154);
     const a=review.guard=c.marks.find(a=>a.id===8711);
-    review.stillHere=()=>[c.hero.x,c.hero.y,c.hero.hp,s.yaw,s.pitch,s.ammo,a.x,a.y,a.state,a.alive];
+    review.stillHere=()=>[c.hero.x,c.hero.y,review.readHealth(),s.yaw,s.pitch,s.ammo,a.x,a.y,a.state,a.alive];
     return review.stillHere()
  });
  assert.deepEqual(initial.slice(-2),['submerged',true]);

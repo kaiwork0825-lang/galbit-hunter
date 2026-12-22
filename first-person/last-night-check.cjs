@@ -43,7 +43,7 @@ module.exports=async function night({ev,page,key,step}){
       const btn=m?.buttons||[];
       if(btn.some(k=>k.x<0||k.y<0||k.x+k.w>960||k.y+k.h>540))throw Error('outside');
       return {
-        id:t.current.id,hero:[s.yaw,s.pitch,c.hero.x,c.hero.y,c.hero.hp,s.ammo,c.frontier.permit,c.frontier.vouchers,c.now,c.phase],
+        id:t.current.id,hero:[s.yaw,s.pitch,c.hero.x,c.hero.y,review.readHealth(),s.ammo,c.frontier.permit,c.frontier.vouchers,c.now,c.phase],
         tested:m?.solved,marked:!!q.pushedAway,held:!!q.missedSleeve,page:m?.at,lean:b?.turn,known:!!b?.noticed,
         caught:!!m?.missedSleeve,shoved:!!m?.pushedAway,saved:!!q.joinedHands,hot:btn.map(k=>k.i),keys:btn.map(k=>[k.i,k.x+k.w/2,k.y+k.h/2]),
         back:!!c.hisView.page,kept:c.collection.item,showing:!!b,actor:!!v.scene.getObjectByName('도윤의 두 팔'),
