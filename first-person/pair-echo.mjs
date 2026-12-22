@@ -37,6 +37,7 @@ export function isPair(voice){
 }
 export function birdLine(echo){
  if(echo?.bird==='bunting')return isPair(echo)?'나무에서 세 번, 그 곁에서 두 번':echo.notes?.[0]?.[1]?'짝이 답한 두 소리':'짝을 부른 세 소리';
+ if(echo?.bird==='crow')return '여울강 둑에서 들은 까마귀 울음';
  if(echo?.bird==='drum')return '나무껍질을 두드린 소리   ·   '+echo.notes.length+'번';
  return '잣나무 위에서 들은 동고비 울음'
 }

@@ -76,7 +76,8 @@ async function main(){
  const wayside=process.argv.includes('--wayside');
  const supplies=process.argv.includes('--supplies');
  const relief=process.argv.includes('--relief');
- const reserves=relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const riverCrow=process.argv.includes('--river-crow');
+ const reserves=riverCrow||relief||supplies||wayside||inquiry||predators||swallows||pool||quill||cuff||laces||mapleOtter||reedCall||plot||pictures||fenMap||seine||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||portrait||heel||sujin||cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  // Full input tests can run without ever capturing the desktop pointer.
  const virtualLock=process.argv.includes('--simulated-lock');
@@ -114,7 +115,8 @@ async function main(){
     Element.prototype.requestPointerLock=async function(){active=this;changed()};
     document.exitPointerLock=()=>{active=null;changed()}
   });
-  if(wild||perch||lastSignal||reedCall||mapleOtter)await page.addInitScript(()=>{
+  if(riverCrow)await page.addInitScript(require('./river-crow-check.cjs').install);
+  if(riverCrow||wild||perch||lastSignal||reedCall||mapleOtter)await page.addInitScript(()=>{
     let n=714;
     Math.random=()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)
   });
@@ -138,6 +140,10 @@ async function main(){
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
   const {page,ev,key,step}=await open(supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(riverCrow){
+    await require('./river-crow-check.cjs')({ev,key,page,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(relief){
     await require('./relief-check.cjs')({ev,key,step});
     assert.deepEqual(errors,[]);return

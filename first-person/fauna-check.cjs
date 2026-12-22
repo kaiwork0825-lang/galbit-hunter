@@ -75,7 +75,7 @@ module.exports=async function faunaCheck(ev){
        check(alarm?count(alarm)===1:!events.length,'alarm count');
        if(kind==='duck')check(events.length===1,'overlapping alarm');
        act('graze',44,{activity:'drink'});
-       check(events.every(k=>k==='peck'||k==='wade'),'food sound while drinking');
+       check(events.every(k=>bird&&k==='peck'||k==='wade'),'food sound while drinking');
        act('walk',48,{},.4);
        check(count(contact)>=2,'missing steps');
        act('idle',12);

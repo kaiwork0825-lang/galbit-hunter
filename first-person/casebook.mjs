@@ -140,8 +140,7 @@ export function direction(c,point){
  if(point?.village&&near<32&&c.tracking)return (c.pointer.touch?'추적 끄고 ':'Q로 추적 끄고 ')+point.name+'에게 말 걸기';
  if(n.id==='bank'&&point&&near<194&&!Fauna.night(c)){
     const a=c.marks.find(a=>a.id===8711&&a.alive&&a.state==='submerged');
-    if(a?.pursuit)return '물가를 벗어나 높은 둑으로';
-    if(a&&!c.hero.sneak&&near>=27)return (c.pointer.touch?'은신':'C')+'  ·  몸을 낮추고 마른 둑 따라가기';
+    if(a&&!a.pursuit&&!c.hero.sneak&&near>=27)return (c.pointer.touch?'은신':'C')+'  ·  몸을 낮추고 마른 둑 따라가기';
     if(a&&near<27&&t.near())return c.pointer.touch?'사슴을 살피고 수면 보기':'E로 사슴 조사 후 수면 살피기'
  }
  if(n.id==='den'&&point&&near>=48&&near<=186){

@@ -4,7 +4,7 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
  const {min,max,hypot,sin,PI}=Math;
  const next=Object.create(null),calls=new Map();
  const limits={
-   bridgeTurn:[23,.71],bridgeReply:[22,.85],
+   crowWing:[17,.145],mudTap:[9,.17],bridgeTurn:[23,.71],bridgeReply:[22,.85],
    bunting:[13,1.16],buntingReply:[13,1.16],fisher:[19,.67],riverAnswer:[15,.497],wingtip:[11,.079],riffle:[14,.122],flutter:[12,.084],rush:[15,.14],
    litter:[6.8,.148],rise:[12,.12],plunge:[14,.12]
  };
@@ -57,6 +57,13 @@ module.exports=function habitatSound(right,scene,quietUntil,occupy){
      gain.gain.value=k*(kind==='fisher'?.024:.018);
      src.connect(gain);gain.connect(out);src.start(t);
      if(kind!=='fisher'&&kind!=='riverAnswer')return {rate:src.playbackRate.value}
+   }else if(kind==='crowWing'){
+     rustle(out,t,.223,527,184,.151*k,.023);
+     rustle(out,t+.026,.147,1780,602,.095*k,.026);
+     rustle(out,t+.117,.104,839,2911,.037*k,.023)
+   }else if(kind==='mudTap'){
+     rustle(out,t,.081,772,216,.076*k,.006);
+     rustle(out,t+.029,.12,2342,1240,.041*k,.02)
    }else if(kind==='wingtip'){
      // A small bird beats quickly. Carry a little high, papery air
      // through the return stroke, with no footfall in the low band.

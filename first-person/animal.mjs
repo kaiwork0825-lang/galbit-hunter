@@ -236,13 +236,13 @@ export function wildlife(view,scene){
    d.soak.color.copy(d.original.color).multiplyScalar(1-.269*d.soaked);
    d.soak.roughness=d.original.roughness-.315*d.soaked
  }
- function splash(x,z,strength,kind){
+ function splash(x,z,strength,kind,quiet=false){
    const now=view.uniforms.clock.value;
    let first=wakes[0];
    for(const wave of wakes)if(wave.z<first.z)first=wave;
    if(now-first.z<.53)return;
    first.set(x,z,now,strength);
-   animals.onSplash?.(x,z,strength,kind)
+   if(!quiet)animals.onSplash?.(x,z,strength,kind)
  }
  function footfall(d,ds,dt,previous,jump){
    if(!dt||dt>.25||ds<.0001||ds>1.35)return;
@@ -300,7 +300,8 @@ export function wildlife(view,scene){
        splash(x,z,cue==='slap'?.98:kind==='croc'?.55:cue==='surface'?.51:kind==='otter'?.34:.23,kind);
        return
      }
-     if(cue==='slap'||cue==='surface')return;
+     // Only birds can turn a missed dip into a peck on a dry bank.
+     if(cue!=='dip'||shape[kind][0]!==bird)return;
      cue='peck'
    }
    animals.onWild?.(cue,kind,x,z,d.length,y,yaw,d.alert>.45,d.a)

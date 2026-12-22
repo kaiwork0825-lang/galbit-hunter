@@ -565,7 +565,13 @@ function fieldSound(layer){
        voice.stop(now+.072)
     }
  }
- return {sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ function bankBird(perch){
+   if(!active||menu||!scene||ctx.currentTime<max(quietUntil,occupied))return false;
+   const end=canopyVoices.river(scene,perch);
+   if(!end)return false;
+   occupied=end+.68;return true
+ }
+ return {bankBird,sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
@@ -648,6 +654,7 @@ module.exports=function environmentSound(s,patch,edit){
  }
  window.MarshAudio = {
     pictureSounds,
+   bankBird:p=>surroundings?.bankBird(p),
    sillBird:(...args)=>surroundings?.sillBird(...args),
    albumVoice:(...args)=>surroundings?.albumVoice(...args),
    companion:(...args)=>surroundings?.companion(...args),

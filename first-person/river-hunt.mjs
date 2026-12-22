@@ -1,6 +1,6 @@
 import {swimTrack,longWake} from './swim-track.mjs';
 import {T,V} from '../art/hunter/voxel.mjs';
-import {atan2,sin,cos,clamp,min,wet,floorY,damp} from './land.mjs';
+import {atan2,sin,cos,clamp,min,wet,floorY,damp,hash} from './land.mjs';
 
 // A crocodile's wake begins at its nostrils, well ahead of the centre
 // of the body. Use the real articulated skull, even during a turn.
@@ -40,8 +40,19 @@ export function riverHunt(view,splash){
      }else if(phase==='recover'&&prev.phase==='rush'){
        splash(x,z,.87,'croc')
      }else if(!phase&&a.state==='submerged'&&a.step>prev.step+1.4){
-       splash(x,z,.19,'croc');
-       MarshAudio.grove?.('surfaceBreath',x,z,.62)
+       // A twitch under the water need not be a full breath. Keep every
+       // ripple tied to the animal, but leave one to three quiet ripples
+       // before its next exhale. The warning above is never deferred.
+       const i=record.ripples=(record.ripples||0)+1;
+       const air=hash(a.id||0,i*197);
+       if(record.quiet>0){
+         record.quiet--;
+         splash(x,z,.082+.049*air,'croc',true)
+       }else{
+         record.quiet=1+Math.floor(2.43*air);
+         splash(x,z,.142+.05*air,'croc');
+         MarshAudio.grove?.('surfaceBreath',x,z,.33+.174*air)
+       }
      }
    }
    Object.assign(record,{frame:d.frame,phase,step:a.step,drive});

@@ -3,7 +3,7 @@
 module.exports=function albumSound(canopy,drum,clearCall,habitat){
  return function albumVoice(echo,done){
     if(!active||muted||ctx.state!=='running'||echo?.v!==1)return;
-    const {bird,notes}=echo,call=bird==='nuthatch',pair=bird==='bunting';
+    const {bird,notes}=echo,crow=bird==='crow',call=bird==='nuthatch'||crow,pair=bird==='bunting';
     const bank=call?canopy:pair?habitat:bird==='drum'?drum:null;
     if(!bank||!Array.isArray(notes)||!notes.length||notes.length>(call?1:pair?2:11))return;
     if(pair&&notes.length===2&&(notes[0]?.[1]!==0||notes[1]?.[1]!==1||notes[1]?.[0]<1200))return;
@@ -12,7 +12,7 @@ module.exports=function albumSound(canopy,drum,clearCall,habitat){
        if(!Array.isArray(note))return;
        const [ms,id,rate,gain]=note;
        if(!Number.isInteger(ms)||ms<0||ms>(pair?2800:1450)||(prev<0?ms!==0:ms-prev<32)||
-          !Number.isInteger(id)||(call?id<9||id>12:id<0||id>(pair?1:15))||
+          !Number.isInteger(id)||(crow?id<17||id>19:call?id<9||id>12:id<0||id>(pair?1:15))||
           !Number.isFinite(rate)||rate<.76||rate>1.06||
           !Number.isFinite(gain)||gain<.1||gain>1.26)return;
        prev=ms

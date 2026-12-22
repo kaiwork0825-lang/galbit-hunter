@@ -36,7 +36,7 @@ module.exports=function canopySound(encoded,layer,right){
     v.owner=null;v.source=null;v.song=null;v.until=0
  }
  const clip=i=>cache[i]??=read(lookup[i],lengths[i],16000);
- function singing(v,t,id){
+ function singing(v,t,id,bird){
     // Measure only the syllable under the bill, including a small
     // anticipation for the breath. A suspended context holds its frame.
     const src=v.source,tree=v.owner;
@@ -50,7 +50,7 @@ module.exports=function canopySound(encoded,layer,right){
     };
     clock.echo=()=>{
        if(v.source===src&&tree.live&&ctx.currentTime>=t&&ctx.currentTime<v.until)
-          return {v:1,bird:'nuthatch',notes:[[0,id,src.playbackRate.value,1]]}
+          return {v:1,bird,notes:[[0,id,src.playbackRate.value,1]]}
     };
     tree.song=v.song=clock
  }
@@ -100,7 +100,7 @@ module.exports=function canopySound(encoded,layer,right){
     v.level=random(.84,1.06)*(index?.828:1);
     v.until=t+src.buffer.duration/src.playbackRate.value;
     src.connect(v.air);src.start(t);
-    if(tree.live&&kind==='nuthatch')singing(v,t,i);
+    if(tree.live&&(kind==='nuthatch'||kind==='crow'&&tree.byDeer))singing(v,t,i,kind);
     src.onended=()=>{if(v.source===src)release(v)};
     return v.until
  }
@@ -164,5 +164,16 @@ module.exports=function canopySound(encoded,layer,right){
     const wait=nightfall?random(11.2,20.3):random(4.038,8.411)*(zone===5?1.36:1.066-.214*canopy);
     return {end,wait:1000*(end-now+wait*rain)}
  }
- return {call,update,silence,reset,clip}
+ // Use an available channel only. The wind, other birds and the
+ // player's listening window can postpone the sentry's first call.
+ function river(scene,perch){
+    const now=ctx.currentTime;
+    if(!perch?.byDeer||!perch.live||now<max(ends,hushed)||scene.threat?.alive||scene.meals?.cook||
+       scene.work||scene.journey?.busy||scene.focus>.25)return;
+    ends=send(0,perch,'crow',now+.07);last='crow';
+    stereo[0].level*=.89;
+    update(scene,scene.hero.x/8,scene.hero.y/8);
+    return ends
+ }
+ return {call,river,update,silence,reset,clip}
 };
