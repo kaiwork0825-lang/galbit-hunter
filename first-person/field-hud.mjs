@@ -173,7 +173,7 @@ export function vitals(p,c,s,mobile,brief){
    if(available)rect(x+w/2,y+6,1,26,'#e1b16b60');
    if(full){
      const yy=y+37;
-     for(const [i,item,k,label] of [[0,'pack','I','배낭'],[1,'fire','G','굽기'],[2,'berry','Alt','음식']]){
+     for(const [i,item,k,label] of [[0,'pack','I','배낭'],[1,'fire','G','굽기'],[2,'berry','Alt','퀵']]){
        const u=x+5+i*71;
        bevel(u,yy,69,24,'#775135',2);
        bevel(u+1,yy+1,67,22,'#432e23',2);

@@ -44,6 +44,11 @@ module.exports=async function mentor({page,ev,key,step},touch=false){
  await step(.99);const real=await sample();
  assert(!real.lesson&&!real.actor&&real.lines.includes('널 죽인 놈')&&real.lines.includes('수진'));
  assert.deepEqual(real.sight,[1.84,-.173]);
+ assert(await ev(()=>{
+    const {s,draw,words}=review,old=s.near;
+    s.near='나뭇가지 줍기';words.length=0;draw();s.near=old;
+    return words.some(line=>String(line).includes('널 죽인 놈'))&&words.some(line=>String(line).includes('나뭇가지 줍기'))
+ }),'opening line and simultaneous interaction');
  await step(5.6);
  assert(!(await sample()).lines.includes('널 죽인 놈'));
  await ev(()=>{

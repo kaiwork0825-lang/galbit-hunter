@@ -1,3 +1,4 @@
+import {quick} from './quick.mjs';
 import {pitched} from './pit.mjs';
 import {twigs} from './twigs.mjs';
 import {goods,refusal} from './catalog.mjs';
@@ -31,5 +32,5 @@ export function outdoors(c,game,view){
  }
  const wood=twigs(view,c,game.s,game);
  const fire=pitched(view,c,game);
- return {pack,eat,tick,wood,fire,prepare:fire.prepare,refuse:i=>refusal(c,goods[i])}
+ return {quick,pack,eat,tick,wood,fire,prepare:fire.prepare,refuse:i=>refusal(c,goods[i])}
 }

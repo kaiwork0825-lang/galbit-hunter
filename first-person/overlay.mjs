@@ -141,7 +141,8 @@ export function overlay(p,v,game,ui){
    return
  }
  if(c.hover&&!s.stowed)message(s.label+'  ·  '+format(s.range),219,gold);
- const note=heard?.ear?.heard?null:slipState(c,s);
+ const vow=!s.scatter&&c.mentor.vow(p,s,ui);
+ const note=vow||heard?.ear?.heard?null:slipState(c,s);
  if(__DEBUG__)v.lastSlip=note;
  if(note&&c.meals.noticeTime<=0&&!c.saveError&&(c.hintTime<=0||note.progress!==undefined)){
    slip(p,c,note,mobile);return
@@ -151,7 +152,7 @@ export function overlay(p,v,game,ui){
  // A glance at last night's trail must never replace an interaction,
  // a timed clue, or the quiet interval in which a sound is expected.
  const context=s.near==='흔적 살피기'&&Ecology.signs[c.trace?.type];
- const free=!footfall&&(s.pitch<0||game.rubs.length&&s.pitch<.433)&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
+ const free=!vow&&!footfall&&(s.pitch<0||game.rubs.length&&s.pitch<.433)&&!seeking&&!brief&&(!s.near||context)&&!s.aiming&&s.aim<.04&&!s.fill&&!s.skin&&
    !c.tutorial&&!c.fieldDone&&!c.returning&&!c.approach&&!c.saveError&&!c.threat?.alive&&
    !c.hover&&!c.reward&&c.hintTime<=0&&!c.meals.action&&c.meals.noticeTime<=0&&
    !c.reading&&!prog&&q.readTime<=0&&!heard?.sound&&!heard?.ear&&!c.compared&&
@@ -193,7 +194,7 @@ export function overlay(p,v,game,ui){
   if(c.tracking||c.reading)tracking(p,a,b,s.near?375:mobile?392:469);
   else message(b,390)
  }else if(c.meals.action)message('준비 중…',390);
- else if(!s.scatter&&!c.threat?.alive&&c.peril.status<=0&&c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
+ else if(!vow&&!s.scatter&&!c.threat?.alive&&c.peril.status<=0&&c.meals.source&&!mobile)message((c.meals.source==='옹달샘'?'옹달샘   ·   ':'')+'F   물 마시기     ·     T   수통 채우기',390);
  if(s.near){
    const main=s.near===c.tale.current.name&&c.tale.near();
    const label=fieldPrint&&context?'근처 '+context+' 조사':main?'메인  ·  '+s.near:s.near;
@@ -207,7 +208,7 @@ export function overlay(p,v,game,ui){
    }
    if(!mobile)key('E',480-w/2+23,464);
    text(label+(mobile?'  ›':''),480+(mobile?0:12),465,14,gold,'center',true);
- }else if(!s.scatter&&!c.mentor.vow(p,s,ui)&&!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
+ }else if(!s.scatter&&!vow&&!mobile&&!brief&&s.spent<13&&!c.tutorial&&!c.tracking)message('Q  추적    ·    우클릭  조준    ·    Esc  조작법과 연습',478);
 }
 
 function objective(c,story,job,ticket){

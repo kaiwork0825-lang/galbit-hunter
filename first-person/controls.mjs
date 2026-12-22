@@ -28,7 +28,9 @@ export function controls(field,v,game){
  // Capture on the start gesture, before the opening film can outlast
  // browser activation. All interactive panels need their ordinary cursor.
  const opening=()=>ui.mode==='panel'&&c.tale.modal?.film==='prologue'&&!c.tale.modal.replay;
- const wantsMouse=()=>!ui.touch&&(active()||opening());
+ const radial=()=>ui.mode==='panel'&&c.meals.wheel;
+ const wantsMouse=()=>!ui.touch&&(active()||opening()||radial()?.relative);
+ let lastPointer;
  let pending=false,captured=false,leave=-1000,resumingWithEscape=false;
  function setMode(mode){
   ui.mode=mode;ui.playing=active();ui.kit=false;ui.dirty=true;ui.confirm=false;ui.hover=null;
@@ -37,7 +39,14 @@ export function controls(field,v,game){
   // movement leaks through the panel or survives a change of focus.
   if(mode==='play'&&c.meals.consuming)for(const k of heldWalk)keys.add(k);
   if(mode==='menu'||mode==='ready')heldWalk.clear();
-  field.style.cursor=active()?'none':'default';
+  // Alt is momentary. Keep the ordinary view lock and start a fresh,
+  // centred gesture instead of restoring the pre-lock desktop cursor.
+  const w=radial();
+  if(w&&w.hold&&!ui.touch){
+   w.relative=locked();
+   if(!w.relative)w.start=lastPointer
+  }
+  field.style.cursor=active()||w?.relative?'none':'default';
   if(wantsMouse()){
    field.focus({preventScroll:true});
    lock()
@@ -120,9 +129,15 @@ export function controls(field,v,game){
    if(locked()){
     pending=false;
     if(!wantsMouse()){releaseMouse();return}
-    captured=true;
+    captured=true;leave=-1000;
    }else if(captured){
     captured=false;
+    if(radial()?.relative){
+      leave=performance.now();
+      // Escape can release a lock before the key event reaches the page.
+      resumingWithEscape=true;c.meals.act('close');sync();resumingWithEscape=false;
+      return
+    }
     if(active()&&!resumingWithEscape){
       leave=performance.now();
       if(c.lens?.photo)game.lower();else if(!c.outdoors?.fire.cancel())pause()
@@ -131,12 +146,17 @@ export function controls(field,v,game){
  });
  document.addEventListener('pointerlockerror',fallback);
  document.addEventListener('fullscreenchange',()=>{ui.dirty=true});
- function loseFocus(){heldWalk.clear();resumingWithEscape=false;pause()}
+ function loseFocus(){
+   heldWalk.clear();
+   if(radial()){resumingWithEscape=true;c.meals.act('close');sync()}
+   resumingWithEscape=false;pause()
+ }
  window.addEventListener('blur',loseFocus);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)loseFocus()});
  window.addEventListener('keydown',ev=>{
    const k=ev.code;
-   if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt'))return;
+   if(ev.metaKey||ev.ctrlKey||ev.altKey&&!k.startsWith('Alt')&&!(radial()&&k==='Escape'))return;
+   if(active()&&k.startsWith('Alt')&&!ev.repeat)c.pointer.touch=ui.touch=false;
    if(ui.kit&&!ev.repeat){
      ui.kit=false;ui.buttons=[];ui.dirty=true;
      if(k==='Escape'||k==='KeyP'){ev.preventDefault();return}
@@ -269,6 +289,10 @@ export function controls(field,v,game){
    ev.preventDefault();
    ui.touch=ev.pointerType==='touch'||ev.pointerType==='pen';
    c.pointer.touch=ui.touch;
+   if(radial()?.relative){
+    if(ev.button===0||ev.button===2){c.meals.act(ev.button===0?'choose':'close');sync()}
+    return
+   }
    if(opening()&&locked()){
     if(ev.button===0){core.key('KeyE');sync()}
     return
@@ -297,6 +321,14 @@ export function controls(field,v,game){
  });
  function mouse(x,y){game.look(x*.00213*speed[ui.sens],y*.00213*speed[ui.sens])}
  document.addEventListener('mousemove',ev=>{
+   const w=radial();
+   if(w?.relative){
+     if(!locked()||Math.abs(ev.movementX)>=1600||Math.abs(ev.movementY)>=1200)return;
+     const k=960/field.getBoundingClientRect().width;
+     c.meals.point(w.x+w.dx+ev.movementX*k,w.y+w.dy+ev.movementY*k);
+     return
+   }
+   if(!locked()&&!ui.touch)lastPointer=at(ev);
    // Relative motion also works without a held button while lock is pending
    // or unavailable in an embedded browser.
    if(active()&&!ui.touch&&Math.abs(ev.movementX)<1600&&Math.abs(ev.movementY)<1200)mouse(ev.movementX,ev.movementY)

@@ -105,7 +105,7 @@ export function pocket(p,game,ui){
  const hurt=wounded(c),action=c.tale.guided?'사냥 안내':'메인 안내';
  const slots=[
    ['KeyL','이야기','journal'],['KeyN','의뢰','note'],['KeyJ','야영지','tent'],
-   ['KeyI','배낭','pack'],['AltLeft','음식','berry'],['KeyG','굽기','fire',raw],
+   ['KeyI','배낭','pack'],['AltLeft','퀵 메뉴','berry'],['KeyG','굽기','fire',raw],
    ['KeyR','장전','rounds',s.ammo+'/5'],['KeyU',s.stowed?'총 들기':'총 내리기','rifle'],['Tab','사진첩','album'],
    ['KeyV','붕대','aid',supply.bandage,hurt],['KeyY',c.tale.q.closed?'안내':action,'trail'],['KeyX','본부 복귀','arrow']
  ];

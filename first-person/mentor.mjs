@@ -69,9 +69,11 @@ export function mentor(c,game){
  }
  function vow(p,s,ui){
    if(!pending||c.tutorial||elapsed<=0||ui.simple||c.hintTime>0||c.meals.action||c.reading||
-      c.tracking||c.lens||s.near||c.hover||c.saveError||c.returning||c.meals.noticeTime>0||c.reward)return false;
+      c.tracking||c.lens||c.saveError||c.returning||c.meals.noticeTime>0||c.reward)return false;
    const {g,rect,text,diamond}=p;
-   const y=ui.touch?125:429;
+   // A branch beside the opening bridge must not erase the vow.
+   // Leave room for the E action even when a fresh trace is nearby.
+   const y=ui.touch?125:s.near?381:429;
    g.save();
    g.globalAlpha*=smooth(.143,.778,elapsed)*smooth(5.36,4.56,elapsed);
    const wash=g.createLinearGradient(252,0,708,0);
