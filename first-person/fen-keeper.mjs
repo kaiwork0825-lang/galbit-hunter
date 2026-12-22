@@ -19,7 +19,7 @@ export function fenTour(c){
  const next=t<.424?'다섯 활동지':t>5.674?'세 곳 조사하기':words[tour[i<0?4:max(0,i-1)]];
  return {t,end,lean,distance:1.256,turn:.221,tilt:.399,name:'미루의 범바위 지도',verb:next}
 }
-function paper(sites){
+export function paper(sites){
  const w=164,h=106,scale=4;
  // Pad the hand-drawn peninsula enough that each stamp, even the one at
  // the water's edge, sits entirely on its correct side of the paper.
@@ -51,7 +51,7 @@ function paper(sites){
    rosette(g,x,y,ink[id],27);
    g.save();g.translate(x,y);g.scale(1.41,1.41);habitatStamp(g,id);g.restore()
  }
- return {canvas,marks}
+ return {canvas,marks,labels}
 }
 
 function localChart(c,a){

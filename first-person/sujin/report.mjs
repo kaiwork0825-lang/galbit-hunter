@@ -1,3 +1,4 @@
+import {riverMap} from '../fen-map.mjs';
 import {readSign} from '../solbaram/piled-sign.mjs';
 import {halfMoon} from '../solbaram/charcoal.mjs';
 import {align,compare,turn,gripSheet,pullSheet,dropSheet} from './overlay-trace.mjs';
@@ -7,9 +8,11 @@ import {study,detail} from './study.mjs';
 // Open on the very same dialogue page. Only the ordinary completion of
 // the conversation seals a rubbing into the hunter's notebook.
 export function record(c){
+ const routes=riverMap(c,fold);
  function available(m){
    if(!m?.node||m.glass||m.film||m.summary||m.stalk||m.west||m.behind||m.coldTrail)return false;
    const id=m.node.id;
+   if(id==='lair')return m.at>0&&Number.isInteger(m.site?.id);
    if(id==='reed')return m.at>=2||m.at===1&&c.now-m.handTime>=m.handEnd-.12;
    if(!c.tale.q.read.includes('reed'))return false;
    if(id==='name')return m.at===1||m.at===2&&c.now-m.handTime>=m.handEnd-.1;
@@ -19,12 +22,16 @@ export function record(c){
  function fold(m){
    if(!m.unfolded&&!available(m))return false;
    m.unfolded=!m.unfolded;m.spreadAt=c.now;m.buttons=[];m.hot=-1;m.trackPart=0;
+   if(m.node.id==='lair'){
+     if(m.unfolded)routes.open(m);else m.bankMap=null
+   }
    if(m.node.id==='compare'){
       if(m.unfolded)align(m,m.cursor===1?1:0);else m.carbon=null
    }
    MarshAudio.play(m.unfolded?'page':'mapFold',-.16);return true
  }
  function key(m,code){
+   if(m.bankMap)return routes.key(m,code);
    if(code==='Key'+shortcut(m))return fold(m);
    if(!m.unfolded)return false;
    if(m.carbon&&turn(m,code))return true;
@@ -37,6 +44,7 @@ export function record(c){
  }
  function press(m,b){
    const i=b?.i;
+   if(m.bankMap)return routes.press(m,i);
    if(!m.unfolded)return i===-8?fold(m):false;
    if(i===-8)return fold(m);
    if(m.carbon){
@@ -49,6 +57,7 @@ export function record(c){
     m.reedStudy=(m.reedStudy||0)|m.trackPart
  }
  function draw(g,m,d){
+   if(m.node?.id==='lair'&&(m.unfolded||available(m)))return routes.draw(g,m,d);
    if(m.unfolded){
      if(m.node.id==='name'&&m.at===2){
        d.rect(0,0,960,540,'#130e12ab');
