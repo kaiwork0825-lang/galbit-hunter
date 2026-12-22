@@ -160,7 +160,7 @@ module.exports=function reserveSound(layer,right,bubble){
    const winterGust=zone===5?(.13+.81*w.wind+.27*w.snow)*(.47+.71*gust)*(1-.67*canopy):0;
    mix('winter',winterGust,-.43*right(1,.24),16.18,winter);
    mix('gorge',rumble*rumble,.72*pan,10.82,gorge);
-   mix('spray',falls**3,pan,8.73,splash);
+   mix('spray',.57*falls**3,pan,8.73,splash);
    const pier=Discoveries.list[4],dx=pier.x/8-2.84-x,dz=pier.y/8-z;
    const reach=zone===4?max(0,1-hypot(dx,dz)/17)**1.27:0;
    mix('piles',reach*(.81+.39*w.wind),.69*right(dx,dz)/hypot(dx,dz,2),13.49,piles)

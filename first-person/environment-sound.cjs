@@ -26,6 +26,7 @@ function fieldSound(layer){
  const {sin,cos,hypot,max,min,PI}=Math;
  const wash=layer(true),fire=layer(true),sky=layer(false);
  const reeds=layer(true),chorus=layer(false),voices=[layer(true),layer(true)],perched=layer(true);
+ const pool=plungePool(layer,bubble);
  const zoneAudio=reserveSound(layer,right,bubble),boot=bootSound(),wood=hearthSound(fire);
  const canteen=canteenSound(),swans=swanSound(),catLaps=catSound(),tiger=tigerSound();
  const stems=foliageSound(),ford=fordSound(),spring=springSound(null,layer,right);
@@ -333,6 +334,20 @@ function fieldSound(layer){
      position(bus,x,z,bus.until?activity:0)
    }
  }
+ // Distance and habitat change slowly, but the listener can turn in
+ // one frame. Cache the weighted position, never the pan of the wave.
+ let atX=Infinity,atY=Infinity,cliff=null,flow=0,wallX=0,wallZ=0;
+ function turn(s,yaw){
+   if(Math.abs(s.hero.x-atX)+Math.abs(s.hero.y-atY)>32)return false;
+   if(cliff&&flow>0&&Math.abs(yaw-heading)>.001){
+     heading=yaw;stream(yaw)
+   }
+   return true
+ }
+ function stream(yaw){
+   if(spray.pan&&flow>0)ease(spray.pan.pan,Math.round(.89*right(wallX,wallZ,yaw)*128)/128,.111);
+   pool(cliff,atX,atY,yaw,flow)
+ }
  function update(s,yaw,ground,time){
    if(!ground)return;
    if(listener!==s.hero){
@@ -345,23 +360,26 @@ function fieldSound(layer){
    const {x,y}=s.hero,u=x/8,v=y/8,w=s.weather;
    habitat=Land.region(x,y);
    // A broad roar from the whole gorge, and clear spray at the lip.
-   let falls=0,pan=0,rumble=0;
+   let falls=0,pan=0,rumble=0,curtain=null;
    for(const f of Terrain.falls){
      if(hypot(f.x-x,f.y-y)>798)continue;
-     let near=1e5,weight=0,side=0;
+     let near=1e5,weight=0,sideX=0,sideZ=0;
      const dy=f.y+f.h+11-y;
      for(const [offset,r] of f.veils){
        const u=f.x+offset-x;
        const dx=u-min(r,max(-r,u)),d=hypot(dx,dy);
        near=min(near,d);
        const amount=(r+6)/(1800+d*d);
-       side+=amount*right(u,dy)/hypot(u,dy,46);
+       const strength=amount/hypot(u,dy,46);
+       sideX+=strength*u;sideZ+=strength*dy;
        weight+=amount
      }
      const reach=unit((561-near)/502);
      if(reach<=rumble)continue;
-     rumble=reach;falls=unit((336-near)/303);
-     pan=.86*side/max(.0001,weight)
+     curtain=f;rumble=reach;falls=unit((336-near)/303);
+     const size=.86/max(.0001,weight);
+     wallX=sideX*size;wallZ=sideZ*size;
+     pan=right(wallX,wallZ)
    }
    // High spray falls away faster than the low rumble of the gorge.
    // Keep close sounds local while the hunter listens through the glass.
@@ -372,7 +390,12 @@ function fieldSound(layer){
    // The listener's attention shifts to the reflection. Hold the bed
    // under the reply, then let the waterfall fill the quiet again.
    const space=1-.298*unit((age-.14)/.585)*unit((3.76-age)/1.47);
-   fade(spray,.74*reach*falls*falls*(3-2*falls)*space,pan);
+   // Beyond the spray the whole cliff is one distant sound. At the foot
+   // of it leave space for the water hitting each separate shelf.
+   const sheet=(.74-.298*falls**3)*reach*falls*falls*(3-2*falls)*space;
+   ease(spray.bus.gain,Math.round(sheet*100)/100,.31);
+   cliff=curtain;atX=x;atY=y;flow=1.86*falls*attentive*space;
+   stream(yaw);
    // Sample the hand-painted southern bay as well as the generated lakes.
    const d=Marsh.shore(x,y);
    const dx=Marsh.shore(x-21,y)-Marsh.shore(x+21,y);
@@ -537,14 +560,14 @@ function fieldSound(layer){
        voice.stop(now+.072)
     }
  }
- return {sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
+ return {sillBird,albumVoice:albumSound(canopyVoices,drum,clearCall,habitatSoundAt),canteen,stems,leaf:boot.leaf,board:(t,out)=>boot('deck',t,0,false,false,0,.66,out),companion,update,turn,brush,crunch:pawSnow,call,clearCall,quiet,right,campfire,fire,sky,wade,drip,crackle,forage,frog,hoof,wild,paw,habitat:habitatSoundAt}
 }
 
 module.exports=function environmentSound(s,patch,edit){
  s=edit(s,'  function rainBed(','  function landscape() {',rainBed.toString().replaceAll('\r\n','\n'));
  const recording=require('./field-recordings.cjs').asset;
  const sounds=[require('./field-recordings.cjs'),require('./canopy-sound.cjs'),require('./drumming-sound.cjs'),require('./album-sound.cjs'),require('./foliage-sound.cjs'),require('./ford-sound.cjs'),require('./spring-sound.cjs'),require('./canteen-sound.cjs'),require('./swan-sound.cjs'),require('./mallard-sound.cjs'),require('./lapping-sound.cjs'),require('./tiger-sound.cjs'),
-    require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),
+    require('./animal-sound.cjs'),require('./habitat-sound.cjs'),require('./reserve-sound.cjs'),require('./veil-sound.cjs'),
     require('./boot-sound.cjs'),require('./snow-sound.cjs'),require('./hearth-sound.cjs')].map(fn=>fn.toString().replaceAll('\r\n','\n'));
  let field=fieldSound.toString().replaceAll('\r\n','\n');
  field=patch(field,'boot=bootSound()','boot=bootSound('+recording('footsteps',24000,46*10080)+')');
@@ -650,6 +673,8 @@ module.exports=function environmentSound(s,patch,edit){
     ease(outdoors.gain, crossing!=null?.81-.59*shelter-.123*outsideAir:menu ? .32 : watching ? .73 :`);
  s=patch(s,'    ease(air.frequency, Math.min(ctx.sampleRate * .48, 15500 * .072 ** focus), .095);',
    "    ease(air.frequency,crossing!=null?Math.min(ctx.sampleRate*.48,14700*.081**shelter):Math.min(ctx.sampleRate*.48,15500*.072**focus),.193);");
+ s=patch(s,'    if (menu || ctx.currentTime < terrainAt || !window.Terrain) return;',
+   '    if (menu || !window.Terrain || ctx.currentTime < terrainAt && surroundings.turn(s,heading)) return;');
  s=patch(s,'    landmark(s);','');
  s=patch(s,'    fade(gale,weather.wind+.25*weather.snow);','');
  s=patch(s,'channel(.75*dx/Math.hypot(d,31),outdoors)','channel(.75*surroundings.right(dx,p.y-h.y)/Math.hypot(d,31),outdoors)');

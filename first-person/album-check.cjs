@@ -41,7 +41,11 @@ module.exports=async({page,ev,key,step})=>{
  await page.waitForFunction(()=>review.game.photos.load().ready);await step(.04);
  assert.deepEqual(await films(),photos);
  const available=()=>ev(()=>review.ui.buttons.some(q=>q.id==='voice'));
- assert(await available());
+ assert(await available(),JSON.stringify(await ev(()=>{
+   const {ui,c,game}=review;
+   return {mode:ui.mode,opened:game.photos.opened,buttons:ui.buttons.map(b=>b.id),
+    tutorial:!!c.tutorial,film:c.tale.modal?.film,guide:c.tale.q.guide,ready:game.photos.load().ready}
+ })));
  await ev(()=>{
     const p=AudioBufferSourceNode.prototype,start=p.start,stop=p.stop;
     window.tape=[];window.cuts=0;
