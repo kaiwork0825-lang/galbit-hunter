@@ -279,11 +279,11 @@ module.exports=(source,read)=>{
         tone(out,t+.582,.063,322,166,.024,'triangle');break;
       case 'glassUp':
       case 'glassDown': {
-        const lift=name==='glassUp';
-        rustle(out,t,.27,lift?460:1010,lift?1240:410,.047,.061);
-        rustle(out,t+.092,.29,lift?1340:780,lift?910:350,.028,.092);
-        tone(out,t+.18,.081,182,112,.018,'sine',.006);
-        rustle(out,t+.203,.073,2010,1250,.027,.003);
+        const lift=name==='glassUp',cloth=soft?.38:1;
+        rustle(out,t,.27,lift?460:1010,lift?1240:410,.047*cloth,.061);
+        rustle(out,t+.092,.29,lift?1340:780,lift?910:350,.028*cloth,.092);
+        tone(out,t+.18,.081,182,112,.018*cloth,'sine',.006);
+        rustle(out,t+.203,.073,2010,1250,.027*cloth,.003);
         break;
       }
       case 'glassRing':
@@ -420,6 +420,7 @@ module.exports=(source,read)=>{
     s=patch(s,'approach=1.55,release=1.16','approach=1.12,release=.781');
   }
   if(file==='fieldbook.js'){
+    s=patch(s,'      b.time+=dt;', '      b.time+=dt;s.letters?.tick();');
     s=patch(s,'    function talk(g,brush,hit){','    function talk(g,brush,hit){\n      if(s.witness?.talk(g,brush,hit))return;');
     s=patch(s,'      b.opened=false;b.contact=null;','      s.witness?.close();\n      b.opened=false;b.contact=null;');
     s=patch(s,'      parchment(g,rect,cut);','      parchment(g,rect,cut);\n      if(s.chapterPath?.render(g,brush))return;');
@@ -530,6 +531,26 @@ module.exports=(source,read)=>{
     m.walkSpan=hypot(m.hero.x-objects[i][2],m.hero.y-objects[i][3])/137;`);
   }
   if(file==='storywatch.js'){
+    s=patch(s,`const can=m.step?m.age>2.7:m.age>2.1;`,`if(m.canyonAt!==undefined&&!m.step){
+      const age=m.time-m.canyonAt;
+      if(age>=.484&&age-dt<.484)MarshAudio.play('canyonCall',.076);
+      if(age>=1.687&&age-dt<1.687)MarshAudio.play('glassUp',.16,true);
+      if(age<3.15)return
+    }
+    const can=m.step?m.age>2.7:m.age>2.1;`);
+    s=patch(s,`m.follow=false;
+    if(['KeyA','ArrowLeft'].includes(code))m.x-=22;`,`if((code==='KeyO'||code==='KeyF')&&m.film==='falls'){
+      if(m.canyonAt===undefined&&m.time>=1.02&&m.step===0){
+        m.canyonAt=m.time;
+        if(!m.replay)m.sketch=undefined;
+        MarshAudio.play('glovePick',.23)
+      }
+      return
+    }
+    m.follow=false;
+    if(['KeyA','ArrowLeft'].includes(code))m.x-=22;`);
+    s=patch(s,`if(b||m.step===2)key(s,t,m,'KeyE');`,`if(b?.i===7){key(s,t,m,'KeyF');return}
+    if(b||m.step===2)key(s,t,m,'KeyE');`);
     s=patch(s,'  function target(m){',`  function target(m){
     if(m.observation?.step===m.step)return m.observation;`);
     s=patch(s,'  function render(g,s,t,m,d){',`  function render(g,s,t,m,d){

@@ -17,7 +17,8 @@ function page(){
 export function drawStudy(m,source){
  // Use the instant the lifted head clears the shoulder, before the
  // animal dips to drink. Replays do not modify the original page.
- if(m.replay||m.sketch!==undefined||m.time<2.31||m.time>2.9||m.step)return;
+ const age=m.canyonAt===undefined?m.time:m.time-m.canyonAt+.231;
+ if(m.replay||m.sketch!==undefined||age<2.31||age>2.9||m.step)return;
  m.sketch=null;
  const a=page();
  const ox=source.width*.208,oy=source.height*.109;
@@ -47,6 +48,9 @@ export function drawStudy(m,source){
  m.sketch=btoa(strip)
 }
 export function keepStudy(q,m){
+ // Only a finished sighting commits the choice. A later look from
+ // the journal may take the other route without replacing this one.
+ if(m?.film==='falls'&&!m.replay&&m.step===2)q.calledAtFalls=m.canyonAt!==undefined;
  if(m?.film==='falls'&&!m.replay&&m.step===2&&m.printRead){
    q.printRead=true;if(m.showedBook)q.showedBook=true
  }

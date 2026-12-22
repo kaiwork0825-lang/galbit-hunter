@@ -1,3 +1,5 @@
+import {signalHand} from './old-camp.mjs';
+import {signalTime,heldOpen,handUp} from './canyon-call.mjs';
 import {shoalInput,shoalCamera} from './shoal-family.mjs';
 import {fallsBook,printHands,besideTheFlag} from './inside-cover.mjs';
 import {eastBank,perchCamera} from './waterside-gift.mjs';
@@ -65,7 +67,7 @@ export function observation(view,c){
    // After the first drink the animal lifts its head every few seconds.
    // Keep the ear inside both eyepieces for a patient observer. Hand the
    // lens back to the print as soon as the tiger starts to turn away.
-   const raised=smooth(4.17,5.175,m.time);
+   const raised=Math.max(smooth(.62,1.24,signalTime(m)),smooth(4.17,5.175,m.time));
    const lift=.367*raised*(1-pose.bend)*smooth(.838,0,since);
    const shift=.217*note;
    at.set(aimX+hold+shift,aimY+hold*w+lift,aimZ).applyMatrix4(root.matrixWorld);
@@ -75,7 +77,13 @@ export function observation(view,c){
    if(!m.kitPlay)perch?.(t);
    shoal?.frame(t);
    if(m.leaf)besideTheFlag(c,m,eye,root,at);
+   const lowered=heldOpen(signalTime(m));
+   if(lowered>0){
+     if(!bank.call)bank.call=signalHand(view.material,root);
+     eye.fov=mix(eye.fov,49,lowered)
+   }
    eye.updateProjectionMatrix();eye.updateMatrixWorld(true);
+   if(bank.call)handUp(m,bank,eye);
    cat.aim(eye,pose);
    m.observation.place=place
  }

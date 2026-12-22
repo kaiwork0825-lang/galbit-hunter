@@ -1,9 +1,10 @@
+import {signalTime,heldOpen,fieldNote} from './canyon-call.mjs';
 import {throughGlass,shoalOffer} from './shoal-family.mjs';
 import {leafOffer,leafPage} from './inside-cover.mjs';
 import {watchPerch,perchOffer} from './waterside-gift.mjs';
 import {study} from './watercolours.mjs';
 import {binocularRim} from './optics.mjs';
-import {PI,cos,sin,round,min,max} from './land.mjs';
+import {smooth,PI,cos,sin,round,min,max} from './land.mjs';
 
 const paper='#f9e2ba',gold='#ffc970',mint='#b2e6bf',ink='#32251b';
 function card(g,c,t,m,{rect,cut,word}){
@@ -74,8 +75,10 @@ export function watchGlass(g,c,t,m,d){
  if(m.step===2){
    rect(0,0,960,540,'#201a111c');card(g,c,t,m,d);perchOffer(g,c,m,d);leafOffer(g,c,m,d);shoalOffer(g,c,m,d)
  }else{
+   g.save();g.globalAlpha*=1-heldOpen(signalTime(m));
    binocularRim(g);
-   const step=m.step;
+   const called=signalTime(m);
+   const step=m.step;g.globalAlpha*=called<0?1:smooth(2.87,3.442,called);
    word(m.observation.place,480,28,20,gold,'center',1,'journal');
    for(const j of [-1,1]){
      const u=j===1?562:316;
@@ -95,7 +98,8 @@ export function watchGlass(g,c,t,m,d){
    const u=865,cy=259;
    for(let j=-6;j<=6;j++)rect(u-21,cy+j*8,j%3?8:17,1,'#907858');
    rect(u-22,cy+48-round(96*m.focus)-1,24,3,m.focus?mint:gold);
-   word(round(100*m.focus)+'%',u+22,cy,15,paper,'center')
+   word(round(100*m.focus)+'%',u+22,cy,15,paper,'center');
+   g.restore();fieldNote(g,m,d,touch)
  }
  StoryFilm.button(g,d,m,801,12,134,36,touch?'접기':'Esc   접기',5);
  if(m.time<.29)rect(0,0,960,540,'rgba(9,11,10,'+max(0,1-m.time/.29)+')');

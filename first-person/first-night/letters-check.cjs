@@ -86,6 +86,15 @@ module.exports=async({ev,page,step})=>{
  assert(stories.echo.includes('한 걸음 더'));
  assert(!stories.hunt.includes('잡았어'));assert(stories.farewell.includes('잡았어'));
  assert(stories.closed.includes('식은')||stories.closed.includes('식을'));
+ await ev(()=>{review.c.tale.q.calledAtFalls=true});
+ await key('l');await key('k');
+ for(let i=0;i<4;i++)await key('ArrowLeft');
+ assert((await text()).includes('폭포의 메아리'));
+ await ev(()=>{notes.length=0});await key('o');await key('ArrowRight');await step(1.3);
+ assert(!await ev(()=>notes.includes('canyonCall')));
+ await key('ArrowLeft');await key('o');await step(1.47);
+ assert.equal(await ev(()=>notes.filter(k=>k==='canyonCall').length),1);
+ await key('Escape');await key('Escape');
  await key('l');await tap(388,111);assert((await text()).includes('부치지 못한 편지'));
  await tap(552,452);assert((await text()).includes('단풍령'));
  await tap(267,261);assert((await text()).includes('다시 접기'));

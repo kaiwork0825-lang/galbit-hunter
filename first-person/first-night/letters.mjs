@@ -49,10 +49,13 @@ function mount(g,d,sheet,x,y,w,tilt,caption){
 }
 export function letterBook(c,pageFor=compose,lastLine=()=>''){
  let sound=null,lastLayout;
+ const canyon=q=>index===3&&q.calledAtFalls&&q.read.includes('watch');
  function listen(){
     if(sound)return;
     const q=c.tale.q;
-    const cues=q.portraitWave&&sheet?
+    const cues=canyon(q)?
+      [[.037,'glovePick',.23],[.531,'canyonCall',.076],[3.391,'glassUp',.094]]:
+      q.portraitWave&&sheet?
       [[.015,'hearthHiss',-.21],[.48,'friendLaugh',.21],[1.856,'glovePick',-.148]]:
       [[.036,'whistleup',.249],[1.662,'whistledown',-.251],[3.25,'reedGust',-.15]];
     sound={start:c.book.time,cues}
@@ -87,7 +90,7 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
  function change(k){
    const next=Math.max(0,Math.min(index+k,c.tale.q.chapter));
    if(next===index)return;
-   index=next;showAt=c.book.time;MarshAudio.play('page')
+   index=next;sound=null;showAt=c.book.time;MarshAudio.play('page')
  }
  function closer(){large=!large;MarshAudio.play('glovePick',-.09)}
  function key(k){
@@ -113,9 +116,8 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
    const {cut,rect,text,rule,button,hit,ink,green,dull}=d;
    const q=c.tale.q,touch=c.pointer.touch,memo=sheet?'모닥불 앞에서':'조수석에 남은 장갑';
    const key=k=>touch?'':k+'  ';
-   playWords();
    const tier=(index+1).toString().padStart(2,'0');
-   const replay=()=>key('O')+(sound?'듣는 중…':q.portraitWave&&sheet?'도윤의 웃음':'두 번의 약속');
+   const replay=()=>key('O')+(sound?'듣는 중…':canyon(q)?'폭포의 메아리':q.portraitWave&&sheet?'도윤의 웃음':'두 번의 약속');
    if(large){
      rect(0,0,960,540,'#160f0ee3');mount(g,d,sheet,480,211,504,-.036,memo);
      hit(200,10,560,460,closer);button(361,468,238,43,key('F')+'다시 접기',closer,true);
@@ -177,5 +179,5 @@ export function letterBook(c,pageFor=compose,lastLine=()=>''){
    button(691,437,153,36,key('K')+'수첩으로',hide,true);
    return true
  }
- return {tab,draw,hide,key,...(__DEBUG__?{pageFor,layout:()=>lastLayout}:{}),get active(){return active}}
+ return {tab,draw,hide,key,tick:playWords,...(__DEBUG__?{pageFor,layout:()=>lastLayout}:{}),get active(){return active}}
 }

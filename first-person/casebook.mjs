@@ -51,6 +51,7 @@ export function recap(id,q){
  if(id==='farewell'&&q?.foundWhere)return '방금 내 자리까지 내려왔던 놈이다. 도윤아, 네게 보여 줄 얼굴을 한 번 더 가까이서 볼게.';
  if(id==='lake'&&q?.showedBook)return '범을 찾으면 그 자리에서 끝내겠다고 벼렀는데, 수첩부터 네 쪽으로 내밀었어. 호수에서 놈을 본 유림에게 이걸 가져가야겠다.';
  if(id==='lake'&&q?.printRead)return '도윤의 그림에 방금 뜬 자국을 겹쳤다. 발가락 하나가 빈 자리까지 맞았다. 호수에 사는 유림도 그 발을 봤을까?';
+ if(id==='lake'&&q?.calledAtFalls)return '호루라기를 불자 파인 왼쪽 귀가 먼저 돌았다. 호숫가의 유림도 그 범을 봤을까?';
  if(id==='watch'&&q?.sawWagtails&&!q.firstAlarm)return '할미새 두 마리가 동시에 왼쪽을 봤다. 그날 밤에도 새가 먼저 날았지. 깃대에서 건너편을 보자.';
  if(id==='mill'&&q?.sawFlight)return '새들이 날아오르자 ‘우리 쪽’이라고 말해 버렸다. 강가엔 나 혼자였는데. 숲에서 무슨 일이 있었는지 재인에게 묻자.';
  if(id==='pack'&&q?.sawFleeingWolf)return '늑대가 서쪽을 돌아봤다. ‘뒤로 물러서!’ 도윤이가 마지막으로 한 말이 생각났다. 늑대가 달려온 길을 짚어 보자.';

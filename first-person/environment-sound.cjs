@@ -367,7 +367,12 @@ function fieldSound(layer){
    // Keep close sounds local while the hunter listens through the glass.
    const attentive=s.lens?.glass&&!s.lens.photo&&!s.hero.running?.692:1;
    const reach=attentive*(.29+.71*falls*falls);
-   fade(spray,.74*reach*falls*falls*(3-2*falls),pan);
+   const watch=s.tale?.modal;
+   const age=watch?.canyonAt===undefined?-1:watch.time-watch.canyonAt;
+   // The listener's attention shifts to the reflection. Hold the bed
+   // under the reply, then let the waterfall fill the quiet again.
+   const space=1-.298*unit((age-.14)/.585)*unit((3.76-age)/1.47);
+   fade(spray,.74*reach*falls*falls*(3-2*falls)*space,pan);
    // Sample the hand-painted southern bay as well as the generated lakes.
    const d=Marsh.shore(x,y);
    const dx=Marsh.shore(x-21,y)-Marsh.shore(x+21,y);
@@ -402,7 +407,7 @@ function fieldSound(layer){
    const phase=u*.63+v*.21-.94*w.cloud-time*1.33;
    const gust=.5+.5*sin(phase+.84*sin(v*.51-time*.37));
    spring.update(s.springAt?.(),u,v);
-   zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble*(.771+.229*attentive),falls*attentive,pan);
+   zoneAudio(s,u,v,water,still,bankPan,canopy,gust,rumble*(.771+.229*attentive)*Math.sqrt(space),falls*attentive*Math.cbrt(space),pan);
    fade(sky,(1-.51*(s.windbreak||0))*(.19+.13*w.wind+.084*gust)*(1-.39*night)*(1-.25*canopy));
    fade(forest,(1-.72*(s.windbreak||0))*canopy*(.29+w.wind)*(.46+.65*gust),.67*side/max(1,density));
    fade(gale,attentive*(1-.84*(s.windbreak||0))*(w.wind*w.wind+.25*w.snow)*(.49+.43*gust)*(1-.47*canopy),-.42*cos(yaw));
@@ -556,6 +561,24 @@ module.exports=function environmentSound(s,patch,edit){
  field=patch(field,'drum=drummingSound()','drum=drummingSound('+recording('drumming',16000,25920)+')');
  field=patch(field,'canopySound(null,','canopySound('+recording('canopy',16000,633872)+',');
  sounds.push(field);
+ s=patch(s,"case 'whistleup':case 'whistledown':{",`case 'canyonCall':{
+        surroundings?.clearCall(2.744);
+        // Two falling pitches, heard again from the opposite wall.
+        // All reflections use the player's two notes. No returning high call.
+        for(const [dt,pan,level] of [[0,.076,1],[.127,.54,.172],[.248,-.31,.073],[.799,-.625,.327],[.824,-.374,.091],[1.084,.411,.068],[1.397,.631,.049]]){
+          const send=dt?channel(pan):out;
+          for(let i=0;i<2;i++){
+            const at=t+dt+i*.37,f=i?815:1094;
+            tone(send,at,(i?.52:.31)+dt*.311,.951*f,f,.079*level,'sine',.064+dt*.024);
+            if(!dt){
+              tone(send,at,i?.4:.27,f*1.911,f*2,.008,'sine',.04);
+              rustle(send,at,.21,2080,1260,.021,.05)
+            }
+          }
+        }
+        break
+      }
+      case 'whistleup':case 'whistledown':{`);
  s=patch(s,"case 'whistleup':case 'whistledown':{","case 'whistleup':case 'whistledown':{\n        surroundings?.clearCall(3.148);");
  s=patch(s,'  function landscape() {','  let surroundings;\n'+sounds.join('\n')+'\n  function landscape() {');
  // The moving hull now plays its own rope and timber contact sounds.
