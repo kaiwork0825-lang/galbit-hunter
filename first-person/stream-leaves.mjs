@@ -49,7 +49,7 @@ function willow(root){
 
 // Right and left hand share a palm coordinate frame. Local +Z follows
 // the forearm, with the thumb on the inside and the knuckles on top.
-function gdepth(root,side){
+export function pinchingHand(root,side){
  const hand=group(root,side>0?'단풍잎을 쥔 오른손':'버들잎을 쥔 왼손');
  hand.scale.x=side;
  const dark='351d1c',hide='69352a',stitch='e0a968',welt='9b5337',skin='e79757',shade='a95839',top='ffc784';
@@ -102,7 +102,7 @@ function gdepth(root,side){
 export function streamLeaves(root,side,short=false){
  const pinch=V(0,.002,stem(side>0&&short)*.005+.001);
  const leaf=side>0?maple(root,short):willow(root);
- const arm=gdepth(root,side);
+ const arm=pinchingHand(root,side);
  return {leaf,arm:arm.hand,hold(open,withdraw,turn,t){
    const o=arm.hand;
    o.visible=withdraw<.998;

@@ -77,6 +77,7 @@ export function lastCup(game,ui){
  return {arrive,prepare,open,press,tick,key,draw,leave,
    get byTin(){return near===c.tale.q&&!c.tale.modal},
    get lastThought(){return laughed?'…너 웃는 소리, 오랜만이다.':c.tale.q.tinLine?'쪽지를 접어 네 잔 밑에 뒀어.':
+      c.tale.q.missedSleeve&&c.tale.q.mendedCuff?'이번엔 내가 기운 데가 안 풀리게 두 번 묶었어.':
       c.tale.q.missedSleeve?'네 소매에서 풀린 실, 여기에 묶어 뒀어.':'커피가 다 식었어, 도윤아.'}
  }
 }

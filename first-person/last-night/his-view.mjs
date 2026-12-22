@@ -16,7 +16,7 @@ export function hisView(c,wait=0){
  function input(m,k){
    if(!m.behind){
      if((k===84||k==='KeyQ')&&offered(m)){
-       m.behind={winter:!!(m.fromBook||c.tale.q.joinedHands),age:0,turn:0,goal:0,seeing:0,noticed:false,stepped:-1};
+       m.behind={winter:!!(m.fromBook||c.tale.q.joinedHands||c.tale.q.mendedCuff),age:0,turn:0,goal:0,seeing:0,noticed:false,stepped:-1};
        m.buttons=[];m.hot=-1;MarshAudio.play('mapFold',-.254);return true
      }
      return false
@@ -79,7 +79,7 @@ export function hisView(c,wait=0){
        if(prior<3.158&&v>=3.158)w.fadeCat?.();
        if(v>3.538&&!m.missedSleeve){
          m.missedSleeve=true;
-         if(m.lines?.[1])m.lines=['네 소매 꿰매 줄 때 큰소리쳤지. 이 실은 절대 안 끊어진다고.','반달귀가 남쪽 늪으로 내려간다. 도윤아, 널 죽인 놈은 내 손으로 잡을게.']
+         if(m.lines?.[1])m.lines=[c.tale.q.mendedCuff?'여섯 땀. 내가 잡아당겨 보고도 큰소리쳤잖아. 절대 안 끊어진다고.':'네 소매 꿰매 줄 때 큰소리쳤지. 이 실은 절대 안 끊어진다고.','반달귀가 남쪽 늪으로 내려간다. 도윤아, 널 죽인 놈은 내 손으로 잡을게.']
        }
        if(v>=7.818)close(m)
      }else if(!w.winter&&u>=3.871)close(m);
@@ -128,7 +128,10 @@ export function hisView(c,wait=0){
      }
      if(veil>0)rect(0,0,960,540,'rgba(19,11,13,'+clamp(veil)+')');
      if(v>2.325&&v<3.468)phrase('나','도윤아!',421);
-     if(v>4.122&&v<7.229)phrase('나','눈길에선 네가 잡아 줬는데.',426);
+     if(c.tale.q.mendedCuff){
+       if(v>4.001&&v<5.325)phrase('도윤','또 터지면?',426);
+       if(v>5.452&&v<7.501)phrase('나','…몇 번이고 기워 준댔잖아.',426)
+     }else if(v>4.122&&v<7.229)phrase('나','눈길에선 네가 잡아 줬는데.',426);
      g.restore();return true
    }
    if(u<0){

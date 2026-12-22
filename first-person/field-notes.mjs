@@ -34,7 +34,8 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const stoneWord=m.bringStone==='kept'?'돌 하나가 주머니 안에서 나침반에 닿는다.':'두 돌 위에 내 돌을 포갰다. 나도 이제 여기 왔어.';
  const trace=pool&&m.bringStone?stoneWord+' 바위에 내려앉은 물방울이 깃털 끝에 맺혔다.':m.sawEyes?'수면 위의 두 눈이 줄곧 이쪽을 보고 있었다. 기슭을 따라가며 건너편의 누운 갈대를 찾자.':west?m.sawPass?'풀이 갈라진 자리가 여울강으로 이어진다. 그물을 걷는 어부에게 물어보자.':'서쪽에서 풀 스치는 소리가 들린다. 저 너머가 여울강 하류다. 어부들이 봤을지도 모른다.':null;
  const quiet=n.id==='pages'&&!m.at&&m.howFound?(m.howFound==='me'?'먼저 부른 사람이 사는 거였지. 내일부터라고 우겼는데. 나 아직 너한테 한 잔 빚졌다.':'그날 네가 먼저 불었잖아. 내일부터라며 웃더니. 도윤아, 네 잔은 내가 가져갈게.'):null;
- const story=asking?[]:MenuArt.wrap(g,quiet||trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
+ const thread=n.id==='den'&&m.at===1&&m.mendedCuff?'칼집에 실 한 올이 걸려 있다. 네 소매를 기운 색이다. 오늘 새긴 눈금은 한솔에게 보여 주자.':null;
+ const story=asking?[]:MenuArt.wrap(g,thread||quiet||trace||straw?.line||m.answer||m.lines[m.at],w-43,18,'journal');
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
  const earlier=c.hisView?.offered(m);
@@ -155,7 +156,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
      }
    }
    if(laces&&m.lostPath)label('길이 가려졌다. 나무부터 살피자.',l,y+h-99,16,'#ffdc99','left');
-   else if(laces)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.laces?'다시 함께 걷기':'도윤과 내려온 길'),56);
+   else if(laces)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(compare?(m.mendedCuff?'그날 아침 다시 보기':'도윤의 소매 기워 주기'):m.laces?'다시 함께 걷기':'도윤과 내려온 길'),56);
    if(pack)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.heardTheCub?'다시 보기':'재인이 본 어젯밤'),53);
    if(dinnerLink(m)){
      if(m.noCupTrail)label('길이 잠겼다. 수첩을 먼저 챙기자.',l,y+h-145,16,'#ffdc99','left');

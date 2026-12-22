@@ -51,6 +51,17 @@ module.exports=function woodcutter(file,s,swap){
         rustle(out,t+.068,.091,2211,1260,.021,.013);break
       }
       case 'pinchStem':{`)
+   s=swap(s,"      case 'cairnMeet':{",`      case 'needleIn':{
+        // The eye snags, rubs against wool and slips through. Vary
+        // the spacing along the seam without taking a game random draw.
+        const drag=.5+.5*Math.sin(t*17.43);
+        rustle(out,t,.112+.036*drag,1288,637,.022,.026);
+        rustle(out,t+.019,.082,2476+drag*419,1366,.013,.013);
+        rustle(out,t+.067+.021*drag,.157,1761+254*drag,766,.015,.043);
+        tone(out,t+.021,.118,416,346,.0021,'sine',.021);
+        break
+      }
+      case 'cairnMeet':{`);
    s=swap(s,"      case 'cairnMeet':{",`      case 'stoneWood':{
         for(const [delay,gain]of [[0,1],[.076,.153]]){
             const at=t+delay;

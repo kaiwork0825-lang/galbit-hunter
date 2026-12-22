@@ -95,7 +95,7 @@ function leather(h){
 
 // Check the sole, including the rolling toe on the rear foot. The ankle
 // marker alone can clear the needles while the boot is still in the slope.
-function plant(h,rise,low,rest){
+export function plant(h,rise,low,rest){
  const k=rise*(1-low);
  for(const b of h.legs){
    const {shoe,thigh,shin,s}=b;

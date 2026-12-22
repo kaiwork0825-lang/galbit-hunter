@@ -1,3 +1,4 @@
+import {greenCuff} from './green-cuff.mjs';
 import {westbound} from './westbound.mjs';
 import {V,group} from '../../art/hunter/voxel.mjs';
 import {skyState} from '../ephemeris.mjs';
@@ -22,7 +23,7 @@ const lineAt=(f,t,u)=>{
 export function oldTrail(c,v){
  let f;
  const focus=V(),face=V(),knot=V();
- const available=m=>m?.node?.id==='den'&&!m.at&&!m.asking&&!m.film;
+ const available=m=>m?.node?.id==='den'&&(!m.at||m.at===1)&&!m.asking&&!m.film;
  function open(m){
    if(!available(m)||f)return false;
    const sundown=Daylight.path(.88);sundown.skyDay=1;
@@ -32,19 +33,25 @@ export function oldTrail(c,v){
    const site=v.scene.getObjectByName(m.node.name);
    const hidden=v.scene.children.filter(o=>o.visible&&(o===site||o.userData.presentDay));
    for(const o of hidden)o.visible=false;
-   const root=group(v.scene,'여덟 번 · 함께 내려온 길');
+   const sew=m.at===1;
+   const root=group(v.scene,sew?'여섯 땀 · 산에 오르던 아침':'여덟 번 · 함께 내려온 길');
    const stage=Object.create(c);
    stage.hero={...c.hero,x:plan.X(-4.72,.72)*8,y:plan.Z(-4.72,.72)*8,moving:false,running:false};
    stage.walkingMemory=true;
-   stage.sun=Daylight.path(.767);stage.sun.skyDay=1;
+   stage.sun=Daylight.path(sew?.106:.767);stage.sun.skyDay=1;
    stage.weather={...c.weather,rain:0,snow:0,cover:.123,fog:.086,pulse:0,wind:.211,wet:.063};
-   f={root,stage,plan,hidden,m,t:0,choose:Infinity,said:null,sounds:new Set(),walker:walkBeside(stage,v,root,plan)};
-   f.birds=westbound(root,stage,f.sounds);
+   f={root,stage,plan,hidden,m,t:0,choose:Infinity,said:null,sounds:new Set()};
+   if(sew)f.sew=greenCuff(f,v);
+   else {
+     f.walker=walkBeside(stage,v,root,plan);
+     f.birds=westbound(root,stage,f.sounds)
+   }
    m.buttons=[];m.hot=-1;MarshAudio.play('glovePick',-.13);return true
  }
  function close(keep){
    const {root,m,sounds,hidden}=f;
    if(keep&&f.said)m.laces=f.said;
+   if(keep&&f.sew?.done)m.mendedCuff=true;
    m.hot=-1;m.buttons=[];
    for(const gain of sounds)gain.gain.setTargetAtTime(0,gain.context.currentTime,.028);
    for(const o of hidden)o.visible=true;
@@ -58,6 +65,10 @@ export function oldTrail(c,v){
  function key(m,k){
    if(!f)return k==='KeyF'&&open(m);
    if(f.m!==m)return false;
+   if(f.sew){
+     if(k==='Escape'||k==='Backspace'||f.sew.key(k))close(true);
+     return true
+   }
    const u=f.t-f.choose;
    if(['Escape','Backspace'].includes(k)){close(u>7.59);return true}
    const left=['KeyQ','ArrowLeft','Digit1'].includes(k);
@@ -80,6 +91,10 @@ export function oldTrail(c,v){
    const prev=f.t,t=f.t+=dt,u=t-f.choose;
    const {plan:p,stage,choose:k}=f;
    const cross=at=>prev<at&&t>=at&&dt<.32;
+   if(f.sew){
+     if(f.sew.tick(cross))close(true);
+     return true
+   }
    function foot(x,z,s){
      const boot=bootAt(p.X(x,z),p.Z(x,z),p.bearing+PI/2,s,stage.weather.wet);
      MarshAudio.companion(boot.kind,boot.x,boot.z,1.735)
@@ -108,6 +123,10 @@ export function oldTrail(c,v){
  function frame(refresh){
    const {t,plan:p,choose,walker,stage,said}=f,u=t-choose,{eye}=v;
    const dt=clamp(t-(f.last??0),0,.28);f.last=t;
+   if(f.sew){
+     f.sew.frame(dt);
+     paint(refresh);return
+   }
    const follow=said==='knot'?clamp((u-8.086)/3.438):0;
    const sun=said==='hurt'?smooth(6.621,10.525,u):0;
    const stay=said==='hurt';
@@ -143,6 +162,10 @@ export function oldTrail(c,v){
    eye.updateProjectionMatrix();eye.updateMatrixWorld();
    stage.hero.x=eye.position.x*8;stage.hero.y=eye.position.z*8;
    if(stay)f.birds(u);
+   paint(refresh)
+ }
+ function paint(refresh){
+   const {stage,plan:p,t}=f;
    const sky=skyState(stage),mode=sky.night>.56?2:sky.amber>.35?1:0;
    if(v.mode!==mode)v.light(mode);
    const w=stage.weather;
@@ -162,17 +185,18 @@ export function oldTrail(c,v){
      m.buttons.push({x,y,w,h:44,i})
    }
    g.save();
-   const a=smooth(.039,.487,t)*smooth(end,end-.51,u);
+   const a=smooth(.039,.487,t)*(f.sew?f.sew.fade:smooth(end,end-.51,u));
    if(a<1){g.globalAlpha=1-a;rect(0,0,960,540,'#24180e');g.globalAlpha=a}
    if(t<2.844){
-     cut(31,21,265,41,'#201912ec',4);word('도윤과 산을 내려오던 날',163,42,17,'#ffdc95','center',0,'journal')
+     cut(31,21,265,41,'#201912ec',4);word(f.sew?'그날 아침, 산에 오를 때':'도윤과 산을 내려오던 날',163,42,17,'#ffdc95','center',0,'journal')
    }
    button(57,774,22,152,'Esc','돌아가기');
-   if(t>=decision&&!said){
+   if(f.sew)f.sew.prompt(button);
+   else if(t>=decision&&!said){
      button(58,142,449,312,'Q','사실은 좀 아파.');
      button(59,505,449,312,'E','하나도 안 풀렸잖아.')
    }
-   const pair=lineAt(f,t,u);
+   const pair=f.sew?f.sew.line():lineAt(f,t,u);
    if(pair){
      const [who,line]=pair;
      g.font=MenuArt.font(18,'journal');
