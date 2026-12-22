@@ -1,6 +1,6 @@
 // Small contacts on the forest floor, waterfowl and the field camera.
 // The buffers belong to one AudioContext and are generated only on demand.
-function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards,denVoice,shoalVoice){
+function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,drum,mallards,denVoice,shoalVoice,pupVoice){
  const {PI,sin,cos,max,min,abs,hypot,exp,floor}=Math,tau=2*PI,rate=24000;
  // Horizontal reach (m), minimum interval, peak and buffer length.
  const sounds={
@@ -9,6 +9,8 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
    kitCall:[56,.626,.066,.7],softPrust:[52,.515,.082,.7],noseTouch:[45,.331,.047,.7],
    pineBreak:[59,.69,.094,1.04],pineHuff:[38,.89,.063,1.13],
    wolfSniff:[29,1.36,.044,.81],wolfWhine:[42,3,.084,1.413],
+   wolfPup0:[24,.377,.072,.875],wolfPup1:[24,.377,.072,.523],
+   wolfPup2:[24,.377,.072,.855],wolfPup3:[24,.377,.072,.92],
    wolfCall:[136,3.1,.078,4.24],wolfReply:[127,2.61,.061,3.56],wolfWarn:[59,1.2,.129,1.69],
    tailContact:[18,1.25,.031,.638],
    stoneSlip:[59,.73,.078,.45],plunk:[63,.37,.133,.73],
@@ -391,6 +393,9 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
        grain(at+.004,.074,f*.357,174,.37,.003)
      }
      grain(.31,.24,1287,805,.25,.034)
+   }else if(name.startsWith('wolfPup')){
+     const [offset,len]=[[0,19781],[19781,11363],[31144,19302],[50446,20886]][Number(name.at(-1))];
+     a.set(fieldRecording(pupVoice)(offset,len,rate).getChannelData(0))
    }else if(name==='rubBark'||name==='rubBack'){
      const down=name==='rubBark',f=.957+.037*variant;
      if(down){
@@ -848,7 +853,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      name==='swanUp'||name==='lonelySwan'||name==='swanFeet'?swans(name):
      name==='tapBark'||name==='probeBark'?drum(name==='probeBark'):
      name==='rumble'||name==='snarl'?tiger(name):
-     name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'?0:floor(random(0,3)));
+     name==='lapping'||name==='lapEnd'?catLaps(name):name==='springLap'?spring.clip():render(name,camera||name==='bell'||name.startsWith('wolfPup')?0:floor(random(0,3)));
    source.playbackRate.value=name==='bell'||name.startsWith('wolf')?1:camera?random(.98,1.02):random(.919,1.062);
    if(name==='drake'||name==='henOverWater'||name==='henClose'||name==='lowQuack')source.playbackRate.value=random(.981,1.013);
    if(kitten)source.playbackRate.value=random(.862,1.019);
@@ -880,6 +885,11 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
      amp.connect(bus);tracked.add(point);
      source.onended=()=>tracked.delete(point)
    }else amp.connect(camera?volume:channel(pan,target&&!target.ambient?volume:outdoors));
+   if(target?.session){
+     const finish=source.onended;
+     target.session.add(amp);
+     source.onended=()=>{finish?.();target.session.delete(amp)}
+   }
    source.start(t+.007);
    if(name==='tapBark'||name==='probeBark')return {at:t,id:drum.last,rate:source.playbackRate.value}
    // The camp can disappear mid-call on a cut or when a replay is skipped.
@@ -903,7 +913,7 @@ function groveSound(right,listener,quietUntil,occupy,spring,swans,catLaps,tiger,
 module.exports=(s,patch)=>{
  const voice=groveSound.toString().replaceAll('\r\n','\n');
  s=patch(s,'scene=s;land=ground;heading=yaw;', 'scene=s;land=ground;heading=yaw;grove.follow(s);');
- s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards,${require('./field-recordings.cjs').asset('den',24000,62400)},${require('./field-recordings.cjs').asset('shoal',24000,100800)});
+ s=patch(s,' const habitatSoundAt=',` const grove=(${voice})(right,()=>scene,()=>quietUntil,t=>{occupied=max(occupied,t)},spring,swans,catLaps,tiger,drum,mallards,${require('./field-recordings.cjs').asset('den',24000,62400)},${require('./field-recordings.cjs').asset('shoal',24000,100800)},${require('./field-recordings.cjs').asset('solbaram/whimpers',24000,71332)});
  const habitatSoundAt=`);
  s=patch(s,'habitat:habitatSoundAt}', 'grove,habitat:habitatSoundAt}');
  return patch(s,'window.MarshAudio = {','window.MarshAudio = {\n   grove:(...args)=>{if(/^(field|rumble|snarl|wolfCall|snowProwl|bowWater)/.test(args[0]))surroundings?.clearCall(1.838);return surroundings?.grove(...args)},')

@@ -48,3 +48,7 @@
 엔딩 뒤 본부에 놓인 빈 잔을 내려다보고 E 또는 화면의 상호작용 버튼을 누르면 짧은 기억을 다시 볼 수 있습니다. 웃음은 [hsmith1986의 deep laugh chuckle](https://freesound.org/people/hsmith1986/sounds/458101/)과 [jodybruchon의 Voices · male laughter · mild chuckles](https://freesound.org/people/jodybruchon/sounds/459455/)을 사용했습니다. 두 녹음 모두 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)입니다. 앞뒤 무음과 바닥 잡음을 걷고 소리 크기와 방향을 조정했습니다. 1인칭판에 24 kHz 모노 μ-law로 포함해 오프라인에서도 재생합니다.
 
 [RealSquink의 Coffee Pour and Stir](https://freesound.org/people/RealSquink/sounds/788304/)는 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 공개되어 있습니다. 작가가 공유한 미리 듣기에서 약 0.150~1.224초와 3.243~4.345초를 골라 167밀리초씩 겹쳐 이었습니다. 잔이 차오르는 두 부분을 이어 원래 높이와 속도를 살렸습니다. 저역과 고역을 조금씩 걷어 내고 급한 음량 변화를 다듬어 24kHz 모노 μ-law로 저장했습니다.
+
+## 솔바람 숲에서 들리는 새끼 울음
+
+`solbaram/whimpers.wav`는 [YUXUANZHAO의 Whinning.wav](https://freesound.org/people/YUXUANZHAO/sounds/625282/)에서 7.102초와 7.932초부터 각각 0.750초, 0.481초를, [noellenichols의 Whining Puppy (Shih Tzu)](https://freesound.org/people/noellenichols/sounds/174746/)에서 8.588초와 11.026초부터 각각 0.764초, 0.778초를 이어서 담았습니다. 두 강아지 녹음은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)입니다. 공개 미리 듣기의 들숨과 낑낑거림 네 곳을 골라 앞뒤를 다듬고 저역과 고역을 줄였습니다. 재생 속도는 각각 91%, 101.6%, 95%, 89.4%이며 24kHz 모노 μ-law로 저장합니다. 장면 안의 머리 방향과 거리에 따라 울음 위치가 달라집니다.

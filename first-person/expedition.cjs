@@ -368,9 +368,11 @@ module.exports=(source,read)=>{
       if(t.current.id==='charcoal'&&a&&Math.hypot(s.hero.x-a.x,s.hero.y-a.y+16.856)<29.6)return a;`);
     s=patch(s,'function tickModal(dt){\n      const m=t.modal;',`function tickModal(dt){
       const m=t.modal;
+      if(s.backtrack?.tick(m,dt))return;
       if(s.trailMemory?.tick(m,dt))return;
       if(s.hisView?.tick(m,dt))return;`);
     s=patch(s,'      if(m.film)StoryFilm.render(g,s,t,m,d);',`      if(m.tin){s.lastCup.draw(g,m,d);return}
+      if(s.backtrack?.draw(g,m,d))return;
       if(s.trailMemory?.draw(g,m,d))return;
       if(s.hisView?.draw(g,m,d))return;
       if(m.film)StoryFilm.render(g,s,t,m,d);`);
@@ -378,6 +380,7 @@ module.exports=(source,read)=>{
       s.extraStep?.panel(g,m,d);`);
     s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.tin){s.lastCup.key(m,code);return}
       if(m.film){StoryFilm.key(s,t,m,code);return}
+      if(s.backtrack?.key(m,code))return;
       if(s.trailMemory?.key(m,code))return;
       if(s.hisView?.key(m,code))return;
       if(s.supperInput?.(m,code))return;
@@ -389,6 +392,7 @@ module.exports=(source,read)=>{
       if(s.inspectPair?.(m,code))return;`);
     s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.tin){s.lastCup.press(m,over);return}
       if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
+      if(s.backtrack?.press(m,over))return;
       if(s.trailMemory?.press(m,over))return;
       if(s.hisView?.press(m,over))return;
       if(s.supperInput?.(m,over?.i))return;
@@ -399,7 +403,7 @@ module.exports=(source,read)=>{
       if(s.floatLeaf?.(m,over?.i))return;
       if(s.inspectPair?.(m,over?.i))return;`);
     s=patch(s,"      if(m.film)StoryFilm.move(s,t,m,x,y);","      if(m.film)StoryFilm.move(s,t,m,x,y);\n      if(m.behind&&!s.pointer.touch)s.hisView?.move(m,x,y);\n      if(m.west&&!s.pointer.touch)s.westMouse?.(m,x,y);");
-    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pages'&&modal?.howFound&&!modal.replay)q.firstSignal=modal.howFound;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='echo'&&modal?.pushedAway){q.pushedAway=true;if(modal.missedSleeve&&q.joinedHands)q.missedSleeve=true}\n      if(node.id==='drift'&&modal?.front){q.snowWalk=modal.front;if(modal.readHeel)q.readHeel=modal.readHeel;if(modal.heldGlove)q.joinedHands=true;if(modal.sawTitPair)q.sawTitPair=true}\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
+    s=patch(s,"      if(node.id==='lair'){","      if(node.id==='water'&&modal?.sawAlarm)q.sawWagtails=true;\n      if(node.id==='bank'&&modal?.sawEyes)q.sawEyes=true;\n      if(node.id==='first'&&modal?.sawPass)q.sawPass=true;\n      if(node.id==='pages'&&modal?.grassMark)q.grassMark=true;\n      if(node.id==='pack'&&modal?.heardTheCub)q.heardTheCub=true;\n      if(node.id==='pages'&&modal?.howFound&&!modal.replay)q.firstSignal=modal.howFound;\n      if(node.id==='pages'&&modal?.bite&&!modal.replay)q.lastBite=modal.bite;\n      if(node.id==='echo'&&modal?.pushedAway){q.pushedAway=true;if(modal.missedSleeve&&q.joinedHands)q.missedSleeve=true}\n      if(node.id==='drift'&&modal?.front){q.snowWalk=modal.front;if(modal.readHeel)q.readHeel=modal.readHeel;if(modal.heldGlove)q.joinedHands=true;if(modal.sawTitPair)q.sawTitPair=true}\n      if(node.id==='reedbed'&&modal?.raced)q.leafRace=modal.raced;\n      s.chapterPath?.stamp(node,modal);\n      if(node.id==='lair'){");
     s=patch(s,'if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;',`if(node.id==='meal'&&modal?.choice!==undefined)q.ferryHelp=modal.node.food&&modal.choice===0?modal.node.food:'oar';
       if(modal?.choice!==undefined)q.answers[node.id]=modal.choice;`);
     s=patch(s,'      if(m.summary){close();return}',`      if(m.handEnd&&s.now-m.handTime<m.handEnd-.42){

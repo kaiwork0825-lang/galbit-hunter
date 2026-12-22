@@ -54,6 +54,7 @@ export function recap(id,q){
  if(id==='lake'&&q?.calledAtFalls)return '호루라기를 불자 파인 왼쪽 귀가 먼저 돌았다. 호숫가의 유림도 그 범을 봤을까?';
  if(id==='watch'&&q?.sawWagtails&&!q.firstAlarm)return '할미새 두 마리가 동시에 왼쪽을 봤다. 그날 밤에도 새가 먼저 날았지. 깃대에서 건너편을 보자.';
  if(id==='mill'&&q?.sawFlight)return '새들이 날아오르자 ‘우리 쪽’이라고 말해 버렸다. 강가엔 나 혼자였는데. 숲에서 무슨 일이 있었는지 재인에게 묻자.';
+ if(id==='pack'&&q?.heardTheCub)return '재인이 본 늑대는 새끼를 데리러 돌아갔다. 셋뿐인 오른발 발가락. 이 자국의 주인은 늑대들과 달리 서쪽 굴로 향했다.';
  if(id==='pack'&&q?.sawFleeingWolf)return '늑대가 서쪽을 돌아봤다. ‘뒤로 물러서!’ 도윤이가 마지막으로 한 말이 생각났다. 늑대가 달려온 길을 짚어 보자.';
  if(id==='pack'&&q?.sawFlight)return '새도 늑대도 강 쪽으로 달아났다. 그 뒤를 쫓던 녀석은 어디로 갔을까. 잣나무 숲에서 발자국부터 보자.';
  if(id==='den'&&q?.sawFleeingWolf&&!q.sawReturn)return '늑대는 숲을 빠져나왔고 둥근 발 하나만 굴로 갔다. 굴에 남은 녀석은 왜 달아나지 못했을까.';

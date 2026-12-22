@@ -33,8 +33,9 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
  const reading=n.id==='lair',reveal=reading&&m.at>0;
  const compare=n.id==='den'&&m.at===1;
  const earlier=c.hisView?.offered(m);
+ const pack=n.id==='pack'&&!m.at&&!asking&&m.solved;
  const winter=n.id==='drift'&&!m.at&&!asking;
- const h=asking?207+rows*86:(winter||earlier?49:0)+(dinnerLink(m)?98:0)+(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
+ const h=asking?207+rows*86:(winter||earlier||pack?49:0)+(dinnerLink(m)?98:0)+(water||west||pool||straw&&!straw.done?49:0)+259+max(2,story.length)*26+(reading?51:compare?81:0);
  const y=Math.round((540-h)/2);
  panel(x,y,w,h);
  rect(x+2,y+5,3,h-10,'#604028');
@@ -147,6 +148,7 @@ function notes(g,c,t,m,{cut,rect,label,panel,btn}){
        }
      }
    }
+   if(pack)btn(l,y+h-115,w-38,38,(touch?'':'F   ')+(m.heardTheCub?'다시 보기':'재인이 본 어젯밤'),53);
    if(dinnerLink(m)){
      if(m.noCupTrail)label('길이 잠겼다. 수첩을 먼저 챙기자.',l,y+h-145,16,'#ffdc99','left');
      else btn(l,y+h-164,w-38,38,(touch?'':'Q   ')+(m.howFound?'첫 약속 다시 걷기':'두 번의 신호  ·  첫 사냥'),26);

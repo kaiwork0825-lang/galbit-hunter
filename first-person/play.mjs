@@ -1,3 +1,4 @@
+import {backtrack} from './solbaram/turn-back.mjs';
 import {parting} from './last-cup/last-line.mjs';
 import {bookSide} from './last-cup/empty-side.mjs';
 import {letterBook} from './first-night/letters.mjs';
@@ -76,6 +77,7 @@ function run(){
  const title=frontPage(p,v,game,ui,air,village);
  c.hisView=hisView(c);c.lastCup=lastCup(game,ui);
  const early=c.trailMemory=walkingMemory(c,v);
+ const pack=c.backtrack=backtrack(c,v);
  let stove;
  let last=0;
  function draw(refresh=false,dt=0){
@@ -85,10 +87,10 @@ function run(){
   }
   c.lastCup.prepare(dt);
   c.hisView.prepare(dt);
-  const together=early.prepare(dt),recalled=memory.prepare(),ending=farewell.prepare();
+  const cub=pack.prepare(),together=early.prepare(dt),recalled=memory.prepare(),ending=farewell.prepare();
   const {night,amber}=skyState(c);
   const sky=night>.56?2:amber>.35?1:0;
-  if(!together&&!recalled&&!ending&&v.mode!==sky)v.light(sky);
+  if(!cub&&!together&&!recalled&&!ending&&v.mode!==sky)v.light(sky);
   s.cook=c.meals.cook;
   const watching=watch.prepare(),sheltered=lodge.prepare();
   if(watching)s.time+=dt;
@@ -106,7 +108,9 @@ function run(){
   if(s.cook)stove??=grilling(v);
   stove?.(s.cook,s.meal);
   vista.prepare(c);
-  if(together){
+  if(cub){
+   trail(true);pack.frame(refresh)
+  }else if(together){
    trail(true);early.frame(dt,refresh)
   }else if(ending){
    trail(true);farewell.frame(refresh)
@@ -163,8 +167,8 @@ function run(){
   c.mentor.update(dt,ui);c.parting.tick();
   if(c.saveRequested&&!c.awaitDeparture)Expedition.save(c);
   draw(false,dt);
-  const ready=ui.mode==='ready',listener=ready?title.stage:early.listener||farewell.listener||memory.listener||watch.listener||listen();
-  const heading=ready||early.listener||vista.wide||c.conversation.weight>.01||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
+  const ready=ui.mode==='ready',listener=ready?title.stage:pack.listener||early.listener||farewell.listener||memory.listener||watch.listener||listen();
+  const heading=ready||pack.listener||early.listener||vista.wide||c.conversation.weight>.01||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
   MarshAudio.setEnvironment(listener,heading,ground,s.time)
  }
