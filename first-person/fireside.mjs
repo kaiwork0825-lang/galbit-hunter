@@ -1,3 +1,4 @@
+import {warmMemory} from './last-cup/memory.mjs';
 import {oldShoulder} from './last-night/old-shoulder.mjs';
 import {dinner} from './supper-cast.mjs';
 import {V,group} from '../art/hunter/voxel.mjs';
@@ -38,13 +39,14 @@ export function fireside(view,c){
      root=group(view.scene,'황금 습지 · 두 사람의 저녁');
      home=oldCamp(view,root,p);
      const {x,z,guest}=home;
+     if(m.tin)sharing=warmMemory(view,root,home,m);
      if(m.supper)sharing=dinner(view,root,home,m);
      if(m.behind){
        cat=crossing(view,root,x,z);
        friendView=oldShoulder(root,home)
      }else{
        friend=seated(root,guest.x,guest.y,guest.z,sharing?.pose);
-       if(m.film==='prologue')cat=crossing(view,root,x,z)
+       if(m.film==='prologue'&&!m.tin)cat=crossing(view,root,x,z)
      }
      const weather={...c.weather,rain:0,wet:0,snow:0,cover:.106,wind:.16,fog:.063,pulse:0};
      stage=Object.create(c);

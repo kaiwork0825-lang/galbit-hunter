@@ -92,7 +92,8 @@ export function overlay(p,v,game,ui){
  const footfall=c.extraStep?.speaking;
  const heard=!seeking&&!footfall&&c.trailEar?.view();
  if(__DEBUG__)v.listenReview=heard;
- const goal=seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:heard||objective(c,guided,job,ticket);
+ const late=c.lastCup.byTin&&!seeking&&!c.tracking&&!c.tutorial;
+ const goal=late?{title:'마지막 발자국  ·  본부의 아침',line:c.lastCup.lastThought}:seeking?{point:c.trader,title:'상인 태수',line:'남쪽 본부  ·  가죽 판매와 장비 개량'}:heard||objective(c,guided,job,ticket);
  const point=world(goal.point);
  if(!brief){
   compass(p,s,c,point,mobile);
@@ -105,7 +106,7 @@ export function overlay(p,v,game,ui){
  if(!footfall)nameInView(p,v,game,ui,goal,seeking);
  if(!footfall&&!seeking&&point&&!c.hover&&!goal.point.village&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,.56);
- const section=seeking?'market':c.fieldDone?'finish':c.returning?'return':guided?'story':
+ const section=late?'return':seeking?'market':c.fieldDone?'finish':c.returning?'return':guided?'story':
    job||Requests.pin(c)?'job':c.frontier.settled?'free':'hunt';
  if(!brief||seeking||c.fieldDone)assignment(p,c,s,goal,point?distance(s,point):null,section,mobile);
  if(!mobile){

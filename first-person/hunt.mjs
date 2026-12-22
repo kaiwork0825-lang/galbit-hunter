@@ -1,3 +1,4 @@
+import {inspectTin} from './last-cup/keepsake.mjs';
 import {signalHunt} from './last-signal/whistle.mjs';
 import {readWind,testWind} from './seed-wind.mjs';
 import {thread,side} from './casebook.mjs';
@@ -122,6 +123,7 @@ export function hunt(view,core){
    if(c.lens&&!c.lens.photo)lower();
    return pressAim(false,true)
   }
+  if(code==='KeyE'&&inspectTin(c,s))return c.lastCup.open();
   if(code==='KeyE'&&!c.near&&!c.tale.near()&&stall.nearby())return stall.open();
   if(code==='aim'||code==='KeyZ')return pressAim(code==='KeyZ');
   if(code==='fire'||code==='Space')return shoot();
@@ -158,6 +160,7 @@ export function hunt(view,core){
   if(c.work||c.approach||c.lens||c.meals.action||j.busy||c.returning)return '';
   if(c.near)return c.species[c.near.kind].name+' 무두질';
   if(c.tale.near())return c.tale.current.name;
+  if(inspectTin(c,s))return '도윤의 빈 잔 살펴보기';
   if(stall.nearby())return '상인 태수와 거래';
   if(c.fieldDone)return '오늘의 사냥 마치기';
   if(c.tutorial)return Tutorial.evidence(c)?'단서 조사':'';
@@ -342,5 +345,5 @@ export function hunt(view,core){
   loadout();s.near=prompt();camera(dt)
  }
  reset();
- return {s,c,core,camera,animals,wind,act,update,target,look,reset,sound,notice,lower,stall,photos}
+ return {s,c,core,camera,animals,wind,act,update,target,look,reset,prompt,sound,notice,lower,stall,photos}
 }

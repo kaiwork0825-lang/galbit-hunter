@@ -151,8 +151,9 @@ export function oldCamp(view,root,point){
      mine.rotation.set(0,-.62,0);
      held(0,0,0,0)
    }
-   root.userData.placeCups?.(guestCup,mine);
-   steamAt(t,[guestCup,mine],!empty||remaining>.72);
+   root.userData.placeCups?.(guestCup,mine,held);
+   if(root.userData.tin)steamAt(root.userData.tin.air,[guestCup],true);
+   else steamAt(t,[guestCup,mine],!empty||remaining>.72);
    duskAt(t,empty,dawn);
    fire.heat=remaining??1;
    fire.lit=!empty||remaining>.042;

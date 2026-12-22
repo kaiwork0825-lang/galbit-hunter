@@ -82,7 +82,11 @@ export function mug(ctx,root,dent){
    box(-.155,.093,0,.017,.053,.031,c,TIN);
    box(-.14,.078,0,.038,.025,.032,0x8c9697,TIN);
    box(-.133,.047,0,.017,.039,.031,c,TIN);
-   box(-.049,.104,.069,.018,.027,.014,0x9c5d40)
+   box(-.049,.104,.069,.018,.027,.014,0x9c5d40);
+   // A pair of chevrons left by the hunter's boot.
+   for(const sign of [-1,1])for(let i=0;i<3;i++)for(let j=0;j<5;j++){
+     box(sign*(.005+.009*j),-.003,(i-1)*.038+.005*j-.011,.012,.006,.013,j===4?0x964e28:0xb66f36)
+   }
  }else box(.151,.049,0,.021,.102,.031,c,TIN);
  return finish()
 }

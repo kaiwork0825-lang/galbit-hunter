@@ -46,7 +46,8 @@ async function main(){
  const winter=process.argv.includes('--winter-walk');
  const lastNight=process.argv.includes('--last-night');
  const lastSignal=process.argv.includes('--last-signal');
- const reserves=lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
+ const cup=process.argv.includes('--last-cup');
+ const reserves=cup||lastSignal||lastNight||winter||supper||evening||gift||denReturn||bank||west||perch||trunks||touchUI||boots||notebook||hiking||posting||hearing||homes||history||harvest||spoor||keeps||lumber||ferry||talk||ruin||ending||crossing||fen||maple||fireside||lodge||watch||signs||river||optics||process.argv.includes('--reserves');
  const nature=process.argv.includes('--nature'),field=process.argv.includes('--field'),lesson=process.argv.includes('--lesson');
  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',
     args:['--enable-webgl','--enable-unsafe-swiftshader',...(nature||field||reserves||lesson?
@@ -88,7 +89,11 @@ async function main(){
   build('--test-page',file);
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
-  const {page,ev,key,step}=await open(lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  const {page,ev,key,step}=await open(cup?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
+  if(cup){
+    await require('./last-cup-check.cjs')({page,ev,key,step});
+    assert.deepEqual(errors,[]);return
+  }
   if(lastSignal){
     await require('./last-signal-check.cjs')({page,ev,key,step});
     assert.deepEqual(errors,[]);return

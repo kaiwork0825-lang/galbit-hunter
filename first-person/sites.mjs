@@ -1,3 +1,4 @@
+import {homeTin} from './last-cup/keepsake.mjs';
 import {hearth,campfires} from './campfire.mjs';
 import {group} from '../art/hunter/voxel.mjs';
 import {Blocks,palette,tint,WOOD,LAMP} from './blocks.mjs';
@@ -164,7 +165,7 @@ function display(b,x,z,key){
  }
 }
 export function sites(view,s,lodge){
- const turn=vane(view),burn=campfires(view);
+ const turn=vane(view),burn=campfires(view),tin=homeTin(view,s);
  view.storyFlame=burn;
  const visit=landmarks(view,s,lantern,pennant);
  const field=fieldSites(view,s,{lodge,canvas,hearth,destroy,lantern});
@@ -216,7 +217,7 @@ export function sites(view,s,lodge){
  }
  return ()=>{
    const t=s.now;
-   turn(t);visit(t);field();
+   turn(t);visit(t);field();tin();
    for(const c of camps){
      // A practice run swaps Journey and its inventory, then restores the original.
      if(c.p.field)c.p=s.journey.camps.find(o=>o.id===c.p.id);

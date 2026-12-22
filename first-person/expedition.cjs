@@ -282,6 +282,7 @@ module.exports=(source,read)=>{
       case 'bolt':`);
     s=require('./environment-sound.cjs')(s,patch,edit);
     s=require('./grove-sound.cjs')(s,patch);
+    s=require('./last-cup/sounds.cjs')(s,patch);
   }
   if(file==='terrain.js'){
     // Keep the two lists of lake basins from the map generator. Vegetation
@@ -313,6 +314,10 @@ module.exports=(source,read)=>{
   }
   if(file==='storyline.js')s=patch(s,'이 자국의 가장자리는 아직 무너지지 않았다. 그날 밤의 짐승이 다시 이곳을 지나갔다.','오른발에 발가락 셋. 손끝에 진흙이 묻는다. 도윤아, 놈이 다시 왔어.');
   if(file==='story.js'){
+    s=patch(s,"events.homecoming();events.hint('마지막 발자국  ·  수첩에 마지막 장을 남겼습니다',4);",
+      "events.homecoming();s.lastCup?.arrive(q);events.hint('수첩에 마지막 장을 남겼다. 본부 모닥불 곁에 도윤의 잔이 있다.',6);");
+    s=patch(s,"if(modal.film)StoryFilm.leave(s,t,modal);","if(modal.tin)s.lastCup.leave(modal);else if(modal.film)StoryFilm.leave(s,t,modal);");
+    s=patch(s,"if(m.film)StoryFilm.tick(s,t,m,dt);","if(m.tin){s.lastCup.tick(m,dt);return}\n      if(m.film)StoryFilm.tick(s,t,m,dt);");
     s=patch(s,"    function scenario(){",`    function scenario(){
       if(t.current.test==='pair'&&q.smallPaw===(q.lake===0?'lakeB':'lakeA')){
         const n=t.current;
@@ -353,12 +358,14 @@ module.exports=(source,read)=>{
       const m=t.modal;
       if(s.trailMemory?.tick(m,dt))return;
       if(s.hisView?.tick(m,dt))return;`);
-    s=patch(s,'      if(m.film)StoryFilm.render(g,s,t,m,d);',`      if(s.trailMemory?.draw(g,m,d))return;
+    s=patch(s,'      if(m.film)StoryFilm.render(g,s,t,m,d);',`      if(m.tin){s.lastCup.draw(g,m,d);return}
+      if(s.trailMemory?.draw(g,m,d))return;
       if(s.hisView?.draw(g,m,d))return;
       if(m.film)StoryFilm.render(g,s,t,m,d);`);
     s=patch(s,'else StoryUI.panel(g,s,t,m,d);',`else StoryUI.panel(g,s,t,m,d);
       s.extraStep?.panel(g,m,d);`);
-    s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.film){StoryFilm.key(s,t,m,code);return}
+    s=patch(s,'      if(m.film){StoryFilm.key(s,t,m,code);return}',`      if(m.tin){s.lastCup.key(m,code);return}
+      if(m.film){StoryFilm.key(s,t,m,code);return}
       if(s.trailMemory?.key(m,code))return;
       if(s.hisView?.key(m,code))return;
       if(s.supperInput?.(m,code))return;
@@ -368,7 +375,8 @@ module.exports=(source,read)=>{
       if(s.takeReed?.(m,code))return;
       if(s.floatLeaf?.(m,code))return;
       if(s.inspectPair?.(m,code))return;`);
-    s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
+    s=patch(s,'      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}',`      if(m.tin){s.lastCup.press(m,over);return}
+      if(m.film){StoryFilm.press(s,t,m,x,y,over);return}
       if(s.trailMemory?.press(m,over))return;
       if(s.hisView?.press(m,over))return;
       if(s.supperInput?.(m,over?.i))return;
