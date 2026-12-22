@@ -1,3 +1,4 @@
+import {bearCoat,bearFace,bearEar,bearLimbs} from './bear-coat.mjs';
 import {threatPose} from './challenge.mjs';
 import {vox,group,PI,TAU,sin,cos,abs,max,min} from '../art/hunter/voxel.mjs';
 
@@ -56,8 +57,9 @@ function pelt(kind,id,[deep,dark,fur,light,cream],z,y,u,t,n){
  if(kind==='raccoon'&&v>.72)return n>.4?light:fur;
  return v<.14?deep:v<.38?dark:v<.78?fur:light;
 }
-function barrel(body,kind,id,c){
+function barrel(body,kind,id,c,frame){
  const [,l,r,d,hump]=build[kind],coat=vox(body,'Flank');
+ if(kind==='bear'){bearCoat(coat,frame,c,id);coat.build();return}
  for(let z=-l;z<=l;z++){
   const u=z/l,bow=(1-abs(u)**4)**.44,shoulder=max(0,1-abs(u-.59)*2.2);
   const h=round(d*bow+hump*shoulder),bottom=round(d*bow*(.91+.21*shoulder+.09*u));
@@ -73,7 +75,7 @@ function barrel(body,kind,id,c){
  }
  const y=build[kind][5];
  coat.b(-r+1,-3,l-8,r-1,y+3,l+2,c[2],2);
- if(kind==='wolf'||kind==='bear'||kind==='buffalo'){
+ if(kind==='wolf'||kind==='buffalo'){
    const wolf=kind==='wolf';
    for(let x=1-r;x<r;x++){
     const top=y+6-round(abs(x)*.43),bottom=-5-round((r-abs(x))*.72);
@@ -84,7 +86,7 @@ function barrel(body,kind,id,c){
  coat.build();
 }
 
-function muzzle(head,kind,id,c){
+function muzzle(head,kind,id,c,frame){
  const [deep,dark,fur,light,cream]=c;
  const cat=feline(kind),wolf=kind==='wolf',tiger=kind==='tiger',bull=kind==='buffalo';
  const mask=kind==='raccoon',bear=kind==='bear',otter=kind==='otter';
@@ -129,6 +131,7 @@ function muzzle(head,kind,id,c){
  if(rodent(kind))f.b(-1,-6,end-1,1,-3,end,kind==='beaver'?'eda94c':white);
  for(const s of sides){
    const band=(x,y,z,X,Y,Z,col,b=0)=>f.b(s<0?-X:x,y,z,s<0?-x:X,Y,Z,col,b);
+   if(bear)bearFace(f,s,frame,c);
    if(cat||wolf||mask){
      band(4,-4,-2,7,2,6,chin,1);band(5,-3,-3,8,1,3,chin,1);
      band(5,0,-1,7,4,5,light,1);band(3,3,5,6,4,8,chin);
@@ -151,7 +154,7 @@ function muzzle(head,kind,id,c){
        if(kind==='lynx')band(5,-6,-1,7,-2,3,cream,1);
      }
    }
-   const eye=group(head,'Eye'+s,s*(cat?3.83:wolf?5.63:4.49),1.76,wolf?7.48:7.43);
+   const eye=group(head,'Eye'+s,s*(cat?3.83:wolf?5.63:bear?4.96:4.49),1.76,wolf?7.48:bear?7.71:7.43);
    eye.rotation.set(0,s*(cat?.42:wolf?.946:.68),s*.15,'YXZ');
    const iris=vox(eye,'Iris',0,0,0,wolf?.482:.42),gold=kind==='leopard'?'a2eacc':'ffbf49';
    iris.b(-3,-3,-2,3,3,2,black,1).b(-2,-2,1,2,2,3,cat||wolf?gold:deep)
@@ -168,9 +171,10 @@ function muzzle(head,kind,id,c){
      }
      w.build()
    }
-   const ear=group(head,'Ear'+s,s*(bull?6:4),bull?2:4,0),e=vox(ear,'Pinna',0,0,0,tiger?.536:1);
+   const ear=group(head,'Ear'+s,s*(bull?6:4),bull?2:4,0),e=vox(ear,'Pinna',0,0,0,tiger?.536:bear?.54:1);
    const pointed=wolf||kind==='lynx'||kind==='squirrel',torn=id==='halfear'&&s>0;
-   if(bull)e.b(-2,-1,-1,2,6,2,fur,1).b(-1,0,1,1,5,2,dark);
+   if(bear)bearEar(e,c);
+   else if(bull)e.b(-2,-1,-1,2,6,2,fur,1).b(-1,0,1,1,5,2,dark);
    else if(pointed){
      for(let j=0;j<3;j++)e.b(j-3,j*2,-2,3-j,j*2+3,1,j>1?deep:fur)
        .b(j-2,j*2,1,2-j,j*2+2,2,'b86f59');
@@ -192,7 +196,7 @@ function muzzle(head,kind,id,c){
      }
    }else{
      const high=otter?3:5;
-     e.b(-3,0,-2,3,high,2,ink,1).b(-2,1,1,2,high-1,2,bear?dark:'ce8773');
+     e.b(-3,0,-2,3,high,2,ink,1).b(-2,1,1,2,high-1,2,'ce8773');
      if(cat)e.b(-1,2,-2,1,4,-1,white);
    }
    e.build();
@@ -319,13 +323,13 @@ function tigerLeg(hip,foot,c,knee,a,s,e,half){
  pad.build()
 }
 
-export function beast(kind,id){
+export function beast(kind,id,frame=1){
  const c=Fauna.ramp(kind,id),[h,l,r,,,y,k]=build[kind];
  const rig=group(null,kind),body=group(rig,'Spine',0,h,0),croc=kind==='croc';
- barrel(body,kind,id,c);
+ barrel(body,kind,id,c,frame);
  const head=group(body,'Skull',0,y,l+(feline(kind)?3:1));
  head.scale.setScalar(k);
- if(croc)reptile(head,id,c);else muzzle(head,kind,id,c);
+ if(croc)reptile(head,id,c);else muzzle(head,kind,id,c,frame);
  brush(body,kind,id,c);
  const thick=kind==='bear'||kind==='buffalo';
  for(const s of sides)for(const e of sides){
@@ -337,6 +341,7 @@ export function beast(kind,id){
    if(e<0)thigh.b(-w,-knee+1,-w,w,3,w+2,c[2],2);
    if(feline(kind))for(let j=2;j<knee-2;j+=4)
      thigh.b(-w,-j,-w-1,w,1-j,w,c[0],1);
+   if(kind==='bear')bearLimbs(thigh,shin,e>0,frame,knee,a,c);
    thigh.build();
    const t=max(2,w-1),paws=feline(kind)||kind==='wolf';
    shin.b(-t,1-a,-t,t,1,t,c[paws?2:1],1);

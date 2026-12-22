@@ -1,8 +1,8 @@
 // Start in a fresh, offline manual-frame page. Skip travel between chapters
 // and stage the final tiger broadside, leaving the investigation clocks,
 // weapons, projectiles, dialogue, rewards and saves to the bundled game.
-module.exports=async function(page){
- const result=await page.evaluate(()=>{
+module.exports=async function(page,testSnow=false){
+ const result=await page.evaluate(testSnow=>{
   const {core,c,s,game,v,e}=review;
   const key=code=>core.key(code),use=()=>key('KeyE');
   const tick=n=>{for(let i=0;i<n;i++)core.update(1/60)};
@@ -11,7 +11,7 @@ module.exports=async function(page){
     game.animals.update(n/60)
   };
   const assert=(ok,msg)=>{if(!ok)throw Error('이야기 '+c.runSeed+' · '+c.tale.current.id+' · '+msg)};
-  core.start();
+  if(testSnow){TrailPlan.newSeed=()=>917;review.start(true)}else core.start();
   assert(c.tale.modal?.film==='prologue','opening');
   key('Enter');if(c.tutorial)core.leaveLesson();tick(2);
   const t=c.tale,q=t.q,f=c.frontier,h=c.hero;
@@ -61,7 +61,27 @@ module.exports=async function(page){
     if(id!=='watch')assert(t.modal.moon===(q.lake===(id==='north'?0:1)),'wrong tiger');
     use();if(t.modal?.summary)summary();
   }
-  sequence('smallTracks pace compare hut drift cabin');
+  sequence('smallTracks pace compare hut');
+  if(testSnow){
+    // Seed 917 naturally places a bear beside the third print. Neither
+    // the identity nor the position of that animal is staged.
+    const lead=t.lead(),bear=c.marks.find(a=>a.id===5031);
+    assert(lead.search&&t.current.id==='drift'&&bear?.kind==='bear','snow trail');
+    place(lead);game.reset();field(79);
+    assert(c.threat===bear&&bear.pursuit?.stage==='guard'&&t.search.progress===0,'reading during guard');
+    const yaw=Math.atan2(h.x-bear.x,bear.y-h.y),before=f.health;
+    for(let i=0;i<86;i++){
+      s.yaw=yaw;
+      game.update(1/60,{x:0,z:1,shift:false},true)
+    }
+    const metres=Ecology.dist(h,lead)/8;
+    assert(!bear.pursuit&&!c.threat&&metres>3.75&&metres<4.5,'disengage from snow bear');
+    field(56);
+    assert(q.traces.includes('drift')&&!t.lead().search&&f.health===before,'resume on next print');
+    assert(save().traces.includes('drift'),'saved snow trail');
+    return {step:'drift',bear:bear.id,metres,hp:f.health}
+  }
+  sequence('drift cabin');
   assert(f.profile.scope&&f.profile.coat&&t.modal?.film==='cabin','snow cabin');
   key('Digit5');assert(t.modal.lock>0,'cabin journal should be locked');
   const range=c.range;
@@ -192,7 +212,7 @@ module.exports=async function(page){
   assert(permits.join(',')==='1,2,3,4,5,6,7'&&c.total===1&&f.supply.wood===start.wood+16&&
     f.supply.bandage===start.bandage+8,'chapter rewards');
   return {permits,steps:q.read.length,memories:q.memories.length,relics:q.relics.length,low,graze,heart};
- });
- console.log('이야기 1~8장',result);
+ },testSnow);
+ console.log(testSnow?'흰 숨과 불곰':'이야기 1~8장',result);
  return result;
 };

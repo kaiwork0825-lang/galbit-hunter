@@ -123,7 +123,20 @@ module.exports=async function onFoot({ev,step,key},seed=917,prepare=null){
        // A returning animal or another trail can interrupt the first
        // inspection. Let the hunter finish reading before moving on.
        for(let n=0;n<5&&!t.q.traces.includes(id);n++){
-         if(c.threat?.alive&&review.clearTrail())hike(lead,12);
+         const threat=c.threat;
+         if(threat?.alive&&review.clearTrail()){
+           // When backing away has already reached another visible print,
+           // wait for the inspection there. Do not walk back into the den.
+           const dist=Ecology.dist,prints=t.search.points.filter(p=>dist(p,lead)<=lead.radius);
+           if(!c.threat&&prints.some(p=>dist(c.hero,p)<TrailGuide.reach-.5)){
+             step(.76,{x:0,z:0});
+             if(t.q.traces.includes(id))break
+           }
+           const safe=prints.filter(p=>dist(p,threat)>dist(lead,threat)+12&&
+             !Terrain.wall(p.x,p.y)&&!c.collider(p.x/8,p.y/8));
+           safe.sort((p,q)=>dist(c.hero,p)-dist(c.hero,q));
+           hike(safe[0]||lead,12)
+         }
          step(.87,{x:0,z:0})
        }
        if(!t.q.traces.includes(id))throw Error(id+' missing track '+JSON.stringify([lead,t.search?.progress,c.alert,c.tracking,c.threat?.kind,!!c.reading,!!c.reward,!!c.near,c.hero.x,c.hero.y,c.hero.moving,c.warmth,c.frontier.health]))

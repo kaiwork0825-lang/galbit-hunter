@@ -1,3 +1,4 @@
+import {bearFrame,settleBear} from './bear-coat.mjs';
 import {advanceStag,hoofBeat,supportStag} from './cloven.mjs';
 import {contactShade} from './contact-shade.mjs';
 import {underFirs} from './fir-arms.mjs';
@@ -192,8 +193,9 @@ export function wildlife(view,scene){
  function create(a){
    const {kind,coat}=a,[build,pose,voxel,h,r,length,stride]=shape[kind];
    const hen=kind==='duck'&&ducks.hen(a);
-   const variant=kind+'/'+(hen?'partner':coat||'');
-   if(!masters.has(variant))masters.set(variant,hen?build(kind,coat,true):build(kind,coat));
+   const bulk=kind==='bear'?bearFrame(a.scale||1):undefined;
+   const variant=kind+'/'+(hen?'partner':coat||'')+(bulk!==undefined?'/'+bulk:'');
+   if(!masters.has(variant))masters.set(variant,build(kind,coat,hen||bulk));
    const rig=masters.get(variant).clone(),body=[],feet=[],soles=[],size=a.scale||1;
    const k=voxel*size;
    rig.scale.setScalar(k);
@@ -217,7 +219,7 @@ export function wildlife(view,scene){
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,rig,soles,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:build===stag||kind==='bear'||kind==='wolf'?stride*size:stride,
+   return {kind,coat,hen,size,bulk,rig,soles,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:build===stag||kind==='bear'||kind==='wolf'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -325,7 +327,7 @@ export function wildlife(view,scene){
    }
    const id=key(a);
    let d=active.get(id);
-   if(!d||!dead&&d.a!==a||d.kind!==a.kind||d.coat!==a.coat||a.kind==='duck'&&d.hen!==ducks.hen(a)){
+   if(!d||!dead&&d.a!==a||d.kind!==a.kind||d.coat!==a.coat||d.size!==(a.scale||1)||a.kind==='duck'&&d.hen!==ducks.hen(a)){
      if(d)remove(d);
      d=create(a);active.set(id,d);
    }
@@ -439,6 +441,7 @@ export function wildlife(view,scene){
      d.turn*(1-fold),d.cycle,.23*d.walk*(1-fold),fold,flight,
      d.snarl*(1-fold),swim,d.rest*(1-fold)*(native?1:1-swim),dead?'dead':d.scent?'scent':fordSwim?'submerged':d.seep?.active||d.atDen?.active||d.shoulder?.active?'idle':behavior,a.pursuit,a.kind==='wolf'&&!dead?wolves.gesture(a):null);
    d.support?.(d,dt,ds,range,inWater||swim>.004);
+   if(drop&&a.kind==='bear')settleBear(d,drop);
    if(a.kind==='duck')cue=ducks.pose(d,dt,t,cue,animals.onDrive);
    if(a.storyAnimal)scene.lastSignal?.animate(a,d,swim);
    if(fordSwim)crossing.surface(d,fordSwim,dt,splash,animals.onDrop);
