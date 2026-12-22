@@ -1,3 +1,4 @@
+import {advanceStag,hoofBeat,supportStag} from './cloven.mjs';
 import {contactShade} from './contact-shade.mjs';
 import {underFirs} from './fir-arms.mjs';
 import {stepAround,turnTracks} from './turn-paws.mjs';
@@ -216,7 +217,7 @@ export function wildlife(view,scene){
    const yaw=(a.id===8711&&kind==='croc'?ambushBearing(scene,a):null)??(a.face||1)*1.32;
    const mouth=rig.getObjectByName(build===stag?'Poll':build===bird?'BillTip':build===mammal?'Nose':'Skull')||rig;
    const tail=kind==='beaver'?rig.getObjectByName('Switch0'):null;
-   return {kind,coat,hen,rig,soles,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:kind==='reindeer'||kind==='bear'||kind==='wolf'?stride*size:stride,
+   return {kind,coat,hen,rig,soles,feet,body,mouth,tail,support:groundPaws(rig),zones:anatomyFor(rig,kind,anatomy[kind]),pose:pose(rig),h,r,k,length:length*size,stride:build===stag||kind==='bear'||kind==='wolf'?stride*size:stride,
      yaw,side:1,cycle:0,graze:0,alert:0,walk:0,turn:0,x:a.x/scale,z:a.y/scale,
      at:V(),phase:a.phase||0,depth:null,snarl:0,rest:0};
  }
@@ -257,8 +258,9 @@ export function wildlife(view,scene){
    const bird=d.feet[0]?.mesh.name==='Webbing',offset=bird?.32:0;
    const frequency=jump?1:2;
    const beat=Math.floor(d.cycle*frequency+offset);
-   if(beat===Math.floor(previous*frequency+offset))return;
-   const foot=d.feet[(beat+(bird?1:0))%2];
+   const pair=d.mouth.name==='Poll'?hoofBeat(d,previous):undefined;
+   if(pair===-1||pair===undefined&&beat===Math.floor(previous*frequency+offset))return;
+   const foot=pair===undefined?d.feet[(beat+(bird?1:0))%2]:d.soles[pair];
    if(!foot)return;
    toe.copy(foot.pad).applyMatrix4(foot.mesh.matrixWorld);
    const {x,z}=toe;
@@ -384,7 +386,8 @@ export function wildlife(view,scene){
      const snap=a.kind==='croc'&&a.pursuit?.stage==='recover';
      d.snarl=damp(d.snarl,snap?0:growl||charging?1:0,snap?28:9,dt);
      d.rest=damp(d.rest,a.state==='rest'?1:0,3,dt);
-     d.cycle+=min(ds/(d.pace||d.stride),dt*(a.state==='run'||charging?3.8:2.5));
+     if(d.mouth.name==='Poll')advanceStag(d,ds,dt);
+     else d.cycle+=min(ds/(d.pace||d.stride),dt*(a.state==='run'||charging?3.8:2.5));
    }
    d.x=x;d.z=z;
    const inWater=wet(x,z),ground=max(0,height(x,z),floorY(x,z));
@@ -413,17 +416,8 @@ export function wildlife(view,scene){
        !rig.userData.bend&&d.alert<.125&&d.walk<.082&&ds<.02&&!a.storyAnimal;
      settleStag(d,t,dt,y,allowed,animals.onHoof)
    }
-   if(a.kind==='reindeer'){
-     if(!dead)herd.pose(a,d,dt);
-     rig.userData.slope=!dead&&range<41**2&&swim<.04&&!rig.userData.bend?d.stride:0;
-     if(rig.userData.slope){
-       const f=.74*(a.scale||1),u=f*sin(d.yaw),w=f*cos(d.yaw);
-       const low=min(height(x+u,z+w),height(x-u,z-w));
-       // Lower the shoulders into a step down. The legs retain their
-       // bend while the opposite pair is still planted on the crest.
-       rig.position.y-=clamp(y-low-4.1*k,0,.146)*.72
-     }
-   }
+   if(a.kind==='reindeer'&&!dead)herd.pose(a,d,dt);
+   if(d.mouth.name==='Poll')supportStag(d,dt,ds,range,swim);
    if(a.kind==='wolf'&&a.id===8712)scatter.aim(d,dt);
    if(a.kind==='wolf'&&a.id===8713)den.aim(d,dt);
    if(a.kind==='wolf'&&a.id===10033)approachSpring(d,t,dt,seep);

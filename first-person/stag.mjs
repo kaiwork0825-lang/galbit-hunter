@@ -1,6 +1,6 @@
 // Sika and water deer. Axes and scale match the hunter.
 // +Y is up and +Z points from rump to nose. The origin stays between the hooves.
-import {height} from './land.mjs';
+import {landHoof} from './cloven.mjs';
 import {V,group,vox,PI,TAU,sin,cos,sqrt,min,max,abs,mix} from '../art/hunter/voxel.mjs';
 const clamp=t=>min(1,max(0,t)),ease=t=>{const k=clamp(t);return k*k*(3-2*k)};
 const round=Math.round,fl=Math.floor,S=[-1,1];
@@ -261,31 +261,19 @@ function stride(leg,chest,u,w,g,l,fold,swim,support,slope){
    .applyQuaternion(chest.quaternion).add(chest.position);
  // A four-beat lateral walk. Each foot is planted for 62% of its cycle
  // and advances in a curved arc, bending the wrist or hock on the way.
- const q=(u+(s===1?.5:0)+(rear?.19:0))%1;
- const swing=clamp((q-.62)/.38),lift=sin(PI*swing);
- const pace=q<.62?.5-q/.62:ease(swing)-.5;
+ const run=slope?.run||0,stance=slope?.stance||.62;
+ const q=(u+(s===1?.5-.405*run:0)+(rear?.19+.16*run:0))%1;
+ const swing=clamp((q-stance)/(1-stance)),lift=sin(PI*swing);
+ const pace=q<stance?.5-q/stance:ease(swing)-.5;
  const slack=(1-w)*(s*(rear?2.1:2.35));
  const kick=(rear?-.56:.32)*lift;
- const reach=slope?slope.userData.slope*.62/slope.scale.x:16;
+ const reach=slope?mix(slope.length,slope.bound,run)*stance/slope.k:16;
  let z=(rear?-13.25:12.42)+slack+pace*reach*w+
             g*(rear?-.85:-.85+s*.46)+l*(s===-1&&!rear?2.1:0);
  let px=s*(rear?5.3:5.1)+s*g*.68;
  if(slope){
-   // The support leg moves back exactly as far as the body travels
-   // in the stance phase. Solve the hock on the actual snow step.
-   const k=slope.scale.x,ax=sin(slope.rotation.y),az=cos(slope.rotation.y);
-   const u=px+sin(s*.08),tip=z+cos(s*.08);
-   const dx=k*(az*u+ax*tip),dz=k*(az*tip-ax*u);
-   // At a sharp lip, shorten the step on the high side rather than
-   // stretching a straight leg into the air beyond the last snow cell.
-   for(let j=0;j<=16;j++){
-     const p=1-j/16;
-     support=(height(slope.position.x+p*dx,slope.position.z+p*dz)+.003-slope.position.y)/k;
-     if(abs(support)<=8.16||!p){
-       px=u*p-sin(s*.08);z=tip*p-cos(s*.08);
-       support=max(-8.16,min(8.16,support));break
-     }
-   }
+   const contact=landHoof(leg,slope,px,z,hip,w,q,swing);
+   px=contact.side;z=contact.along;support=contact.support
  }
  const y=3+support+w*(rear?3.8:4.45)*lift+l*(!rear&&s===-1?4.6:0)+fold*(rear?6+s:9+s);
  // Bring the hooves in first. Solve hip, knee and ankle against the
@@ -295,6 +283,15 @@ function stride(leg,chest,u,w,g,l,fold,swim,support,slope){
  const treadZ=mix(z,(rear?-16:12)+5.22*cos(stroke),swim);
  const foot=V(px,treadY,treadZ+fold*(rear?4+s:-3-s));
  const hock=foot.clone().add(V(.2*s,9.15-w*lift*1.95-fold*2.5,rear?-2.2+kick*w-3*fold:.25+w*lift*2.9+5*fold));
+ if(slope){
+   // Let the fetlock follow a reaching leg instead of lengthening
+   // only the thigh when a toe lands below the animal.
+   const span=foot.distanceTo(hip),reach=clamp((span-23.8)/9.28);
+   const t=min(.892,reach*.92);
+   const point=hip.clone().sub(foot).multiplyScalar((9.23+1.32*reach)/max(1,span)).add(foot);
+   hock.lerp(point,t);
+   hip.lerp(foot,clamp((span-31)/max(1,span))*.694)
+ }
  const line=hock.clone().sub(hip),len=line.length();line.normalize();
  const pole=V(s*.11,0,rear?1:-1);
  pole.addScaledVector(line,-line.dot(pole)).normalize();
@@ -376,8 +373,9 @@ export function poseStag(rig){
   const c=(cycle%1+1)%1,step=c*TAU,clock=TAU*t/6;
   const breath=sin(clock*2*pace);
   const bob=.55+.45*cos(clock*6),slow=sin(clock);
-  const lean=.045*g+.018*w*sin(step*2)+.003*breath;
-  chest.rotation.set(lean,w*.025*sin(step),w*.016*cos(step),'YXZ');
+  const slope=rig.userData.slope;
+  const lean=.045*g+.018*w*sin(step*2)+.003*breath+(slope?.pitch||0)+(slope?.rock||0);
+  chest.rotation.set(lean,w*.025*sin(step),w*.016*cos(step)+(slope?.roll||0),'YXZ');
   chest.position.copy(V(0,29,0).sub(V(0,29,0).applyQuaternion(chest.quaternion)));
   chest.position.add(V(.5*w*sin(step),.22*breath-.82*g+.49*w*cos(2*step)+.38*a,0));
   const bend=.54+w*(.11+.045*sin(2*step))-.21*a+.02*breath+.128*swim;
@@ -399,6 +397,14 @@ export function poseStag(rig){
   skull.rotation.set(mix(.085+.021*breath+.04*w*cos(2*step)-.11*a-.361*swim,.94+.081*bob+(mountain?.18:heavy?.085:0),g)-.06*pull-.064*inhale,
     turn*mix(-.28+.12*scan+.55*look+.05*w*cos(step)+g*.09*slow,.96*look,focus),
     .028*slow+.049*focus*look+.035*pull,'YXZ');
+  if(slope){
+    // A browsing animal follows the hillside. With its head raised
+    // the eyes stay nearer the horizon as the spine tilts.
+    const steady=1-.91*g;
+    neck.rotation.x-=.43*steady*slope.pitch;
+    skull.rotation.x-=.41*steady*slope.pitch;
+    skull.rotation.z-=.66*steady*slope.roll
+  }
   // The lower incisors crop once, then a sideways grinding stroke
   // continues as the deer lifts its head. Drinking keeps the chin still.
   const chew=8.41*pace*t+.68*sin(2.76*t);
@@ -452,7 +458,7 @@ export function poseStag(rig){
   const nibble=rig.userData.atTree?0:g+reach*(1-g);
   for(const b of legs)stride(b,chest,pivot?(stance.age*1.5)%1:c,w+.23*pivot,nibble,
       (rig.userData.slope?0:lift)+.14*pivot,fold,swim*(1-fold),stance?.feet?.[(b.rear?2:0)+(b.s>0?1:0)]||0,
-      rig.userData.slope?rig:null);
+      slope);
   return sound
  }
  return pose;
