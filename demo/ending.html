@@ -1,0 +1,28 @@
+<dialog id="demo-ending" aria-labelledby="demo-name" aria-describedby="demo-next">
+  <div class="revelation">
+    <p>도윤을 죽인 놈이 돌아왔다.</p>
+    <p>이번에는… 내가 쫓아갈 차례다.</p>
+  </div>
+  <section id="demo-card" hidden>
+    <h1 id="demo-name" aria-label="사냥꾼 이야기"></h1>
+    <div class="chapter">황금 습지 데모　◆　1장 마침</div>
+    <p id="demo-next">여울강 하류에서 이야기가 계속됩니다.</p>
+    <p id="demo-reward"></p>
+    <button id="demo-continue" type="button">황금 습지 계속 탐험하기</button>
+    <div class="demo-row">
+      <button id="demo-share" type="button">데모 공유하기</button>
+      <button id="demo-write" type="button">플레이 후기 쓰기</button>
+    </div>
+  </section>
+  <section id="demo-review" hidden>
+    <label for="demo-note">황금 습지에서 기억에 남은 순간은?</label>
+    <textarea id="demo-note" rows="3" maxlength="380" placeholder="여기에 후기를 적어 주세요."></textarea>
+    <p>후기와 데모 링크를 복사해 원하는 곳에 붙여 넣으세요.</p>
+    <div class="demo-row">
+      <button id="demo-back" type="button">돌아가기</button>
+      <button id="demo-copy" type="button">후기 복사하기</button>
+    </div>
+  </section>
+  <output role="status" aria-live="polite"></output>
+  <textarea id="demo-manual" readonly hidden aria-label="직접 복사할 내용"></textarea>
+</dialog>
