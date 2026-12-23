@@ -100,13 +100,10 @@ export function lens(p,s,hitColor,mobile,far){
    }
  }
  diamond(x,y,3,ink);diamond(x,y,2,hitColor);
- if(s.hit&&!s.noHud&&mobile){
+ if(s.hit&&!s.noHud&&mobile&&!(s.flash?.hit&&s.flash.age<.55)){
    const w=far?98:49;
    rect(496,286,w,17,'#181311be');
    text(Math.round(s.range)+' m'+(far?' · 원거리':''),496+w/2,295,12,hitColor,'center',true)
- }
- if(s.tag>0){
-  for(const i of [-1,1])for(const j of [-1,1])for(let k=5;k<11;k++)rect(x+i*k,y+j*k,2,2,gold)
  }
  if(!s.noHud){
    if(mobile&&s.hit){const w=40+s.label.length*14;bevelTag(p,s.label,x,y-168,w);diamond(x-w/2+11,y-168,2,gold)}

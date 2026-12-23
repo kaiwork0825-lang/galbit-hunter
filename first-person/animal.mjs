@@ -7,7 +7,7 @@ import {contactShade} from './contact-shade.mjs';
 import {underFirs} from './fir-arms.mjs';
 import {stepAround,turnTracks} from './turn-paws.mjs';
 import {groundPaws,boundBeat} from './paws.mjs';
-import {anatomyFor,zoneAt} from './shot-zones.mjs';
+import {anatomyFor,locateHit} from './shot-zones.mjs';
 import {otterLeaves} from './otter-leaf.mjs';
 import {observingBank,bankEyes,ambushBearing} from './bank-eyes.mjs';
 import {mallardPair} from './marsh-pair.mjs';
@@ -658,7 +658,7 @@ export function wildlife(view,scene){
          // above the near foreleg and the skull between +13 and +20.
          const p=d.rig.worldToLocal(hit.point.clone());
          closest.vital={u:min(19.9,p.z*7/11),v:p.y*13/d.h,focus:scene.focus||0};
-       }else closest.zone=zoneAt(d,hit,look)
+       }else locateHit(d,closest,look)
      }
    }
    return closest&&obstacleBetween(eye,closest.point)===Infinity?closest:null

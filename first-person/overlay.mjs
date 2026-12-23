@@ -7,6 +7,7 @@ import {chapterName,direction} from './casebook.mjs';
 import {earLine} from './listen.mjs';
 import {slipState,slip} from './track-slip.mjs';
 import {glasses,scopeNotes} from './optics.mjs';
+import {drawImpact} from './impact.mjs';
 import {windStrip} from './bearings.mjs';
 import {V} from '../art/hunter/voxel.mjs';
 import {abs,distance,round,height} from './land.mjs';
@@ -81,10 +82,9 @@ export function overlay(p,v,game,ui){
    scopeNotes(p,c,s,ui,reason);
    const a=Requests.owner(c,c.hover);
    const watch=a&&Requests.job(c,a).type==='watch';
-   const hit=s.flash?.hit&&s.flash.down&&!c.tutorial&&s.time-s.flash.time<1.42?
-     {head:'머리 명중',heart:'심장 관통'}[s.flash.zone]:null;
-   message(hit|| (c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:mobile&&watch?Requests.status(c,a):reason),385);
+   if(!s.flash?.hit)message(c.hintTime>0?c.alert:c.tutorial?Tutorial.instruction(c).text:mobile&&watch?Requests.status(c,a):reason,385);
   }
+  if(!no&&s.flash?.hit)drawImpact(p,s);
   return
  }
  if(no)return;
@@ -108,6 +108,8 @@ export function overlay(p,v,game,ui){
   }else windStrip(p,c,s.yaw,827,70)
  }
  if(s.down<.5&&!s.stowed){diamond(480,270,2,'#171217bb');diamond(480,270,1,ivory)}
+ const showingHit=s.flash?.hit&&!s.aiming&&!s.meal&&!s.fill&&!s.spot&&!s.craft;
+ if(showingHit)drawImpact(p,s);
  if(!footfall)nameInView(p,v,game,ui,goal,seeking);
  if(!footfall&&!seeking&&point&&!c.hover&&!goal.point.village&&(c.tutorial||s.track||distance(s,point)<8||s.spent<12))
   marker(p,v,s,point,goal.label,.56);
@@ -176,7 +178,9 @@ export function overlay(p,v,game,ui){
   // A place can be discovered on the very frame a hoof lands. Keep
   // both the discovery and the turn prompt, including on a muted phone.
   const listen=heard?.ear&&(heard.ear.heard||heard.ear.ready);
-  message(c.alert,listen||back?347:390);
+  // Lowering the rifle early should not put the routine contract
+  // reminder directly under a critical hit. It still has time to show.
+  if(!showingHit||!c.alert.startsWith('일반 사냥'))message(c.alert,(listen||back)&&!showingHit?347:390);
   if(listen)earLine(p,heard.ear,s.yaw,s.near?376:mobile?391:467);
   else if(back)tracking(p,...back,s.near?374:mobile?391:467)
  }

@@ -161,7 +161,7 @@ module.exports=async function(page,testSnow=false){
 
   // Transform an anatomical point to the actual first-person camera.
   // Fire through game.act, including aim time, breathing and bolt recovery.
-  function shoot(z,y,zone){
+  function shoot(z,y,zone,part){
     Object.assign(tiger,{x:3538,y:333,spot:4,state:'idle',wait:46,mode:'patrol',face:-1,alert:0,vx:0,vy:0});
     place(tiger,0,81);field(4);game.act('aim');field(80,true);
     const rig=v.scene.children.find(o=>o.isGroup&&o.name==='tiger'&&
@@ -183,14 +183,18 @@ module.exports=async function(page,testSnow=false){
     assert(hit?.a===tiger&&zone(hit.vital)&&core.bandFor(tiger).chance===1,'ray '+[z,y]);
     const ammo=s.ammo;
     game.act('fire');assert(s.ammo===ammo-1,'trigger lock');
-    field(46);game.lower();field(173);
+    field(46);
+    assert(part?s.flash?.hit&&s.flash.zone===part:!s.flash?.hit,'confirmed shot '+part);
+    if(part==='body')assert(!s.flash.down&&s.flash.grade==='normal','graze');
+    if(part==='heart')assert(s.flash.down&&['critical','weak'].includes(s.flash.grade),'heart');
+    game.lower();field(173);
     return [hit.vital.u,hit.vital.v].map(n=>Math.round(10*n)/10)
   }
   const low=shoot(11,6,p=>p.v<7);
   assert(tiger.alive&&!tiger.injured,'low shot');
-  const graze=shoot(-9,21,p=>p.u<0&&p.u>-14&&p.v>9);
+  const graze=shoot(-9,21,p=>p.u<0&&p.u>-14&&p.v>9,'body');
   assert(tiger.injured&&tiger.alive&&save().marks.some(m=>m.blood),'blood trail');
-  const heart=shoot(11,21,p=>Math.hypot((p.u-7)/5.8,(p.v-13)/4.8)<1);
+  const heart=shoot(11,21,p=>Math.hypot((p.u-7)/5.8,(p.v-13)/4.8)<1,'heart');
   assert(t.current.id==='farewell'&&q.fallen?.fall===1&&!c.marks.some(a=>a.storyAnimal),'final hit');
   assert(v.scene.children.some(o=>o.name==='tiger'&&Math.abs(o.rotation.z)>1.45),'missing fallen tiger');
   assert(save().fallen?.coat==='halfear','farewell save');

@@ -17,22 +17,26 @@ export function anatomyFor(rig,kind,shape){
 const inverse=new T.Matrix4(),p=V(),v=V();
 // Test only a short continuation from the actual first surface. A ray
 // through a hind leg must not claim the skull at the far end of the rig.
-function enters(bone,[y,z,rx,ry,rz],point,dir,depth){
+function radiusSquared(bone,[y,z,rx,ry,rz],point,dir,depth){
  inverse.copy(bone.matrixWorld).invert();
  p.copy(point).applyMatrix4(inverse);
  v.copy(dir).transformDirection(inverse);
  p.set(p.x/rx,(p.y-y)/ry,(p.z-z)/rz);
  v.set(v.x/rx,v.y/ry,v.z/rz);
  const t=Math.max(0,Math.min(depth,-p.dot(v)/v.lengthSq()));
- return p.addScaledVector(v,t).lengthSq()<=1
+ return p.addScaledVector(v,t).lengthSq()
 }
 
-export function zoneAt(d,hit,dir){
+// Keep the closest approach in units of this posed target's radii.
+// An inner hit is a precision cue only. The outer hit volumes, depth
+// limits and order of the original head and heart tests stay the same.
+export function locateHit(d,hit,dir){
  const b=d.zones;
- if(!b)return 'body';
- const kind=d.a.kind,croc=kind==='croc';
- if(enters(b.head,b.skull,hit.point,dir,croc?24:15.2))return 'head';
- if(enters(b.chest,b.heart,hit.point,dir,croc?14.65:16.35))return 'heart';
- if(d.rig.worldToLocal(p.copy(hit.point)).y<d.h*.52&&!croc)return 'limb';
- return 'body'
+ if(!b){hit.zone='body';return}
+ const croc=d.a.kind==='croc';
+ const head=radiusSquared(b.head,b.skull,hit.point,dir,croc?24:15.2);
+ if(head<=1){hit.zone='head';hit.radius2=head;return}
+ const heart=radiusSquared(b.chest,b.heart,hit.point,dir,croc?14.65:16.35);
+ if(heart<=1){hit.zone='heart';hit.radius2=heart;return}
+ hit.zone=!croc&&d.rig.worldToLocal(p.copy(hit.point)).y<d.h*.52?'limb':'body'
 }

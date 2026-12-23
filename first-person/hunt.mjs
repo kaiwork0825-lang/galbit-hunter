@@ -11,6 +11,7 @@ import {backStone} from './spring-site.mjs';
 import {filling,refillView,cupAtSpring} from './refill.mjs';
 import {clamp,sin,cos,mix,atan2,hypot,angle,abs,max,smooth,damp,PI,floor,floorY,bootAt,blocked,closingOnRail} from './land.mjs';
 import {wildlife} from './animal.mjs';
+import {advanceImpact} from './impact.mjs';
 import {drift} from './camp-view.mjs';
 import {cookingSite} from './grilling.mjs';
 import {facility,focusFacility} from './camp-use.mjs';
@@ -46,7 +47,7 @@ export function hunt(view,core){
   photos.reset();wind.leave();notes.reset();
   Object.assign(s,world(c.hero),{yaw:-.48,pitch:-.105,walk:0,stride:0,run:0,crouch:false,creep:0,track:false,
    tracking:0,t:0,time:0,chill:null,aim:0,aiming:false,focus:0,breath:1,exhausted:false,stamina:1,tired:false,
-   permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,tag:0,shots:0,
+   permit:c.frontier.permit,travel:0,ammo:5,reload:0,bolt:0,cycle:0,dragX:0,dragY:0,down:0,kick:0,pop:0,shots:0,
    placing:0,craft:null,spot:null,skin:null,meal:null,specimen:null,wrap:null,fill:null,standUp:null,near:null,range:0,hit:false,spent:0,flash:null,stowed:false,splash:null,findUntil:0,recordBanner:null,
    lens:4,zoom:4,kneel:0,skinPitch:0,skinYaw:0,skinHeight:.98});
   leap.reset();s.y=floorY(s.x,s.z);loadout();camera(0)
@@ -108,8 +109,7 @@ export function hunt(view,core){
   if(c.tutorial&&(!a||!Tutorial.ready(c,a,band))){notice('사슴에 조준하고 Shift로 숨을 고르세요.');return}
   s.shots++;s.ammo--;s.bolt=1.18;s.pop=1;s.kick=1;
   if(a){
-   const before=c.bodies.length;
-   s.flash={time:s.time,point:hit.point,hit:false,story:!!a.storyAnimal,before};
+   s.flash={age:0,point:hit.point,distance:hit.distance,radius2:hit.radius2,hit:false};
    core.shoot(a,band,hit.vital,hit.zone,s.flash);
   }else{
    s.flash=null;sound('report');sound('miss');c.roaming.spook(c.hero.x,c.hero.y,245)
@@ -368,9 +368,8 @@ export function hunt(view,core){
   wind.tick(dt);notes.tick(dt);
   s.down=damp(s.down,inTown&&!s.aiming||s.stowed||s.spot||s.skin||s.scatter||s.whistling||c.meals.action||c.reading||s.specimen||c.lens?.glass?1:s.track?.45:0,s.meal||s.skin||s.wrap||s.fill?24:10,dt);
   s.dragX=damp(s.dragX,0,9,dt);s.dragY=damp(s.dragY,0,9,dt);
-  s.kick=damp(s.kick,0,9,dt);s.tag=max(0,s.tag-dt);s.pop=max(0,s.pop-dt*9);
-  if(s.flash&&!s.flash.hit&&(s.flash.story?!!c.tale.q.fallen:s.flash.impact||c.bodies.length>s.flash.before)){s.flash.hit=true;s.tag=.34}
-  if(s.flash&&s.time-s.flash.time>1.64)s.flash=null;
+  s.kick=damp(s.kick,0,9,dt);s.pop=max(0,s.pop-dt*9);
+  advanceImpact(s,dt,sound);
   if(s.bolt>0){
    const prev=s.bolt;s.bolt=max(0,s.bolt-dt);
    if(prev>.64&&s.bolt<=.64)sound('bolt');

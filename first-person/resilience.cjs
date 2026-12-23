@@ -63,7 +63,7 @@ function encounterHits(){
       a.warnAge=0;a.activity=a.state='alert';a.goal=null;a.vx=a.vy=0;
       a.face=hero.x<a.x?-1:1
     }
-    hint(a.meta.name+'  ·  '+(zone==='limb'?'다리에 맞았습니다':'몸통에 맞았습니다')+'  ·  아직 움직입니다',2.19)
+    if(!m.receipt)hint(a.meta.name+'  ·  '+(zone==='limb'?'다리에 맞았습니다':'몸통에 맞았습니다')+'  ·  아직 움직입니다',2.19)
   }
 }
 
@@ -88,6 +88,38 @@ module.exports=(file,s,patch)=>{
      'const resolveHit=('+encounterHits.toString()+')();\n  function shoot(animal,band,vital,zone,receipt){');
    s=patch(s,'vital:animal.storyAnimal?vital:null','zone,receipt,vital:animal.storyAnimal?vital:null');
    s=patch(s,'else if(struck)capture(struck,m.stealth);','else if(struck)resolveHit(struck,m);');
+ }
+ if(file==='moontrail.js'){
+   // The final encounter uses the original side profile and breath
+   // tolerance. Only its own resolver knows a graze from a miss.
+   const at='const done=!miss&&(direct||actor.injured&&body&&v>9);';
+   s=patch(s,at,at+`
+      if(missile.receipt&&!miss){
+        const r=missile.receipt;
+        r.impact=true;r.down=done;
+        r.zone=chest?'heart':direct?'head':'body';
+        if(chest)r.radius2=(d/(.80+focus*.26))**2;
+        else if(direct)r.radius2=((u-16.5)/3.5)**2+((v-18)/3)**2
+      }`);
+ }
+ if(file==='audio.js'){
+   // Let the report and the natural impact lead. These small resonances
+   // come through the existing volume bus and never restart on a redraw.
+   s=patch(s,"      case 'impact':",`      case 'weakHit':
+        tone(out,t+.067,.287,1043,1027,.112,'triangle',.003);
+        tone(out,t+.069,.164,2322,2220,.047);
+        tone(out,t+.073,.426,748,739,.053,'sine',.006);
+        tone(out,t+.073,.193,387,265,.059,'triangle',.007);
+        break;
+      case 'criticalHit':
+        tone(out,t+.019,.32,125,56,.188,'sine',.008);
+        tone(out,t+.022,.115,816,329,.076,'triangle');
+        tone(out,t+.116,.213,187,92,.132,'triangle',.007);
+        tone(out,t+.119,.278,1332,1291,.071,'triangle',.003);
+        tone(out,t+.121,.386,666,641,.049);
+        tone(out,t+.122,.147,2751,2432,.039);
+        break;
+      case 'impact':`);
  }
  return s
 }

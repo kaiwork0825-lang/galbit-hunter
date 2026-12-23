@@ -48,7 +48,7 @@ module.exports=async function rangeCheck({ev,key,step}){
    check(open!=null&&blocked!=null,'clear and obstructed lines');
    check(!point(blocked),'occluded');game.act('fire');
    step(1.4,still);
-   check(s.ammo===4&&deer.alive&&!c.bodies.length,'cover stops a shot');
+   check(s.ammo===4&&deer.alive&&!c.bodies.length&&!s.flash,'cover stops a shot');
    point(open);step(.015,still);
    check(deer.debt===0,'no distant motion batching');
    point(open);draw(true);
@@ -60,9 +60,10 @@ module.exports=async function rangeCheck({ev,key,step}){
    game.act('fire');game.act('fire');
    check(s.ammo===3&&s.shots===2&&s.bolt>0&&deer.alive,'one round and bolt cycle');
    step(.17,still);
-   check(deer.alive,'flight time beyond the nominal range');
+   check(deer.alive&&!s.flash?.hit&&!s.flash?.grade,'flight time beyond the nominal range');
    step(.34,still);
    check(!deer.alive&&c.bodies[0]?.uid===deer.uid&&s.flash?.hit,'long-range impact');
+   check(s.flash.age<.3&&s.flash.age>.16,'feedback clock begins on arrival');
    game.lower();step(.54);
    check(v.uniforms.optics.value===0&&!v.gpu.getContext().getError(),'restore ordinary field');
    return Math.round(metres)

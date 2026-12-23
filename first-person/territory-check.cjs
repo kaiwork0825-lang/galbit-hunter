@@ -39,6 +39,24 @@ module.exports=async function testTerritory({page,key,ev,step}){
      return turn(a,p)
    }
    const context=document.querySelector('#hud').getContext('2d'),grove=MarshAudio.grove;
+   const play=MarshAudio.play,echoes=[];
+   MarshAudio.play=(name,...args)=>{
+     if(name==='weakHit'||name==='criticalHit')echoes.push(name);
+     return play(name,...args)
+   };
+   function confirm(grade,label,part){
+     check(s.flash?.grade===grade&&s.flash.age>.14&&s.flash.age<.32,'arrival and grade '+grade);
+     const fill=context.fillText,words=[];
+     context.fillText=function(str,...args){words.push(str);return fill.call(this,str,...args)};
+     try{
+       for(const touch of [false,true]){
+         words.length=0;ui.touch=touch;review.draw();
+         check(words.includes(label)&&words.includes(part),'visible '+[touch,label,part,words])
+       }
+       words.length=0;ui.hide=true;review.draw();
+       check(!words.includes(label),'hidden HUD')
+     }finally{context.fillText=fill;ui.touch=false;ui.hide=false}
+   }
    const calls=[];
    MarshAudio.grove=(name,x,z,n,target)=>{
       if(name==='bearRoar'||name==='wolfThreat')calls.push([name,target?.id]);
@@ -121,9 +139,10 @@ module.exports=async function testTerritory({page,key,ev,step}){
      const chest=trace(a,'chest',-6,0,0);
      check(chest==='body','bear shoulder '+chest);
      const rounds=s.ammo;game.act('fire');
-     check(a.vitality==null&&s.ammo===rounds-1,'arrival clock');
+     check(a.vitality==null&&s.ammo===rounds-1&&!s.flash.hit&&!s.flash.grade,'arrival clock');
      rest(.32);
      check(s.flash?.hit&&s.flash.zone==='body'&&a.alive&&a.capacity-a.vitality===100&&a.flinch>0,'body hit '+[a.vitality,a.capacity,s.flash?.zone]);
+     confirm('normal','몸통 명중','부상');
      check(c.total===score&&c.wallet.gold===gold&&c.bodies.length===bodies,'reward before capture');
      Expedition.save(c);
      const reload=Expedition.read().population;
@@ -144,15 +163,20 @@ module.exports=async function testTerritory({page,key,ev,step}){
      check(trace(a,'head',0,.71,2)==='head','live skull');
      game.act('fire');rest(.33);
      check(s.flash?.zone==='head'&&s.flash.down&&!a.alive&&c.total===score+1&&c.bodies.length===bodies+1,'head');
+     confirm('critical','치명타','머리');
      a=start(2630,25);rest(1.25);aim();
-     const heart=trace(a,'chest',0,-1.49,8.39);
+     const [cy,cz,,ry]=map(a).zones.heart;
+     const heart=trace(a,'chest',0,cy-.72*ry,cz);
      check(heart==='heart','live heart '+heart);
      game.act('fire');rest(.32);
      check(s.flash?.zone==='heart'&&s.flash.down&&!a.alive&&c.total===score+2&&c.bodies.length===bodies+2,'heart');
+     confirm('weak','약점 명중','심장');
+     rest(1.36,true);
+     check(!s.flash&&s.aim===1&&echoes.join()==='criticalHit,weakHit','one cue per impact, even across redraws '+echoes);
      check(localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved','save isolation');
      check(v.gpu.getContext().getError()===0,'WebGL');
      return {bear:first,wolf:second,raised,howl,calls}
-   }finally{v.paint=paint;MarshAudio.grove=grove}
+   }finally{v.paint=paint;MarshAudio.grove=grove;MarshAudio.play=play}
  });
  assert(result.bear[0]>result.wolf[0]);
  console.log('포식자 · 시선, 머무르기, 접근, 후퇴, 추격 해제, 부상 보존, 머리와 심장 명중',result)

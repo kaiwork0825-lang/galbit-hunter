@@ -1,4 +1,5 @@
 import {coldAir} from './cold.mjs';
+import {impactFlecks} from './impact.mjs';
 import {riverCrow} from './river-crow.mjs';
 import {crossings as bridgeWings} from './bridge-wings.mjs';
 import {pineBirds} from './pine-nuthatch.mjs';
@@ -43,7 +44,7 @@ export function breeze(view,game){
    ghost.position.set(x,y,z);ghost.rotation.set(rx,ry,rz);ghost.scale.set(w,h,b);
    ghost.updateMatrix();m.setMatrixAt(m.count,ghost.matrix);m.setColorAt(m.count++,color.setHex(c))
  }
- const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(132),sparks=swarm(33);
+ const leaves=swarm(284),dust=swarm(306,.81),cinders=swarm(56,.23),birds=swarm(132),sparks=swarm(13);
  const spray=swarm(320,.66),rain=swarm(880,.43),snow=swarm(760,.89);
  const swarms=[leaves,dust,cinders,birds,sparks,spray,rain,snow];
  const frost=swarm(132,.92),white=swarm(92,.075);
@@ -423,14 +424,7 @@ export function breeze(view,game){
     family(t,darkness,weather.rain);
     nuts(t,darkness,weather.rain);nuthatches(t,darkness,weather.rain);drummer(t,darkness,weather.rain)
   }
-  if(s.flash){
-   const {point,hit}=s.flash,q=(t-s.flash.time)/.39;
-   if(q>=0&&q<1&&hit)for(let i=0;i<21;i++){
-     const a=i*2.399,spin=i*.82,q2=q*(.22+.57*(i%6)/6),w=.038*(1-q);
-     cube(sparks,point.x+q2*cos(a),point.y+q2*sin(a)+.26*q-.371*q*q,point.z+sin(i*1.23)*q2,
-       w*2,w,w,[0xffdea1,0xcd7836,0xffab44,0x964729][i%4],a,q,spin)
-   }
-  }
+  impactFlecks(s.flash,cube,sparks)
   for(const m of swarms){
    m.visible=m.count>0;
    if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
