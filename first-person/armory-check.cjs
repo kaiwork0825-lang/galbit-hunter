@@ -2,10 +2,12 @@ const assert=require('node:assert/strict');
 
 module.exports=async function armoryCheck({ev,key,step,page}){
  for(const k of ['Enter','Enter','k'])await key(k);
- await ev(()=>{
+ const budget=await ev(()=>{
    const {c,step}=review,o=c.journey.camps[0];
    Object.assign(c.hero,{x:o.x,y:o.y+28});
-   Object.assign(o,{built:true,level:3});c.wallet.gold=25000;step(.15)
+   Object.assign(o,{built:true,level:3});
+   c.wallet.gold=Armory.guns.reduce((sum,g)=>sum+g.price,0);
+   step(.15);return c.wallet.gold
  });
  for(const k of ['n','Tab'])await key(k);
  await step(.04);
@@ -14,12 +16,12 @@ module.exports=async function armoryCheck({ev,key,step,page}){
  // every item. Even a built storage camp must only let us compare.
  for(const k of ['Enter','q','ArrowDown','e'])await key(k);
  await step(.04);
- assert(await ev(()=>{
+ assert(await ev(gold=>{
    const {c}=review,optic=Gear.all.find(item=>item.id==='optic');
    Armory.select(c,1);Gear.fit(c,optic);
-   return c.book.opened&&c.book.armory&&c.book.index===1&&!c.market&&c.wallet.gold===25000&&
+   return c.book.opened&&c.book.armory&&c.book.index===1&&!c.market&&c.wallet.gold===gold&&
      !Armory.owned(c,1)&&!Gear.rank(c,'glass')&&!Gear.rank(c,'optic')
- }),'read-only notebook and camp');
+ },budget),'read-only notebook and camp');
  await key('Escape');await step(.05);
  await key('b');await step(.04);
  assert(await ev(()=>review.s.findUntil>review.s.time&&review.ui.playing&&!review.c.market),'B only locates the stall');
@@ -55,7 +57,7 @@ module.exports=async function armoryCheck({ev,key,step,page}){
    };
    check(ui.playing&&c.trader?.name==='태수','merchant present');
    const offers=A.guns.filter(g=>g.id>0&&g.id<4);
-   check(A.current(c)===0&&A.owned(c,0)&&offers.map(g=>g.price).join()==='2400,6200,12800','catalogue');
+   check(A.current(c)===0&&A.owned(c,0)&&offers.map(g=>g.price).join()==='7200,18600,38400','catalogue');
    const birch=offers[0].price;
    check(offers.every(({id})=>A.stats(c,id).spread<A.stats(c,id-1).spread),'progressively tighter groups');
    function denied(id,gold){
@@ -68,7 +70,7 @@ module.exports=async function armoryCheck({ev,key,step,page}){
    // A stale confirmation cannot pay once the character has moved away.
    c.hero.y+=64;denied(1,birch);fit('optic');
    check(!Gear.rank(c,'optic')&&c.wallet.gold===birch,'out of reach');
-   c.hero.y-=64;denied(4,25000);
+   c.hero.y-=64;denied(4,offers.at(-1).price);
    for(const {id,price} of offers){
      denied(id,price-1);
      c.wallet.gold=price;
