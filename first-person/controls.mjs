@@ -1,22 +1,24 @@
 import {max,hypot} from './land.mjs';
 import {speed} from './pause-book.mjs';
+import {musicLevels} from './field-music.mjs';
 import {waiting} from './camp-view.mjs';
 
 export function controls(field,v,game){
  const {c,core}=game,panels=document.querySelector('#panels');
  const audio=window.MarshAudio,keys=new Set(),heldWalk=new Set();
- const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sens:2,hide:false,simple:false,guide:0,
+ const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,music:2,sens:2,hide:false,simple:false,guide:0,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
  const preference='fp.view.v1';
  try{
    const saved=JSON.parse(localStorage.getItem(preference));
+   if(Number.isInteger(saved?.music)&&musicLevels[saved.music])ui.music=saved.music;
    if(Number.isInteger(saved?.sens)&&speed[saved.sens])ui.sens=saved.sens;
    if(Number.isInteger(saved?.quality)&&saved.quality>=0&&saved.quality<=2)v.qualityMode(saved.quality);
    else if(ui.touch)v.qualityMode(0);
    ui.simple=saved?.simple===true
  }catch{if(ui.touch)v.qualityMode(0)}
  function keep(){
-   try{localStorage.setItem(preference,JSON.stringify({sens:ui.sens,quality:v.quality,simple:ui.simple}))}catch{}
+   try{localStorage.setItem(preference,JSON.stringify({sens:ui.sens,quality:v.quality,simple:ui.simple,music:ui.music}))}catch{}
  }
  game.photos.bind(ui);
  ui.onDeparture=()=>start();
@@ -111,6 +113,7 @@ export function controls(field,v,game){
     case 'quality':v.qualityMode((v.quality+1)%3);break;
     case 'sens':ui.sens=(ui.sens+1)%speed.length;break;
     case 'sound':core.toggleSound();break;
+    case 'music':ui.music=(ui.music+1)%musicLevels.length;break;
     case 'hide':
      if(ui.hide){ui.hide=false;ui.simple=false}
      else if(ui.simple)ui.hide=true;
@@ -123,7 +126,7 @@ export function controls(field,v,game){
     default:
      if(name.startsWith('Key')){core.pause(false);command(name)}
    }
-   if(['sens','quality','hide'].includes(name))keep()
+   if(['sens','quality','hide','music'].includes(name))keep()
  }
  document.addEventListener('pointerlockchange',()=>{
    if(locked()){

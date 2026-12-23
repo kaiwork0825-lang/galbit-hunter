@@ -35,6 +35,7 @@ const models={name:'figure-rigs',setup(b){
 // scene modules without ever touching index.html, version.json or a save.
 async function assemble({test=false,plugins=[],adapt=(name,s)=>s}={}){
  const code=(await esbuild.build({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',plugins:[...plugins,models],
+  loader:{'.mp3':'base64'},
   write:false,nodePaths:search,define:{__DEBUG__:String(test)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'})).outputFiles[0].text;
  const shared=adapt('simulation',require('./expedition.cjs')(source,read));
  const template=adapt('page.html',read('page.html'))

@@ -797,6 +797,7 @@ module.exports=function environmentSound(s,patch,edit){
    }
  }
  window.MarshAudio = {
+   musicBus:()=>volume,
     pictureSounds,
    bankBird:p=>surroundings?.bankBird(p),
    sillBird:(...args)=>surroundings?.sillBird(...args),

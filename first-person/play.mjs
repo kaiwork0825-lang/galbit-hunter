@@ -42,6 +42,7 @@ import {marks} from './trail.mjs';
 import {panels} from './book.mjs';
 import {controls} from './controls.mjs';
 import {breeze} from './breeze.mjs';
+import {fieldMusic} from './field-music.mjs';
 import {campView} from './camp-view.mjs';
 import {skyAt,skyState} from './ephemeris.mjs';
 import {grilling} from './grilling.mjs';
@@ -79,6 +80,7 @@ function run(){
  }
  const p=pen(document.querySelector('#hud')),trail=marks(v,game),air=breeze(v,game);
  const {ui,input,setMode,start,sync}=controls(field,v,game);
+ const music=fieldMusic(c,s,ui);
  const title=frontPage(p,v,game,ui,air,village);
  c.hisView=hisView(c);c.lastCup=lastCup(game,ui);
  const early=c.trailMemory=walkingMemory(c,v);
@@ -176,7 +178,8 @@ function run(){
   const ready=ui.mode==='ready',listener=ready?title.stage:pack.listener||early.listener||farewell.listener||memory.listener||watch.listener||listen();
   const heading=ready||pack.listener||early.listener||vista.wide||c.conversation.weight>.01||c.tale.modal?.clearing||c.tale.modal?.observation||c.tale.modal?.closeView?-e.rotation.y:s.yaw;
   MarshAudio.setNight(v.uniforms.night.value,listener,heading);
-  MarshAudio.setEnvironment(listener,heading,ground,s.time)
+  MarshAudio.setEnvironment(listener,heading,ground,s.time);
+  music(v.uniforms.night.value)
  }
  function frame(now){
   const dt=Math.min(.12,Math.max(0,(now-last)/1000));
@@ -189,7 +192,7 @@ function run(){
  draw(true);document.querySelector('#boot').hidden=true;
  document.fonts.ready.then(()=>{ui.dirty=true});
  canvas.addEventListener('webglcontextrestored',()=>{ui.dirty=true;draw(true)});
- if(__DEBUG__)globalThis.review={ground,isBlocked:ground.blocked,v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState};
+ if(__DEBUG__)globalThis.review={ground,isBlocked:ground.blocked,v,e,game,core,c,act,look,s,draw,step,ui,input,start,setMode,skyAt,skyState,music};
  if(!__DEBUG__||!globalThis.manualFrames)requestAnimationFrame(frame)
 }
 try{run()}catch(error){

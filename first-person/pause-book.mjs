@@ -1,5 +1,6 @@
 import {gold,paper,brass,muted,ink,ivory,red,mint} from './paint.mjs';
 import {localTime,sprite} from './field-hud.mjs';
+import {musicLevels} from './field-music.mjs';
 
 export const speed=[.54,.76,1,1.33,1.7];
 const detail=['큼직하게','기본','촘촘하게'];
@@ -38,10 +39,18 @@ function button(p,ui,id,x,y,w,h,label,hot=false,warning=false){
 }
 function setting(p,ui,id,y,label,value,icon,toggle){
  const {text,bevel,rect}=p;
- const hot=reach(ui,id,157,y,251,29);
- bevel(157,y,251,29,hot?'#bc8e4b':'#765239',3);
- bevel(158,y+1,249,27,hot?'#65402a':'#422f25',3);
+ const hot=reach(ui,id,157,y,251,27);
+ bevel(157,y,251,27,hot?'#bc8e4b':'#765239',3);
+ bevel(158,y+1,249,25,hot?'#65402a':'#422f25',3);
  if(icon)sprite(p,icon,176,y+14,1);
+ else if(id==='music'){
+   const colour=ui.music&&!ui.mute?gold:muted;
+   for(const x of [171,179]){
+     const top=y+(x===171?9:7);
+     rect(x,top,2,10,colour);rect(x-4,top+8,6,4,colour);rect(x-3,top+7,4,6,colour)
+   }
+   rect(171,y+8,6,3,colour);rect(176,y+7,5,3,colour)
+ }
  else{
    for(let i=0;i<3;i++){
      const h=4+i*4;
@@ -109,15 +118,16 @@ export function menu(p,v,game,ui){
    c.tale.guided?'메인 '+(c.tale.q.chapter+1)+'장  '+c.tale.current.name:job?'의뢰  '+job.name:c.frontier.settled?'자유 탐사':'사냥  '+c.quest.name;
  text(msg,159,203,13,gold,'left',false,0,179);
  text((c.frontier.days+1)+'일차',407,203,13,mint,'right');
- setting(p,ui,'sound',221,'소리',ui.mute?'꺼짐':'켜짐',ui.mute?'muted':'sound',!ui.mute);
- setting(p,ui,'sens',253,'시점 감도',Math.round(speed[ui.sens]*100)+'%');
- setting(p,ui,'quality',285,'도트 크기',detail[v.quality]);
- setting(p,ui,'hide',317,'화면 안내',ui.hide?'숨김':ui.simple?'간단히':'모두 표시');
- if(document.fullscreenEnabled)setting(p,ui,'size',349,'전체 화면',document.fullscreenElement?'켜짐':'꺼짐',
+ setting(p,ui,'sound',216,'전체 소리',ui.mute?'꺼짐':'켜짐',ui.mute?'muted':'sound',!ui.mute);
+ setting(p,ui,'music',245,'배경음악',musicLevels[ui.music].label);
+ setting(p,ui,'sens',274,'시점 감도',Math.round(speed[ui.sens]*100)+'%');
+ setting(p,ui,'quality',303,'도트 크기',detail[v.quality]);
+ setting(p,ui,'hide',332,'화면 안내',ui.hide?'숨김':ui.simple?'간단히':'모두 표시');
+ if(document.fullscreenEnabled)setting(p,ui,'size',361,'전체 화면',document.fullscreenElement?'켜짐':'꺼짐',
     document.fullscreenElement?'shrink':'expand',!!document.fullscreenElement);
- button(p,ui,'resume',157,389,251,41,'계속하기',true);
- button(p,ui,'practice',157,441,122,36,c.tutorial?'연습 끝내기':'도윤과 연습');
- button(p,ui,'reset',286,441,122,36,'새 탐험');
+ button(p,ui,'resume',157,396,251,37,'계속하기',true);
+ button(p,ui,'practice',157,442,122,35,c.tutorial?'연습 끝내기':'도윤과 연습');
+ button(p,ui,'reset',286,442,122,35,'새 탐험');
  guide(p,ui,c);
  if(!ui.confirm)return;
  ui.buttons.length=0;
