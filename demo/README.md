@@ -29,26 +29,6 @@ WebGL 2를 지원하는 PC와 모바일 브라우저에서 실행됩니다. 모�
 
 평균 플레이 시간은 같은 기간의 `demo_time` 이벤트 값 합계를 `demo_start` 이벤트 수로 나눈 값입니다. `play_seconds`와 `play_count`로도 집계할 수 있습니다. 시간은 약 30초마다, 일시정지·화면 전환·엔딩 때 나누어 보냅니다. 브라우저를 강제로 닫으면 마지막 일부가 빠질 수 있습니다.
 
-## 독립 빌드와 검증
+## 실행과 저장
 
-기준 소스는 `7ba0c6b`의 1인칭 빌드 `67a9b7a390e89f35`입니다. 저장소 루트에서 Node.js 24, esbuild 0.25.5, three 0.175.0, astronomy-engine 2.1.19, Playwright 1.62.1, Chrome을 사용했습니다. 외부에 설치한 모듈은 `NODE_PATH`로 지정합니다. 게임 실행에는 개발 도구가 필요하지 않습니다.
-
-```sh
-node build.cjs --check
-node first-person/build.cjs --check
-node demo/build.cjs
-node demo/build.cjs --check
-node demo/check.cjs
-node demo/analytics-check.cjs
-node demo/browser.cjs
-```
-
-`demo/build.cjs`는 기존 컴파일러의 `assemble`에 모듈 변환과 `rules.cjs`를 적용합니다. 원본이 달라져 변환할 코드 수가 바뀌면 빌드가 중단됩니다. 생성 파일은 이 디렉터리의 `index.html`과 `version.json`입니다. 버전은 데모 템플릿의 SHA-256 앞 16자리입니다. 시작 화면에서만 같은 디렉터리의 버전을 확인하며 갱신 후 데모 주소로 돌아옵니다. 오프라인에서는 HTML 하나로 실행됩니다.
-
-진행, 지갑, 지도, 튜토리얼과 소리 설정은 `demo.goldmarsh.*`, 조작 및 그래픽 설정은 `demo.view.v1`, 사진은 IndexedDB `demo.goldenMarsh.photos`에 저장됩니다. 기존 저장을 가져오거나 정리하지 않습니다. 사이트 데이터 삭제나 브라우저의 저장 공간 제한은 같은 출처의 모든 게임에 영향을 줄 수 있습니다.
-
-- `node demo/check.cjs`는 임시 프로필에서 실제 시뮬레이션을 실행합니다. 이동 위치, 조준, 일부 시간대와 물품, 구매 자금을 지정합니다. 스토리와 전설 사냥을 별도 진행으로 검사하며 보상, 재개, 저장 분리, 경계, 지도, 구조와 빠른 이동을 검증합니다. `--screens`를 붙이면 시스템 임시 폴더에 엔딩과 자유 탐험 화면을 저장합니다.
-- `node demo/browser.cjs`는 로컬 서버에서 이전 버전을 한 번 제공해 갱신을 확인합니다. 배포용 HTML에서 키보드와 터치로 각각 프롤로그, 연습, 1장 진입, 새로고침 후 이어하기를 검사합니다. 모든 검사는 헤드리스 Chrome과 모의 포인터 잠금을 사용합니다.
-- `node demo/browser.cjs --cover`는 버튼을 숨긴 게임 타이틀을 1200×630 JPEG로 렌더링합니다. 공유 표지를 갱신할 때만 실행합니다.
-- `node demo/analytics-check.cjs`는 외부 통신을 차단한 상태에서 동의와 철회, 시작·재개·재방문·엔딩, 실제 플레이 시간과 중복 방지를 검사합니다.
-- GitHub Pages에는 `demo/` 변경분만 배포합니다. 배포 후 `node demo/browser.cjs --live`로 공개 주소와 HTML, 버전, 표지, 개인정보 안내의 응답 내용이 로컬과 일치하는지 확인하고 PC 및 터치 검사를 반복합니다.
+[데모 주소](https://kaiwork0825-lang.github.io/galbit-hunter/demo/)에서 바로 실행할 수 있습니다. 오프라인으로 플레이하려면 이 폴더의 `index.html`을 내려받아 Chrome 또는 Edge에서 여세요. 브라우저의 데모 저장 기록은 2D 본편 및 이전 1인칭 본편과 분리됩니다. 온라인과 오프라인은 저장 위치가 다릅니다.

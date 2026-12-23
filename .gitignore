@@ -11,3 +11,14 @@ node_modules/
 .env.*
 Thumbs.db
 .DS_Store
+
+# Only the demo distribution and the retired address belong on the public site.
+/first-person/*
+!/first-person/index.html
+!/first-person/version.json
+/demo/*
+!/demo/index.html
+!/demo/version.json
+!/demo/cover.jpg
+!/demo/privacy.html
+!/demo/README.md

@@ -2,7 +2,7 @@
 
 [게임 시작하기](https://kaiwork0825-lang.github.io/galbit-hunter/) · [오프라인 HTML 다운로드](https://github.com/kaiwork0825-lang/galbit-hunter/raw/refs/heads/main/갈빛%20사냥꾼.html)
 
-[황금 습지 1인칭 체험판](https://kaiwork0825-lang.github.io/galbit-hunter/first-person/)에서는 사냥꾼의 눈높이로 물가를 걷고 별등이를 추적할 수 있습니다. [조작법과 실행 방법](first-person/README.md)을 확인하세요. 본편의 저장 데이터와는 별개로 진행됩니다.
+[사냥꾼 이야기 · 황금 습지 데모](https://kaiwork0825-lang.github.io/galbit-hunter/demo/)에서는 1인칭으로 프롤로그와 1장을 플레이할 수 있습니다. [데모 범위와 조작법](demo/README.md)을 확인하세요. 저장 기록은 2D 본편과 분리됩니다.
 
 가을 습지에서 시작하는 1920×1080 픽셀 아트 사냥 게임입니다. 10초 인트로 끝에 **지금 플레이**가 나타납니다. 버튼을 누르기 전까지 노을 아래로 새가 날고, 호수와 모닥불이 계속 움직입니다. 새 탐험을 시작하면 프롤로그 **불가의 약속**이 먼저 재생되고, 몇 달 뒤 사냥꾼이 지프를 타고 황금 습지에 도착합니다.
 
