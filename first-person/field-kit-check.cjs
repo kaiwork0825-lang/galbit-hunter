@@ -67,7 +67,12 @@ module.exports=async function fieldKit({page,ev,key,step}){
  await tap('kit');await tap('KeyU');await live('rifle');
  await tap('aim',.64);assert(await ev(()=>review.s.aiming&&review.ui.buttons.some(b=>b.id==='fire')));
  await tap('aim',.46);await live('scope');
- await tap('menu');assert.equal((await status())[0],'menu');await esc();
+ await tap('menu');assert.equal((await status())[0],'menu');
+ await tap('sensDown');
+ assert.deepEqual(await ev(()=>[review.ui.sens,review.ui.music]),[95,20]);
+ await tap('sens');
+ assert.deepEqual(await ev(()=>[review.ui.sens,review.ui.music]),[100,20]);
+ await esc();
  await live('menu return');
  const see=()=>ev(()=>{
    const {c,s,step,game,v}=review;
@@ -82,22 +87,22 @@ module.exports=async function fieldKit({page,ev,key,step}){
  });
  await ev(()=>{
    const {c,s,game,v,step}=review;
-   // The winter pass now slopes upwards by a metre and wolves
-   // guard the old test point. Look for a clear, level patch of snow.
+   // The snow prompt needs level ground away from wolves and pickups.
+   // A branch in reach takes priority over the passive footprint prompt.
    const {height,floorY,footing,blocked}=review.ground;
-   let x,z;
-   find:for(let i=-18;i<=18;i++)for(let j=-18;j<=18;j++){
-     const u=382.25+i,v=-352.75+j;
-     if(footing(u,v,false,c.weather.wet)!=='snow'||blocked(u,v)||blocked(u,v+1.38)||
-        Math.abs(height(u,v)-floorY(u,v+1.38))>.09||
-        c.marks.some(a=>a.alive&&Math.hypot(a.x/8-u,a.y/8-v-1.38)<(a.meta?.predator?24:4)))continue;
-     x=u;z=v;break find
+   for(let i=-18;i<=18;i++)for(let j=-18;j<=18;j++){
+     const x=382.25+i,z=-352.75+j;
+     if(footing(x,z,false,c.weather.wet)!=='snow'||blocked(x,z)||blocked(x,z+1.38)||
+        Math.abs(height(x,z)-floorY(x,z+1.38))>.09||
+        c.marks.some(a=>a.alive&&Math.hypot(a.x/8-x,a.y/8-z-1.38)<(a.meta?.predator?24:4)))continue;
+     Object.assign(c.hero,{x:x*8,y:(z+1.38)*8});game.reset();
+     Object.assign(s,{time:52,spent:56,pitch:-.696,yaw:0,crouch:true,creep:1,stowed:true,down:1});
+     if(c.outdoors.wood.focus())continue;
+     game.camera(0);step(.1);c.hintTime=0;
+     v.trackTest.contact({kind:'reindeer',alive:true},x,z,Math.PI/2,true,1);
+     return
    }
-   if(x==null)throw Error('no clear snow');
-   Object.assign(c.hero,{x:x*8,y:(z+1.38)*8});game.reset();
-   Object.assign(s,{time:52,spent:56,pitch:-.696,yaw:0,crouch:true,creep:1,stowed:true,down:1});
-   game.camera(0);step(.1);c.hintTime=0;
-   v.trackTest.contact({kind:'reindeer',alive:true},x,z,Math.PI/2,true,1)
+   throw Error('no clear snow')
  });
  assert.deepEqual(await see(),[true,undefined,[]]);
  await tap('KeyQ');

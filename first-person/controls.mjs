@@ -1,35 +1,51 @@
 import {max,hypot} from './land.mjs';
-import {speed,musicLabel,musicTrack} from './pause-book.mjs';
+import {sliders} from './pause-book.mjs';
 import {musicPercent} from './field-music.mjs';
 import {waiting} from './camp-view.mjs';
 
 export function controls(field,v,game){
  const {c,core}=game,panels=document.querySelector('#panels');
  const audio=window.MarshAudio,keys=new Set(),heldWalk=new Set();
- const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,musicFocus:false,sens:2,hide:false,simple:false,guide:0,
+ const ui={mode:'ready',playing:false,touch:matchMedia('(pointer:coarse)').matches,mute:false,sliderFocus:null,hide:false,simple:false,guide:0,
   dirty:true,hover:null,buttons:[],shift:false,move:{x:0,z:0},stick:null,look:null,confirm:false};
  const preference='fp.view.v1';
  let saved;
  try{saved=JSON.parse(localStorage.getItem(preference))}catch{}
- if(Number.isInteger(saved?.sens)&&speed[saved.sens])ui.sens=saved.sens;
+ // Older releases stored the index of one of five sensitivity presets.
+ const oldSens=Number.isInteger(saved?.sens)?[54,76,100,133,170][saved.sens]:undefined;
+ const percent=saved?.sensPercent;
+ ui.sens=Number.isInteger(percent)&&percent>=sliders.sens.min&&percent<=sliders.sens.max?percent:oldSens??100;
+ ui.music=musicPercent(saved);
  if(Number.isInteger(saved?.quality)&&saved.quality>=0&&saved.quality<=2)v.qualityMode(saved.quality);
  ui.simple=saved?.simple===true;
  function keep(){
-   try{localStorage.setItem(preference,JSON.stringify({sens:ui.sens,quality:v.quality,simple:ui.simple,musicPercent:ui.music}))}catch{}
+   try{localStorage.setItem(preference,JSON.stringify({sensPercent:ui.sens,quality:v.quality,simple:ui.simple,musicPercent:ui.music}))}catch{}
  }
- const volume=document.getElementById('music-volume');
- const {x,y,w,h}=musicTrack;
- Object.assign(volume.style,{left:100*x/960+'%',top:100*y/540+'%',width:100*w/960+'%',height:100*h/540+'%'});
- function setVolume(value){
-   volume.value=value;ui.music=volume.valueAsNumber;
-   volume.setAttribute('aria-valuetext',musicLabel(ui.music)+' '+ui.music+'%');
-   ui.dirty=true
+ const ranges={};
+ for(const [name,{input,x,y,w,h,min,max,label}] of Object.entries(sliders)){
+   const control=document.getElementById(input);
+   control.min=min;control.max=max;
+   Object.assign(control.style,{left:100*x/960+'%',top:100*y/540+'%',width:100*w/960+'%',height:100*h/540+'%'});
+   function update(value){
+     control.value=value;ui[name]=control.valueAsNumber;
+     control.setAttribute('aria-valuetext',label(ui[name])+' '+ui[name]+'%');
+     ui.dirty=true
+   }
+   update(ui[name]);
+   control.addEventListener('input',()=>update(control.valueAsNumber));
+   control.addEventListener('change',keep);
+   control.addEventListener('focus',()=>{ui.sliderFocus=name;ui.dirty=true});
+   control.addEventListener('blur',()=>{ui.sliderFocus=null;ui.dirty=true});
+   ranges[name]={control,update}
  }
- setVolume(musicPercent(saved));
- volume.addEventListener('input',()=>setVolume(volume.valueAsNumber));
- volume.addEventListener('change',keep);
- volume.addEventListener('focus',()=>{ui.musicFocus=true;ui.dirty=true});
- volume.addEventListener('blur',()=>{ui.musicFocus=false;ui.dirty=true});
+ function blurSlider(){
+   if(ui.sliderFocus)ranges[ui.sliderFocus].control.blur()
+ }
+ function syncSliders(){
+   const hidden=ui.mode!=='menu'||ui.confirm;
+   if(hidden)blurSlider();
+   for(const {control} of Object.values(ranges))control.hidden=hidden
+ }
  game.photos.bind(ui);
  ui.onDeparture=()=>start();
  ui.firstNight=()=>{
@@ -46,8 +62,7 @@ export function controls(field,v,game){
  let pending=false,captured=false,leave=-1000,resumingWithEscape=false;
  function setMode(mode){
   ui.mode=mode;ui.playing=active();ui.kit=false;ui.dirty=true;ui.confirm=false;ui.hover=null;
-  volume.hidden=mode!=='menu';
-  if(volume.hidden)volume.blur();
+  syncSliders();
   keys.clear();ui.shift=false;ui.move.x=ui.move.z=0;ui.look=ui.stick=null;
   // Keep physical movement keys across the pack and quick wheel. No
   // movement leaks through the panel or survives a change of focus.
@@ -123,11 +138,12 @@ export function controls(field,v,game){
     case 'reset':
      if(confirmed)start(true);else ui.confirm=true;break;
     case 'quality':v.qualityMode((v.quality+1)%3);break;
-    case 'sens':ui.sens=(ui.sens+1)%speed.length;break;
     case 'sound':core.toggleSound();break;
-    case 'musicDown':case 'musicUp':
-     volume.focus({preventScroll:true});
-     setVolume(ui.music+(name==='musicDown'?-5:5));keep();break;
+    case 'musicDown':case 'musicUp':case 'sensDown':case 'sensUp':{
+     const id=name.startsWith('sens')?'sens':'music';
+     ranges[id].control.focus({preventScroll:true});
+     ranges[id].update(ui[id]+(name.endsWith('Up')?5:-5));keep();break
+    }
     case 'hide':
      if(ui.hide){ui.hide=false;ui.simple=false}
      else if(ui.simple)ui.hide=true;
@@ -140,8 +156,8 @@ export function controls(field,v,game){
     default:
      if(name.startsWith('Key')){core.pause(false);command(name)}
    }
-   volume.hidden=ui.mode!=='menu'||ui.confirm;
-   if(['sens','quality','hide'].includes(name))keep()
+   syncSliders();
+   if(name==='quality'||name==='hide')keep()
  }
  document.addEventListener('pointerlockchange',()=>{
    if(locked()){
@@ -189,10 +205,10 @@ export function controls(field,v,game){
        if(!ev.repeat&&(k==='Escape'||k==='Enter'))menuAction('cancel');
        return
      }
-     if(ev.target===volume&&/^(Arrow\w+|Home|End|PageUp|PageDown)$/.test(k))return;
+     if(ui.sliderFocus&&/^(Arrow\w+|Home|End|PageUp|PageDown)$/.test(k))return;
      if(/^(ArrowLeft|ArrowRight|Digit[1-3])$/.test(k)){
        ev.preventDefault();
-       volume.blur();
+       blurSlider();
        if(!ev.repeat)menuAction('guide'+(k.startsWith('Digit')?+k.slice(-1)-1:(ui.guide+(k==='ArrowRight'?1:2))%3));
        return
      }
@@ -310,9 +326,9 @@ export function controls(field,v,game){
    }
    ui.touch=ev.pointerType==='touch'||ev.pointerType==='pen';
    c.pointer.touch=ui.touch;
-   if(ev.target===volume)return;
+   if(ev.target.classList.contains('pause-slider'))return;
    ev.preventDefault();
-   if(ui.musicFocus)volume.blur();
+   blurSlider();
    if(radial()?.relative){
     if(ev.button===0||ev.button===2){c.meals.act(ev.button===0?'choose':'close');sync()}
     return
@@ -346,7 +362,10 @@ export function controls(field,v,game){
    if(game.s.skin||c.outdoors?.fire.choosing){game.act('KeyE');return}
    if(game.s.aiming)game.act('fire')
  });
- function mouse(x,y){game.look(x*.00213*speed[ui.sens],y*.00213*speed[ui.sens])}
+ function mouse(x,y){
+   const scale=.00213*(ui.sens/100);
+   game.look(x*scale,y*scale)
+ }
  document.addEventListener('mousemove',ev=>{
    const w=radial();
    if(w?.relative){
@@ -390,7 +409,7 @@ export function controls(field,v,game){
  function input(dt){
    const down=k=>keys.has(k)?1:0;
    if(active()){
-     const turn=dt*1.63*speed[ui.sens];
+     const turn=dt*1.63*(ui.sens/100);
      game.look((down('ArrowRight')-down('ArrowLeft'))*turn,(down('ArrowDown')-down('ArrowUp'))*turn*.73)
    }
    return {x:down('KeyD')-down('KeyA')+ui.move.x,z:down('KeyW')-down('KeyS')+ui.move.z,

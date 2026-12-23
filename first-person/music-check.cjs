@@ -132,7 +132,7 @@ module.exports=async function musicCheck({page,ev,key,step}){
  await ev(()=>localStorage.setItem('fp.view.v1',JSON.stringify({music:3,quality:1,sens:3,simple:true})));
  await page.reload();await page.waitForFunction(()=>window.review&&document.querySelector('#boot').hidden);
  assert.deepEqual(await settings(),[50,1,640,1024],'old normal and saved pixel size');
- assert.deepEqual(await ev(()=>[review.ui.sens,review.ui.simple]),[3,true]);
+ assert.deepEqual(await ev(()=>[review.ui.sens,review.ui.simple]),[133,true],'keep the exact sensitivity of the old fourth preset');
  assert.equal(await ev(()=>localStorage.getItem('goldmarsh.expedition.v1')),'2D preserved');
  console.log('Music, focus, silence, settings and reload passed',peaks)
 };

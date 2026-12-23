@@ -25,11 +25,35 @@ module.exports=async function reserves({ev,key,page,step}){
  await press('ArrowRight');assert.equal(await ev(()=>review.ui.guide),2);
  await click('guide0');await click('reset');
  assert(await ev(()=>review.ui.confirm&&review.ui.buttons.length===2));
+ const sens=page.getByRole('slider',{name:'시점 감도'});
+ assert.equal(await page.getByRole('slider').count(),0,'ranges hidden on confirmation');
  await press('Escape');
  assert(await ev(()=>!review.ui.confirm&&review.ui.mode==='menu'));
- await click('hide');await click('sens');await click('resume');
- assert(await ev(()=>review.ui.playing&&review.ui.simple&&review.ui.sens===3&&
-     JSON.parse(localStorage.getItem('fp.view.v1')).simple));
+ assert.equal(await page.getByRole('slider').count(),2);
+ assert.equal(await sens.inputValue(),'100');
+ const pausedFrame=await ev(()=>review.v.gpu.info.render.frame);
+ const box=await sens.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
+ await page.mouse.move(box.x-20,box.y+box.height/2,{steps:6});
+ await page.mouse.up();
+ assert.equal(await sens.inputValue(),'30');
+ await key('End');await click('sensUp');
+ assert.equal(await sens.inputValue(),'170');
+ await click('sens');await click('sensDown');await key('ArrowRight');
+ assert.equal(await sens.inputValue(),'96');
+ assert.deepEqual(await ev(()=>[review.ui.guide,review.ui.music,review.ui.sens]),[0,20,96]);
+ assert.equal(await ev(()=>review.v.gpu.info.render.frame),pausedFrame,'slider leaves the paused landscape in place');
+ await click('hide');await click('resume');
+ assert(await sens.isHidden());
+ assert(await ev(()=>{
+   const {ui,s}=review,prefs=JSON.parse(localStorage.getItem('fp.view.v1'));
+   const turn=dx=>document.dispatchEvent(new MouseEvent('mousemove',{movementX:dx}));
+   const before=s.yaw;
+   turn(40);const delta=s.yaw-before;turn(-40);
+   return ui.playing&&ui.simple&&prefs.simple&&prefs.sensPercent===96&&prefs.musicPercent===20&&
+     Math.abs(Math.sin(delta)-Math.sin(40*.00213*.96))<1e-8
+ }),'saved sensitivity scales actual camera movement');
  await press('h');await press('h');await press('q');
  assert(await ev(()=>!review.ui.hide&&review.s.track));
  await press('q');

@@ -86,9 +86,13 @@ function run(){
  const early=c.trailMemory=walkingMemory(c,v);
  const pack=c.backtrack=backtrack(c,v);
  let stove;
- let last=0;
+ let last=0,pausedQuality;
  function draw(refresh=false,dt=0){
   sync();
+  // Sliders can change every frame. Keep the paused landscape on its own
+  // canvas and repaint only the HUD until the resolution or mode changes.
+  if(!refresh&&ui.mode==='menu'&&pausedQuality===v.quality)return drawHud();
+  pausedQuality=ui.mode==='menu'?v.quality:undefined;
   if(ui.mode==='ready'){
    title.draw(refresh,dt);ui.dirty=false;return
   }
@@ -144,6 +148,9 @@ function run(){
    else if(inspecting&&v.inspectTool)weapon(s,v.inspectTool);
    else if(!inspecting&&!vista.wide&&!c.conversation.active&&c.conversation.weight<.44)weapon(s);
   }
+  drawHud()
+ }
+ function drawHud(){
   if(ui.mode==='album'){
    game.photos.album(p)
   }else if(ui.mode==='market'){

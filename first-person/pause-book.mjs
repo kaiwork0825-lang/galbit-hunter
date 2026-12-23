@@ -1,15 +1,20 @@
 import {gold,paper,brass,muted,ink,ivory,red,mint} from './paint.mjs';
 import {localTime,sprite} from './field-hud.mjs';
 
-export const speed=[.54,.76,1,1.33,1.7];
-export const musicTrack={x:193,y:247,w:179,h:29};
-export function musicLabel(value){
+function musicLabel(value){
  if(!value)return '꺼짐';
  if(value<20)return '아주 작게';
  if(value<50)return '작게';
  if(value===50)return '보통';
  return value===100?'최대':'크게'
 }
+// Native ranges and the painted controls use the same 960 × 540 coordinates.
+const track={x:193,w:179,h:29};
+export const sliders={
+ music:{...track,y:231,input:'music-volume',title:'배경음악',min:0,max:100,tick:5,label:musicLabel},
+ sens:{...track,y:285,input:'look-sensitivity',title:'시점 감도',min:30,max:170,tick:10,
+   label:value=>value===100?'기본':value<100?'느리게':'빠르게'}
+};
 const detail=['큼직하게','보통','촘촘하게'];
 const pages=['탐험','사냥','생존'];
 const manual=[
@@ -53,7 +58,7 @@ function setting(p,ui,id,y,label,value,icon,toggle){
  else{
    for(let i=0;i<3;i++){
      const h=4+i*4;
-     rect(171+4*i,y+21-h,3,h,i===0||i===1&&id!=='hide'||id==='quality'?gold:'#8b6647')
+     rect(171+4*i,y+21-h,3,h,i===0||id==='quality'?gold:'#8b6647')
    }
  }
  text(label,193,y+15,14,paper);
@@ -68,59 +73,70 @@ function setting(p,ui,id,y,label,value,icon,toggle){
    }
  }
 }
-function musicSetting(p,ui){
- const {rect,bevel,text}=p,{x,y,w,h}=musicTrack;
- const value=ui.music,lit=value&&!ui.mute,colour=lit?gold:muted;
- const hot=reach(ui,'music',x,y,w,h)||ui.musicFocus;
- bevel(157,225,251,52,hot?'#e0ad62':'#86613c',3);
- bevel(158,226,249,50,hot?'#513521':'#422f25',3);
- for(const u of [171,179]){
-   const top=u===171?233:231;
-   rect(u,top,2,10,colour);rect(u-4,top+8,6,4,colour);rect(u-3,top+7,4,6,colour)
+function slider(p,ui,name){
+ const {rect,bevel,text}=p,{x,y,w,h,title,min,max,tick,label}=sliders[name];
+ const value=ui[name],lit=name!=='music'||value&&!ui.mute,colour=lit?gold:muted;
+ const hot=reach(ui,name,x,y,w,h)||ui.sliderFocus===name;
+ bevel(157,y-22,251,52,hot?'#e0ad62':'#86613c',3);
+ bevel(158,y-21,249,50,hot?'#513521':'#422f25',3);
+ if(name==='music'){
+   for(const u of [171,179]){
+     const top=y-(u===171?14:16);
+     rect(u,top,2,10,colour);rect(u-4,top+8,6,4,colour);rect(u-3,top+7,4,6,colour)
+   }
+   rect(171,y-15,6,3,colour);rect(176,y-16,5,3,colour)
+ }else{
+   // A tiny sight with an open centre, distinct from the volume note.
+   for(const d of [-1,1]){
+     rect(174+d*6,y-11,2,7,colour);rect(172,y-9+d*6,7,2,colour);
+     rect(174+d*4,y-9+d*4,2,2,colour)
+   }
+   rect(174,y-16,2,5,colour);rect(174,y-5,2,5,colour);
+   rect(167,y-9,5,2,colour);rect(178,y-9,5,2,colour);
+   rect(174,y-9,2,2,colour)
  }
- rect(171,232,6,3,colour);rect(176,231,5,3,colour);
- text('배경음악',193,239,14,paper);
- text(musicLabel(value),343,239,13,muted,'right');
- text(value+'%',396,239,14,colour,'right',true);
- for(const [id,u] of [['musicDown',157],['musicUp',x+w]]){
-   const over=reach(ui,id,u,y,36,h),plus=id==='musicUp';
-   const disabled=plus?value===100:!value;
+ text(title,193,y-8,14,paper);
+ text(label(value),340,y-8,13,muted,'right');
+ text(value+'%',396,y-8,14,colour,'right',true);
+ for(const plus of [false,true]){
+   const u=plus?x+w:157,over=reach(ui,name+(plus?'Up':'Down'),u,y,36,h);
+   const disabled=plus?value===max:value===min;
    const a=u+18,fg=disabled?'#896e52':over?ivory:gold;
-   bevel(a-12,250,24,21,ink,3);
-   bevel(a-11,251,22,18,over&&!disabled?'#8c5330':'#61422a',2);
-   rect(a-5,259,11,2,fg);
-   if(plus)rect(a-1,255,3,10,fg)
+   bevel(a-12,y+3,24,21,ink,3);
+   bevel(a-11,y+4,22,18,over&&!disabled?'#8c5330':'#61422a',2);
+   rect(a-5,y+12,11,2,fg);
+   if(plus)rect(a-1,y+8,3,10,fg)
  }
- const thumb=x+Math.round((w-1)*value/100);
- bevel(x-2,255,w+4,11,ink,2);
- rect(x,257,w,7,'#795437');
- rect(x,257,thumb-x,7,lit?'#d88b3d':'#a48765');
- rect(x,257,thumb-x,4,colour);
- for(let i=1;i<20;i++){
-   const tick=x+Math.round((w-1)*i/20);
-   rect(tick,257,1,7,'#38231dc2');
-   if(i%5===0)rect(tick-1,267,3,i===10?5:2,i===10?gold:'#a88053')
+ const point=n=>x+Math.round((w-1)*(n-min)/(max-min)),thumb=point(value);
+ bevel(x-2,y+8,w+4,11,ink,2);
+ rect(x,y+10,w,7,'#795437');
+ rect(x,y+10,thumb-x,7,lit?'#d88b3d':'#a48765');
+ rect(x,y+10,thumb-x,4,colour);
+ for(let n=min+tick;n<max;n+=tick){
+   const mark=point(n),centre=n===(min+max)/2;
+   rect(mark,y+10,1,7,'#38231dc2');
+   if(centre||n%25===0)rect(mark-1,y+20,3,centre?5:2,centre?gold:'#a88053')
  }
- bevel(thumb-6,250,13,21,ink,3);
- bevel(thumb-5,251,11,18,hot?'#fff2bb':colour,2);
- rect(thumb-3,267,7,2,'#af6836');
- rect(thumb-1,256,3,8,'#764026')
+ bevel(thumb-6,y+3,13,21,ink,3);
+ bevel(thumb-5,y+4,11,18,hot?'#fff2bb':colour,2);
+ rect(thumb-3,y+20,7,2,'#af6836');
+ rect(thumb-1,y+9,3,8,'#764026')
 }
 function guide(p,ui,c){
  const {text,rect,bevel,key}=p,i=ui.guide;
- bevel(443,55,376,428,'#271d19',5);
- text(ui.touch?'터치 가이드':'키 가이드',463,80,20,ivory,'left',true);
- if(!ui.touch)text(ui.musicFocus?'1 ~ 3':'←  →    또는    1 ~ 3',799,81,13,muted,'right');
+ bevel(443,44,376,450,'#271d19',5);
+ text(ui.touch?'터치 가이드':'키 가이드',463,69,20,ivory,'left',true);
+ if(!ui.touch)text(ui.sliderFocus?'1 ~ 3':'←  →    또는    1 ~ 3',799,70,13,muted,'right');
  pages.forEach((name,k)=>{
-   const x=462+116*k,over=reach(ui,'guide'+k,x,106,110,35);
-   bevel(x,106,110,35,i===k?'#f7c969':over?'#795333':'#493326',3);
-   if(i===k)rect(x+4,139,102,2,'#bd7c32');
-   text(name,x+55,124,15,i===k?'#412919':paper,'center',false,i===k?0:1)
+   const x=462+116*k,over=reach(ui,'guide'+k,x,95,110,35);
+   bevel(x,95,110,35,i===k?'#f7c969':over?'#795333':'#493326',3);
+   if(i===k)rect(x+4,128,102,2,'#bd7c32');
+   text(name,x+55,113,15,i===k?'#412919':paper,'center',false,i===k?0:1)
  });
  const entries=ui.touch?touch[i]:manual[i];
  entries.forEach(([label,binding],j)=>{
-   const y=166+28*j;
-   if(j%2===0)rect(462,y-12,338,25,'#352820');
+   const y=158+30*j;
+   if(j%2===0)rect(462,y-13,338,27,'#352820');
    text(label,470,y+1,15,paper);
    p.g.font='13px Galmuri,monospace';
    const width=Math.max(22,Math.ceil(p.g.measureText(binding).width)+15);
@@ -128,43 +144,43 @@ function guide(p,ui,c){
    else key(binding,792-width/2,y,width)
  });
  if(ui.touch)touchExtra[i].forEach(([id,name],j)=>{
-   const x=462+j%3*115,y=i===1?383:278+Math.floor(j/3)*53;
+   const x=462+j%3*115,y=i===1?390:278+Math.floor(j/3)*53;
    button(p,ui,id,x,y,107,i===1?33:45,name)
  });
- rect(462,421,338,1,'#845d37');
+ rect(462,432,338,1,'#845d37');
  const finalHunt=i===1&&c.tale.guided&&c.tale.current.id==='hunt';
  const [top,sub]=finalHunt?[ui.touch?'은신한 채 2초 멈추면 호루라기를 불 수 있어요.':'C로 은신하고 2초 멈춘 뒤 O로 두 번 불어요.',
    '반달귀가 소리를 쫓아와요. 조용히 옆으로 비켜요.']:ui.touch&&i===0?['사진을 찍으려면 사진을 누른 뒤 촬영하세요.','사진첩에서 촬영한 장소와 시간을 볼 수 있어요.']:tips[i];
- text(top,631,440,13,gold,'center',false,0,340);
- text(sub,631,463,13,paper,'center',false,0,340)
+ text(top,631,451,13,gold,'center',false,0,340);
+ text(sub,631,474,13,paper,'center',false,0,340)
 }
 export function menu(p,v,game,ui){
  const {text,plaque,rect,bevel,diamond,g}=p,c=game.c;
- plaque(126,40,708,460);
- text('일시정지',283,74,25,gold,'center',true);
+ plaque(126,29,708,482);
+ text('일시정지',283,63,25,gold,'center',true);
  for(const sign of [-1,1]){
    const x=283+sign*68;
-   rect(sign<0?158:x,74,57,1,'#966c40');diamond(x,74,3,brass)
+   rect(sign<0?158:x,63,57,1,'#966c40');diamond(x,63,3,brass)
  }
- bevel(156,96,254,48,ink);
- Daylight.sky(g,c,160,100,246,40);
- text(Districts.at(c.hero.x,c.hero.y).name,159,160,17,ivory,'left',true);
- text(c.weather.name+'  '+localTime(c),407,160,13,muted,'right',false,0,122);
+ bevel(156,84,254,44,ink);
+ Daylight.sky(g,c,160,88,246,36);
+ text(Districts.at(c.hero.x,c.hero.y).name,159,144,17,ivory,'left',true);
+ text(c.weather.name+'  '+localTime(c),407,144,13,muted,'right',false,0,122);
  const job=Requests.job(c);
  const msg=c.tutorial?'연습  ·  '+Tutorial.instruction(c).title:
    c.tale.guided?'메인 '+(c.tale.q.chapter+1)+'장  '+c.tale.current.name:job?'의뢰  '+job.name:c.frontier.settled?'자유 탐사':'사냥  '+c.quest.name;
- text(msg,159,182,13,gold,'left',false,0,179);
- text((c.frontier.days+1)+'일차',407,182,13,mint,'right');
- setting(p,ui,'sound',196,'전체 소리',ui.mute?'꺼짐':'켜짐',ui.mute?'muted':'sound',!ui.mute);
- musicSetting(p,ui);
- setting(p,ui,'sens',279,'시점 감도',Math.round(speed[ui.sens]*100)+'%');
- setting(p,ui,'quality',308,'도트 크기',detail[v.quality]);
- setting(p,ui,'hide',337,'화면 안내',ui.hide?'숨김':ui.simple?'간단히':'모두 표시');
- if(document.fullscreenEnabled)setting(p,ui,'size',366,'전체 화면',document.fullscreenElement?'켜짐':'꺼짐',
+ text(msg,159,166,13,gold,'left',false,0,179);
+ text((c.frontier.days+1)+'일차',407,166,13,mint,'right');
+ setting(p,ui,'sound',180,'전체 소리',ui.mute?'꺼짐':'켜짐',ui.mute?'muted':'sound',!ui.mute);
+ slider(p,ui,'music');
+ slider(p,ui,'sens');
+ setting(p,ui,'quality',317,'도트 크기',detail[v.quality]);
+ setting(p,ui,'hide',346,'화면 안내',ui.hide?'숨김':ui.simple?'간단히':'모두 표시');
+ if(document.fullscreenEnabled)setting(p,ui,'size',375,'전체 화면',document.fullscreenElement?'켜짐':'꺼짐',
     document.fullscreenElement?'shrink':'expand',!!document.fullscreenElement);
- button(p,ui,'resume',157,401,251,35,'계속하기',true);
- button(p,ui,'practice',157,442,122,35,c.tutorial?'연습 끝내기':'도윤과 연습');
- button(p,ui,'reset',286,442,122,35,'새 탐험');
+ button(p,ui,'resume',157,410,251,35,'계속하기',true);
+ button(p,ui,'practice',157,451,122,35,c.tutorial?'연습 끝내기':'도윤과 연습');
+ button(p,ui,'reset',286,451,122,35,'새 탐험');
  guide(p,ui,c);
  if(!ui.confirm)return;
  ui.buttons.length=0;
