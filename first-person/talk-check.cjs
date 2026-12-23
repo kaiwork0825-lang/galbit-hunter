@@ -7,7 +7,21 @@ module.exports=async function talk({ev,key,step,page}){
    const {c,s,ui}=review;
    return [ui.mode,c.tracking,!!s.near,!!c.approach,!!c.work,c.alert,c.hintTime]
  });
+ // A deer can leave a real track at the starting point. Stand on clear
+ // ground before testing an empty E press, with normal tracking enabled.
+ await ev(()=>{
+   const {c,game}=review,h=c.hero;
+   c.runSeed=917;c.roaming.settle();
+   for(const [dx,dz]of [[0,0],[0,48],[-24,48],[24,48],[48,-48]]){
+     const x=h.x+dx,y=h.y+dz;
+     if(!c.roaming.near(x,y,42)&&!c.collider(x/8,y/8)){
+       Object.assign(h,{x,y});game.reset();return
+     }
+   }
+   throw Error('no empty ground for E')
+ });
  await step(.12);
+ assert(await ev(()=>{const {c}=review;return !c.roaming.near(c.hero.x,c.hero.y,26)}),'empty ground for E');
  for(const tracking of [false,true]){
    if(tracking)await ev(()=>review.core.hint('수첩 갱신',2));
    const before=await field();
@@ -140,5 +154,5 @@ module.exports=async function talk({ev,key,step,page}){
  await press('e',1.16);await press('e',.84);
  assert(await ev(()=>!review.c.book.opened&&Requests.tickets(review.c).length===1&&
    review.v.gpu.getContext().getError()===0&&localStorage.getItem('goldmarsh.expedition.v1')==='2D preserved'));
- console.log('Village conversations, replies, 2D portraits, book, touch, atmosphere, return',stats)
+ console.log('Village conversations, replies, resident portraits, book, touch, atmosphere, return',stats)
 }

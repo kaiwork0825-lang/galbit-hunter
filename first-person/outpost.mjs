@@ -7,7 +7,7 @@ import {sites,dyes,lantern} from './sites.mjs';
 import {workshop} from './hamlets.mjs';
 import {trader} from './trader.mjs';
 
-// Use the very same articulated models as the resident sprite sheets.
+// Each lodge keeps the field book's identities and its own working clothes.
 function actors(view,s){
  const cast=Villagers.folks.map(a=>{
    const x=a.x/8,z=a.y/8,y=floorY(x,z);

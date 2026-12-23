@@ -9,12 +9,17 @@ const read=(name,encoding='utf8')=>fs.readFileSync(path.resolve(__dirname,name),
 const source=read('../index.source.html');
 const thirdParty=fs.readFileSync(path.resolve(path.dirname(resolve('three')),'../LICENSE'),'utf8');
 const assets=s=>s.replace(/(?:opening\/planes\.webp|art\/(?:hunter|portraits|residents|doyun)\.webp|fonts\/[\w-]+\.woff2)/g,name=>
+ name==='art/portraits.webp'?'data:image/png;base64,'+read('residents/portraits.png','base64'):
  'data:'+(name.endsWith('webp')?'image/webp':'font/woff2')+';base64,'+read('../'+name,'base64'));
 const tags=s=>'<script>\n'+s.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>';
 const panels='<canvas id="game" width="1920" height="1080"></canvas>\n'+source.slice(source.indexOf('<textarea'),source.indexOf('</div>',source.indexOf('<textarea')));
 const sheets=source.slice(source.indexOf('<div id="notice"'),source.indexOf('<script src=')).replace('</main>','');
 const fonts=assets(source.match(/@font-face[^\n]*/g).join('\n'));
 const models={name:'figure-rigs',setup(b){
+ b.onLoad({filter:/[\\/]residents[\\/]wardrobe\.mjs$/},async()=>{
+  const art=await residentArt();
+  return {contents:"import {wardrobe} from './unpack.mjs';export const costume=wardrobe("+JSON.stringify(art.pack())+");",loader:'js'}
+ });
  b.onLoad({filter:/[\\/]art[\\/]hunter[\\/](residents|doyun)\.mjs$/},a=>{
   const villager=a.path.endsWith('residents.mjs');
   let rig=read(a.path).split(villager?'// Keep the field poses':'const model=companion();')[0]
@@ -50,7 +55,26 @@ async function assemble({test=false,plugins=[],adapt=(name,s)=>s}={}){
  return {html,manifest,version}
 }
 module.exports={assemble};
+// The unmodified art modules are the source of both mesh and portrait.
+// Only the optional atlas refresh needs an image encoder.
+let studio;
+function residentArt(){
+ return studio??=esbuild.build({stdin:{resolveDir:__dirname,contents:
+   "export {sheet} from './residents/cards.mjs';export {pack} from './residents/pack.mjs';"},
+   bundle:true,platform:'node',format:'esm',nodePaths:search,write:false})
+   .then(b=>import('data:text/javascript;base64,'+Buffer.from(b.outputFiles[0].contents).toString('base64')))
+}
+async function portraits(){
+ const art=await residentArt();
+ const {width,height,levels}=art.sheet();
+ const file=path.join(__dirname,'residents/portraits.png'),sharp=require(resolve('sharp'));
+ if(process.argv.includes('--check')){
+   const {data,info}=await sharp(file).raw().toBuffer({resolveWithObject:true});
+   if(info.width!==width||info.height!==height||!data.equals(levels))throw Error('Rebuild with node first-person/build.cjs --portraits');
+ }else await sharp(levels,{raw:{width,height,channels:3}}).png().toFile(file)
+}
 async function build(){
+ if(process.argv.includes('--portraits'))await portraits();
  const {html,manifest}=await assemble({test:debug>0});
  if(debug>0)fs.writeFileSync(process.argv[debug+1],html);
  else if(process.argv.includes('--check')){

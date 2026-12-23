@@ -108,7 +108,9 @@ export function snowHost(a,waist,head,c,material){
    const circle=2*PI*crank+.336*sin(2*PI*crank);
    const turn=.167+.833*rolling,sway=.128*rolling*sin(circle);
    const x=.511+.342*sway+9.115*low;
-   const y=5.931+.179*sin(now*1.889)+sway-7.08*low;
+   // Let the handle pass below the longer beard. Keep the original
+   // position on the belt while he reaches for the key.
+   const y=3.29+.179*sin(now*1.889)+sway-4.439*low;
    const z=11.928+.179*rolling*cos(circle)-6.795*low;
    {
      // The short shoulder strap stays on the buckle when his hand lets go.

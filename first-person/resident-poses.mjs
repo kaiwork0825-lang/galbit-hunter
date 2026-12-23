@@ -13,6 +13,8 @@ import {pineVet} from './pine-vet.mjs';
 import {ferryKeeper} from './boatman.mjs';
 import {fishingNet} from './net-mending.mjs';
 import {resident} from '../art/hunter/residents.mjs';
+import {lodgeResident} from './residents/person.mjs';
+import {cast} from './residents/cast.mjs';
 import {companion,pose} from '../art/hunter/doyun.mjs';
 import {angle,clamp,smooth,mix,sin,cos,PI,abs,damp} from './land.mjs';
 
@@ -53,14 +55,16 @@ function transition(rig){
 }
 
 export function villager(a,c,material){
- const {rig,pose}=resident(a.look),sample=transition(rig);
+ // Keep the outfitter's custom hat, beard and counter gestures independent.
+ const profile=a.zone==null?null:cast[a.look];
+ const {rig,pose}=profile?lodgeResident(a.look,profile):resident(a.look),sample=transition(rig);
  const waist=rig.getObjectByName('Waist'),head=rig.getObjectByName('Head');
  const eyes=rig.getObjectByName('Eyes'),mouth=rig.getObjectByName('Mouth');
  const staff=rig.getObjectByName('Walking staff'),hat=rig.getObjectByName('Hat');
  // Leave the boots at ground level and the head near its original size.
  // The sprite's shorter leg and torso proportions would put the eyes at 1.18 m.
  rig.scale.set(rig.scale.x*1.12,.038,rig.scale.z*1.12);
- waist.scale.y=1.075;head.scale.set(.91,.8,.91);
+ waist.scale.y=1.075;head.scale.set(profile?.face??.91,profile?.tall??.8,.91);
  const rise=eyeLevel/rig.scale.y-waist.position.y-
    waist.scale.y*(head.position.y+eyes.position.y*head.scale.y);
  rig.getObjectByName('Leather boots').scale.y=1+rise/15;
@@ -106,7 +110,8 @@ export function villager(a,c,material){
    tool?.rig(now,dt,d,talking,wind);
    blink(eyes,t,3.53+a.person*.39);
    const syllable=.5-.5*cos(voice*22+.42*sin(voice*11));
-   mouth.scale.y=.33+.54*(line?.mouth??syllable)*emphasis
+   const opening=(line?.mouth??syllable)*emphasis;
+   mouth.scale.y=.33+(profile ? .25 : .54)*opening
  }
  return {rig,animate}
 }
