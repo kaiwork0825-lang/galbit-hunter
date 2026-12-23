@@ -53,7 +53,7 @@ module.exports=async function cameraCheck({page,key,ev,step}){
  assert(file.suggestedFilename().includes('청설모')&&file.suggestedFilename().endsWith('.png'));
  const bytes=require('fs').readFileSync(await file.path());
  assert.equal(bytes.toString('ascii',1,4),'PNG');
- assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[640,360]);
+ assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],[960,540]);
  await click(821,414);assert.deepEqual(await snap(),expected,'confirm before removal');
  await click(821,414);await page.waitForFunction(()=>!review.game.photos.load().saving);
  assert.deepEqual(await snap(),expected.slice(1));

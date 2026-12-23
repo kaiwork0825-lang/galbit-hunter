@@ -272,7 +272,7 @@ export function renderer(canvas){
   [0xd0a0a5,0xffae63,0xffceb6,0xffb275],
   [0x5d6d9a,0x867d99,0x7184c5,0xffcca9]
  ];
- let mode=0,previous=-1,quality=1;
+ let mode=0,previous=-1,quality;
  const tones=swatches.map((sw,i)=>({
    sky:color(sw[0]),cast:color(sw[1]),mist:color(skies[i].haze),fog:new T.Color(skies[i].haze),
    hemi:new T.Color(sw[2]),ground:new T.Color(i===2?0x514677:0xe2b8a0),lamp:new T.Color(sw[3])
@@ -371,6 +371,6 @@ export function renderer(canvas){
    }
    prepare(eye);sunPass.present(scene,eye,field?.tale?.modal?.readingLens)
  }
- light(0);qualityMode(1);
+ light(0);qualityMode(2);
  return {gpu,scene,eye,material,shadow,maskTex,skipReflection,beforePaint,uniforms,light,qualityMode,waterMotion,paint,covered:sunPass.covered,interior:sunPass.present,get quality(){return quality},get mode(){return mode}}
 }

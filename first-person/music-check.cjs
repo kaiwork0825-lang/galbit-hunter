@@ -3,7 +3,9 @@ const assert=require('node:assert/strict');
 // Render the two real, embedded recordings on their own clock. The rest of
 // the game keeps its normal audio context, inputs and saved preferences.
 module.exports=async function musicCheck({page,ev,key,step}){
- assert.deepEqual(await ev(()=>[review.ui.mode,review.ui.music,MarshAudio.state()]),['ready',2,'idle']);
+ const settings=()=>ev(()=>[review.ui.music,review.v.quality,review.v.gpu.domElement.width,review.v.uniforms.sunDepth.value.image.width]);
+ assert.deepEqual(await ev(()=>[review.ui.mode,MarshAudio.state()]),['ready','idle']);
+ assert.deepEqual(await settings(),[20,2,960,1536]);
  await key('v');
  await page.waitForFunction(()=>MarshAudio.state()==='playing');
  assert(await ev(()=>MarshAudio.musicBus().context===fieldMeter.context));
@@ -65,24 +67,57 @@ module.exports=async function musicCheck({page,ev,key,step}){
  assert(await at(29.2)<field*.25,'gentle return');
  assert(await at(35)>field*.9);
  await key('Escape');await step(.02);
- for(const level of [3,0,1,2]){
-   await click('music');
-   assert.deepEqual(await ev(()=>[review.ui.music,MarshAudio.state()]),[level,'playing']);
-   if(!level)assert(await at(39)<.00001,'music off without muting the outdoors')
- }
+ const slider=page.getByRole('slider',{name:'배경음악 음량'});
+ const level=async value=>{
+   await step(.02);
+   assert.deepEqual(await ev(()=>[review.ui.music,JSON.parse(localStorage.getItem('fp.view.v1')).musicPercent]),[value,value])
+ };
+ const box=await slider.boundingBox();
+ await click('music');await level(50);
+ assert(Math.abs(await at(35.48)-.06*1.3)<.00001,'normal is 30% above the old normal');
+ await key('ArrowLeft');await level(49);
+ await key('ArrowRight');await level(50);
+ assert.equal(await ev(()=>review.ui.guide),0,'slider does not page the guide');
+ await click('musicUp');await level(55);
+ await click('musicDown');await level(50);
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
+ await page.mouse.move(box.x+box.width+55,box.y+box.height/2,{steps:8});
+ await page.mouse.up();await level(100);
+ assert(Math.abs(await at(36)-.156)<.00001);
+ await click('musicUp');await level(100);
+ await key('Home');await level(0);
+ await click('musicDown');await level(0);
+ assert(await at(39)<.00001,'music off without muting the outdoors');
+ assert.equal(await ev(()=>MarshAudio.state()),'playing');
+ await slider.fill('10');await level(10);
+ assert(Math.abs(await at(39.5)-.015)<.00001);
+ await slider.fill('20');await level(20);
  await click('sound');assert.equal(await ev(()=>MarshAudio.state()),'muted');
  await click('sound');await page.waitForFunction(()=>MarshAudio.state()==='playing');
- await click('resume');await at(93);await at(94);await at(187);
- assert.deepEqual(await lengths(),[77],'silence between pieces');
- await at(260);
+ await click('resume');assert(await slider.isHidden());
+ await at(93);await at(94);
+ assert.deepEqual(await lengths(),[77]);
+ // During a quiet interval only a deliberate adjustment auditions a track.
+ await key('Escape');await step(.02);await at(95);
+ await click('music');await level(50);
  await page.waitForFunction(()=>scoreTest.lengths.length===2);
- assert.deepEqual(await lengths(),[77,92],'no overlapping or immediately repeating piece');
- await at(274);await key('Escape');await step(.02);
- await click('music');await click('music');
+ assert(Math.abs(await at(95.44)-.078)<.00001);
+ await slider.fill('20');await level(20);
+ assert(Math.abs(await at(95.89)-.03)<.00001);
+ await at(101);await click('resume');await at(102);await at(190);
+ assert.deepEqual(await lengths(),[77,77],'the preview ended and the gap was preserved');
+ await at(269);
+ await page.waitForFunction(()=>scoreTest.lengths.length===3);
+ assert.deepEqual(await lengths(),[77,77,92],'preview does not advance playlist');
+ await at(282);await key('Escape');await step(.02);
+ await slider.fill('0');await level(0);
+ await click('quality');
+ assert.deepEqual(await settings(),[0,0,480,640]);
  const peaks=await ev(async()=>{
    const {ctx,wave}=scoreTest;await ctx.resume();
    const audio=await wave;
-   return [[0,15],[16,21],[24,29],[95,259],[261,274],[277,349]].map(([a,b])=>{
+   return [[0,15],[16,21],[24,29],[95,99],[102,268],[270,282],[285,349]].map(([a,b])=>{
      let peak=0;
      for(let k=0;k<2;k++){
        const channel=audio.getChannelData(k);
@@ -91,8 +126,13 @@ module.exports=async function musicCheck({page,ev,key,step}){
      return +peak.toFixed(6)
    })
  });
- assert(peaks.every((x,i)=>i===1||i===4?x>.0004&&x<.025:x===0),JSON.stringify(peaks));
+ assert(peaks.every((x,i)=>[1,3,5].includes(i)?x>.0004&&x<.04:x===0),JSON.stringify(peaks));
  await page.reload();await page.waitForFunction(()=>window.review&&document.querySelector('#boot').hidden);
- assert.deepEqual(await ev(()=>[review.ui.music,localStorage.getItem('goldmarsh.expedition.v1')]),[0,'2D preserved']);
+ assert.deepEqual(await settings(),[0,0,480,640]);
+ await ev(()=>localStorage.setItem('fp.view.v1',JSON.stringify({music:3,quality:1,sens:3,simple:true})));
+ await page.reload();await page.waitForFunction(()=>window.review&&document.querySelector('#boot').hidden);
+ assert.deepEqual(await settings(),[50,1,640,1024],'old normal and saved pixel size');
+ assert.deepEqual(await ev(()=>[review.ui.sens,review.ui.simple]),[3,true]);
+ assert.equal(await ev(()=>localStorage.getItem('goldmarsh.expedition.v1')),'2D preserved');
  console.log('Music, focus, silence, settings and reload passed',peaks)
 };
