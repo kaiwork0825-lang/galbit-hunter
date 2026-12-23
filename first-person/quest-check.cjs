@@ -6,7 +6,7 @@ module.exports=async function(page){
   const key=code=>core.key(code),use=()=>key('KeyE');
   const tick=frames=>{for(let i=0;i<frames;i++)core.update(1/60)};
   const place=(o,dx=0,dy=0)=>Object.assign(s.hero,{x:o.x+dx,y:o.y+dy});
-  const assert=(v,message)=>{if(!v)throw Error('갈빛 사냥꾼 '+s.runSeed+' · '+message)};
+  const assert=(v,message)=>{if(!v)throw Error('사냥꾼 이야기 '+s.runSeed+' · '+message)};
   core.start();
   assert(s.tale.modal?.film==='prologue','missing prologue');
   key('Enter');if(s.tutorial)core.leaveLesson();tick(2);

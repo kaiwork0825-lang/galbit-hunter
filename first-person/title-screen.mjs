@@ -1,12 +1,12 @@
 import {departure} from './last-evening.mjs';
 import {PI,sin,cos} from './land.mjs';
 import {gold,paper,ivory} from './paint.mjs';
+import {goldTitle} from './title-logo.mjs';
 
-// The last strip of the original title atlas contains the transparent
-// logotype. The landscape under it is the live reed crossing at sunset.
+// The landscape under the lettering is the live reed crossing at sunset.
 export function frontPage(p,v,game,ui,air,village){
  const {c,s}=game,{g,rect,text,diamond}=p,eye=v.eye;
- const title=document.getElementById('fieldTitle');
+ const title=goldTitle();
 
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const breeze={...c.weather,wind:.228,rain:0,cover:.061,fog:.051,wet:0,snow:0,pulse:0};
@@ -59,9 +59,7 @@ export function frontPage(p,v,game,ui,air,village){
    }
    text(listening?'소리 끄기':'소리 켜기',X+41,Y+17,13,fg,'left',false,1);
    const x=614;
-   if(title.complete&&title.naturalWidth){
-     g.drawImage(title,216,939,392,118,x-245,69,490,147.5)
-   }else lettering('갈빛 사냥꾼',x,143,59,gold);
+   g.drawImage(title,x-282,80,564,125);
    lettering('1인칭 탐험',x,226,19,'#ffdf93');
    for(const sign of [-1,1]){
      const u=x+sign*81;

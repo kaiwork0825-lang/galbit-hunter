@@ -162,6 +162,7 @@ async function main(){
   build('--test-page',file);
   const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
   assert(!html.includes('globalThis.review')&&!html.includes('src="art/')&&!html.includes('src="opening/'));
+  assert(html.includes('<title>사냥꾼 이야기</title>')&&!html.includes('갈빛 사냥꾼'),'standalone title and credits');
   const {page,ev,key,step}=await open(plates||supplies||inquiry||quill||cuff||laces||mapleOtter||timekeeper||northBank||cairn||backtrack||lastLine||lastBook||coffee||firstCup||canyon||letters||heel||portrait?{hasTouch:true,viewport:{width:960,height:540}}:sujin||cup||reedCall?{hasTouch:true,viewport:{width:844,height:390}}:lastSignal||lastNight||winter||ruin||west||bank||gift||evening||supper?{hasTouch:true}:{});
   if(residents){
     await require('./residents/check.cjs')({ev,key});

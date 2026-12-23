@@ -62,7 +62,7 @@ export function filmRoll(refresh){
  function download(frame){
    if(!frame)return;
    const {photo:p,img}=frame,a=document.createElement('a');
-   a.download=['갈빛 사냥꾼',p.place,p.title,p.id].join(' · ')+'.png';
+   a.download=[document.title,p.place,p.title,p.id].join(' · ')+'.png';
    a.href=img.src;a.click()
  }
  return {frames,save,remove,download,limit,get ready(){return ready},get warning(){return warning},get saving(){return saving}}

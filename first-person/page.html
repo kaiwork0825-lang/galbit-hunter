@@ -47,10 +47,10 @@ const marshReady=(()=>{
 })();
 </script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
-<title>갈빛 사냥꾼 | 1인칭 탐험</title>
+<title>사냥꾼 이야기</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' shape-rendering='crispEdges'%3E%3Cpath fill='%232e1d19' d='M3 0h18v2h3v20h-3v2H3v-2H0V2h3z'/%3E%3Cpath fill='%23ffc864' d='M2 4h2v4h2V3h2v6h2v2H7v-1H4V9H2zM22 4h-2v4h-2V3h-2v6h-2v2h3v-1h3V9h2zM5 12h5v2h4v-2h5v2h-2v2h-2v3h-1v2h-4v-2H9v-3H7v-2H5z'/%3E%3Cpath fill='%23fff3ba' d='M11 10h2v4h-2zM10 17h4v2h-4z'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#170f16">
-<meta name="description" content="황금 습지에서 범바위 늪까지, 여덟 사냥터에 남은 발자국을 따라가세요. 갈빛 사냥꾼의 1인칭 탐험입니다.">
+<meta name="description" content="사냥꾼 이야기에서 황금 습지부터 범바위 늪까지 여덟 사냥터에 남은 발자국을 1인칭으로 따라가세요.">
 <!-- FONT -->
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -144,11 +144,11 @@ canvas{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-ev
 </head>
 <body>
 <div id="opening" hidden></div>
-<main id="field" tabindex="0" aria-label="갈빛 사냥꾼 1인칭 탐험. 클릭이나 Enter로 시작합니다. 시작 화면에서 V로 소리를 켜고 끕니다. 저장된 탐험이 있으면 L로 지난 이야기를 펼칩니다. F로 휘파람 듣기, Esc로 접기, E로 메인 이어가기. WASD로 이동하고 마우스로 둘러보세요. Q 추적, C 은신, 우클릭 조준, Shift 숨 고르기, 좌클릭 사격, E 조사, M 지도, Esc 메뉴.">
+<main id="field" tabindex="0" aria-label="사냥꾼 이야기 1인칭 탐험. 클릭이나 Enter로 시작합니다. 시작 화면에서 V로 소리를 켜고 끕니다. 저장된 탐험이 있으면 L로 지난 이야기를 펼칩니다. F로 휘파람 듣기, Esc로 접기, E로 메인 이어가기. WASD로 이동하고 마우스로 둘러보세요. Q 추적, C 은신, 우클릭 조준, Shift 숨 고르기, 좌클릭 사격, E 조사, M 지도, Esc 메뉴.">
 <canvas id="world" width="640" height="360"></canvas>
 <canvas id="hud" width="1920" height="1080"></canvas>
 <div id="panels" hidden><!-- PANELS --></div>
-<div id="boot"><b>갈빛 사냥꾼</b><i></i><span id="loading">숲과 물가를 불러오는 중…</span></div>
+<div id="boot"><b>사냥꾼 이야기</b><i></i><span id="loading">숲과 물가를 불러오는 중…</span></div>
 <dialog id="ford-name" aria-labelledby="ford-label">
 <label id="ford-label" for="ford-ink">도윤이가 나를 부르던 이름</label>
 <p>별명으로도 좋아요. 이 기기의 1인칭 저장에만 남습니다.</p>

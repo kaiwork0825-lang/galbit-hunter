@@ -7,8 +7,9 @@ const esbuild=require(resolve('esbuild'));
 const debug=process.argv.indexOf('--test-page');
 const read=(name,encoding='utf8')=>fs.readFileSync(path.resolve(__dirname,name),encoding);
 const source=read('../index.source.html');
+const title=read('page.html').match(/<title>([^<]+)<\/title>/)[1];
 const thirdParty=fs.readFileSync(path.resolve(path.dirname(resolve('three')),'../LICENSE'),'utf8');
-const assets=s=>s.replace(/(?:opening\/planes\.webp|art\/(?:hunter|portraits|residents|doyun)\.webp|fonts\/[\w-]+\.woff2)/g,name=>
+const assets=s=>s.replace(/(?:art\/(?:hunter|portraits|residents|doyun)\.webp|fonts\/[\w-]+\.woff2)/g,name=>
  name==='art/portraits.webp'?'data:image/png;base64,'+read('residents/portraits.png','base64'):
  'data:'+(name.endsWith('webp')?'image/webp':'font/woff2')+';base64,'+read('../'+name,'base64'));
 const tags=s=>'<script>\n'+s.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>';
@@ -42,12 +43,13 @@ async function assemble({test=false,plugins=[],adapt=(name,s)=>s}={}){
  const code=(await esbuild.build({entryPoints:[path.join(__dirname,'play.mjs')],bundle:true,format:'iife',plugins:[...plugins,models],
   loader:{'.mp3':'base64'},
   write:false,nodePaths:search,define:{__DEBUG__:String(test)},legalComments:'inline',target:'es2021',minify:true,charset:'utf8'})).outputFiles[0].text;
- const shared=adapt('simulation',require('./expedition.cjs')(source,read));
+ // The field notes and closing credits are shared with the overhead game.
+ const shared=adapt('simulation',require('./expedition.cjs')(source,read).replaceAll('갈빛 사냥꾼',title));
  const template=adapt('page.html',read('page.html'))
  .replace('<!-- FONT -->',()=>'<style>'+fonts+'\n'+fonts.split('\n').slice(0,2).join('\n').replaceAll('Galmuri11','Galmuri')+'</style>')
  .replace('<!-- LICENSE -->',()=>'<script type="text/plain" id="licenses">\n'+[thirdParty,read('CHALLENGE.md').replaceAll('\r\n','\n'),read('FOOTSTEPS.md').replaceAll('\r\n','\n'),...['OFL-Galmuri.txt','OFL-GowunBatang.txt','LICENSE.txt'].map(n=>read('../fonts/'+n))].join('\n')+'\n</script>')
  .replace('<!-- PANELS -->',()=>panels)
- .replace('<!-- ASSETS -->',()=>assets('<img hidden id="fieldTitle" alt="" src="opening/planes.webp">'+sheets))
+ .replace('<!-- ASSETS -->',()=>assets(sheets))
  .replace('<!-- GAME -->',()=>tags('Promise.resolve(marshReady).then(start=>{\nif(!start)return;\n'+shared+'\n'+code+'\n});')).replace(/[ \t]+$/gm,'');
  const version=createHash('sha256').update(template).digest('hex').slice(0,16);
  const html=template.replace('__GAME_VERSION__',version);
@@ -83,6 +85,6 @@ async function build(){
   fs.writeFileSync(path.resolve(__dirname,'index.html'),html);
   fs.writeFileSync(path.resolve(__dirname,'version.json'),manifest);
  }
- console.log('갈빛 사냥꾼 · 1인칭',Buffer.byteLength(html),'bytes');
+ console.log(title+' · 1인칭',Buffer.byteLength(html),'bytes');
 }
 if(require.main===module)build().catch(e=>{console.error(e);process.exitCode=1});

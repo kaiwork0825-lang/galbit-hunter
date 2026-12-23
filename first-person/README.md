@@ -1,4 +1,4 @@
-# 갈빛 사냥꾼 · 1인칭 탐험
+# 사냥꾼 이야기 · 1인칭 탐험
 
 [바로 플레이](https://kaiwork0825-lang.github.io/galbit-hunter/first-person/) · [오프라인 파일](https://github.com/kaiwork0825-lang/galbit-hunter/raw/refs/heads/main/first-person/index.html) · [2D 본편](https://kaiwork0825-lang.github.io/galbit-hunter/)
 
