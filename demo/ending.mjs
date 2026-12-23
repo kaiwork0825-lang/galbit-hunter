@@ -57,6 +57,7 @@ export function demoEnding(c,sync){
    if(e.repeat&&e.target.tagName!=='TEXTAREA')e.preventDefault()
  });
  return supplies=>{
+   c.demoStats.complete();
    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
    by('reward').textContent=supplies;
    card.hidden=review.hidden=true;revelation.hidden=false;message();

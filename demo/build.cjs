@@ -33,17 +33,28 @@ function page(s){
  s=change(s,'사냥꾼 이야기 1인칭 탐험.',title+' 1인칭 탐험.');
  s=change(s,'<b>사냥꾼 이야기</b>','<b>'+title+'</b>');
  s=change(s,'이 기기의 1인칭 저장','이 기기의 데모 저장',2);
- s=change(s,'<!-- LICENSE -->','<style>\n'+read('ending.css')+'</style>\n<!-- LICENSE -->');
+ s=change(s,'<!-- LICENSE -->','<style>\n'+read('ending.css')+'\n'+read('analytics.css')+'</style>\n<!-- LICENSE -->');
+ s=change(s,'<div id="panels"',read('analytics.html')+'\n<div id="panels"');
  return change(s,'<!-- ASSETS -->',read('ending.html')+'\n<!-- ASSETS -->')
 }
 
 const files={
- 'controls.mjs':[['fp.view.v1','demo.view.v1']],
+ 'controls.mjs':[
+   ['fp.view.v1','demo.view.v1'],
+   ["import {sliders}", "import {statistics} from '../demo/analytics.mjs';\nimport {sliders}"],
+   ['game.photos.bind(ui);','game.photos.bind(ui);\n const metrics=c.demoStats=statistics(c,ui);'],
+   ['ui.mode=mode;ui.playing=active();','ui.mode=mode;ui.playing=active();metrics.mode(mode);'],
+   ['function start(reset=false){',`function start(reset=false){
+  const departure=reset||c.awaitDeparture,resume=!reset&&c.resuming;`],
+   ['sync();audio.unlock()','sync();if(departure)metrics.start(resume);audio.unlock()'],
+   ["core.start();audio.unlock();c.tale.preview('prologue');sync()", "metrics.replay();core.start();audio.unlock();c.tale.preview('prologue');sync()"]
+ ],
  'film-roll.mjs':[['fp.goldenMarsh.photos','demo.goldenMarsh.photos']],
  'hunt.mjs':[["'이야기를 마쳤습니다. L로 수첩을 다시 읽을 수 있습니다.'",
    "c.pointer.touch?'1장을 마쳤습니다. 도구에서 이야기 수첩을 다시 펼칠 수 있습니다.':'1장을 마쳤습니다. L로 수첩을 다시 읽을 수 있습니다.'"]],
  'pause-book.mjs':[['지금까지 진행한 1인칭 탐험의 저장 기록이','황금 습지 데모의 저장 기록이']],
  'title-screen.mjs':[
+   ['if(ui.lastEvening){leaf.spread(dt);return}', 'c.demoStats.title(!ui.lastEvening);if(ui.lastEvening){leaf.spread(dt);return}'],
    ["lettering('1인칭 탐험',y,17","lettering('황금 습지 데모   ·   1인칭',y,17"],
    ['const x=center+59*d','const x=center+114*d']
  ],

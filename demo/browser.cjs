@@ -15,7 +15,7 @@ async function serve(){
  let stale=!cover;
  const server=http.createServer((req,res)=>{
    const u=new URL(req.url,url),file=u.pathname.slice(base.length)||'index.html';
-   const mime={'index.html':'text/html; charset=utf-8','version.json':'application/json','cover.jpg':'image/jpeg'};
+   const mime={'index.html':'text/html; charset=utf-8','privacy.html':'text/html; charset=utf-8','version.json':'application/json','cover.jpg':'image/jpeg'};
    if(!u.pathname.startsWith(base)||!Object.hasOwn(mime,file)){res.writeHead(404).end();return}
    res.setHeader('Content-Type',mime[file]);
    if(file!=='index.html'){res.end(poster&&file==='version.json'?poster.manifest:read(file));return}
@@ -116,7 +116,7 @@ async function run(){
      args:['--enable-webgl','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-gpu-compositing']});
    if(live){
      const api=await browser.newContext();
-     for(const name of ['version.json','cover.jpg','index.html','']){
+     for(const name of ['version.json','cover.jpg','privacy.html','index.html','']){
        const response=await api.request.get(url+name,{timeout:90000});
        assert.equal(response.status(),200,name);
        const data=await response.body();
