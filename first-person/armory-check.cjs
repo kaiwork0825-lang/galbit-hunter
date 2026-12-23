@@ -5,7 +5,7 @@ module.exports=async function armoryCheck({ev,key,step,page}){
  await ev(()=>{
    const {c,step}=review,o=c.journey.camps[0];
    Object.assign(c.hero,{x:o.x,y:o.y+28});
-   Object.assign(o,{built:true,level:3});c.wallet.gold=5000;step(.15)
+   Object.assign(o,{built:true,level:3});c.wallet.gold=25000;step(.15)
  });
  for(const k of ['n','Tab'])await key(k);
  await step(.04);
@@ -17,7 +17,7 @@ module.exports=async function armoryCheck({ev,key,step,page}){
  assert(await ev(()=>{
    const {c}=review,optic=Gear.all.find(item=>item.id==='optic');
    Armory.select(c,1);Gear.fit(c,optic);
-   return c.book.opened&&c.book.armory&&c.book.index===1&&!c.market&&c.wallet.gold===5000&&
+   return c.book.opened&&c.book.armory&&c.book.index===1&&!c.market&&c.wallet.gold===25000&&
      !Armory.owned(c,1)&&!Gear.rank(c,'glass')&&!Gear.rank(c,'optic')
  }),'read-only notebook and camp');
  await key('Escape');await step(.05);
@@ -55,28 +55,34 @@ module.exports=async function armoryCheck({ev,key,step,page}){
    };
    check(ui.playing&&c.trader?.name==='태수','merchant present');
    const offers=A.guns.filter(g=>g.id>0&&g.id<4);
-   check(A.current(c)===0&&A.owned(c,0)&&offers.map(g=>g.price).join()==='240,620,1280','catalogue');
+   check(A.current(c)===0&&A.owned(c,0)&&offers.map(g=>g.price).join()==='2400,6200,12800','catalogue');
+   const birch=offers[0].price;
    check(offers.every(({id})=>A.stats(c,id).spread<A.stats(c,id-1).spread),'progressively tighter groups');
    function denied(id,gold){
      c.wallet.gold=gold;
      check(A.reason(c,id)&&select(id)&&!A.owned(c,id)&&A.current(c)===0&&c.wallet.gold===gold,'denied purchase '+id)
    }
-   denied(1,240);fit('optic');
-   check(!Gear.rank(c,'optic')&&c.wallet.gold===240,'standing nearby without speaking');
+   denied(1,birch);fit('optic');
+   check(!Gear.rank(c,'optic')&&c.wallet.gold===birch,'standing nearby without speaking');
    visit();
    // A stale confirmation cannot pay once the character has moved away.
-   c.hero.y+=64;denied(1,240);fit('optic');
-   check(!Gear.rank(c,'optic')&&c.wallet.gold===240,'out of reach');
-   c.hero.y-=64;denied(1,239);denied(4,5000);
+   c.hero.y+=64;denied(1,birch);fit('optic');
+   check(!Gear.rank(c,'optic')&&c.wallet.gold===birch,'out of reach');
+   c.hero.y-=64;denied(4,25000);
+   for(const {id,price} of offers){
+     denied(id,price-1);
+     c.wallet.gold=price;
+     check(!A.reason(c,id),'exact price accepted '+id)
+   }
    const put=Storage.prototype.setItem;
    try{
      Storage.prototype.setItem=function(key,value){
        if(key==='fp.goldmarsh.expedition.v1')throw new DOMException('Storage full','QuotaExceededError');
        return put.call(this,key,value)
      };
-     c.wallet.gold=240;
+     c.wallet.gold=birch;
      check(select(1).includes('취소')&&fit('optic').includes('취소')&&!A.owned(c,1)&&
-       !Gear.rank(c,'optic')&&c.wallet.gold===240,'rollback failed equipment saves')
+       !Gear.rank(c,'optic')&&c.wallet.gold===birch,'rollback failed equipment saves')
    }finally{Storage.prototype.setItem=put}
    let balance=c.wallet.gold=offers.reduce((n,g)=>n+g.price,140);
    const groups=[s.cone];
