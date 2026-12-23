@@ -9,12 +9,17 @@ module.exports=async function optics({page,ev,step,key}){
  });
  const intro=await ready();
  assert.deepEqual(intro.slice(0,4),['ready',true,'idle',false]);
- const button=await ev(()=>{
-   const a=review.ui.buttons.find(b=>b.id==='titleSound');
+ const target=id=>ev(id=>{
+   const a=review.ui.buttons.find(b=>b.id===id);
    const r=document.getElementById('field').getBoundingClientRect();
    return [r.x+r.width*(a.x+a.w/2)/960,r.y+r.height*(a.y+a.h/2)/540]
- });
- await page.mouse.click(...button);
+ },id);
+ const play=await target('start');
+ await page.mouse.move(...play);
+ assert.equal(await ev(()=>review.ui.hover),'start');
+ await page.mouse.move(play[0],play[1]/2);
+ assert.notEqual(await ev(()=>review.ui.hover),'start');
+ await page.mouse.click(...await target('titleSound'));
  await page.waitForFunction(()=>MarshAudio.state()==='playing');
  await step(.45);
  assert.deepEqual(await ready(),['ready',true,'playing',false,...intro.slice(4)]);

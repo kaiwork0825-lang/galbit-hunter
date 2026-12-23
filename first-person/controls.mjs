@@ -236,8 +236,7 @@ export function controls(field,v,game){
  }
  function find(point){
    const hit=ui.buttons.find(({x,y,w,h})=>point.x>=x&&point.x<x+w&&point.y>=y&&point.y<y+h);
-   if(hit)return hit.id;
-   if(ui.mode==='ready')return 'start'
+   return hit?.id
  }
  function touchDown(ev){
    const a=at(ev),id=find(a);
@@ -260,6 +259,9 @@ export function controls(field,v,game){
    else if(!ui.look)ui.look=a
  }
  field.addEventListener('contextmenu',ev=>ev.preventDefault());
+ field.addEventListener('pointerleave',()=>{
+   if(ui.mode==='ready'&&ui.hover){ui.hover=null;ui.dirty=true}
+ });
  // A mouse detent is one step. High-resolution pads also report horizontal
  // passes and a long trail of fractional wheel deltas after a gesture.
  let wheelLens=null,scroll=0,lastWheel=-Infinity,stepped=false;
@@ -301,8 +303,11 @@ export function controls(field,v,game){
     return
    }
    if(ui.mode==='ready'){
-     if(ui.eveningAction?.(find(at(ev))))return;
-     if(find(at(ev))==='titleSound'){core.toggleSound();ui.dirty=true}
+     // Only light the actual button on hover. A tap on the landscape
+     // still starts the game as before.
+     const id=find(at(ev));
+     if(ui.eveningAction?.(id))return;
+     if(id==='titleSound'){core.toggleSound();ui.dirty=true}
      else start();
      return
    }

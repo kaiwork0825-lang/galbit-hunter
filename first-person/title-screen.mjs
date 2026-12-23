@@ -6,27 +6,66 @@ import {goldTitle} from './title-logo.mjs';
 // The landscape under the lettering is the live reed crossing at sunset.
 export function frontPage(p,v,game,ui,air,village){
  const {c,s}=game,{g,rect,text,diamond}=p,eye=v.eye;
- const title=goldTitle();
+ const title=goldTitle(),center=480;
 
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const breeze={...c.weather,wind:.228,rain:0,cover:.061,fog:.051,wet:0,snow:0,pulse:0};
  const leaf=departure(p,ui,c,still);
  const stage={...c,sun:Daylight.path(.812),weather:breeze,paused:false,awaitDeparture:false,
    hero:{...c.hero,x:264,y:418,moving:false},frontier:{...c.frontier,days:0}};
- function line(x,y,w,shadow){
-   for(const d of [-1,1]){
-     const u=x+w*d,l=u+d*67;
-     const color=shadow?'#331a20':'#ffda83';
-     rect(u,y,63*d,2,color);diamond(l,y+1,5,color);
-     rect(l+5*d,y,5*d,2,color)
-   }
- }
- function lettering(label,x,y,size,color){
+ function lettering(label,y,size,color){
    g.font='700 '+size+'px Galmuri,monospace';
    g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
+   // Galmuri leaves a little space after the last glyph. Centre the ink
+   // on the same axis as the logo, including when the label changes.
+   const bounds=g.measureText(label);
+   const x=center+Math.round((bounds.actualBoundingBoxLeft-bounds.actualBoundingBoxRight)/2);
+   y+=Math.round((bounds.actualBoundingBoxAscent-bounds.actualBoundingBoxDescent)/2);
    g.strokeStyle='#321622';g.lineWidth=3;
    g.strokeText(label,x,y+2);g.strokeText(label,x,y);
    g.fillStyle=color;g.fillText(label,x,y)
+ }
+ function heading(){
+   // The logo's pixel grid maps directly to the logical HUD grid.
+   g.drawImage(title,center-title.width/2,54);
+   const y=183;
+   lettering('1인칭 탐험',y,17,'#ffe6ac');
+   for(const d of [-1,1]){
+     const x=center+59*d;
+     rect(x,y+1,39*d,2,'#4a241f');rect(x,y,39*d,1,'#ffdc8a');
+     diamond(x+43*d,y+1,4,'#48231e');diamond(x+43*d,y,3,gold)
+   }
+ }
+ function action(){
+   const y=429,w=236,x=center-w/2,hot=ui.hover==='start';
+   ui.buttons.push({id:'start',x,y:y-28,w,h:57});
+   const trim=hot?'#ffea9d':'#efb35f';
+   const wood=g.createLinearGradient(0,y-24,0,y+24);
+   wood.addColorStop(0,hot?'#86512c':'#543527');
+   wood.addColorStop(1,hot?'#613319':'#301c17');
+   p.bevel(x-2,y-26,w+4,60,'#190f12bd',8);
+   p.bevel(x,y-28,w,57,'#211218',7);
+   p.bevel(x+2,y-26,w-4,53,trim,5);
+   p.bevel(x+4,y-24,w-8,49,wood,4);
+   rect(x+8,y-26,w-16,1,'#ffe795');
+   rect(x+6,y+21,w-12,2,'#281518');
+   for(const d of [-1,1]){
+     const mark=center+96*d;
+     diamond(mark,y,5,'#211218');diamond(mark,y-1,4,trim);
+     diamond(mark,y-1,2,hot?'#fff6ca':'#ad622c')
+   }
+   lettering(c.resuming?'이어하기':'지금 플레이',y-1,26,hot?'#ffe793':ivory);
+   if(c.resuming){
+     const area=Districts.at(c.hero.x,c.hero.y),q=c.tale?.q;
+     const progress=q?.closed?'자유 탐사':Math.min(8,(q?.chapter??0)+1)+'장';
+     lettering(area.name+'   ·   '+progress,y-51,16,'#ffdc93');
+     leaf.bookmark()
+   }
+   if(ui.touch)text('화면 터치',center+1,y+55,15,paper,'center',false,2);
+   else{
+     text('클릭  또는',center-29,y+55,15,paper,'center',false,2);
+     p.key('Enter',center+39,y+54,50)
+   }
  }
  function draw(refresh,dt){
    const t=still?3.2:s.time,wind=sin(.142*t);
@@ -58,34 +97,7 @@ export function frontPage(p,v,game,ui,air,village){
      rect(X+24+j,Y+14+j,2,2,fg);rect(X+29-j,Y+14+j,2,2,fg)
    }
    text(listening?'소리 끄기':'소리 켜기',X+41,Y+17,13,fg,'left',false,1);
-   const x=614;
-   g.drawImage(title,x-282,80,564,125);
-   lettering('1인칭 탐험',x,226,19,'#ffdf93');
-   for(const sign of [-1,1]){
-     const u=x+sign*81;
-     diamond(u,227,4,'#4d2517');diamond(u,226,3,gold)
-   }
-   const hot=ui.hover==='start',rise=still?0:Math.round(2*sin(3.3*t));
-   const label=c.resuming?'이어하기':'지금 플레이';
-   const center=480,y=435,size=hot?31:29;
-   const w=c.resuming?99:119;
-   line(center,y+3,w,true);line(center,y,w,false);
-   const arrow=center-w+15+rise;
-   for(let j=0;j<8;j++){
-     const h=11-j*1.5;
-     rect(arrow+2*j-1,y-h+1,4,2*h+6,'#301624')
-   }
-   for(let j=0;j<8;j++){
-     const h=11-j*1.5;
-     rect(arrow+2*j,y-h,2,2*h+1,'#ffda63')
-   }
-   lettering(label,center+19,y,size,hot?gold:ivory);
-   const area=Districts.at(c.hero.x,c.hero.y),chapter=c.tale?.q?.chapter??0;
-   const key=ui.touch?'화면 터치':'클릭  또는  Enter';
-   const progress=c.resuming?area.name+'   ·   '+(c.tale?.q?.closed?'자유 탐사':Math.min(8,chapter+1)+'장'):'';
-   if(progress)lettering(progress,center,y-45,16,'#ffdc93');
-   if(c.resuming)leaf.bookmark();
-   text(key,center,490,15,paper,'center',false,2)
+   heading();action()
  }
  return {draw,stage}
 }

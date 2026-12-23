@@ -6,6 +6,9 @@ module.exports=async({page,ev,key,step})=>{
  await ev(()=>{TrailPlan.newSeed=()=>917});
  const saved=()=>ev(()=>localStorage.getItem('fp.goldmarsh.expedition.v1'));
  const panel=()=>ev(()=>review.ui.buttons.map(a=>a.id));
+ const button=id=>ev(id=>review.ui.buttons.find(a=>a.id===id),id);
+ const play=await button('start');
+ assert.equal(play.x+play.w/2,480);
  assert(!(await panel()).includes('evening'));
  await key('l');await step(.076);
  assert(await ev(()=>review.ui.mode==='ready'&&!review.ui.lastEvening));
@@ -47,7 +50,9 @@ module.exports=async({page,ev,key,step})=>{
  });
  const before=await setup();
  assert.deepEqual(before.slice(0,4),[true,'ready',false,0]);
- assert((await panel()).includes('evening'));
+ assert.deepEqual(await button('start'),play);
+ const bookmark=await button('evening');
+ assert(bookmark&&bookmark.x+bookmark.w<play.x);
  await press('l',.42);
  assert.deepEqual(await panel(),['voices','firstNight','fold','resumeStory']);
  await press('f',1.37);await press('f',4.357);

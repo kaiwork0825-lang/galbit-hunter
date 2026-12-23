@@ -60,11 +60,11 @@ export function departure(p,ui,c,still){
  }
  function bookmark(){
    if(!allow())return;
-   const hot=chip('evening',17,421,251,98);
-   const x=25,y=439;
-   bevel(x,y+3,228,66,'#1a1114bf',6);
-   bevel(x,y,228,65,hot?'#fdd383':'#926034',6);
-   bevel(x+2,y+2,224,61,hot?'#503320':'#261a17',5);
+   const x=21,y=428,w=218;
+   const hot=chip('evening',x-8,y-8,w+16,81);
+   bevel(x,y+3,w,66,'#1a1114bf',6);
+   bevel(x,y,w,65,hot?'#fdd383':'#926034',6);
+   bevel(x+2,y+2,w-4,61,hot?'#503320':'#261a17',5);
    const a=x+12;
    bevel(a,y+10,38,45,'#140e0e',4);bevel(a+2,y+13,35,40,'#f3cf88',3);
    bevel(a+1,y+9,37,41,'#97482b',2);bevel(a+7,y+10,29,38,'#793b26',2);
@@ -73,8 +73,8 @@ export function departure(p,ui,c,still){
    diamond(a+22,y+27,8,'#502618');diamond(a+22,y+26,6,'#fac875');
    diamond(a+22,y+26,2,'#6d3920');rect(a+26,y+49,6,9,'#df5e39');
    text('지난 이야기',x+64,y+22,18,hot?gold:ivory,'left',true,1);
-   text(c.tale.q.closed?'마지막 발자국':chapterName(c.tale),x+64,y+44,14,'#ecd4a4','left',false,1,152);
-   if(!ui.touch)p.key('L',x+204,y+22,19)
+   text(c.tale.q.closed?'마지막 발자국':chapterName(c.tale),x+64,y+44,14,'#ecd4a4','left',false,1,w-76);
+   if(!ui.touch)p.key('L',x+w-22,y+22,19)
  }
  function picture(r){
    const t=r.whistle;
