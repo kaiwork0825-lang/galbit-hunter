@@ -34,6 +34,9 @@ function simulation(s){
  s=edit(s,'  // Show the opening', "  window.addEventListener('pagehide'",'  scene.awaitDeparture=true;');
  s=edit(s,'  function arrive(){','  function disembark()', '  function arrive(){begin();disembark()}');
  s=edit(s,'  function closeLens()', '  function aim(a)', '  function updateAim(){}');
+  // With no interaction, leave the current field message and its timer alone.
+  s=patch(s,"    if(!b){hint('쓰러진 동물 가까이에서 E를 누르세요');return}","    if(!b)return;");
+  s=patch(s,"      if(!body&&scene.tracking){hint('주변의 흔적에 더 가까이 다가가세요.');return}\n","");
  // E and touch both select the nearest body with Pelts.select. Keep the
  // hunter at the point of interaction, even during the last frames of a fall.
  // Pelts.start and the original work clock still own every timing check.

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="game-version" content="c59fd577f6a6aa0e">
+<meta name="game-version" content="76c4ce717334b6a4">
 <script>
 // Start the small version request while the embedded art and code load.
 const marshReady=(()=>{
@@ -25548,7 +25548,7 @@ case 'canyonCall':{
     fx('report',p.x);
   }
   function approach(b){
-    if(!b){hint('쓰러진 동물 가까이에서 E를 누르세요');return}
+    if(!b)return;
     if(scene.work||scene.shop||scene.paused||!playMode())return;
     if(scene.threat?.alive){hint('추격을 벗어난 뒤 무두질하세요.',2.8);return}
 
@@ -26003,7 +26003,6 @@ case 'canyonCall':{
       if(!body&&!scene.tracking&&Villagers.near(scene)){scene.book.open(Villagers.near(scene));return}
       if(!body&&!scene.tracking&&!Requests.near(scene,hero.x,hero.y,26)&&!Quests.near(scene,hero.x,hero.y,26)&&journey.near()){journey.open();return}
       if(!body&&readTrack(Requests.near(scene,hero.x,hero.y,26)||Quests.near(scene,hero.x,hero.y,26)||scene.compared||scene.trace||roaming.near(hero.x,hero.y,26)))return;
-      if(!body&&scene.tracking){hint('주변의 흔적에 더 가까이 다가가세요.');return}
       approach(body);return;
     }
   }

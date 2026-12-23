@@ -2,6 +2,20 @@ const assert=require('node:assert/strict');
 module.exports=async function talk({ev,key,step,page}){
  for(const k of ['Enter','Enter','k'])await key(k);
  const press=async(k,dt=.104)=>{await key(k);await step(dt)};
+ // An empty E press must neither display a hint nor replace one already up.
+ const field=()=>ev(()=>{
+   const {c,s,ui}=review;
+   return [ui.mode,c.tracking,!!s.near,!!c.approach,!!c.work,c.alert,c.hintTime]
+ });
+ await step(.12);
+ for(const tracking of [false,true]){
+   if(tracking)await ev(()=>review.core.hint('수첩 갱신',2));
+   const before=await field();
+   assert.deepEqual(before.slice(0,5),['play',tracking,false,false,false]);
+   await key('e');await key('e');
+   assert.deepEqual(await field(),before,'empty E changed the field or its hint');
+   await press('q')
+ }
  async function tap(i){
   const xy=await ev(i=>{
     const b=review.c.tale.modal.buttons.find(b=>b.i===i);
